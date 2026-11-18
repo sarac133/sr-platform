@@ -18,6 +18,8 @@
 .embed .sr-tabs{padding-left:18px!important;padding-right:14px!important}
 /* 1105e: Netlify adds its badge to every page. Eclipse already shows one, so hide the second one inside Sales. */
 #nl-badge-frame,#nl-hud-frame{display:none!important}
+/* 1105f: phone layout, tabs stay on 1 line and scroll sideways */
+@media (max-width:600px){.embed .sr-tabs{padding:0 6px!important;gap:0!important;scrollbar-width:none}.sr-tabs::-webkit-scrollbar{display:none}.sr-tabs button{padding:13px 12px!important;white-space:nowrap;flex:none}}
 </style>
 <script>
 (function(){function t(){var v=null;try{v=localStorage.getItem('sr_theme')}catch(e){}if(v!=='dark'&&v!=='light')v=(window.matchMedia&&matchMedia('(prefers-color-scheme: light)').matches)?'light':'dark';document.documentElement.setAttribute('data-theme',v)}t();window.addEventListener('storage',t);if(window.matchMedia)matchMedia('(prefers-color-scheme: dark)').addEventListener('change',t)})();
