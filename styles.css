@@ -1657,7 +1657,7 @@ body.sr-pdragging,body.sr-pdragging *{cursor:grabbing!important;-webkit-user-sel
 .nsb .sr-nav .sr-fold{width:24px;height:24px;flex:none;border:0;background:transparent;color:var(--muted)!important;border-radius:6px;display:flex;align-items:center;justify-content:center;cursor:pointer;opacity:.55;padding:0}
 .nsb .sr-nav .sr-fold:hover{opacity:1;background:var(--ntHv)!important}
 .sr-fold svg{transition:transform .2s ease}.sr-fold.on svg{transform:rotate(90deg)}
-.sr-nsub{margin:2px 0 4px 15px;padding-left:7px;border-left:1px solid var(--border);display:flex;flex-direction:column;gap:1px;animation:srsub .2s ease}
+.sr-nsub{margin:2px 0 4px 15px;padding-left:7px;display:flex;flex-direction:column;gap:1px;animation:srsub .2s ease}
 @keyframes srsub{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
 .sr-nsub .sr-onb{font-size:12.5px}
 /* client marks: own icon in the client colour */
