@@ -84,6 +84,7 @@ If saving fails again, ask Matt for the chip text and the browser console error 
 - 1105t: guide line next to nav sub-lists (`.sr-nsub`) removed.
 - 1105u: Goals & KPIs: "How these numbers work" removed from the screen (`kvNote` text still built, unused). "Where leads were lost" is always open, full width at the bottom.
 - 1105v: nav list scrollbar hidden (`.sr-ngrps`), still scrolls.
+- 1105w: background glow is neutral grey (no blue or purple; `--amb` in styles.css and sales/index.html). Battlefronts in the nav show grey icons instead of colour squares (`SR.frontIcon`, `SR.FrontMark` in ui.js; name keywords, `f.icon` overrides). Overview hub planets keep their colours.
 - Folders `sales-dashboard` and `seo-platform` were removed and merged here. `seo-platform` can be restored with `git clone https://github.com/sarac133/seo-platform.git`. The old standalone sales-dashboard was never in git; this repo's `sales/` is the newer version.
 
 ## Testing notes

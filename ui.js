@@ -561,6 +561,20 @@ window.SR = window.SR || {};
     var z = size || 20;
     return html`<span class="sr-cmark" style=${'--cc:' + (c.color || '#8F99AA') + ';width:' + z + 'px;height:' + z + 'px;border-radius:' + Math.round(z / 3.4) + 'px'} aria-hidden="true">${SR.Icon(icon || (SR.clientIcons([c])[c.id]), Math.round(z * 0.62))}</span>`;
   };
+  /* 1105w: battlefront icons for the nav, no colours. f.icon overrides. */
+  var FI_RULES = [[/admin|agency|ops|operat/i, 'gear'], [/sales|pipeline|deal/i, 'trend'], [/market|brand|content|social/i, 'rocket'], [/seo|search|rank/i, 'target'],
+    [/ads|ppc|google/i, 'bolt'], [/financ|money|budget|invoice/i, 'wallet'], [/client|account|success/i, 'users'], [/hir|team|people|recruit/i, 'briefcase'], [/product|build|dev|tech/i, 'gem']];
+  SR.frontIcon = function (f) {
+    if (f.icon && ICONS[f.icon]) return f.icon;
+    var pick = null; FI_RULES.forEach(function (r) { if (!pick && r[0].test(f.name || '')) pick = r[1]; });
+    if (pick) return pick;
+    var h = 0; String(f.id || f.name).split('').forEach(function (ch) { h = (h * 31 + ch.charCodeAt(0)) >>> 0; });
+    return CI_SPARE[h % CI_SPARE.length];
+  };
+  SR.FrontMark = function (f, size) {
+    var z = size || 20;
+    return html`<span class="sr-cmark sr-fmark" style=${'width:' + z + 'px;height:' + z + 'px;border-radius:' + Math.round(z / 3.4) + 'px'} aria-hidden="true">${SR.Icon(SR.frontIcon(f), Math.round(z * 0.62))}</span>`;
+  };
   SR.Icon = function (name, size) {
     var z = size || 16;
     return html`<svg viewBox="0 0 24 24" width=${z} height=${z} fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none" dangerouslySetInnerHTML=${{ __html: ICONS[name] || ICONS.list }}></svg>`;

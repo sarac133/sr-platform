@@ -1634,8 +1634,8 @@ body.sr-pdragging,body.sr-pdragging *{cursor:grabbing!important;-webkit-user-sel
 }
 
 /* ===== 1105q: frosted glass, grouped nav, search widget, quick actions ===== */
-.nsb{--amb:radial-gradient(1100px 700px at 100% -10%,rgba(35,131,226,.10),transparent 60%),radial-gradient(900px 650px at -5% 105%,rgba(201,168,76,.12),transparent 60%),radial-gradient(800px 600px at 55% 55%,rgba(140,110,220,.06),transparent 70%);--glass:rgba(255,255,255,.6);--glass2:rgba(255,255,255,.45);--glassStrong:rgba(255,255,255,.84);--glassLine:rgba(255,255,255,.7);--blur:blur(20px) saturate(160%);background:var(--amb),#F4F4F1!important;background-attachment:fixed!important}
-.nsb.nsbd{--amb:radial-gradient(1100px 700px at 100% -10%,rgba(82,156,202,.16),transparent 60%),radial-gradient(900px 650px at -5% 105%,rgba(201,168,76,.10),transparent 60%),radial-gradient(800px 600px at 55% 55%,rgba(140,110,220,.07),transparent 70%);--glass:rgba(36,36,38,.55);--glass2:rgba(30,30,32,.42);--glassStrong:rgba(30,30,32,.84);--glassLine:rgba(255,255,255,.08);background:var(--amb),#141415!important;background-attachment:fixed!important}
+.nsb{--amb:radial-gradient(1100px 700px at 100% -10%,rgba(255,255,255,.7),transparent 60%),radial-gradient(900px 650px at -5% 105%,rgba(0,0,0,.035),transparent 60%);--glass:rgba(255,255,255,.6);--glass2:rgba(255,255,255,.45);--glassStrong:rgba(255,255,255,.84);--glassLine:rgba(255,255,255,.7);--blur:blur(20px) saturate(160%);background:var(--amb),#F4F4F1!important;background-attachment:fixed!important}
+.nsb.nsbd{--amb:radial-gradient(1100px 700px at 100% -10%,rgba(255,255,255,.05),transparent 60%),radial-gradient(900px 650px at -5% 105%,rgba(255,255,255,.035),transparent 60%);--glass:rgba(36,36,38,.55);--glass2:rgba(30,30,32,.42);--glassStrong:rgba(30,30,32,.84);--glassLine:rgba(255,255,255,.08);background:var(--amb),#141415!important;background-attachment:fixed!important}
 .nsb.nt,.nsb.nsbd.nt.ntd{--card:var(--glass)}
 .nsb.nt{--card2:rgba(255,255,255,.5);--border:rgba(0,0,0,.08);--line:rgba(0,0,0,.06)}
 .nsb.nsbd.nt.ntd{--card2:rgba(48,48,52,.45);--border:rgba(255,255,255,.08);--line:rgba(255,255,255,.06)}
@@ -1701,3 +1701,6 @@ body.sr-pdragging,body.sr-pdragging *{cursor:grabbing!important;-webkit-user-sel
   .sr-ngrp,.sr-nsubw,.sr-nrow2{display:contents!important}
   .sr-navlbl,.sr-ngsep,.sr-fold,.sr-nsub,.sr-onb{display:none!important}
 }
+
+/* 1105w: battlefront nav icons, neutral */
+.sr-fmark{--cc:#9AA1AC}
