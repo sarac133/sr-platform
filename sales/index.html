@@ -116,6 +116,27 @@
 .pc-foot2 .c{padding:12px 18px;border-radius:12px;border:1px solid var(--pc-line);background:var(--pc-field);color:var(--s-text2);font-weight:600;font-size:14px;font-family:inherit;cursor:pointer}
 .pc-foot2 .pc-main{margin-top:0;flex:1}
 @media (max-width:600px){.pc-g3{grid-template-columns:1fr}.pc-g2{grid-template-columns:1fr}.pc-modal{padding:18px}.pc-mn{font-size:22px}}
+/* 1105q: frosted glass. Panels let the background show through softly. */
+:root{--amb:radial-gradient(1100px 700px at 100% -10%,rgba(82,156,202,.16),transparent 60%),radial-gradient(900px 650px at -5% 105%,rgba(201,168,76,.10),transparent 60%),radial-gradient(800px 600px at 55% 55%,rgba(140,110,220,.07),transparent 70%);--s-card:rgba(36,36,38,.55);--s-card2:rgba(52,52,56,.42);--s-card3:rgba(62,62,66,.42);--s-border:rgba(255,255,255,.08);--pc-col:rgba(255,255,255,.025);--blur:blur(20px) saturate(150%)}
+:root[data-theme="light"]{--amb:radial-gradient(1100px 700px at 100% -10%,rgba(35,131,226,.10),transparent 60%),radial-gradient(900px 650px at -5% 105%,rgba(201,168,76,.12),transparent 60%),radial-gradient(800px 600px at 55% 55%,rgba(140,110,220,.06),transparent 70%);--s-card:rgba(255,255,255,.62);--s-card2:rgba(255,255,255,.5);--s-card3:rgba(236,236,232,.55);--s-border:rgba(0,0,0,.07);--pc-glass:linear-gradient(180deg,rgba(255,255,255,.72),rgba(255,255,255,.48));--pc-col:rgba(255,255,255,.3);--pc-line:rgba(0,0,0,.07);--pc-line2:rgba(0,0,0,.05);--pc-field:rgba(255,255,255,.55)}
+html{background:var(--amb),#141415;background-attachment:fixed}
+:root[data-theme="light"]{background:var(--amb),#F4F4F1;background-attachment:fixed}
+body{background:transparent!important}
+html.embed{background:transparent!important}
+div[style*="min-height: calc(100vh - 140px); background: var(--s-bg)"]{background:transparent!important}
+.sr-tabs,.pc-bar,.pc-col,.kg-card,[style*="background: var(--s-card);"]{-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur)}
+.pc-ov{background:rgba(8,10,14,.42)!important;-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px)}
+.pc-modal{background:var(--pc-glass),rgba(30,30,32,.8)!important;-webkit-backdrop-filter:blur(30px) saturate(170%);backdrop-filter:blur(30px) saturate(170%)}
+:root[data-theme="light"] .pc-modal{background:rgba(255,255,255,.84)!important}
+/* 1105q: accordions on Goals & KPIs and CRM */
+.kg-grid.kg-grid{grid-template-columns:1fr}
+.kg-fold{display:flex;align-items:center;gap:8px;background:none;border:none;padding:0;cursor:pointer;font-family:inherit;color:var(--s-text);text-align:left;min-width:0}
+.kg-chev{flex:none;color:var(--s-faint);transition:transform .18s ease}
+.kg-fold:hover .kg-chev{color:var(--s-text)}
+.kg-sum{font-size:12px;color:var(--s-muted);margin-left:6px}
+.kg-stage{padding:14px 18px 6px;font-size:10px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--s-muted);border-top:1px solid var(--pc-line2)}
+.kg-note{padding:0 18px 16px 40px;font-size:12px;color:var(--s-muted);line-height:1.65}
+@media (max-width:700px){.kg-sum{display:block;margin:2px 0 0}.kg-fold{flex-wrap:wrap}}
 /* 1105p: CRM open card, lost breakdown */
 .cc-bar{height:4px;border-radius:2px;background:var(--pc-line);margin-top:8px;overflow:hidden}.cc-bar i{display:block;height:100%;border-radius:2px}
 .cc-box{margin-top:12px;border:1px solid var(--pc-line);background:var(--pc-field);border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.5;display:flex;flex-direction:column;gap:2px}
@@ -1457,6 +1478,14 @@
         <aside style="width: 204px; flex: none; display: flex; flex-direction: column; gap: 18px; position: sticky; top: 12px;">
           <input type="text" value="{{ crmSearch }}" onChange="{{ onCrmSearchChange }}" placeholder="Search name, company, email..." style="background: var(--s-card); border: 1px solid var(--s-border); color: var(--s-text); padding: 9px 12px; border-radius: 8px; font-family: inherit; font-size: 13px; width: 100%; box-sizing: border-box;" style-focus="border-color: var(--s-blue);">
           <div style="display: flex; flex-direction: column; gap: 3px;">
+            <div style="font-size: 10px; font-weight: 700; color: var(--s-faint); text-transform: uppercase; letter-spacing: 0.8px; padding: 0 4px 4px;">Lists</div>
+            <sc-for list="{{ crmRailLists }}" as="rl" hint-placeholder-count="5">
+              <button onClick="{{ rl.select }}" style="display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 12px; border-radius: 7px; font-size: 13px; font-weight: 600; cursor: pointer; font-family: inherit; border: 1px solid transparent; border-left: 3px solid {{ rl.tone }}; background: {{ rl.bg }}; color: {{ rl.color }}; text-align: left;">
+                <span>{{ rl.label }}</span><span style="font-size: 12px; font-weight: 700; opacity: 0.85;">{{ rl.count }}</span>
+              </button>
+            </sc-for>
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 3px;">
             <div style="font-size: 10px; font-weight: 700; color: var(--s-faint); text-transform: uppercase; letter-spacing: 0.8px; padding: 0 4px 4px;">Region</div>
             <sc-for list="{{ crmRegionTabs }}" as="rt" hint-placeholder-count="4">
               <div style="display: flex; align-items: center; gap: 2px;">
@@ -1468,18 +1497,13 @@
             </sc-for>
             <button onClick="{{ showCrmAddRegion }}" style="text-align: left; padding: 7px 12px; background: transparent; border: 1px dashed var(--s-border); color: var(--s-faint); border-radius: 7px; font-size: 12px; cursor: pointer; font-family: inherit; margin-top: 3px;" style-hover="border-color: var(--s-blue); color: var(--s-blue);">+ Region</button>
           </div>
-          <div style="display: flex; flex-direction: column; gap: 3px;">
-            <div style="font-size: 10px; font-weight: 700; color: var(--s-faint); text-transform: uppercase; letter-spacing: 0.8px; padding: 0 4px 4px;">Lists</div>
-            <sc-for list="{{ crmRailLists }}" as="rl" hint-placeholder-count="5">
-              <button onClick="{{ rl.select }}" style="display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 12px; border-radius: 7px; font-size: 13px; font-weight: 600; cursor: pointer; font-family: inherit; border: 1px solid transparent; border-left: 3px solid {{ rl.tone }}; background: {{ rl.bg }}; color: {{ rl.color }}; text-align: left;">
-                <span>{{ rl.label }}</span><span style="font-size: 12px; font-weight: 700; opacity: 0.85;">{{ rl.count }}</span>
-              </button>
-            </sc-for>
-          </div>
-          <div style="background: var(--s-card); border: 1px solid var(--s-border); border-radius: 10px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px;">
+          <div style="background: var(--s-card); border: 1px solid var(--s-border); border-radius: 10px; padding: 10px 14px; display: flex; flex-direction: column; gap: 8px;">
+            <button class="kg-fold" onClick="{{ crmTotToggle }}" style="font-size: 12px; font-weight: 700; color: var(--s-muted);"><svg class="kg-chev" style="transform: {{ crmTotChevT }};" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"></path></svg>Totals</button>
+            <sc-if value="{{ crmTotOpen }}" hint-placeholder-val="{{ false }}">
             <div style="display: flex; justify-content: space-between; font-size: 12px; color: var(--s-muted);"><span>Open pipeline</span><b style="color: var(--s-green);">{{ crmRailPipelineValue }}</b></div>
             <div style="display: flex; justify-content: space-between; font-size: 12px; color: var(--s-muted);"><span>Recycle</span><b style="color: var(--s-red);">{{ crmRailRecycleValue }}</b></div>
             <div style="display: flex; justify-content: space-between; font-size: 12px; color: var(--s-muted);"><span>Nurture</span><b style="color: var(--s-orange);">{{ crmRailNurtureValue }}</b></div>
+            </sc-if>
           </div>
           <button onClick="{{ setCrmClassic }}" style="text-align: left; background: none; border: none; color: var(--s-faint); font-family: inherit; font-size: 12px; cursor: pointer; padding: 0 4px;" style-hover="color: var(--s-blue);">Use the classic table view</button>
         </aside>
@@ -1488,8 +1512,8 @@
           <sc-for list="{{ crmBGroups }}" as="g" hint-placeholder-count="2">
             <div style="background: var(--s-card); border: 1px solid var(--s-border); border-radius: 10px; overflow: hidden;">
               <div style="padding: 12px 16px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
-                <div style="width: 4px; height: 18px; border-radius: 2px; background: {{ g.color }};"></div>
-                <span style="font-size: 15px; font-weight: 700; color: var(--s-text);">{{ g.label }}</span>
+                <button class="kg-fold" onClick="{{ g.toggle }}" title="Show or hide this list"><svg class="kg-chev" style="transform: {{ g.chevT }};" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"></path></svg><div style="width: 4px; height: 18px; border-radius: 2px; background: {{ g.color }};"></div>
+                <span style="font-size: 15px; font-weight: 700; color: var(--s-text);">{{ g.label }}</span></button>
                 <sc-if value="{{ g.showRegion }}" hint-placeholder-val="{{ false }}"><span style="font-size: 11px; font-weight: 600; color: var(--s-muted); text-transform: uppercase; letter-spacing: 0.6px; background: var(--s-card2); padding: 2px 8px; border-radius: 5px;">{{ g.regionName }}</span></sc-if>
                 <sc-if value="{{ g.isPipeline }}" hint-placeholder-val="{{ false }}">
                   <select value="{{ g.monthValue }}" onChange="{{ g.onMonthChange }}" style="background: var(--s-card2); border: 1px solid var(--s-border); color: var(--s-blue); padding: 3px 7px; border-radius: 6px; font-family: inherit; font-size: 11px; font-weight: 600;">
@@ -1505,6 +1529,7 @@
                   <button onClick="{{ g.addLead }}" style="padding: 6px 12px; background: var(--s-card2); border: 1px solid var(--s-border); color: var(--s-text); border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer; font-family: inherit; white-space: nowrap;" style-hover="border-color: var(--s-blue);">+ Add lead</button>
                 </sc-if>
               </div>
+              <sc-if value="{{ g.showTable }}" hint-placeholder-val="{{ true }}">
               <div style="overflow-x: auto;">
                 <div style="min-width: 560px;">
                   <div style="display: grid; grid-template-columns: minmax(124px, 1.4fr) minmax(118px, 1.2fr) minmax(92px, 1fr) 58px 88px 26px; gap: 10px; padding: 8px 16px 8px 19px; background: var(--s-card3); font-size: 10px; font-weight: 600; letter-spacing: 0.7px; text-transform: uppercase; color: var(--s-faint);">
@@ -1535,7 +1560,8 @@
                   </sc-for>
                 </div>
               </div>
-              <sc-if value="{{ g.isEmpty }}" hint-placeholder-val="{{ false }}"><div style="padding: 26px; text-align: center; color: var(--s-faint); font-size: 13px; border-top: 1px solid var(--s-card2);">{{ g.emptyText }}</div></sc-if>
+              </sc-if>
+              <sc-if value="{{ g.isEmpty }}" hint-placeholder-val="{{ false }}"><div style="padding: 14px; text-align: center; color: var(--s-faint); font-size: 13px; border-top: 1px solid var(--s-card2);">{{ g.emptyText }}</div></sc-if>
             </div>
           </sc-for>
           <sc-if value="{{ crmBEmpty }}" hint-placeholder-val="{{ false }}"><div style="padding: 40px; text-align: center; color: var(--s-faint); font-size: 13px; background: var(--s-card); border: 1px solid var(--s-border); border-radius: 10px;">Nothing matches this search.</div></sc-if>
@@ -2268,16 +2294,19 @@
       <sc-for list="{{ kvChannels }}" as="ch" hint-placeholder-count="2">
         <div class="kg-card">
           <div class="kg-head">
-            <span class="pc-dot" style="background: {{ ch.dot }}; width: 7px; height: 7px;"></span>
-            <span class="kg-name">{{ ch.name }}</span>
+            <button class="kg-fold" onClick="{{ ch.toggle }}"><svg class="kg-chev" style="transform: {{ ch.chevT }};" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"></path></svg><span class="pc-dot" style="background: {{ ch.dot }}; width: 7px; height: 7px;"></span><span class="kg-name">{{ ch.name }}</span><span class="kg-sum">{{ ch.summary }}</span></button>
             <div style="flex: 1;"></div>
+            <sc-if value="{{ ch.open }}" hint-placeholder-val="{{ true }}">
             <span class="kg-lbl">Plan</span>
             <input class="kg-vol" type="number" min="0" value="{{ ch.volVal }}" onChange="{{ ch.onVol }}">
             <span class="kg-lbl">{{ ch.unit }} per</span>
             <div class="pc-seg kg-per"><sc-for list="{{ ch.pers }}" as="o" hint-placeholder-count="2"><button onClick="{{ o.pick }}" style="background: {{ o.bg }}; color: {{ o.color }};">{{ o.label }}</button></sc-for></div>
+            </sc-if>
           </div>
+          <sc-if value="{{ ch.open }}" hint-placeholder-val="{{ true }}">
           <div class="kg-row kg-th"><span>Metric</span><span>Progress to KPI</span><span style="text-align: right;">Result</span><span style="text-align: center;">KPI</span><span></span></div>
           <sc-for list="{{ ch.rows }}" as="r" hint-placeholder-count="7">
+            <sc-if value="{{ r.hasStage }}" hint-placeholder-val="{{ false }}"><div class="kg-stage">{{ r.stage }}</div></sc-if>
             <div class="kg-row" title="{{ r.tip }}">
               <div style="min-width: 0;"><div class="kg-t">{{ r.label }}</div><div class="kg-s">{{ r.sub }}</div></div>
               <div class="kg-track"><i style="width: {{ r.barW }}; background: {{ r.barColor }};"></i><sc-if value="{{ r.hasTick }}" hint-placeholder-val="{{ true }}"><b></b></sc-if></div>
@@ -2289,12 +2318,14 @@
               <button class="kg-pen" title="{{ r.penTip }}" onClick="{{ r.toggleEdit }}" style="color: {{ r.penColor }};"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L8 18l-4 1 1-4Z"></path></svg></button>
             </div>
           </sc-for>
+          </sc-if>
         </div>
       </sc-for>
     </div>
     <!-- WHERE LEADS WERE LOST (1105p) -->
     <div class="kg-card">
-      <div class="kg-head"><span class="pc-dot" style="background: var(--s-red); width: 7px; height: 7px;"></span><span class="kg-name">Where leads were lost</span><div style="flex: 1;"></div><span class="kg-lbl">{{ klTotal }} since {{ kvSinceLabel }}</span></div>
+      <div class="kg-head"><button class="kg-fold" onClick="{{ klToggle }}"><svg class="kg-chev" style="transform: {{ klChevT }};" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"></path></svg><span class="pc-dot" style="background: var(--s-red); width: 7px; height: 7px;"></span><span class="kg-name">Where leads were lost</span><span class="kg-sum">{{ klTotal }} since {{ kvSinceLabel }}</span></button></div>
+      <sc-if value="{{ klOpen }}" hint-placeholder-val="{{ false }}">
       <div class="kl-row kg-th"><span>Stage</span><span></span><span>Closed Lost</span><span>Recycle</span><span>Not a fit</span><span>Total</span></div>
       <sc-for list="{{ klRows }}" as="r" hint-placeholder-count="4">
         <div class="kl-row">
@@ -2305,8 +2336,12 @@
       </sc-for>
       <sc-if value="{{ klEmpty }}" hint-placeholder-val="{{ false }}"><div style="padding: 18px; font-size: 12px; color: var(--s-faint); border-top: 1px solid var(--pc-line2);">No leads lost in this period.</div></sc-if>
       <div class="kl-row kl-tot"><span>Total</span><span></span><span>{{ klTotLost }}</span><span>{{ klTotRecycle }}</span><span>{{ klTotNotFit }}</span><b>{{ klTotal }}</b></div>
+      </sc-if>
     </div>
-    <div style="font-size: 11px; color: var(--s-faint); line-height: 1.6;">{{ kvNote }}</div>
+    <div class="kg-card">
+      <div class="kg-head"><button class="kg-fold" onClick="{{ kvNoteToggle }}"><svg class="kg-chev" style="transform: {{ kvNoteChevT }};" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"></path></svg><span class="kg-name" style="font-size: 13px;">How these numbers work</span></button></div>
+      <sc-if value="{{ kvNoteOpen }}" hint-placeholder-val="{{ false }}"><div class="kg-note">{{ kvNote }}</div></sc-if>
+    </div>
   </div>
 </sc-if>
 
@@ -3094,30 +3129,41 @@ class Component extends DCLogic {
       email: { name: 'Email', dot: 'var(--s-blue)', unit: 'emails', rows: [['reply', 'Replies', 'of emails sent', 'replies', 'vol', false], ['prr', 'Positive replies', 'of replies', 'positive', 'replies', false], ['prtbr', 'Intro calls booked', 'of positive replies', 'booked', 'positive', false], ...tail] },
     };
     const kpiOf = (p, k) => this._kpiOf(p, k);
+    const fold = s.kgFold || {};
+    const isOpen = (k, def) => fold[k] === undefined ? def : !!fold[k];
+    const toggleFold = (k, def) => () => this.setState(st => { const f = { ...(st.kgFold || {}) }; f[k] = !(f[k] === undefined ? def : f[k]); return { kgFold: f }; });
+    const STAGES = { 0: '1 · Outreach', 3: '2 · Intro call', 5: '3 · Proposal and close' };
     let bring = 0;
     const channels = ['cold', 'email'].map(ch => {
       const D = DEF[ch], p = plan[ch], F = this._funnel(s, start, end, ch);
       const isDay = p.per === 'day';
       const monthVol = (Number(p.vol) || 0) * (isDay ? wd : wks);
-      bring += D.rows.reduce((v, r) => v * (r[5] ? 100 - kpiOf(p, r[0]) : kpiOf(p, r[0])) / 100, monthVol);
+      const chBring = D.rows.reduce((v, r) => v * (r[5] ? 100 - kpiOf(p, r[0]) : kpiOf(p, r[0])) / 100, monthVol);
+      bring += chBring;
+      let onTarget = 0, measured = 0;
+      const open = isOpen(ch, true);
       const segOn = (on) => ({ bg: on ? 'var(--s-card3)' : 'transparent', color: on ? 'var(--s-text)' : 'var(--s-muted)' });
-      return {
+      const out = {
         name: D.name, dot: D.dot, unit: D.unit, volVal: p.vol,
+        open, closed: !open, toggle: toggleFold(ch, true), chevT: open ? 'rotate(90deg)' : 'none',
+
         onVol: (e) => this._setPlan(key, ch + '.vol', Number(e.target.value) || 0),
         pers: [['day', 'day'], ['week', 'week']].map(([v, label]) => ({ label, ...segOn(p.per === v), pick: () => this._setPlan(key, ch + '.per', v) })),
-        rows: D.rows.map(([k, label, sub, num, den, inv]) => {
+        rows: D.rows.map(([k, label, sub, num, den, inv], ri) => {
           const id = ch + '.' + k, kpi = kpiOf(p, k);
           const n = F[num] || 0, d = F[den] || 0;
           const auto = d > 0 ? n / d * 100 : null;
           const has = ov[id] !== undefined && ov[id] !== null;
           const res = has ? Number(ov[id]) : auto;
           const good = res === null ? null : inv ? res <= kpi : res >= kpi;
+          if (good !== null) { measured++; if (good) onTarget++; }
           const scale = kpi > 0 ? kpi / 0.8 : 100;
           const step = kpi < 10 ? 0.5 : 1;
           const setK = (v) => this._setPlan(key, id, Math.max(0, Math.min(100, Math.round(v * 10) / 10)));
           const editing = s.kgEdit === id;
           const extra = k === 'ins' && F.introUpcoming ? ' · ' + F.introUpcoming + ' upcoming' : k === 'pns' && F.propUpcoming ? ' · ' + F.propUpcoming + ' upcoming' : '';
           return {
+            stage: STAGES[ri] || '', hasStage: !!STAGES[ri],
             label, sub: sub + ' · ' + (d > 0 ? n + ' of ' + d : 'no data yet') + extra,
             tip: label + ': ' + n + ' of ' + d + (has ? ' (typed over, auto ' + this._fmtP(auto) + ')' : ''),
             result: this._fmtP(res) + (has ? ' ✎' : ''),
@@ -3132,6 +3178,8 @@ class Component extends DCLogic {
           };
         }),
       };
+      out.summary = 'Brings ' + this._fmtN(chBring) + ' a month · ' + (measured ? onTarget + ' of ' + measured + ' on target' : 'no results yet');
+      return out;
     });
     let closed = 0, ahead = 0;
     Object.values(s.crmData || {}).forEach(rd => (rd.pipeline || []).forEach(l => {
@@ -3146,6 +3194,8 @@ class Component extends DCLogic {
       kvSince: start, onKvSince: (e) => this.setState({ kpiSince: e.target.value || null }),
       kvBring: this._fmtN(bring), kvBringColor: bring + 0.05 >= (Number(goal) || 0) ? 'var(--s-green)' : 'var(--s-red)',
       kvClosed: closed, kvAhead: ahead, kvChannels: channels,
+      klOpen: isOpen('lost', false), klToggle: toggleFold('lost', false), klChevT: isOpen('lost', false) ? 'rotate(90deg)' : 'none',
+      kvNoteOpen: isOpen('note', false), kvNoteToggle: toggleFold('note', false), kvNoteChevT: isOpen('note', false) ? 'rotate(90deg)' : 'none',
       kvNote: 'Results run from the Since date to today. Answered, owners and dials come from the calling tracker, emails from Apollo. Booked counts cards on the day they were booked. Intro no-show and every step after it follow the people whose intro call was in the period, so each step is a share of the one before; upcoming calls count once they happen. KPIs bring = your plan volume for a month × every KPI. Use − / + or type to change a KPI. The pen lets you type over a result.',
     };
   }
@@ -8170,7 +8220,7 @@ class Component extends DCLogic {
     const nurVal = nur.reduce((a, n) => a + (n.valueNum || 0), 0);
     const sel = (rid, g, i) => !!(det && det.regionId === rid && det.group === g && det.leadIdx === i);
     const tones = { all: 'var(--s-muted)', leads: 'var(--s-green)', pipeline: '#5A93C9', recycle: 'var(--s-red)', notfit: 'var(--s-faint)', nurture: 'var(--s-orange)' };
-    const railDefs = [['all', 'All lists', sum.leads + sum.pipeline + sum.recycle + nf.length + nur.length], ['leads', 'Leads', sum.leads], ['pipeline', 'Pipeline', sum.pipeline], ['recycle', 'Recycle', sum.recycle], ['notfit', 'Not a fit', nf.length], ['nurture', 'Nurture', nur.length]];
+    const railDefs = [['all', 'All lists', sum.leads + sum.pipeline + sum.recycle + nf.length + nur.length], ['leads', 'Leads', sum.leads], ['pipeline', 'Pipeline', sum.pipeline], ['nurture', 'Nurture', nur.length], ['recycle', 'Recycle', sum.recycle], ['notfit', 'Not a fit', nf.length]];
     const crmRailLists = railDefs.map(([k, label, count]) => ({
       key: k, label, count, tone: tones[k],
       bg: grp === k ? 'var(--s-card3)' : 'transparent', color: grp === k ? 'var(--s-text)' : 'var(--s-muted)',
@@ -8182,7 +8232,7 @@ class Component extends DCLogic {
       secs.forEach(sec => {
         const g = sec.group;
         groups.push({
-          key: sec.key, label: sec.groupLabel, color: sec.groupColor, showRegion: (s.crmActiveRegion || 'all') === 'all', regionName: sec.regionName,
+          _k: g, key: sec.key, label: sec.groupLabel, color: sec.groupColor, showRegion: (s.crmActiveRegion || 'all') === 'all', regionName: sec.regionName,
           isPipeline: g === 'pipeline', monthValue: sec.monthValue, monthOptions: sec.monthOptions, onMonthChange: sec.onMonthChange,
           count: sec.count, totalValue: sec.totalValue, canAdd: true, importCsv: sec.importCsv, addLead: sec.addLead,
           dateHead: g === 'pipeline' ? 'Booked' : 'Last / next',
@@ -8250,7 +8300,22 @@ class Component extends DCLogic {
         })),
       });
     }
+    // 1105q: order of operations and accordions (open state is per device, never saved)
+    const RANK = { leads: 0, pipeline: 1, nurture: 2, recycle: 3, notfit: 4 };
+    const fold = s.crmFold || {}, searching = !!(s.crmSearch || '').trim();
+    groups.forEach((g, i) => { g._k = g._k || g.key; g._i = i; });
+    groups.sort((a, b) => (RANK[a._k] - RANK[b._k]) || (a._i - b._i));
+    const CHEV = (on) => on ? 'rotate(90deg)' : 'none';
+    groups.forEach(g => {
+      const def = !g.isEmpty && (g._k === 'leads' || g._k === 'pipeline' || grp !== 'all');
+      const on = searching || (fold[g.key] === undefined ? def : !!fold[g.key]);
+      g.open = on; g.chevT = CHEV(on); g.showTable = on && !g.isEmpty;
+      g.toggle = () => this.setState(st => { const f = { ...(st.crmFold || {}) }; f[g.key] = !on; return { crmFold: f }; });
+      g.isEmpty = on && g.isEmpty;
+    });
+    const totOn = !!fold.__totals;
     return {
+      crmTotOpen: totOn, crmTotChevT: CHEV(totOn), crmTotToggle: () => this.setState(st => ({ crmFold: { ...(st.crmFold || {}), __totals: !totOn } })),
       crmRailLists, crmBGroups: groups, crmBEmpty: groups.length === 0,
       crmRailPipelineValue: money(val.pipeline), crmRailRecycleValue: money(val.recycle), crmRailNurtureValue: money(nurVal),
     };

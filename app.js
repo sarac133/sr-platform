@@ -24,6 +24,8 @@
     useEffect(function () { var f = function () { setVw(window.innerWidth); }; window.addEventListener('resize', f); return function () { window.removeEventListener('resize', f); }; }, []);
     var navRef = React.useRef(null); SR.useFlip(navRef, '.sr-navrow[data-fk]', 'data-fk');
     var setClientsOpen = function (v) { setClientsOpenS(v); try { localStorage.setItem('sr_navclients', v ? '1' : '0'); } catch (e) {} };
+    var fo = useState(function () { try { return localStorage.getItem('sr_navfronts') === '1'; } catch (e) { return false; } }); var frontsOpen = fo[0], setFrontsOpenS = fo[1];
+    var setFrontsOpen = function (v) { setFrontsOpenS(v); try { localStorage.setItem('sr_navfronts', v ? '1' : '0'); } catch (e) {} };
     var na = useState(false); var navAuto = na[0], setNavAuto = na[1];
     useEffect(function () { var on = function (e) { if (e.data && e.data.sr === 'nav') setNavAuto(!!e.data.compact); }; window.addEventListener('message', on); return function () { window.removeEventListener('message', on); }; }, []);
     var SCR = ['home', 'overview', 'sales', 'clients', 'finance', 'drive'];
@@ -574,15 +576,20 @@
     };
     var palItems = function () {
       var it = [], edits = [];
-      [['home', 'Home'], ['overview', 'Overview'], ['clients', 'Clients'], ['finance', 'Finance'], ['drive', 'Drive']].forEach(function (n) { it.push({ g: 'Go to', label: n[1], sub: 'Page', fn: function () { setScreen(n[0]); setOpenId(null); } }); });
-      it.push({ g: 'Actions', label: 'Open settings', fn: function () { setSettingsOpen(true); } });
-      it.push({ g: 'Actions', label: 'Open automations and connections', fn: function () { setAutoOpen(true); } });
-      it.push({ g: 'Actions', label: 'Onboard a new client', fn: startOnboard });
-      it.push({ g: 'Actions', label: theme === 'light' ? 'Switch to dark mode' : 'Switch to light mode', fn: function () { setTheme(theme === 'light' ? 'dark' : 'light'); } });
-      it.push({ g: 'Actions', label: soundOn ? 'Turn the tick sound off' : 'Turn the tick sound on', fn: function () { var n = !soundOn; SR.setSound(n); setSoundOn(n); } });
-      it.push({ g: 'Actions', label: 'Open the Sales dashboard', fn: function () { setScreen('sales'); setOpenId(null); } });
+      var unreadN = notifs.filter(function (n) { return (!n.to || n.to === me) && !n.read; }).length;
+      it.push({ g: 'Actions', label: 'New task', ic: 'plus', kb: 'N', fn: function () { SR.kb.newTask(); } });
+      it.push({ g: 'Actions', label: 'Notifications', sub: unreadN ? unreadN + ' unread' : '', ic: 'bell', fn: function () { setBellOpen(true); } });
+      it.push({ g: 'Actions', label: 'Onboard a new client', ic: 'briefcase', fn: startOnboard });
+      it.push({ g: 'Actions', label: 'Open the Sales dashboard', ic: 'trend', kb: 'G S', fn: function () { setScreen('sales'); setOpenId(null); } });
+      it.push({ g: 'Actions', label: 'Automations and connections', ic: 'link', fn: function () { setAutoOpen(true); } });
+      it.push({ g: 'Actions', label: theme === 'light' ? 'Switch to dark mode' : 'Switch to light mode', ic: theme === 'light' ? 'moon' : 'sun', fn: function () { setTheme(theme === 'light' ? 'dark' : 'light'); } });
+      it.push({ g: 'Actions', label: 'Settings', ic: 'gear', fn: function () { setSettingsOpen(true); } });
+      it.push({ g: 'Actions', label: 'Keyboard shortcuts', ic: 'cmd', kb: '?', fn: function () { setHelpOpen(true); } });
+      it.push({ g: 'Actions', label: soundOn ? 'Turn the tick sound off' : 'Turn the tick sound on', ic: 'sound', fn: function () { var n = !soundOn; SR.setSound(n); setSoundOn(n); } });
+      [['home', 'Home', 'house'], ['overview', 'Overview', 'compass'], ['sales', 'Sales', 'trend'], ['clients', 'Clients', 'briefcase'], ['finance', 'Finance', 'wallet'], ['drive', 'Drive', 'drive']].forEach(function (n) { it.push({ g: 'Go to', label: (SR.uiprefs.labels || {})[n[0]] || n[1], ic: n[2], fn: function () { setScreen(n[0]); setOpenId(null); } }); });
+      var cic = SR.clientIcons(clients);
       clients.forEach(function (c) {
-        it.push({ g: 'Clients', label: c.name, sub: c.region, color: c.color, fn: function () { openClient(c.id); } });
+        it.push({ g: 'Clients', label: c.name, sub: c.region, mark: SR.ClientMark(c, 18, cic[c.id]), fn: function () { openClient(c.id); } });
         edits.push({ g: 'Actions', label: 'Edit ' + c.name, sub: 'Client details', color: c.color, fn: function () { setEditId(c.id); } });
       });
       tasks.forEach(function (t) { var c = SR.clientById(clients, t.clientId); it.push({ g: 'Tasks', label: t.name, sub: c.name + (t.date ? ' · ' + SR.fmtDeadline(t.date) : ''), color: c.color, done: t.done, fn: function () { if (t.clientId && t.clientId !== 'agency') openClient(t.clientId); setOpenId(t.id); } }); });
@@ -630,6 +637,7 @@
     var NAVI = { overview: 'compass', war: 'compass', home: 'house', clients: 'briefcase', calendar: 'clock', results: 'chart', finance: 'wallet', sales: 'trend', mytasks: 'check', drive: 'drive' };
     var logoOf = function (c) { if (c.logo) return c.logo; var d = String(c.domain || '').replace(/^https?:\/\//, '').replace(/\/.*$/, '').trim(); return d && d.indexOf('.') > 0 ? 'https://www.google.com/s2/favicons?sz=128&domain=' + encodeURIComponent(d) : ''; };
     var ini = function (n) { return String(n || '?').split(/\s+/).slice(0, 2).map(function (w) { return w.charAt(0); }).join('').toUpperCase(); };
+    var CIC = SR.clientIcons(clients);
     var toggleBtn = html`<button type="button" class="navtog" aria-label=${compact ? 'Expand the menu' : 'Tuck the menu in'} title=${compact ? 'Expand the menu' : 'Tuck the menu in'} onClick=${function () { if (navMin) setNavMin(false); else if (compact) { setNavAuto(false); setNavMin(false); } else setNavMin(true); }}>${compact ? '»' : '«'}</button>`;
     var favs = clients.filter(function (c) { return c.fav; });
     var myDue = tasks.filter(function (t) { return !t.done && t.owner === me && t.date && t.date <= SR.TODAY; }).length;
@@ -661,7 +669,7 @@
     };
     var logoImg = function (c, px) {
       var u = logoOf(c);
-      return html`<span style=${'width:' + px + 'px;height:' + px + 'px;flex:none;position:relative;display:block'}>${u ? html`<img src=${u} alt="" width=${px} height=${px} style=${'width:' + px + 'px;height:' + px + 'px;object-fit:contain;display:block;border-radius:' + Math.round(px / 4) + 'px'} onError=${function (e) { e.target.style.display = 'none'; if (e.target.nextSibling) e.target.nextSibling.style.display = 'flex'; }} />` : null}<span style=${'width:' + px + 'px;height:' + px + 'px;border-radius:' + Math.round(px / 3.2) + 'px;align-items:center;justify-content:center;font-size:' + (px > 20 ? 11 : 10) + 'px;font-weight:700;color:#fff;background:' + c.color + ';display:' + (u ? 'none' : 'flex')}>${ini(c.name).charAt(0)}</span></span>`;
+      return html`<span style=${'width:' + px + 'px;height:' + px + 'px;flex:none;position:relative;display:block'}>${u ? html`<img src=${u} alt="" width=${px} height=${px} style=${'width:' + px + 'px;height:' + px + 'px;object-fit:contain;display:block;border-radius:' + Math.round(px / 4) + 'px'} onError=${function (e) { e.target.style.display = 'none'; if (e.target.nextSibling) e.target.nextSibling.style.display = 'flex'; }} />` : null}<span style=${'width:' + px + 'px;height:' + px + 'px;border-radius:' + Math.round(px / 3.2) + 'px;align-items:center;justify-content:center;font-size:' + (px > 20 ? 11 : 10) + 'px;font-weight:700;color:#fff;display:' + (u ? 'none' : 'flex')}>${SR.ClientMark(c, px, CIC[c.id])}</span></span>`;
     };
     var shortN = function (n) { return String(n).replace(/\s+(Consulting|Services?)$/i, '').replace(/\s+for\s+Expats$/i, ''); };
     var clientRow = function (c, grp) {
@@ -676,23 +684,33 @@
       };
       var dcls = dropAt && dropAt.id === c.id && dropAt.g === grp ? (dropAt.task ? ' tdrop' : dropAt.after ? ' dbot' : ' dtop') : '';
       if (compact) return html`<div key=${grp + c.id} data-fk=${grp + c.id} class=${'sr-navrow' + dcls} ...${dp}><button type="button" title=${c.name} aria-label=${c.name} onClick=${function () { openClient(c.id); }} style=${navItem(on) + ';justify-content:center;padding:0;flex:1;min-height:36px;width:100%'}>${logoImg(c, 22)}</button></div>`;
-      return html`<div key=${grp + c.id} data-fk=${grp + c.id} class=${'sr-navrow' + dcls} onContextMenu=${function (e) { SR.clientMenu(e, c); }} ...${dp}><button type="button" onClick=${function () { openClient(c.id); }} style=${navItem(on) + ';flex:1;min-width:0;min-height:28px'}><span class="sr-ib" style=${'background:' + c.color}>${ini(c.name)}</span><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${shortN(c.name)}</span></button>
+      return html`<div key=${grp + c.id} data-fk=${grp + c.id} class=${'sr-navrow' + dcls} onContextMenu=${function (e) { SR.clientMenu(e, c); }} ...${dp}><button type="button" onClick=${function () { openClient(c.id); }} style=${navItem(on) + ';flex:1;min-width:0;min-height:28px'}>${SR.ClientMark(c, 20, CIC[c.id])}<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${shortN(c.name)}</span></button>
         <button type="button" class=${'sr-navfav' + (c.fav ? ' on' : '')} aria-label=${c.fav ? 'Remove from favorites' : 'Add to favorites'} title=${c.fav ? 'Remove from favorites' : 'Add to favorites'} onClick=${function () { toggleFav(c); }}><svg width="13" height="13" viewBox="0 0 24 24" fill=${c.fav ? 'currentColor' : 'none'} stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg></button>
         <button type="button" class="sr-navmore" aria-label=${'Options for ' + c.name} title="Options" onClick=${function (e) { var r = e.currentTarget.getBoundingClientRect(); SR.clientMenu({ preventDefault: function () {}, stopPropagation: function () {}, clientX: r.right, clientY: r.bottom + 4 }, c); }}>⋯</button>
         <button type="button" class=${'sr-navdel' + (askd ? ' ask' : '')} aria-label=${'Delete ' + c.name} title="Delete client" onClick=${function () { if (askd) deleteClient(c.id); else { setDelId(c.id); setTimeout(function () { setDelId(function (x) { return x === c.id ? null : x; }); }, 3000); } }}>${askd ? 'Delete?' : SR.Icon('close', 13)}</button></div>`;
     };
     var sidebar = html`<nav aria-label="Main" ref=${navRef} class="sr-nav" style=${'flex:0 0 ' + (compact ? 56 : navW) + 'px;width:' + (compact ? 56 : navW) + 'px;max-width:' + (compact ? 56 : navW) + 'px;padding:14px ' + (compact ? 6 : 10) + 'px;background:var(--nav);color:#E8ECF2;box-sizing:border-box;display:flex;flex-direction:column;gap:14px;overflow:hidden'}>
       <div class="sr-brand" style=${compact ? 'justify-content:center;flex-direction:column;gap:8px' : ''}><span class="sr-bmark">${SR.Logo(compact ? 26 : 22)}</span>${compact ? null : html`<b>Eclipse</b><span>Sarac Ramsay</span>`}${toggleBtn}</div>
-      <div style="display:flex;flex-direction:column;gap:1px">${navOrder().map(navBtn)}</div>
-      ${favs.length ? html`<div style="display:flex;flex-direction:column;gap:1px">${compact ? null : html`<div class="sr-navhd">Favorites</div>`}${favs.map(function (c) { return clientRow(c, 'f'); })}</div>` : null}
-      <div style="display:flex;flex-direction:column;gap:1px">
-        ${compact ? html`<div style="height:1px;background:var(--border);margin:2px 6px"></div>` : null}<button type="button" style=${compact ? 'display:none' : ''} class="sr-navhd sr-navhdb" aria-expanded=${clientsOpen} title=${clientsOpen ? 'Hide clients' : 'Show clients'} onClick=${function () { setClientsOpen(!clientsOpen); }}>Clients</button>
-        ${clientsOpen ? html`${clients.map(function (c) { return clientRow(c, 'c'); })}${compact ? null : html`<button type="button" class="sr-onb" onClick=${startOnboard}>+ Onboard client</button>`}` : null}
-      </div>
-      ${compact ? null : html`<div style="display:flex;flex-direction:column;gap:1px"><div class="sr-navhd">Battlefronts</div>
+      ${(function () {
+        var ord = navOrder();
+        var G = [['Workspace', ['home', 'overview']], ['Growth', ['sales', 'clients']], ['Operations', ['finance', 'drive']]];
+        var chev = function (open, fn, label) { return html`<button type="button" class=${'sr-fold' + (open ? ' on' : '')} aria-expanded=${open} aria-label=${label} title=${label} onClick=${fn}>${SR.Icon('chevron', 13)}</button>`; };
+        return html`<div class="sr-ngrps">${G.map(function (g) {
+          var keys = g[1].filter(function (k) { return ord.indexOf(k) > -1; }).sort(function (a, b) { return ord.indexOf(a) - ord.indexOf(b); });
+          return html`<div key=${g[0]} class="sr-ngrp">${compact ? html`<div class="sr-ngsep"></div>` : html`<div class="sr-navlbl">${g[0]}</div>`}
+            ${keys.map(function (k) {
+              if (k === 'clients') return html`<div key=${k} class="sr-nsubw"><div class="sr-nrow2">${navBtn(k)}${compact ? null : chev(clientsOpen, function () { setClientsOpen(!clientsOpen); }, clientsOpen ? 'Hide clients' : 'Show clients')}</div>
+                ${clientsOpen ? html`<div class=${compact ? '' : 'sr-nsub'}>${clients.map(function (c) { return clientRow(c, 'c'); })}${compact ? null : html`<button type="button" class="sr-onb" onClick=${startOnboard}>+ Onboard client</button>`}</div>` : null}</div>`;
+              if (k === 'overview' && !compact) return html`<div key=${k} class="sr-nsubw"><div class="sr-nrow2">${navBtn(k)}${chev(frontsOpen, function () { setFrontsOpen(!frontsOpen); }, frontsOpen ? 'Hide battlefronts' : 'Show battlefronts')}</div>
+                ${frontsOpen ? html`<div class="sr-nsub">
         ${SR.fronts([]).map(function (f) { var on = screen === 'front' && activeFront === f.id; return html`<div key=${f.id} class="sr-navrow" onContextMenu=${function (e) { SR.frontMenu(e, f); }} onDragOver=${function (e) { if (SR._drag != null) { e.preventDefault(); e.currentTarget.classList.add('tdrop'); } }} onDragLeave=${function (e) { e.currentTarget.classList.remove('tdrop'); }} onDrop=${function (e) { e.currentTarget.classList.remove('tdrop'); if (SR._drag == null) return; e.preventDefault(); var tid = SR._drag; SR._drag = null; SR.dnd.dropOnClient(tid, f.id); }}><button type="button" onClick=${function () { setActiveFront(f.id); setScreen('front'); setOpenId(null); }} style=${navItem(on) + ';flex:1;min-width:0;min-height:28px'}><span class="sr-ib" style=${'background:' + f.color + ';width:20px;height:20px;border-radius:6px;flex:none'}></span><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${f.name}</span></button>${true ? html`<button type="button" class="sr-navdel" aria-label=${'Remove ' + f.name} title="Delete battlefront" onClick=${function () { var n = tasks.filter(function (t) { return t.clientId === f.id; }).length; ask('Delete ' + f.name + '?', n ? 'Its ' + n + ' task' + (n === 1 ? '' : 's') + ' will move to another battlefront.' : 'This battlefront has no tasks.', 'Delete battlefront', function () { delFront(f.id); }); }}>${SR.Icon('close', 13)}</button>` : null}</div>`; })}
         ${newFront === null ? html`<button type="button" class="sr-onb" onClick=${function () { setNewFront(''); }}>+ New battlefront</button>` : html`<input class="sr-navren" autofocus placeholder="Name it, press Enter" value=${newFront} ref=${function (el) { if (el && !el._f) { el._f = 1; el.focus(); } }} onInput=${function (e) { setNewFront(e.target.value); }} onKeyDown=${function (e) { if (e.key === 'Enter') { addFront(newFront); setNewFront(null); } else if (e.key === 'Escape') setNewFront(null); }} onBlur=${function () { if (newFront && newFront.trim()) addFront(newFront); setNewFront(null); }} />`}
-      </div>`}
+                </div>` : null}</div>`;
+              return navBtn(k);
+            })}</div>`;
+        })}</div>`;
+      })()}
+      ${favs.length ? html`<div class="sr-ngrp">${compact ? html`<div class="sr-ngsep"></div>` : html`<div class="sr-navlbl">Favorites</div>`}${favs.map(function (c) { return clientRow(c, 'f'); })}</div>` : null}
       <div class="sr-nfoot" style=${compact ? 'display:none' : ''}>${me} · ${saveState === 'saving' ? 'Saving…' : saveState === 'error' ? 'Not saved, retrying' : (SR.store.mode === 'cloud' ? 'Saved' : 'Saved on this device')}</div>
       <div class="sr-nresize" style=${compact ? 'display:none' : ''} title="Drag to resize, double-click to reset" onDoubleClick=${function () { setNavW(232); try { localStorage.setItem('sr_navw', '232'); } catch (x) {} }} onMouseDown=${function (e) { e.preventDefault(); var x0 = e.clientX, w0 = navW, last = w0; document.body.style.cursor = 'ew-resize'; var mv = function (ev) { last = Math.max(200, Math.min(420, w0 + ev.clientX - x0)); setNavW(last); }; var up = function () { document.removeEventListener('mousemove', mv); document.removeEventListener('mouseup', up); document.body.style.cursor = ''; try { localStorage.setItem('sr_navw', String(last)); } catch (x) {} }; document.addEventListener('mousemove', mv); document.addEventListener('mouseup', up); }}></div>
     </nav>`;
@@ -702,9 +720,9 @@
     var topbar = html`<div class="sr-top" style="display:flex;justify-content:space-between;align-items:center;gap:12px">
       <div style="font-size:13px;color:var(--muted)">${crumb}</div>
       <div style="display:flex;align-items:center;gap:8px">
-      <${SR.Bell} notifs=${notifs} me=${me} setMe=${setMe} open=${bellOpen} setOpen=${setBellOpen} onOpenTask=${function (id) { if (id != null) { setBellOpen(false); setOpenId(id); } }} setNotifs=${setNotifs} onAuto=${function () { setBellOpen(false); setAutoOpen(true); }} />
-      <button type="button" class="kbtn" onClick=${function () { setPalOpen(true); }} aria-label="Search and commands">Search <kbd>${/Mac|iPhone|iPad/.test(navigator.platform || '') ? '⌘' : 'Ctrl'} K</kbd></button>
-      <button type="button" class="tb-av" aria-label="Your account and settings" title=${me} onClick=${function (e) { var r = e.currentTarget.getBoundingClientRect(); var it = [{ head: me }, { label: 'Settings', fn: function () { setSettingsOpen(true); } }, { label: 'Edit profile', fn: function () { setProfOpen(true); } }, { label: 'Keyboard shortcuts', fn: function () { setHelpOpen(true); } }]; if (SR.store.mode === 'cloud') it.push({ sep: true }, { label: 'Sign out', danger: true, fn: function () { SR.store.signOut(); } }); SR.openMenuAt(r.right - 200, r.bottom + 6, it); }}>${SR.Avatar(me, 28)}</button>
+      <button type="button" class="tb-search" onClick=${function () { setPalOpen(true); }} aria-label="Search and quick actions" title="Search and quick actions">${SR.Icon('search', 14)}<span>Search</span><kbd>${/Mac|iPhone|iPad/.test(navigator.platform || '') ? '⌘' : 'Ctrl'} K</kbd></button>
+      ${bellOpen ? html`<div class="tb-bell"><div class="tb-bell-bg" onMouseDown=${function () { setBellOpen(false); }}></div><${SR.Bell} notifs=${notifs} me=${me} setMe=${setMe} open=${true} setOpen=${setBellOpen} onOpenTask=${function (id) { if (id != null) { setBellOpen(false); setOpenId(id); } }} setNotifs=${setNotifs} onAuto=${function () { setBellOpen(false); setAutoOpen(true); }} /></div>` : null}
+      <button type="button" class=${'tb-av' + (notifs.some(function (n) { return (!n.to || n.to === me) && !n.read; }) ? ' has-n' : '')} aria-label="Your account and settings" title=${me} onClick=${function (e) { var r = e.currentTarget.getBoundingClientRect(); var un = notifs.filter(function (n) { return (!n.to || n.to === me) && !n.read; }).length; var it = [{ head: me }, { label: 'Notifications' + (un ? ' (' + un + ')' : ''), fn: function () { setBellOpen(true); } }, { label: 'Settings', fn: function () { setSettingsOpen(true); } }, { label: 'Edit profile', fn: function () { setProfOpen(true); } }, { label: 'Keyboard shortcuts', fn: function () { setHelpOpen(true); } }]; if (SR.store.mode === 'cloud') it.push({ sep: true }, { label: 'Sign out', danger: true, fn: function () { SR.store.signOut(); } }); SR.openMenuAt(r.right - 200, r.bottom + 6, it); }}>${SR.Avatar(me, 28)}</button>
       </div>
     </div>`;
 
@@ -723,7 +741,7 @@
     else if (screen === 'mytasks') body = html`<${SR.Home} ...${taskProps} who=${who} setWho=${setWho} openClient=${openClient} me=${me} />`;
     else if (screen === 'clients') body = html`<${SR.Clients} tasks=${tasks} clients=${clients} openClient=${openClient} go=${startOnboard} />`;
     else if (screen === 'onboard') body = html`<${SR.Onboarding} draft=${draft} step=${step} proj=${proj} setProj=${setProj} setField=${setField} next=${onbNext} back=${onbBack} reset=${onbReset} doneClient=${doneClient} openClient=${openClient} />`;
-    else if (screen === 'sales') body = html`<iframe class="sales-frame" title="Sales dashboard" src=${'./sales/index.html?v=' + (SR.BUILD || '1105p')}></iframe>`;
+    else if (screen === 'sales') body = html`<iframe class="sales-frame" title="Sales dashboard" src=${'./sales/index.html?v=' + (SR.BUILD || '1105q')}></iframe>`;
     else if (screen === 'finance') body = html`<${SR.Finance} clients=${clients} />`;
     else if (screen === 'drive') body = html`<${SR.Drive} />`;
     else if (screen === 'results') body = html`<${SR.Results} clients=${clients} resPick=${resPick} setResPick=${setResPick} period=${period} setPeriod=${setPeriod} imported=${imported} doImport=${function (id) { setImported(function (o) { var n = Object.assign({}, o); n[id] = true; return n; }); }} />`;

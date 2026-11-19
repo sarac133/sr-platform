@@ -516,7 +516,50 @@ window.SR = window.SR || {};
     briefcase: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a2 2 0 012-2h2a2 2 0 012 2v2M3 13h18"/>',
     clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
     pencil: '<path d="M4 20l4-1 11-11-3-3L5 16l-1 4z"/>',
-    plus: '<path d="M12 5v14M5 12h14"/>'
+    plus: '<path d="M12 5v14M5 12h14"/>',
+    /* 1105q: client marks and nav */
+    crown: '<path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5L3 8z"/>',
+    waves: '<path d="M2 9c2-1.5 3.5-1.5 5 0s3.5 1.5 5 0 3.5-1.5 5 0 3.5 1.5 5 0M2 15c2-1.5 3.5-1.5 5 0s3.5 1.5 5 0 3.5-1.5 5 0 3.5 1.5 5 0"/>',
+    umbrella: '<path d="M3 12a9 9 0 0118 0H3zM12 12v7a2 2 0 004 0M12 3v0"/>',
+    sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+    bed: '<path d="M3 18V6M3 14h18v4M21 14v-2a3 3 0 00-3-3h-7v5"/><circle cx="7" cy="11" r="1.6"/>',
+    handshake: '<path d="M8 12l3 3a1.5 1.5 0 002-2l-3-3M2 11l4-4 4 1 3-2 3 1 4 4-5 5M6 15l2 2a1.5 1.5 0 002-2"/>',
+    heart: '<path d="M12 20s-8-4.9-8-11a4.5 4.5 0 018-2.8A4.5 4.5 0 0120 9c0 6.1-8 11-8 11z"/>',
+    leaf: '<path d="M5 19c0-8 5-13 15-14-1 10-6 15-14 15M5 19l7-7"/>',
+    bolt: '<path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z"/>',
+    gem: '<path d="M6 3h12l4 6-10 12L2 9l4-6zM2 9h20M9 3l3 18 3-18"/>',
+    rocket: '<path d="M14 4c3-1 6-1 6-1s0 3-1 6l-6 6-5-5 6-6zM9 10l-4 1-2 3 4 1M14 15l-1 4-3 2-1-4"/><circle cx="15.5" cy="8.5" r="1.3"/>',
+    star: '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>',
+    anchor: '<circle cx="12" cy="5" r="2"/><path d="M12 7v14M5 13a7 7 0 0014 0M8 11h8"/>',
+    building: '<rect x="5" y="3" width="14" height="18" rx="1.5"/><path d="M9 7h2M13 7h2M9 11h2M13 11h2M9 15h2M13 15h2M11 21v-3h2v3"/>',
+    cup: '<path d="M4 8h13v5a5 5 0 01-5 5H9a5 5 0 01-5-5V8zM17 9h1.5a2.5 2.5 0 010 5H17M7 3v2M11 3v2"/>',
+    car: '<path d="M5 16V11l2-5h10l2 5v5M3 16h18v3H3zM5 11h14"/><circle cx="7.5" cy="16" r="1.5"/><circle cx="16.5" cy="16" r="1.5"/>',
+    cart: '<path d="M3 4h2l2.5 11h11L21 7H6.5"/><circle cx="9" cy="19" r="1.5"/><circle cx="17" cy="19" r="1.5"/>',
+    chevron: '<path d="M9 6l6 6-6 6"/>',
+    cmd: '<path d="M9 6a3 3 0 10-3 3h12a3 3 0 10-3-3v12a3 3 0 103-3H6a3 3 0 103 3V6z"/>',
+    gear: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-2.9 1.2V21a2 2 0 01-4 0v-.1a1.7 1.7 0 00-2.9-1.2l-.1.1a2 2 0 11-2.8-2.8l.1-.1A1.7 1.7 0 003 15H3a2 2 0 010-4h.1a1.7 1.7 0 001.2-2.9l-.1-.1a2 2 0 112.8-2.8l.1.1A1.7 1.7 0 009 3.6V3a2 2 0 014 0v.1a1.7 1.7 0 002.9 1.2l.1-.1a2 2 0 112.8 2.8l-.1.1A1.7 1.7 0 0021 9h.1a2 2 0 010 4H21a1.7 1.7 0 00-1.6 2z"/>',
+    moon: '<path d="M20 14.5A8 8 0 019.5 4a8 8 0 1010.5 10.5z"/>',
+    sound: '<path d="M4 9v6h4l5 4V5L8 9H4zM17 9a4 4 0 010 6M19.5 6.5a8 8 0 010 11"/>'
+  };
+  /* 1105q: each client gets its own icon instead of initials. Picked from the name, never repeated. */
+  var CI_RULES = [[/hotel|villa|resort|stay|\binn\b|hostel/i, 'bed'], [/pool|swim|aqua|water|marine|boat|yacht/i, 'waves'], [/insur/i, 'umbrella'], [/helios|sun|solar/i, 'sun'], [/regency|royal|crown|king|prestige|luxe/i, 'crown'], [/\bhr\b|people|talent|recruit|staff/i, 'users'], [/ally|partner|legal|law|consult/i, 'handshake'], [/malaga|travel|tour|look|map|spain|trip/i, 'pin'], [/clinic|dental|health|med|care/i, 'heart'], [/home|house|propert|estate|realt/i, 'house'], [/cafe|coffee|food|restaurant|bar\b/i, 'cup'], [/car\b|auto|motor/i, 'car'], [/shop|store|retail|commerce/i, 'cart'], [/tech|soft|digital|\bai\b|app/i, 'bolt'], [/green|eco|garden|land/i, 'leaf'], [/build|construct|atrium/i, 'building']];
+  var CI_SPARE = ['gem', 'rocket', 'star', 'anchor', 'leaf', 'bolt', 'building', 'spark', 'globe', 'target', 'compass', 'cup', 'heart', 'shield'];
+  SR.clientIcons = function (clients) {
+    var used = {}, out = {};
+    (clients || []).forEach(function (c) { if (c.icon && ICONS[c.icon]) { out[c.id] = c.icon; used[c.icon] = 1; } });
+    (clients || []).forEach(function (c) {
+      if (out[c.id]) return;
+      var hay = (c.name || '') + ' ' + (c.domain || '') + ' ' + (c.industry || '');
+      var pick = null;
+      CI_RULES.forEach(function (r) { if (!pick && r[0].test(hay) && !used[r[1]]) pick = r[1]; });
+      if (!pick) { var h = 0; String(c.id || c.name).split('').forEach(function (ch) { h = (h * 31 + ch.charCodeAt(0)) >>> 0; }); for (var i = 0; i < CI_SPARE.length && !pick; i++) { var k = CI_SPARE[(h + i) % CI_SPARE.length]; if (!used[k]) pick = k; } }
+      pick = pick || 'briefcase'; used[pick] = 1; out[c.id] = pick;
+    });
+    return out;
+  };
+  SR.ClientMark = function (c, size, icon) {
+    var z = size || 20;
+    return html`<span class="sr-cmark" style=${'--cc:' + (c.color || '#8F99AA') + ';width:' + z + 'px;height:' + z + 'px;border-radius:' + Math.round(z / 3.4) + 'px'} aria-hidden="true">${SR.Icon(icon || (SR.clientIcons([c])[c.id]), Math.round(z * 0.62))}</span>`;
   };
   SR.Icon = function (name, size) {
     var z = size || 16;
@@ -1026,14 +1069,15 @@ window.SR = window.SR || {};
     var qs = R.useState(''), q = qs[0], setQ = qs[1], is = R.useState(0), idx = is[0], setIdx = is[1], inp = R.useRef(null), box = R.useRef(null);
     R.useEffect(function () { if (inp.current) inp.current.focus(); }, []);
     var toks = q.toLowerCase().split(/\s+/).filter(Boolean);
-    var order = ['Go to', 'Actions', 'Clients', 'Results', 'Tasks'];
+    var order = ['Actions', 'Go to', 'Clients', 'Results', 'Tasks'];
+    var GL = { Actions: 'Quick actions' };
     var list = [];
     order.forEach(function (g) {
       var rows = p.items.filter(function (x) { return x.g === g; });
       if (!toks.length) { if (g === 'Tasks' || g === 'Results') return; rows = rows.filter(function (x) { return g !== 'Actions' || !/^Edit /.test(x.label); }); }
       else rows = rows.filter(function (x) { var h = (x.label + ' ' + (x.sub || '')).toLowerCase(); return toks.every(function (t) { return h.indexOf(t) > -1; }); })
         .sort(function (a, b) { var s = function (x) { var l = x.label.toLowerCase(); return l.indexOf(toks[0]) === 0 ? 0 : l.indexOf(toks[0]) > -1 ? 1 : 2; }; return s(a) - s(b); });
-      rows.slice(0, g === 'Tasks' ? 8 : 6).forEach(function (x) { list.push(x); });
+      rows.slice(0, g === 'Tasks' ? 8 : g === 'Actions' && !toks.length ? 8 : 6).forEach(function (x) { list.push(x); });
     });
     var onKey = function (e) {
       if (e.key === 'Escape') { e.preventDefault(); p.onClose(); }
@@ -1044,16 +1088,16 @@ window.SR = window.SR || {};
     R.useEffect(function () { var el = box.current && box.current.querySelector('.pal-i.on'); if (el && el.scrollIntoView) el.scrollIntoView({ block: 'nearest' }); }, [idx, q]);
     var lastG = '';
     return html`<div class="pal-bg" onMouseDown=${function (e) { if (e.target === e.currentTarget) p.onClose(); }}>
-      <div class="pal" role="dialog" aria-modal="true" aria-label="Search and commands" onKeyDown=${onKey}>
-        <input ref=${inp} type="text" placeholder="Search clients, tasks, results or type a command" value=${q} onChange=${function (e) { setQ(e.target.value); setIdx(0); }} onInput=${function (e) { setQ(e.target.value); setIdx(0); }} aria-label="Search" />
+      <div class="pal" role="dialog" aria-modal="true" aria-label="Quick actions" onKeyDown=${onKey}>
+        <div class="pal-in">${SR.Icon('search', 18)}<input ref=${inp} type="text" placeholder="Search or jump to anything..." value=${q} onChange=${function (e) { setQ(e.target.value); setIdx(0); }} onInput=${function (e) { setQ(e.target.value); setIdx(0); }} aria-label="Search" /><kbd>Esc</kbd></div>
         <div class="pal-list" ref=${box} role="listbox">
           ${list.length ? list.map(function (it, i) {
-            var head = it.g !== lastG ? (lastG = it.g, html`<div class="pal-h" key=${'h' + i}>${it.g}</div>`) : null;
+            var head = it.g !== lastG ? (lastG = it.g, html`<div class="pal-h" key=${'h' + i}>${GL[it.g] || it.g}</div>`) : null;
             return [head, html`<button key=${i} type="button" role="option" aria-selected=${i === idx ? 'true' : 'false'} class=${'pal-i' + (i === idx ? ' on' : '')} onMouseMove=${function () { if (idx !== i) setIdx(i); }} onClick=${function () { p.onClose(); it.fn(); }}>
-              ${it.color ? html`<span class="dot" style=${'background:' + it.color}></span>` : null}<span style=${it.done ? 'text-decoration:line-through;opacity:.6' : ''}>${it.label}</span>${it.sub ? html`<span class="pm">${it.sub}</span>` : null}</button>`];
+              ${it.mark ? it.mark : it.ic ? html`<span class="pal-ic">${SR.Icon(it.ic, 16)}</span>` : it.color ? html`<span class="dot" style=${'background:' + it.color}></span>` : null}<span style=${it.done ? 'text-decoration:line-through;opacity:.6' : ''}>${it.label}</span>${it.sub ? html`<span class="pm">${it.sub}</span>` : null}${it.kb ? html`<kbd class="pal-kb">${it.kb}</kbd>` : null}</button>`];
           }) : html`<div style="padding:22px;font-size:14px;color:var(--muted)">Nothing matches "${q}".</div>`}
         </div>
-        <div class="pal-foot"><span>↑ ↓ to move</span><span>Enter to open</span><span>Esc to close</span></div>
+        <div class="pal-foot"><span><kbd>↑</kbd><kbd>↓</kbd> move</span><span><kbd>Enter</kbd> open</span><span style="margin-left:auto"><kbd>${/Mac|iPhone|iPad/.test(navigator.platform || '') ? '⌘' : 'Ctrl'}</kbd><kbd>K</kbd> toggle</span></div>
       </div></div>`;
   };
 })(window.SR);

@@ -487,7 +487,7 @@ window.SR = window.SR || {};
       'calcActiveMonth', 'cbChannel', 'cbFilter', 'clFilterCampaign', 'clSortBy', 'clSortDir', 'crmActiveRegion', 'crmColWidths',
       'crmDueOnly', 'crmFilterApolloStatus', 'crmFilterOverdue', 'crmRecycleSortDir', 'eiTab', 'emRange', 'goalsPanelOpen',
       'kpiMonthOffset', 'kpiRangeEnd', 'kpiRangeMode', 'kpiRangeStart', 'nsWeek', 'ovView', 'ovWeekOffset', 'poOpen',
-      'sqFrom', 'sqPeriod', 'sqShowHidden', 'sqStatus', 'sqTo', 'nsAskDate', 'nsAskTime'];
+      'sqFrom', 'sqPeriod', 'sqShowHidden', 'sqStatus', 'sqTo', 'nsAskDate', 'nsAskTime', 'kgFold', 'crmFold'];
     var isView = {}; VIEW.forEach(function (k) { isView[k] = 1; });
     var enc = function (s) { return encodeURIComponent(String(s)).replace(/~/g, '%7E'); };
     var dec = function (s) { try { return decodeURIComponent(s); } catch (e) { return s; } };
