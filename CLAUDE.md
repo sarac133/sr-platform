@@ -87,6 +87,7 @@ If saving fails again, ask Matt for the chip text and the browser console error 
 - 1105w: background glow is neutral grey (no blue or purple; `--amb` in styles.css and sales/index.html). Battlefronts in the nav show grey icons instead of colour squares (`SR.frontIcon`, `SR.FrontMark` in ui.js; name keywords, `f.icon` overrides). Overview hub planets keep their colours.
 - 1105x: right-click menus (`.ctx`, `.sr-navmenu`) are solid, not glass.
 - 1105y: Sales screen fills the width next to the menu: `.sr-main.on-sales` padding 12-14px on desktop, inner Sales page padding 18px in embed mode.
+- 1105z: fix for 1105y: the top bar still stretched 64px into the removed padding, so the page scrolled sideways and the menu was cut off. `.sr-top` margins now match the Sales padding. If main padding changes, change `.sr-top` margins with it.
 - Folders `sales-dashboard` and `seo-platform` were removed and merged here. `seo-platform` can be restored with `git clone https://github.com/sarac133/seo-platform.git`. The old standalone sales-dashboard was never in git; this repo's `sales/` is the newer version.
 
 ## Testing notes
