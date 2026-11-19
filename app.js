@@ -694,15 +694,14 @@
       ${(function () {
         var ord = navOrder();
         var G = [['Workspace', ['home', 'overview']], ['Growth', ['sales', 'clients']], ['Operations', ['finance', 'drive']]];
-        var chev = function (open, fn, label) { return html`<button type="button" class=${'sr-fold' + (open ? ' on' : '')} aria-expanded=${open} aria-label=${label} title=${label} onClick=${fn}>${SR.Icon('chevron', 13)}</button>`; };
         return html`<div class="sr-ngrps">${G.map(function (g) {
           var keys = g[1].filter(function (k) { return ord.indexOf(k) > -1; }).sort(function (a, b) { return ord.indexOf(a) - ord.indexOf(b); });
           return html`<div key=${g[0]} class="sr-ngrp">${compact ? html`<div class="sr-ngsep"></div>` : html`<div class="sr-navlbl">${g[0]}</div>`}
             ${keys.map(function (k) {
-              if (k === 'clients') return html`<div key=${k} class="sr-nsubw"><div class="sr-nrow2">${navBtn(k)}${compact ? null : chev(clientsOpen, function () { setClientsOpen(!clientsOpen); }, clientsOpen ? 'Hide clients' : 'Show clients')}</div>
-                ${clientsOpen ? html`<div class=${compact ? '' : 'sr-nsub'}>${clients.map(function (c) { return clientRow(c, 'c'); })}${compact ? null : html`<button type="button" class="sr-onb" onClick=${startOnboard}>+ Onboard client</button>`}</div>` : null}</div>`;
-              if (k === 'overview' && !compact) return html`<div key=${k} class="sr-nsubw"><div class="sr-nrow2">${navBtn(k)}${chev(frontsOpen, function () { setFrontsOpen(!frontsOpen); }, frontsOpen ? 'Hide battlefronts' : 'Show battlefronts')}</div>
-                ${frontsOpen ? html`<div class="sr-nsub">
+              if (k === 'clients') return html`<div key=${k} class="sr-nsubw"><div class="sr-nrow2">${navBtn(k)}</div>
+                ${true ? html`<div class=${compact ? '' : 'sr-nsub'}>${clients.map(function (c) { return clientRow(c, 'c'); })}${compact ? null : html`<button type="button" class="sr-onb" onClick=${startOnboard}>+ Onboard client</button>`}</div>` : null}</div>`;
+              if (k === 'overview' && !compact) return html`<div key=${k} class="sr-nsubw"><div class="sr-nrow2">${navBtn(k)}</div>
+                ${true ? html`<div class="sr-nsub">
         ${SR.fronts([]).map(function (f) { var on = screen === 'front' && activeFront === f.id; return html`<div key=${f.id} class="sr-navrow" onContextMenu=${function (e) { SR.frontMenu(e, f); }} onDragOver=${function (e) { if (SR._drag != null) { e.preventDefault(); e.currentTarget.classList.add('tdrop'); } }} onDragLeave=${function (e) { e.currentTarget.classList.remove('tdrop'); }} onDrop=${function (e) { e.currentTarget.classList.remove('tdrop'); if (SR._drag == null) return; e.preventDefault(); var tid = SR._drag; SR._drag = null; SR.dnd.dropOnClient(tid, f.id); }}><button type="button" onClick=${function () { setActiveFront(f.id); setScreen('front'); setOpenId(null); }} style=${navItem(on) + ';flex:1;min-width:0;min-height:28px'}><span class="sr-ib" style=${'background:' + f.color + ';width:20px;height:20px;border-radius:6px;flex:none'}></span><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${f.name}</span></button>${true ? html`<button type="button" class="sr-navdel" aria-label=${'Remove ' + f.name} title="Delete battlefront" onClick=${function () { var n = tasks.filter(function (t) { return t.clientId === f.id; }).length; ask('Delete ' + f.name + '?', n ? 'Its ' + n + ' task' + (n === 1 ? '' : 's') + ' will move to another battlefront.' : 'This battlefront has no tasks.', 'Delete battlefront', function () { delFront(f.id); }); }}>${SR.Icon('close', 13)}</button>` : null}</div>`; })}
         ${newFront === null ? html`<button type="button" class="sr-onb" onClick=${function () { setNewFront(''); }}>+ New battlefront</button>` : html`<input class="sr-navren" autofocus placeholder="Name it, press Enter" value=${newFront} ref=${function (el) { if (el && !el._f) { el._f = 1; el.focus(); } }} onInput=${function (e) { setNewFront(e.target.value); }} onKeyDown=${function (e) { if (e.key === 'Enter') { addFront(newFront); setNewFront(null); } else if (e.key === 'Escape') setNewFront(null); }} onBlur=${function () { if (newFront && newFront.trim()) addFront(newFront); setNewFront(null); }} />`}
                 </div>` : null}</div>`;
@@ -741,7 +740,7 @@
     else if (screen === 'mytasks') body = html`<${SR.Home} ...${taskProps} who=${who} setWho=${setWho} openClient=${openClient} me=${me} />`;
     else if (screen === 'clients') body = html`<${SR.Clients} tasks=${tasks} clients=${clients} openClient=${openClient} go=${startOnboard} />`;
     else if (screen === 'onboard') body = html`<${SR.Onboarding} draft=${draft} step=${step} proj=${proj} setProj=${setProj} setField=${setField} next=${onbNext} back=${onbBack} reset=${onbReset} doneClient=${doneClient} openClient=${openClient} />`;
-    else if (screen === 'sales') body = html`<iframe class="sales-frame" title="Sales dashboard" src=${'./sales/index.html?v=' + (SR.BUILD || '1105q')}></iframe>`;
+    else if (screen === 'sales') body = html`<iframe class="sales-frame" title="Sales dashboard" src=${'./sales/index.html?v=' + (SR.BUILD || '1105r')}></iframe>`;
     else if (screen === 'finance') body = html`<${SR.Finance} clients=${clients} />`;
     else if (screen === 'drive') body = html`<${SR.Drive} />`;
     else if (screen === 'results') body = html`<${SR.Results} clients=${clients} resPick=${resPick} setResPick=${setResPick} period=${period} setPeriod=${setPeriod} imported=${imported} doImport=${function (id) { setImported(function (o) { var n = Object.assign({}, o); n[id] = true; return n; }); }} />`;
