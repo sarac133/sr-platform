@@ -735,7 +735,7 @@
                     <div style="display: flex; flex-direction: column; gap: 4px;"><span style="font-size: 10px; color: var(--s-muted); text-transform: uppercase; letter-spacing: 0.6px;">Name</span><input type="text" value="{{ p.name }}" onChange="{{ p.onNameEdit }}" placeholder="Full name" style="font-family: inherit; font-size: 12px; padding: 7px 9px; border-radius: 3px; background: var(--s-card2); color: var(--s-text); border: 1px solid var(--s-border); font-weight: 600; font-size: 14px;"></div>
                     <div style="display: flex; flex-direction: column; gap: 4px;"><span style="font-size: 10px; color: var(--s-muted); text-transform: uppercase; letter-spacing: 0.6px;">Company</span><input type="text" value="{{ p.company }}" onChange="{{ p.onCompanyEdit }}" placeholder="Company" style="font-family: inherit; font-size: 12px; padding: 7px 9px; border-radius: 3px; background: var(--s-card2); color: var(--s-text); border: 1px solid var(--s-border);"></div>
                     <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;"><div style="display: flex; flex-direction: column; gap: 4px;"><span style="font-size: 10px; color: var(--s-muted); text-transform: uppercase; letter-spacing: 0.6px;">Account owner</span><select value="{{ p.person }}" onChange="{{ p.onPersonEdit }}" style="font-family: inherit; font-size: 12px; padding: 7px 9px; border-radius: 3px; background: var(--s-card2); color: var(--s-text); border: 1px solid var(--s-border);"><option value="Josh">Josh</option><option value="Matt">Matt</option></select></div><div style="display: flex; flex-direction: column; gap: 4px;"><span style="font-size: 10px; color: var(--s-muted); text-transform: uppercase; letter-spacing: 0.6px;">Location</span><select value="{{ p.regionValue }}" onChange="{{ p.onRegionEdit }}" style="font-family: inherit; font-size: 12px; padding: 7px 9px; border-radius: 3px; background: var(--s-card2); color: var(--s-text); border: 1px solid var(--s-border);"><sc-for list="{{ p.regionOptions }}" as="ro" hint-placeholder-count="3"><option value="{{ ro.id }}">{{ ro.name }}</option></sc-for></select></div></div>
-                    <div style="display: flex; flex-direction: column; gap: 4px;"><span style="font-size: 10px; color: var(--s-muted); text-transform: uppercase; letter-spacing: 0.6px;">Value ($)</span><input type="number" value="{{ p.valueNum }}" onChange="{{ p.onValueEdit }}" style="font-family: inherit; font-size: 12px; padding: 7px 9px; border-radius: 3px; background: var(--s-card2); color: var(--s-text); border: 1px solid var(--s-border); color: var(--s-green);"></div>
+                    <sc-if value="{{ p.valueOpen }}" hint-placeholder-val="{{ true }}"><div style="display: flex; flex-direction: column; gap: 4px;"><span style="font-size: 10px; color: var(--s-muted); text-transform: uppercase; letter-spacing: 0.6px;">Value ($)</span><input type="number" value="{{ p.valueNum }}" onChange="{{ p.onValueEdit }}" style="font-family: inherit; font-size: 12px; padding: 7px 9px; border-radius: 3px; background: var(--s-card2); color: var(--s-text); border: 1px solid var(--s-border); color: var(--s-green);"></div></sc-if>
                     <div style="display: flex; flex-direction: column; gap: 4px;"><span style="font-size: 10px; color: var(--s-muted); text-transform: uppercase; letter-spacing: 0.6px;">Phone</span><input type="text" value="{{ p.phone }}" onChange="{{ p.onPhoneEdit }}" placeholder="No number yet" style="font-family: inherit; font-size: 14px; font-weight: 600; padding: 7px 9px; border-radius: 3px; background: var(--s-card2); color: var(--s-text); border: 1px solid var(--s-border);"></div>
                     <div style="display: flex; flex-direction: column; gap: 4px;"><span style="font-size: 10px; color: var(--s-muted); text-transform: uppercase; letter-spacing: 0.6px;">Email</span><input type="text" value="{{ p.email }}" onChange="{{ p.onEmailEdit }}" style="font-family: inherit; font-size: 12px; padding: 7px 9px; border-radius: 3px; background: var(--s-card2); color: var(--s-blue); border: 1px solid var(--s-border);"></div>
                     <div style="display: flex; flex-direction: column; gap: 4px;"><span style="font-size: 10px; color: var(--s-muted); text-transform: uppercase; letter-spacing: 0.6px;">{{ p.nextFieldLabel }}</span><input type="date" value="{{ p.nextRaw }}" onChange="{{ p.onNextEdit }}" style="font-family: inherit; font-size: 12px; padding: 7px 9px; border-radius: 3px; background: var(--s-card2); color: var(--s-text); border: 1px solid var(--s-border); color-scheme: dark;"></div>
@@ -1238,7 +1238,7 @@
                         <div><label style="font-size: 10px; color: var(--s-muted); text-transform: uppercase; letter-spacing: 0.6px;">Location</label><select value="{{ item.regionValue }}" onChange="{{ item.onRegionChange }}" style="width: 100%; box-sizing: border-box; background: var(--s-card2); border: 1px solid var(--s-border); color: var(--s-text); padding: 7px 9px; border-radius: 5px; font-family: inherit; font-size: 12px; margin-top: 4px;"><sc-for list="{{ item.regionOptions }}" as="ro" hint-placeholder-count="3"><option value="{{ ro.id }}">{{ ro.name }}</option></sc-for></select></div>
                         <div><label style="font-size: 10px; color: var(--s-muted); text-transform: uppercase; letter-spacing: 0.6px;">Email</label><input type="text" value="{{ item.email }}" onChange="{{ item.onEmailChange }}" style="width: 100%; box-sizing: border-box; background: var(--s-card2); border: 1px solid var(--s-border); color: var(--s-blue); padding: 7px 9px; border-radius: 5px; font-family: inherit; font-size: 12px; margin-top: 4px;"></div>
                         <div><label style="font-size: 10px; color: var(--s-muted); text-transform: uppercase; letter-spacing: 0.6px;">Phone</label><input type="text" value="{{ item.phone }}" onChange="{{ item.onPhoneChange }}" style="width: 100%; box-sizing: border-box; background: var(--s-card2); border: 1px solid var(--s-border); color: var(--s-text); padding: 7px 9px; border-radius: 5px; font-family: inherit; font-size: 12px; margin-top: 4px;"></div>
-                        <div><label style="font-size: 10px; color: var(--s-muted); text-transform: uppercase; letter-spacing: 0.6px;">Value ($)</label><input type="number" value="{{ item.value }}" onChange="{{ item.onValueChange }}" style="width: 100%; box-sizing: border-box; background: var(--s-card2); border: 1px solid var(--s-border); color: var(--s-green); padding: 7px 9px; border-radius: 5px; font-family: inherit; font-size: 12px; margin-top: 4px;"></div>
+                        <div><label style="font-size: 10px; color: var(--s-muted); text-transform: uppercase; letter-spacing: 0.6px;">Value ($)</label><sc-if value="{{ item.valueOpen }}" hint-placeholder-val="{{ true }}"><input type="number" value="{{ item.value }}" onChange="{{ item.onValueChange }}" style="width: 100%; box-sizing: border-box; background: var(--s-card2); border: 1px solid var(--s-border); color: var(--s-green); padding: 7px 9px; border-radius: 5px; font-family: inherit; font-size: 12px; margin-top: 4px;"></sc-if><sc-if value="{{ item.valueLocked }}" hint-placeholder-val="{{ false }}"><div style="width: 100%; box-sizing: border-box; background: var(--s-card); border: 1px dashed var(--s-border); color: var(--s-faint); padding: 7px 9px; border-radius: 5px; font-size: 11px; margin-top: 4px;">🔒 Opens once a proposal call is booked</div></sc-if></div>
                         <div><label style="font-size: 10px; color: var(--s-muted); text-transform: uppercase; letter-spacing: 0.6px;">Pipeline stage</label><select value="{{ item.stageValue }}" onChange="{{ item.onStageChange }}" style="width: 100%; box-sizing: border-box; background: var(--s-card2); border: 1px solid var(--s-border); color: var(--s-blue); padding: 7px 9px; border-radius: 5px; font-family: inherit; font-size: 12px; font-weight: 600; margin-top: 4px;"><option value="Disc Call Booked">Intro Call Booked</option><option value="__noshow">No-show</option><option value="Cancelled / Re-book">Cancelled</option><option value="Sales Call Being Booked">Booking Proposal Call</option><option value="Sales Call Booked">Proposal Call Booked</option><option value="In Negotiation">In Negotiation</option><option value="Closed Won">Closed Won</option><option value="Closed Lost">Closed Lost</option></select></div>
                         <div>
                           <label style="font-size: 10px; color: var(--s-muted); text-transform: uppercase; letter-spacing: 0.6px;">{{ item.dateLabel }}</label>
@@ -1318,7 +1318,7 @@
                 <sc-if value="{{ item.regionLabel }}" hint-placeholder-val="{{ false }}">
                   <div style="font-size: 9px; color: var(--s-faint); margin-top: 2px;">{{ item.regionLabel }}</div>
                 </sc-if>
-                <sc-if value="{{ item.value }}" hint-placeholder-val="{{ false }}">
+                <sc-if value="{{ item.showValue }}" hint-placeholder-val="{{ false }}">
                   <div style="font-size: 13px; color: var(--s-green); font-weight: 700; margin-top: 4px;">{{ item.displayValue }}</div>
                 </sc-if>
                 <sc-if value="{{ item.ownerLabel }}" hint-placeholder-val="{{ false }}">
@@ -1341,7 +1341,7 @@
                 <input type="text" value="{{ pipelineAddName }}" onChange="{{ onPipelineNameChange }}" placeholder="Full name..." style="background: var(--s-card2); border: 1px solid var(--s-border); color: var(--s-text); padding: 6px 8px; border-radius: 4px; font-family: inherit; font-size: 11px; width: 100%; box-sizing: border-box;">
                 <input type="text" value="{{ pipelineAddCompany }}" onChange="{{ onPipelineCompanyChange }}" placeholder="Company name..." style="background: var(--s-card2); border: 1px solid var(--s-border); color: var(--s-text); padding: 6px 8px; border-radius: 4px; font-family: inherit; font-size: 11px; width: 100%; box-sizing: border-box;">
                 <input type="text" value="{{ pipelineAddIndustry }}" onChange="{{ onPipelineIndustryChange }}" placeholder="Industry..." style="background: var(--s-card2); border: 1px solid var(--s-border); color: var(--s-text); padding: 6px 8px; border-radius: 4px; font-family: inherit; font-size: 11px; width: 100%; box-sizing: border-box;">
-                <input type="number" value="{{ pipelineAddValue }}" onChange="{{ onPipelineValueChange }}" placeholder="USD Value" style="background: var(--s-card2); border: 1px solid var(--s-border); color: var(--s-text); padding: 6px 8px; border-radius: 4px; font-family: inherit; font-size: 11px; width: 100%; box-sizing: border-box;">
+                <sc-if value="{{ col.valueOpen }}" hint-placeholder-val="{{ false }}"><input type="number" value="{{ pipelineAddValue }}" onChange="{{ onPipelineValueChange }}" placeholder="USD Value" style="background: var(--s-card2); border: 1px solid var(--s-border); color: var(--s-text); padding: 6px 8px; border-radius: 4px; font-family: inherit; font-size: 11px; width: 100%; box-sizing: border-box;"></sc-if>
                 <div style="display: flex; gap: 4px;">
                   <button onClick="{{ col.confirmAdd }}" style="flex: 1; padding: 5px; background: #2C6396; color: #ffffff; border: none; border-radius: 4px; font-size: 10px; font-weight: 600; cursor: pointer; font-family: inherit;">Add</button>
                   <button onClick="{{ col.cancelAdd }}" style="flex: 1; padding: 5px; background: var(--s-card2); border: 1px solid var(--s-border); color: var(--s-muted); border-radius: 4px; font-size: 10px; cursor: pointer; font-family: inherit;">Cancel</button>
@@ -1518,7 +1518,7 @@
       <!-- Pipeline: same fields as the pipeline card -->
       <sc-if value="{{ isPipelineDetail }}" hint-placeholder-val="{{ false }}">
         <div style="padding: 14px 18px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; border-bottom: 1px solid var(--s-card2);">
-        <div><label style="font-size: 10px; color: var(--s-muted); text-transform: uppercase; letter-spacing: 0.6px;">Value ($)</label><input type="number" value="{{ leadDetail.value }}" onChange="{{ leadDetail.onValueChange }}" style="width: 100%; box-sizing: border-box; background: var(--s-card2); border: 1px solid var(--s-border); color: var(--s-green); padding: 7px 9px; border-radius: 5px; font-family: inherit; font-size: 12px; margin-top: 4px;"></div>
+        <div><label style="font-size: 10px; color: var(--s-muted); text-transform: uppercase; letter-spacing: 0.6px;">Value ($)</label><sc-if value="{{ leadDetail.valueOpen }}" hint-placeholder-val="{{ true }}"><input type="number" value="{{ leadDetail.value }}" onChange="{{ leadDetail.onValueChange }}" style="width: 100%; box-sizing: border-box; background: var(--s-card2); border: 1px solid var(--s-border); color: var(--s-green); padding: 7px 9px; border-radius: 5px; font-family: inherit; font-size: 12px; margin-top: 4px;"></sc-if><sc-if value="{{ leadDetail.valueLocked }}" hint-placeholder-val="{{ false }}"><div style="width: 100%; box-sizing: border-box; background: var(--s-card); border: 1px dashed var(--s-border); color: var(--s-faint); padding: 7px 9px; border-radius: 5px; font-size: 11px; margin-top: 4px;">🔒 Opens once a proposal call is booked</div></sc-if></div>
         <div><label style="font-size: 10px; color: var(--s-muted); text-transform: uppercase; letter-spacing: 0.6px;">Pipeline stage</label><select value="{{ leadDetailCard.stageValue }}" onChange="{{ leadDetailCard.onStageChange }}" style="width: 100%; box-sizing: border-box; background: var(--s-card2); border: 1px solid var(--s-border); color: var(--s-blue); padding: 7px 9px; border-radius: 5px; font-family: inherit; font-size: 12px; margin-top: 4px; font-weight: 600;"><option value="Disc Call Booked">Intro Call Booked</option><option value="__noshow">No-show</option><option value="Cancelled / Re-book">Cancelled</option><option value="Sales Call Being Booked">Booking Proposal Call</option><option value="Sales Call Booked">Proposal Call Booked</option><option value="In Negotiation">In Negotiation</option><option value="Closed Won">Closed Won</option><option value="Closed Lost">Closed Lost</option></select></div>
           <div><label style="font-size: 10px; color: var(--s-muted); text-transform: uppercase; letter-spacing: 0.6px;">{{ leadDetailCard.dateLabel }}</label><input type="date" value="{{ leadDetailCard.dateValue }}" onChange="{{ leadDetailCard.onDateChange }}" style="width: 100%; box-sizing: border-box; background: var(--s-card2); border: 1px solid var(--s-border); color: var(--s-text); padding: 7px 9px; border-radius: 5px; font-family: inherit; font-size: 12px; margin-top: 4px;"></div>
         <div><label style="font-size: 10px; color: var(--s-muted); text-transform: uppercase; letter-spacing: 0.6px;">Booked through</label><select value="{{ leadDetailCard.channelValue }}" onChange="{{ leadDetailCard.onChannelChange }}" style="width: 100%; box-sizing: border-box; background: var(--s-card2); border: 1px solid var(--s-border); color: {{ leadDetailCard.chanColor }}; padding: 7px 9px; border-radius: 5px; font-family: inherit; font-size: 12px; margin-top: 4px; font-weight: 600;"><option value="email">✉ Email</option><option value="cold">☎ Cold call</option></select></div>
@@ -1905,13 +1905,13 @@
                     <td style="padding: 7px 10px; text-align: center;"><select value="{{ lead.leadStatus }}" onChange="{{ lead.onLeadStatusChange }}" style="background: transparent; border: 1px solid var(--s-border); color: {{ lead.leadStatusColor }}; padding: 6px 8px; border-radius: 6px; font-family: inherit; font-size: 12px; font-weight: 600;"><option value="">—</option><option value="Needs FUP">Needs FUP</option><option value="Disqualified">Disqualified</option><option value="Bad fit">Bad fit</option></select></td>
                   </sc-if>
                   <sc-if value="{{ sec.isPipelineGroup }}" hint-placeholder-val="{{ false }}">
-                    <td style="padding: 7px 10px; text-align: center;"><input type="number" value="{{ lead.value }}" onChange="{{ lead.onValueChange }}" style="background: var(--s-card2); border: 1px solid var(--s-border); color: var(--s-green); padding: 6px 8px; border-radius: 6px; font-family: inherit; font-size: 13px; width: 80px; text-align: center;"></td>
+                    <td style="padding: 7px 10px; text-align: center;"><sc-if value="{{ lead.valueOpen }}" hint-placeholder-val="{{ true }}"><input type="number" value="{{ lead.value }}" onChange="{{ lead.onValueChange }}" style="background: var(--s-card2); border: 1px solid var(--s-border); color: var(--s-green); padding: 6px 8px; border-radius: 6px; font-family: inherit; font-size: 13px; width: 80px; text-align: center;"></sc-if><sc-if value="{{ lead.valueLocked }}" hint-placeholder-val="{{ false }}"><span title="Opens once a proposal call is booked" style="color: var(--s-faint); font-size: 12px;">🔒</span></sc-if></td>
                     <td style="padding: 7px 10px; text-align: center;"><select value="{{ lead.stageSelValue }}" onChange="{{ lead.onPipelineStageChange }}" style="background: transparent; border: 1px solid var(--s-border); color: var(--s-blue); padding: 6px 8px; border-radius: 6px; font-family: inherit; font-size: 12px; font-weight: 600;"><option value="">—</option><option value="Disc Call Booked">Intro Call Booked</option><option value="__noshow">No-show</option><option value="Cancelled / Re-book">Cancelled</option><option value="Sales Call Being Booked">Booking Proposal Call</option><option value="Sales Call Booked">Proposal Call Booked</option><option value="In Negotiation">In Negotiation</option><option value="Closed Won">Closed Won</option><option value="Closed Lost">Closed Lost</option></select></td>
                     <td style="padding: 7px 10px; text-align: center;"><input type="date" value="{{ lead.pipelineDate }}" onChange="{{ lead.onPipelineDateChange }}" style="background: var(--s-card2); border: 1px solid var(--s-border); color: var(--s-text); padding: 6px 8px; border-radius: 6px; font-family: inherit; font-size: 12px;"><div style="font-size: 9px; color: var(--s-faint); margin-top: 2px;">{{ lead.dateLabel }}</div></td>
                   </sc-if>
                   <sc-if value="{{ sec.isRecycleGroup }}" hint-placeholder-val="{{ false }}">
                     <td style="padding: 7px 10px; text-align: center;"><input type="date" value="{{ lead.lastContactDate }}" onChange="{{ lead.onLastContactDateChange }}" style="background: var(--s-card2); border: 1px solid var(--s-border); color: var(--s-text); padding: 6px 8px; border-radius: 6px; font-family: inherit; font-size: 12px;"></td>
-                    <td style="padding: 7px 10px; text-align: center;"><input type="number" value="{{ lead.value }}" onChange="{{ lead.onValueChange }}" style="background: var(--s-card2); border: 1px solid var(--s-border); color: var(--s-green); padding: 6px 8px; border-radius: 6px; font-family: inherit; font-size: 13px; width: 80px; text-align: center;"></td>
+                    <td style="padding: 7px 10px; text-align: center;"><sc-if value="{{ lead.valueOpen }}" hint-placeholder-val="{{ true }}"><input type="number" value="{{ lead.value }}" onChange="{{ lead.onValueChange }}" style="background: var(--s-card2); border: 1px solid var(--s-border); color: var(--s-green); padding: 6px 8px; border-radius: 6px; font-family: inherit; font-size: 13px; width: 80px; text-align: center;"></sc-if><sc-if value="{{ lead.valueLocked }}" hint-placeholder-val="{{ false }}"><span title="Opens once a proposal call is booked" style="color: var(--s-faint); font-size: 12px;">🔒</span></sc-if></td>
                   </sc-if>
                   <sc-if value="{{ sec.isLeadsGroup }}" hint-placeholder-val="{{ false }}">
                     <td style="padding: 7px 10px; text-align: center;"><input type="date" value="{{ lead.lastContactDate }}" onChange="{{ lead.onLastContactDateChange }}" style="background: var(--s-card2); border: 1px solid var(--s-border); color: var(--s-text); padding: 6px 8px; border-radius: 6px; font-family: inherit; font-size: 12px;"></td>
@@ -2136,7 +2136,7 @@
       <!-- Pipeline: same fields as the pipeline card -->
       <sc-if value="{{ isPipelineDetail }}" hint-placeholder-val="{{ false }}">
         <div style="padding: 16px 24px; display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; border-bottom: 1px solid var(--s-card2);">
-        <div><label style="font-size: 10px; color: var(--s-muted); text-transform: uppercase; letter-spacing: 0.6px;">Value ($)</label><input type="number" value="{{ leadDetail.value }}" onChange="{{ leadDetail.onValueChange }}" style="width: 100%; box-sizing: border-box; background: var(--s-card2); border: 1px solid var(--s-border); color: var(--s-green); padding: 7px 9px; border-radius: 5px; font-family: inherit; font-size: 12px; margin-top: 4px;"></div>
+        <div><label style="font-size: 10px; color: var(--s-muted); text-transform: uppercase; letter-spacing: 0.6px;">Value ($)</label><sc-if value="{{ leadDetail.valueOpen }}" hint-placeholder-val="{{ true }}"><input type="number" value="{{ leadDetail.value }}" onChange="{{ leadDetail.onValueChange }}" style="width: 100%; box-sizing: border-box; background: var(--s-card2); border: 1px solid var(--s-border); color: var(--s-green); padding: 7px 9px; border-radius: 5px; font-family: inherit; font-size: 12px; margin-top: 4px;"></sc-if><sc-if value="{{ leadDetail.valueLocked }}" hint-placeholder-val="{{ false }}"><div style="width: 100%; box-sizing: border-box; background: var(--s-card); border: 1px dashed var(--s-border); color: var(--s-faint); padding: 7px 9px; border-radius: 5px; font-size: 11px; margin-top: 4px;">🔒 Opens once a proposal call is booked</div></sc-if></div>
         <div><label style="font-size: 10px; color: var(--s-muted); text-transform: uppercase; letter-spacing: 0.6px;">Pipeline stage</label><select value="{{ leadDetailCard.stageValue }}" onChange="{{ leadDetailCard.onStageChange }}" style="width: 100%; box-sizing: border-box; background: var(--s-card2); border: 1px solid var(--s-border); color: var(--s-blue); padding: 7px 9px; border-radius: 5px; font-family: inherit; font-size: 12px; margin-top: 4px; font-weight: 600;"><option value="Disc Call Booked">Intro Call Booked</option><option value="__noshow">No-show</option><option value="Cancelled / Re-book">Cancelled</option><option value="Sales Call Being Booked">Booking Proposal Call</option><option value="Sales Call Booked">Proposal Call Booked</option><option value="In Negotiation">In Negotiation</option><option value="Closed Won">Closed Won</option><option value="Closed Lost">Closed Lost</option></select></div>
           <div><label style="font-size: 10px; color: var(--s-muted); text-transform: uppercase; letter-spacing: 0.6px;">{{ leadDetailCard.dateLabel }}</label><input type="date" value="{{ leadDetailCard.dateValue }}" onChange="{{ leadDetailCard.onDateChange }}" style="width: 100%; box-sizing: border-box; background: var(--s-card2); border: 1px solid var(--s-border); color: var(--s-text); padding: 7px 9px; border-radius: 5px; font-family: inherit; font-size: 12px; margin-top: 4px;"></div>
         <div><label style="font-size: 10px; color: var(--s-muted); text-transform: uppercase; letter-spacing: 0.6px;">Booked through</label><select value="{{ leadDetailCard.channelValue }}" onChange="{{ leadDetailCard.onChannelChange }}" style="width: 100%; box-sizing: border-box; background: var(--s-card2); border: 1px solid var(--s-border); color: {{ leadDetailCard.chanColor }}; padding: 7px 9px; border-radius: 5px; font-family: inherit; font-size: 12px; margin-top: 4px; font-weight: 600;"><option value="email">✉ Email</option><option value="cold">☎ Cold call</option></select></div>
@@ -2319,6 +2319,10 @@ class Component extends DCLogic {
   // Names shown on screen. Saved data keeps the original stage values.
   static STAGE_NAMES = { 'Disc Call Booked': 'Intro Call Booked', 'Cancelled / Re-book': 'No-show / Cancelled', 'Sales Call Being Booked': 'Booking Proposal Call', 'Sales Call Booked': 'Proposal Call Booked' };
   static stageName(k) { return Component.STAGE_NAMES[k] || k || ''; }
+  // A deal value is only known from the proposal call on. Before that it stays locked and out of totals.
+  static VALUE_STAGES = ['Sales Call Booked', 'In Negotiation', 'Closed Won', 'Closed Lost'];
+  static valueOpen(l, group) { return (!group || group === 'pipeline') && Component.VALUE_STAGES.includes((l && (l.pipelineStage || l.dealStage)) || ''); }
+  static valOf(l) { return Component.valueOpen(l) ? (l.value || 0) : 0; }
   introRef = React.createRef();
   state = {
     activeTab: 'overview',
@@ -5941,6 +5945,7 @@ class Component extends DCLogic {
         return {
           ...item,
           displayValue: item.value ? '$' + item.value.toLocaleString() : '',
+          valueOpen: Component.valueOpen(item), valueLocked: !Component.valueOpen(item), showValue: !!item.value && Component.valueOpen(item),
           regionLabel: item._regionName,
           moveOptions: pipelineStages.filter(s2 => s2.col !== colOf(item)).map(s2 => ({
             label: s2.label,
@@ -6083,7 +6088,8 @@ class Component extends DCLogic {
       return {
         label: st.label, color: st.color,
         count: stageLeads.length,
-        totalValue: '$' + stageLeads.reduce((sum, l) => sum + (l.value || 0), 0).toLocaleString(),
+        totalValue: '$' + stageLeads.reduce((sum, l) => sum + Component.valOf(l), 0).toLocaleString(),
+        valueOpen: Component.VALUE_STAGES.includes(st.key),
         showAddForm: s.pipelineAddStage === st.col, hideAddForm: s.pipelineAddStage !== st.col,
         items: stageLeads.map(item => mkCard(item, st)),
         dropBg: s.dragOverStage === st.col ? '#1B2530' : 'var(--s-card)',
@@ -6262,7 +6268,7 @@ class Component extends DCLogic {
       pipelineUnassignedCount: allPipelineLeads.filter(l => !leadMonth(l)).length,
       ...this.buildLegacyCardMigration(s),
       needsRebookCount: allPipelineLeads.filter(l => (l.pipelineStage || l.dealStage || '') === 'Cancelled / Re-book').length,
-      totalPipelineValue: '$' + monthPipelineLeads.filter(l => (l.pipelineStage || l.dealStage || '') !== 'Closed Won' && (l.pipelineStage || l.dealStage || '') !== 'Closed Lost').reduce((sum, l) => sum + (l.value || 0), 0).toLocaleString(),
+      totalPipelineValue: '$' + monthPipelineLeads.filter(l => (l.pipelineStage || l.dealStage || '') !== 'Closed Won' && (l.pipelineStage || l.dealStage || '') !== 'Closed Lost').reduce((sum, l) => sum + Component.valOf(l), 0).toLocaleString(),
       totalClosedWonValue: '$' + monthPipelineLeads.filter(l => (l.pipelineStage || l.dealStage || '') === 'Closed Won').reduce((sum, l) => sum + (l.value || 0), 0).toLocaleString(),
       emailRows, callingRows, pipelineCols, callLogRows, subjectTests,
       ...this.buildEmailMonth(s),
@@ -6936,7 +6942,7 @@ class Component extends DCLogic {
     const name = (this.state.pipelineAddName || '').trim();
     if (!name) return;
     const company = (this.state.pipelineAddCompany || '').trim();
-    const value = parseInt(this.state.pipelineAddValue) || 0;
+    const value = Component.VALUE_STAGES.includes(stage) ? (parseInt(this.state.pipelineAddValue) || 0) : 0;
     // Add to the region selected in the CRM tab, or the first region when viewing all
     const regs = this.state.crmRegions || [];
     const activeId = this.state.crmActiveRegion;
@@ -7376,6 +7382,7 @@ class Component extends DCLogic {
       if (value === 'Cancelled / Re-book' && curSt === value && this._isNoShowCard(before)) return this._moveToCol(regionId, leadIdx, { key: value, col: 'cancelled' });
     }
     if (value === '__noshow') return;
+    if (before && field === 'value' && !Component.valueOpen(before, group)) return;
     if (before && group === 'pipeline' && (field === 'pipelineStage' || field === 'dealStage')
       && (value === 'Disc Call Booked' || value === 'Sales Call Booked')
       && (before.pipelineStage || before.dealStage || '') !== value) {
@@ -7515,7 +7522,7 @@ class Component extends DCLogic {
               statusA: isP ? (l.pipelineStageLabel || 'No stage') : isR ? (l.recycleReason || 'No reason yet') : (l.leadStatus || l.response || 'New lead'),
               statusColor: isP ? l.pipelineStageColor : isR ? 'var(--s-red)' : (l.leadStatusColor || 'var(--s-text2)'),
               statusB: isP ? (l.rebookDate ? 'Re-book ' + fmt(l.rebookDate) : '') : (isR ? '' : (l.attempts || 0) + ' attempt' + ((l.attempts || 0) === 1 ? '' : 's')),
-              valueText: l.value ? money(l.value) : '',
+              valueText: Component.valueOpen(l, g) && l.value ? money(l.value) : '',
               dateA: isP ? (l.pipelineDate ? fmt(l.pipelineDate) : 'Not booked') : 'Last ' + (fmt(l.lastContactDate) || '-'),
               dateAColor: isP && !l.pipelineDate ? 'var(--s-faint)' : 'var(--s-text2)',
               dateB: isP ? '' : 'Next ' + (fmt(nextD) || '-'),
@@ -7568,7 +7575,7 @@ class Component extends DCLogic {
           const mk = (field) => (e) => this.crmUpdateLead(region.id, group, idx, field, e.target.value);
           rows.push({
             key: region.id + '_' + group + '_' + idx,
-            _rid: region.id, _g: group, _idx: idx, regionName: region.name, person: lead.person || '', valueNum: lead.value || 0, ...this._chanTag(lead),
+            _rid: region.id, _g: group, _idx: idx, regionName: region.name, person: lead.person || '', valueNum: Component.valueOpen(lead, group) ? (lead.value || 0) : 0, ...this._chanTag(lead),
             name: lead.name || '', company: lead.company || '', email: lead.email || '', phone: lead.phone || '',
             onNameChange: mk('name'), onCompanyChange: mk('company'), onEmailChange: mk('email'), onPhoneChange: mk('phone'),
             sourceLabel: groupLabels[group], sourceColor: groupColors[group],
@@ -7886,7 +7893,7 @@ class Component extends DCLogic {
         person: lead.person || 'Josh', onPersonEdit: (ev) => this._cbEdit(e, 'person', ev.target.value),
         regionValue: e.rid, regionOptions: (s.crmRegions || []).map(r => ({ id: r.id, name: r.name })),
         onRegionEdit: (ev) => { if (ev.target.value && ev.target.value !== e.rid) this.crmReassignRegion(e.rid, e.group, e.idx, ev.target.value); },
-        valueNum: lead.value == null ? '' : lead.value, onValueEdit: (ev) => this._cbEdit(e, 'value', ev.target.value === '' ? 0 : Number(ev.target.value)),
+        valueOpen: Component.valueOpen(lead, e.group), valueNum: lead.value == null ? '' : lead.value, onValueEdit: (ev) => this._cbEdit(e, 'value', ev.target.value === '' ? 0 : Number(ev.target.value)),
         onPhoneEdit: (ev) => this._cbEdit(e, 'phone', ev.target.value),
         onEmailEdit: (ev) => this._cbEdit(e, 'email', ev.target.value),
         nextFieldLabel: e.group === 'recycle' ? 'Next contact (re-engage)' : 'Next contact',
@@ -8228,6 +8235,7 @@ class Component extends DCLogic {
       activity: lead.activity || [],
       hasActivity: (lead.activity || []).length > 0,
       displayValue: lead.value ? '$' + lead.value.toLocaleString() : '$0',
+      valueOpen: Component.valueOpen(lead, d.group), valueLocked: !Component.valueOpen(lead, d.group),
       bookedVia: lead.bookedVia || (lead.source === 'Email' ? 'Email' : ''),
       onBookedViaChange: mk('bookedVia'),
       isPipelineLead: d.group === 'pipeline',
@@ -9303,7 +9311,7 @@ class Component extends DCLogic {
             }
             return true;
           });
-        const totalValue = leads.reduce((sum, l) => sum + (l.value || 0), 0);
+        const totalValue = leads.reduce((sum, l) => sum + (Component.valueOpen(l, group) ? (l.value || 0) : 0), 0);
         if (group === 'recycle') {
           const dir = s.crmRecycleSortDir === 'desc' ? -1 : 1;
           leads.sort((a, b) => (((a.nextContactDate || '') < (b.nextContactDate || '')) ? -1 : ((a.nextContactDate || '') > (b.nextContactDate || '')) ? 1 : 0) * dir);
@@ -9375,6 +9383,7 @@ class Component extends DCLogic {
               isOverdue, isDueToday, isNotOverdue: !isOverdue,
               rowBorderColor: isOverdue ? 'var(--s-red)' : isDueToday ? 'var(--s-gold)' : 'transparent',
               displayValue: lead.value ? '$' + lead.value.toLocaleString() : '',
+              valueOpen: Component.valueOpen(lead, group), valueLocked: !Component.valueOpen(lead, group),
               onNameChange: mk('name'), onCompanyChange: mk('company'), onPhoneChange: mk('phone'),
               onEmailChange: mk('email'), onValueChange: mkNum('value'), onDealStageChange: mk('dealStage'),
               onResponseChange: mk('response'), onLeadStatusChange: mk('leadStatus'),
