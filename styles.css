@@ -1704,3 +1704,6 @@ body.sr-pdragging,body.sr-pdragging *{cursor:grabbing!important;-webkit-user-sel
 
 /* 1105w: battlefront nav icons, neutral */
 .sr-fmark{--cc:#9AA1AC}
+/* 1105x: right-click menus are solid, not glass */
+.nsb .ctx,.nsb .sr-navmenu{background:#fff!important;-webkit-backdrop-filter:none;backdrop-filter:none;border-color:var(--border)!important}
+.nsb.nsbd .ctx,.nsb.nsbd .sr-navmenu{background:#232325!important;border-color:rgba(255,255,255,.1)!important}
