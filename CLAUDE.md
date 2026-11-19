@@ -82,6 +82,7 @@ If saving fails again, ask Matt for the chip text and the browser console error 
 - 1105r: fold arrows removed from the left nav. Battlefronts under Overview and clients under Clients always show.
 - 1105s: Goals & KPIs side by side again: Cold calls and Email in 2 columns, "Where leads were lost" and "How these numbers work" as a pair below (1 column on narrow screens).
 - 1105t: guide line next to nav sub-lists (`.sr-nsub`) removed.
+- 1105u: Goals & KPIs: "How these numbers work" removed from the screen (`kvNote` text still built, unused). "Where leads were lost" is always open, full width at the bottom.
 - Folders `sales-dashboard` and `seo-platform` were removed and merged here. `seo-platform` can be restored with `git clone https://github.com/sarac133/seo-platform.git`. The old standalone sales-dashboard was never in git; this repo's `sales/` is the newer version.
 
 ## Testing notes

@@ -2323,10 +2323,8 @@ div[style*="min-height: calc(100vh - 140px); background: var(--s-bg)"]{backgroun
       </sc-for>
     </div>
     <!-- WHERE LEADS WERE LOST (1105p) -->
-    <div class="kg-grid">
     <div class="kg-card">
-      <div class="kg-head"><button class="kg-fold" onClick="{{ klToggle }}"><svg class="kg-chev" style="transform: {{ klChevT }};" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"></path></svg><span class="pc-dot" style="background: var(--s-red); width: 7px; height: 7px;"></span><span class="kg-name">Where leads were lost</span><span class="kg-sum">{{ klTotal }} since {{ kvSinceLabel }}</span></button></div>
-      <sc-if value="{{ klOpen }}" hint-placeholder-val="{{ false }}">
+      <div class="kg-head"><span class="pc-dot" style="background: var(--s-red); width: 7px; height: 7px;"></span><span class="kg-name">Where leads were lost</span><span class="kg-sum">{{ klTotal }} since {{ kvSinceLabel }}</span></div>
       <div class="kl-row kg-th"><span>Stage</span><span></span><span>Closed Lost</span><span>Recycle</span><span>Not a fit</span><span>Total</span></div>
       <sc-for list="{{ klRows }}" as="r" hint-placeholder-count="4">
         <div class="kl-row">
@@ -2337,13 +2335,8 @@ div[style*="min-height: calc(100vh - 140px); background: var(--s-bg)"]{backgroun
       </sc-for>
       <sc-if value="{{ klEmpty }}" hint-placeholder-val="{{ false }}"><div style="padding: 18px; font-size: 12px; color: var(--s-faint); border-top: 1px solid var(--pc-line2);">No leads lost in this period.</div></sc-if>
       <div class="kl-row kl-tot"><span>Total</span><span></span><span>{{ klTotLost }}</span><span>{{ klTotRecycle }}</span><span>{{ klTotNotFit }}</span><b>{{ klTotal }}</b></div>
-      </sc-if>
     </div>
-    <div class="kg-card">
-      <div class="kg-head"><button class="kg-fold" onClick="{{ kvNoteToggle }}"><svg class="kg-chev" style="transform: {{ kvNoteChevT }};" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"></path></svg><span class="kg-name" style="font-size: 13px;">How these numbers work</span></button></div>
-      <sc-if value="{{ kvNoteOpen }}" hint-placeholder-val="{{ false }}"><div class="kg-note">{{ kvNote }}</div></sc-if>
-    </div>
-    </div>
+
   </div>
 </sc-if>
 
@@ -3196,8 +3189,6 @@ class Component extends DCLogic {
       kvSince: start, onKvSince: (e) => this.setState({ kpiSince: e.target.value || null }),
       kvBring: this._fmtN(bring), kvBringColor: bring + 0.05 >= (Number(goal) || 0) ? 'var(--s-green)' : 'var(--s-red)',
       kvClosed: closed, kvAhead: ahead, kvChannels: channels,
-      klOpen: isOpen('lost', false), klToggle: toggleFold('lost', false), klChevT: isOpen('lost', false) ? 'rotate(90deg)' : 'none',
-      kvNoteOpen: isOpen('note', false), kvNoteToggle: toggleFold('note', false), kvNoteChevT: isOpen('note', false) ? 'rotate(90deg)' : 'none',
       kvNote: 'Results run from the Since date to today. Answered, owners and dials come from the calling tracker, emails from Apollo. Booked counts cards on the day they were booked. Intro no-show and every step after it follow the people whose intro call was in the period, so each step is a share of the one before; upcoming calls count once they happen. KPIs bring = your plan volume for a month × every KPI. Use − / + or type to change a KPI. The pen lets you type over a result.',
     };
   }
