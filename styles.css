@@ -1707,3 +1707,5 @@ body.sr-pdragging,body.sr-pdragging *{cursor:grabbing!important;-webkit-user-sel
 /* 1105x: right-click menus are solid, not glass */
 .nsb .ctx,.nsb .sr-navmenu{background:#fff!important;-webkit-backdrop-filter:none;backdrop-filter:none;border-color:var(--border)!important}
 .nsb.nsbd .ctx,.nsb.nsbd .sr-navmenu{background:#232325!important;border-color:rgba(255,255,255,.1)!important}
+/* 1105y: Sales fills the width next to the menu */
+@media (min-width:861px){.nt .sr-main.on-sales,.sr-main.on-sales{padding:12px 14px 16px 14px!important}.sr-main.on-sales .sales-frame{height:calc(100vh - 86px)}}

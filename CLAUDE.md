@@ -86,6 +86,7 @@ If saving fails again, ask Matt for the chip text and the browser console error 
 - 1105v: nav list scrollbar hidden (`.sr-ngrps`), still scrolls.
 - 1105w: background glow is neutral grey (no blue or purple; `--amb` in styles.css and sales/index.html). Battlefronts in the nav show grey icons instead of colour squares (`SR.frontIcon`, `SR.FrontMark` in ui.js; name keywords, `f.icon` overrides). Overview hub planets keep their colours.
 - 1105x: right-click menus (`.ctx`, `.sr-navmenu`) are solid, not glass.
+- 1105y: Sales screen fills the width next to the menu: `.sr-main.on-sales` padding 12-14px on desktop, inner Sales page padding 18px in embed mode.
 - Folders `sales-dashboard` and `seo-platform` were removed and merged here. `seo-platform` can be restored with `git clone https://github.com/sarac133/seo-platform.git`. The old standalone sales-dashboard was never in git; this repo's `sales/` is the newer version.
 
 ## Testing notes
