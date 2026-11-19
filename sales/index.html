@@ -129,7 +129,7 @@ div[style*="min-height: calc(100vh - 140px); background: var(--s-bg)"]{backgroun
 .pc-modal{background:var(--pc-glass),rgba(30,30,32,.8)!important;-webkit-backdrop-filter:blur(30px) saturate(170%);backdrop-filter:blur(30px) saturate(170%)}
 :root[data-theme="light"] .pc-modal{background:rgba(255,255,255,.84)!important}
 /* 1105q: accordions on Goals & KPIs and CRM */
-.kg-grid.kg-grid{grid-template-columns:1fr}
+.kg-grid.kg-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,520px),1fr));align-items:start}
 .kg-fold{display:flex;align-items:center;gap:8px;background:none;border:none;padding:0;cursor:pointer;font-family:inherit;color:var(--s-text);text-align:left;min-width:0}
 .kg-chev{flex:none;color:var(--s-faint);transition:transform .18s ease}
 .kg-fold:hover .kg-chev{color:var(--s-text)}
@@ -2323,6 +2323,7 @@ div[style*="min-height: calc(100vh - 140px); background: var(--s-bg)"]{backgroun
       </sc-for>
     </div>
     <!-- WHERE LEADS WERE LOST (1105p) -->
+    <div class="kg-grid">
     <div class="kg-card">
       <div class="kg-head"><button class="kg-fold" onClick="{{ klToggle }}"><svg class="kg-chev" style="transform: {{ klChevT }};" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"></path></svg><span class="pc-dot" style="background: var(--s-red); width: 7px; height: 7px;"></span><span class="kg-name">Where leads were lost</span><span class="kg-sum">{{ klTotal }} since {{ kvSinceLabel }}</span></button></div>
       <sc-if value="{{ klOpen }}" hint-placeholder-val="{{ false }}">
@@ -2341,6 +2342,7 @@ div[style*="min-height: calc(100vh - 140px); background: var(--s-bg)"]{backgroun
     <div class="kg-card">
       <div class="kg-head"><button class="kg-fold" onClick="{{ kvNoteToggle }}"><svg class="kg-chev" style="transform: {{ kvNoteChevT }};" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"></path></svg><span class="kg-name" style="font-size: 13px;">How these numbers work</span></button></div>
       <sc-if value="{{ kvNoteOpen }}" hint-placeholder-val="{{ false }}"><div class="kg-note">{{ kvNote }}</div></sc-if>
+    </div>
     </div>
   </div>
 </sc-if>
