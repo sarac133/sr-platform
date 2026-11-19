@@ -116,6 +116,61 @@
 .pc-foot2 .c{padding:12px 18px;border-radius:12px;border:1px solid var(--pc-line);background:var(--pc-field);color:var(--s-text2);font-weight:600;font-size:14px;font-family:inherit;cursor:pointer}
 .pc-foot2 .pc-main{margin-top:0;flex:1}
 @media (max-width:600px){.pc-g3{grid-template-columns:1fr}.pc-g2{grid-template-columns:1fr}.pc-modal{padding:18px}.pc-mn{font-size:22px}}
+/* 1105o: Goals & KPIs */
+.kg-top{gap:14px}.kg-top h2{font-size:18px}
+.kg-st{display:flex;align-items:baseline;gap:7px;font-size:12px;color:var(--s-muted)}
+.kg-st b{font-size:17px;font-weight:700;color:var(--s-text)}
+.kg-since{display:flex;align-items:center;gap:8px;border:1px solid var(--pc-line);border-radius:12px;padding:4px 4px 4px 12px;font-size:12px;color:var(--s-muted)}
+.kg-since input{background:var(--pc-line);border:none;border-radius:8px;color:var(--s-text);font-family:inherit;font-size:12px;font-weight:700;padding:6px 8px}
+.kg-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,560px),1fr));gap:16px}
+.kg-card{background:var(--pc-glass),var(--s-card);border:1px solid var(--pc-line);border-radius:18px;box-shadow:var(--pc-shadow);overflow:hidden}
+.kg-head{display:flex;align-items:center;gap:8px;padding:14px 18px;flex-wrap:wrap}
+.kg-name{font-size:15px;font-weight:700;color:var(--s-text)}
+.kg-lbl{font-size:12px;color:var(--s-muted)}
+.kg-vol{width:64px;background:var(--pc-field);border:1px solid var(--pc-line);border-radius:9px;color:var(--s-text);font-family:inherit;font-size:13px;font-weight:700;text-align:center;padding:6px}
+.kg-per{min-width:96px}.kg-per button{padding:5px 8px;font-size:11px}
+.kg-row{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(70px,1fr) 64px 110px 24px;gap:12px;align-items:center;padding:10px 18px;border-top:1px solid var(--pc-line2)}
+.kg-th{padding:8px 18px;font-size:10px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--s-faint)}
+.kg-t{font-size:13px;font-weight:700;color:var(--s-text)}
+.kg-s{font-size:11px;color:var(--s-faint);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kg-track{position:relative;height:4px;border-radius:2px;background:var(--pc-line)}
+.kg-track i{position:absolute;left:0;top:0;bottom:0;border-radius:2px;transition:width .3s}
+.kg-track b{position:absolute;left:80%;top:-5px;width:2px;height:14px;border-radius:1px;background:var(--s-text)}
+.kg-res{text-align:right;font-size:14px;font-weight:700}
+.kg-res input{width:60px;background:var(--pc-field);border:1px solid var(--s-gold);border-radius:7px;color:var(--s-text);font-family:inherit;font-size:12px;padding:4px 6px;text-align:right}
+.kg-step{display:flex;align-items:center;border:1px solid var(--pc-line);border-radius:10px;background:var(--pc-field);height:32px;overflow:hidden}
+.kg-step button{width:26px;height:100%;border:none;background:transparent;color:var(--s-muted);cursor:pointer;font-size:14px;font-family:inherit}
+.kg-step button:hover{color:var(--s-text);background:var(--pc-line2)}
+.kg-step input{flex:1;min-width:0;width:30px;background:transparent;border:none;color:var(--s-text);font-family:inherit;font-size:13px;font-weight:700;text-align:right;padding:0;-moz-appearance:textfield}
+.kg-step input::-webkit-inner-spin-button,.kg-step input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.kg-step em{font-style:normal;font-size:11px;color:var(--s-faint);margin:0 2px 0 1px}
+.kg-pen{width:24px;height:24px;border:none;background:none;cursor:pointer;display:flex;align-items:center;justify-content:center;border-radius:6px;padding:0}
+.kg-pen:hover{background:var(--pc-line2)}
+@media (max-width:700px){.kg-row{grid-template-columns:minmax(0,1fr) 60px 104px 22px}.kg-row>.kg-track,.kg-th>span:nth-child(2){display:none}}
+/* 1105o: compact Add lead pop-up */
+.pc-compact{width:560px;max-height:calc(100vh - 32px);padding:16px 18px}
+.pc-compact .pc-g2,.pc-compact .pc-g3{gap:10px;margin-top:10px}
+.pc-compact .pc-f label{font-size:11px;margin-bottom:4px}
+.pc-compact .pc-f input,.pc-compact .pc-f select{padding:7px 10px;font-size:13px}
+.pc-compact .pc-seg button{padding:6px 4px}
+.pc-compact .pc-foot2{margin-top:12px;padding-top:12px}
+.pc-compact .pc-foot2 .c{padding:10px 16px}
+/* 1105o: month switch */
+.pc-mnav{display:flex;align-items:center;gap:4px;border:1px solid var(--pc-line);border-radius:12px;padding:3px;background:var(--pc-field)}
+.pc-mb{width:30px;height:30px;border-radius:9px;border:none;background:transparent;color:var(--s-muted);cursor:pointer;display:flex;align-items:center;justify-content:center;transition:background .15s,color .15s}
+.pc-mb:hover{background:var(--pc-line);color:var(--s-text)}
+.pc-ml{position:relative;display:flex;align-items:center;gap:8px;padding:2px 10px;border-radius:9px;color:var(--s-muted);cursor:pointer;min-width:120px}
+.pc-ml:hover{background:var(--pc-line2)}
+.pc-ml b{display:block;font-size:13px;font-weight:700;color:var(--s-text);line-height:1.2}
+.pc-ml span{display:block;font-size:10px;color:var(--s-faint)}
+.pc-ml select{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%}
+.pc-today{padding:6px 11px;border-radius:9px;border:1px solid var(--pc-line);background:transparent;color:var(--s-muted);font-family:inherit;font-size:12px;font-weight:600;cursor:pointer}
+.pc-today:hover{color:var(--s-text);border-color:var(--s-muted)}
+@keyframes pcInL1{from{opacity:0;transform:translateX(-18px)}to{opacity:1;transform:none}}
+@keyframes pcInL2{from{opacity:0;transform:translateX(-18px)}to{opacity:1;transform:none}}
+@keyframes pcInR1{from{opacity:0;transform:translateX(18px)}to{opacity:1;transform:none}}
+@keyframes pcInR2{from{opacity:0;transform:translateX(18px)}to{opacity:1;transform:none}}
+.pc-inL1{animation:pcInL1 .28s ease}.pc-inL2{animation:pcInL2 .28s ease}.pc-inR1{animation:pcInR1 .28s ease}.pc-inR2{animation:pcInR2 .28s ease}
 /* 1105f: phone layout, tabs stay on 1 line and scroll sideways */
 @media (max-width:600px){.embed .sr-tabs{padding:0 6px!important;gap:0!important;scrollbar-width:none}.sr-tabs::-webkit-scrollbar{display:none}.sr-tabs button{padding:13px 12px!important;white-space:nowrap;flex:none}}
 </style>
@@ -1237,23 +1292,24 @@
     </sc-if>
     <div class="pc-bar">
       <h2>Pipeline</h2>
-      <div class="pc-month">
-        <button onClick="{{ pipelinePrevMonth }}">←</button>
-        <select value="{{ pipelineMonthValue }}" onChange="{{ onPipelineMonthChange }}">
-          <option value="all">All months</option>
-          <sc-for list="{{ pipelineMonthOptions }}" as="m" hint-placeholder-count="13">
-            <option value="{{ m.key }}">{{ m.label }}</option>
-          </sc-for>
-        </select>
-        <button onClick="{{ pipelineNextMonth }}">→</button>
+      <div class="pc-mnav">
+        <button class="pc-mb" title="Previous month" onClick="{{ pipelinePrevMonth }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 6-6 6 6 6"></path></svg></button>
+        <div class="pc-ml" title="Pick a month">
+          <div><b>{{ pipeMonthLabel }}</b><span>{{ pipeRangeLabel }}</span></div>
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"></path></svg>
+          <select value="{{ pipelineMonthValue }}" onChange="{{ onPipelineMonthChange }}">
+            <option value="all">All months</option>
+            <sc-for list="{{ pipelineMonthOptions }}" as="m" hint-placeholder-count="13">
+              <option value="{{ m.key }}">{{ m.label }}</option>
+            </sc-for>
+          </select>
+        </div>
+        <button class="pc-mb" title="Next month" onClick="{{ pipelineNextMonth }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"></path></svg></button>
       </div>
-      <sc-if value="{{ pipeRangeLabel }}" hint-placeholder-val="{{ false }}"><span style="font-size: 11px; color: var(--s-faint);" title="Whole weeks: the week a month starts or ends in shows in both months">{{ pipeRangeLabel }}</span></sc-if>
+      <sc-if value="{{ pipeNotNow }}" hint-placeholder-val="{{ false }}"><button class="pc-today" onClick="{{ pipelineToday }}">This month</button></sc-if>
       <div class="pc-sep"></div>
       <div class="pc-stat"><b style="color: var(--s-green);">{{ totalPipelineValue }}</b><span>Active pipeline value</span></div>
       <div class="pc-stat"><b style="color: var(--s-text);">{{ totalClosedWonValue }}</b><span>Closed won</span></div>
-      <sc-if value="{{ needsRebookCount }}" hint-placeholder-val="{{ false }}">
-        <span class="pc-chip" style="color: var(--s-orange); background: rgba(232,147,90,0.12);">{{ needsRebookCount }} need re-book</span>
-      </sc-if>
       <sc-if value="{{ pipelineUnassignedCount }}" hint-placeholder-val="{{ false }}">
         <span class="pc-chip" style="color: var(--s-faint);">{{ pipelineUnassignedCount }} unassigned</span>
       </sc-if>
@@ -1281,7 +1337,7 @@
         </div>
       </sc-for>
     </sc-if>
-    <div class="pc-board">
+    <div class="pc-board {{ pipeAnim }}">
       <sc-for list="{{ pipelineCols }}" as="col" hint-placeholder-count="7">
         <div class="pc-col" onDragOver="{{ col.allowDrop }}" onDragLeave="{{ col.onDragLeave }}" onDrop="{{ col.onDrop }}" style="background: {{ col.dropBg }}; border-color: {{ col.dropBorder }};">
           <div class="pc-colh"><span class="t" style="color: {{ col.color }};">{{ col.label }}</span><span class="c">{{ col.count }}</span><span class="v">{{ col.totalValue }}</span></div>
@@ -2095,41 +2151,35 @@
   </div>
 </sc-if>
 
-<!-- NEW PIPELINE CARD (popup, 1105n design) -->
+<!-- NEW PIPELINE CARD (popup, 1105o compact) -->
 <sc-if value="{{ ncOpen }}" hint-placeholder-val="{{ false }}">
   <div class="pc-ov" onClick="{{ ncClose }}" style="z-index: 255;">
-    <div class="pc-modal" onClick="{{ stopProp }}">
+    <div class="pc-modal pc-compact" onClick="{{ stopProp }}">
       <div class="pc-mh">
-        <div class="pc-pill" style="color: var(--s-gold);"><span class="pc-dot" style="background: var(--s-gold);"></span>Intro Call Booked</div>
+        <div style="font-size: 18px; font-weight: 700; color: var(--s-text);">New lead</div>
+        <div class="pc-pill" style="color: var(--s-gold); font-size: 11px; padding: 4px 10px; margin-left: 4px;"><span class="pc-dot" style="background: var(--s-gold);"></span>Intro Call Booked</div>
         <div style="flex: 1;"></div>
         <button class="pc-ib" title="Close" onClick="{{ ncClose }}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6 6 18"></path></svg></button>
       </div>
-      <div style="font-size: 20px; font-weight: 700; color: var(--s-text); margin-top: 14px;">New lead</div>
-      <div style="font-size: 12px; color: var(--s-muted); margin-top: 3px;">Lands in Intro Call Booked. Name, call date and time are needed.</div>
       <div class="pc-g2 pc-f">
         <div><label>Name *</label><input type="text" value="{{ ncName }}" onInput="{{ onNcName }}" placeholder="Full name"></div>
         <div><label>Company</label><input type="text" value="{{ ncCompany }}" onInput="{{ onNcCompany }}" placeholder="Company"></div>
         <div><label>Email</label><input type="email" value="{{ ncEmail }}" onInput="{{ onNcEmail }}" placeholder="name@company.com"></div>
         <div><label>Phone</label><input type="text" value="{{ ncPhone }}" onInput="{{ onNcPhone }}" placeholder="+44 ..."></div>
-      </div>
-      <div class="pc-g2 pc-f">
         <sc-if value="{{ ncManyRegions }}" hint-placeholder-val="{{ false }}">
           <div><label>Location</label><select value="{{ ncRegion }}" onChange="{{ onNcRegion }}"><sc-for list="{{ ncRegions }}" as="r" hint-placeholder-count="2"><option value="{{ r.id }}">{{ r.name }}</option></sc-for></select></div>
         </sc-if>
         <div><label>Booked via</label><div class="pc-seg"><sc-for list="{{ ncVias }}" as="o" hint-placeholder-count="2"><button onClick="{{ o.pick }}" style="background: {{ o.bg }}; color: {{ o.color }};">{{ o.label }}</button></sc-for></div></div>
       </div>
-      <div class="pc-box pc-f">
-        <div class="h">Call booking</div>
-        <div style="margin-top: 10px;"><label>Booked on</label><input type="date" value="{{ ncBookedOn }}" onChange="{{ onNcBookedOn }}"></div>
-        <div class="pc-g2" style="margin-top: 10px;">
-          <div><label>Call date *</label><input type="date" value="{{ ncDate }}" onChange="{{ onNcDate }}"></div>
-          <div><label>Call time *</label><input type="time" value="{{ ncTime }}" onChange="{{ onNcTime }}"></div>
-        </div>
-        <div style="font-size: 11px; color: var(--s-faint); margin-top: 8px;">{{ dpTz }}</div>
+      <div class="pc-g3 pc-f">
+        <div><label>Booked on</label><input type="date" value="{{ ncBookedOn }}" onChange="{{ onNcBookedOn }}"></div>
+        <div><label>Call date *</label><input type="date" value="{{ ncDate }}" onChange="{{ onNcDate }}"></div>
+        <div><label>Call time *</label><input type="time" value="{{ ncTime }}" onChange="{{ onNcTime }}"></div>
       </div>
-      <div class="pc-foot2">
+      <div class="pc-foot2" style="align-items: center;">
+        <span style="font-size: 11px; color: var(--s-faint); flex: 1;">{{ dpTz }}</span>
         <button class="c" onClick="{{ ncClose }}">Cancel</button>
-        <button class="pc-main" onClick="{{ ncSave }}" style="opacity: {{ ncOpacity }};">Add lead</button>
+        <button class="pc-main" onClick="{{ ncSave }}" style="opacity: {{ ncOpacity }}; flex: none; width: auto; padding: 11px 22px;">Add lead</button>
       </div>
     </div>
   </div>
@@ -2280,121 +2330,46 @@
 <sc-if value="{{ isGoals }}" hint-placeholder-val="{{ false }}">
   <div style="animation: fadeIn 0.3s ease; width: 100%; display: flex; flex-direction: column; gap: 18px;">
 
-    <!-- MONTH NAV -->
-    <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;">
-      <div style="display: flex; align-items: center; gap: 10px;">
-        <button onClick="{{ kgPrev }}" style="padding: 6px 12px; background: var(--s-card2); border: 1px solid var(--s-border); color: var(--s-muted); border-radius: 8px; cursor: pointer; font-family: inherit;" style-hover="border-color: var(--s-blue); color: var(--s-blue);">←</button>
-        <span style="font-size: 18px; font-weight: 700; color: var(--s-text);">{{ kgMonthLabel }}</span>
-        <button onClick="{{ kgNext }}" style="padding: 6px 12px; background: var(--s-card2); border: 1px solid var(--s-border); color: var(--s-muted); border-radius: 8px; cursor: pointer; font-family: inherit;" style-hover="border-color: var(--s-blue); color: var(--s-blue);">→</button>
-      </div>
-      <span style="font-size: 12px; color: var(--s-faint);">{{ kgDaysNote }}</span>
+    <!-- KPIs (1105o design) -->
+    <div class="pc-bar kg-top">
+      <h2>KPIs</h2>
+      <div class="pc-sep" style="height: 24px;"></div>
+      <div class="kg-st"><span>Goal</span><b>{{ kgGoal }}</b><span>clients a month</span></div>
+      <div class="kg-st"><span>KPIs bring</span><b style="color: {{ kvBringColor }};">{{ kvBring }}</b></div>
+      <div class="kg-st"><span>Closed</span><b>{{ kvClosed }}</b></div>
+      <div class="kg-st"><span>Calls ahead</span><b>{{ kvAhead }}</b></div>
+      <div style="flex: 1;"></div>
+      <div class="kg-since"><span>Since</span><input type="date" value="{{ kvSince }}" onChange="{{ onKvSince }}"></div>
     </div>
-
-    <!-- COLD CALL METRICS (1105n) -->
-    <div class="pc-bar" style="flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: 14px; margin-bottom: 0;">
-      <div style="display: flex; align-items: center; gap: 14px; flex-wrap: wrap;">
-        <div>
-          <div style="font-size: 16px; font-weight: 700; color: var(--s-text);">Cold call metrics</div>
-          <div style="font-size: 12px; color: var(--s-muted); margin-top: 2px;">{{ cmPeriod }}</div>
-        </div>
-        <div style="flex: 1;"></div>
-        <div class="pc-seg" style="min-width: 200px;"><sc-for list="{{ cmModes }}" as="o" hint-placeholder-count="2"><button onClick="{{ o.pick }}" style="background: {{ o.bg }}; color: {{ o.color }}; padding: 7px 12px;">{{ o.label }}</button></sc-for></div>
-        <sc-if value="{{ cmIsRange }}" hint-placeholder-val="{{ false }}">
-          <div class="pc-f" style="display: flex; gap: 8px; align-items: center;"><input type="date" value="{{ cmFrom }}" onChange="{{ onCmFrom }}" style="width: 150px;"><span style="color: var(--s-faint); font-size: 12px;">to</span><input type="date" value="{{ cmTo }}" onChange="{{ onCmTo }}" style="width: 150px;"></div>
-        </sc-if>
-        <sc-if value="{{ cmIsMonth }}" hint-placeholder-val="{{ true }}">
-          <div class="pc-month"><button onClick="{{ kgPrev }}">←</button><span style="font-size: 13px; font-weight: 600; color: var(--s-text); padding: 0 6px;">{{ kgMonthLabel }}</span><button onClick="{{ kgNext }}">→</button></div>
-        </sc-if>
-      </div>
-      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); align-content: start; gap: 10px;">
-        <sc-for list="{{ cmTiles }}" as="t" hint-placeholder-count="8">
-          <div class="pc-card" style="cursor: default;" title="{{ t.tip }}">
-            <div style="font-size: 11px; font-weight: 700; letter-spacing: 0.6px; text-transform: uppercase; color: var(--s-muted);">{{ t.label }}</div>
-            <div style="font-size: 26px; font-weight: 700; color: {{ t.color }}; margin-top: 6px; line-height: 1.1;">{{ t.value }}</div>
-            <div style="font-size: 11px; color: var(--s-faint); margin-top: 4px;">{{ t.counts }}</div>
-            <sc-if value="{{ t.target }}" hint-placeholder-val="{{ false }}"><div style="font-size: 11px; color: var(--s-muted); margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--pc-line2);">{{ t.target }}</div></sc-if>
+    <div class="kg-grid">
+      <sc-for list="{{ kvChannels }}" as="ch" hint-placeholder-count="2">
+        <div class="kg-card">
+          <div class="kg-head">
+            <span class="pc-dot" style="background: {{ ch.dot }}; width: 7px; height: 7px;"></span>
+            <span class="kg-name">{{ ch.name }}</span>
+            <div style="flex: 1;"></div>
+            <span class="kg-lbl">Plan</span>
+            <input class="kg-vol" type="number" min="0" value="{{ ch.volVal }}" onChange="{{ ch.onVol }}">
+            <span class="kg-lbl">{{ ch.unit }} per</span>
+            <div class="pc-seg kg-per"><sc-for list="{{ ch.pers }}" as="o" hint-placeholder-count="2"><button onClick="{{ o.pick }}" style="background: {{ o.bg }}; color: {{ o.color }};">{{ o.label }}</button></sc-for></div>
           </div>
-        </sc-for>
-      </div>
-      <div style="font-size: 11px; color: var(--s-faint); line-height: 1.5;">{{ cmNote }}</div>
-    </div>
-
-    <!-- GOAL STRIP -->
-    <div style="background: var(--s-card); border: 1px solid var(--s-border); border-radius: 12px; padding: 18px 22px; display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 20px; align-items: center;">
-      <div style="display: flex; flex-direction: column; gap: 6px;">
-        <span style="font-size: 10px; color: var(--s-muted); text-transform: uppercase; letter-spacing: 1px;">Clients needed this month · from Revenue</span>
-        <div style="display: flex; align-items: baseline; gap: 8px;">
-          <span style="font-size: 24px; font-weight: 700; color: var(--s-text);">{{ kgGoal }}</span>
-          <span style="font-size: 12px; color: var(--s-faint);">clients</span>
-        </div>
-        <sc-if value="{{ kgHasRev }}" hint-placeholder-val="{{ false }}">
-          <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 6px;">
-            <span style="font-size: 11px; color: var(--s-muted);">{{ kgRevNote }}</span>
-          </div>
-        </sc-if>
-      </div>
-      <div style="border-left: 1px solid var(--s-border); padding-left: 18px;"><div style="font-size: 10px; color: var(--s-muted); text-transform: uppercase; letter-spacing: 0.8px;">Plan produces</div><div style="font-size: 24px; font-weight: 700; margin-top: 4px; color: var(--s-text);">{{ kgProduces }}</div><div style="font-size: 11px; color: var(--s-faint);">{{ kgProducesSplit }}</div></div>
-      <div style="border-left: 1px solid var(--s-border); padding-left: 18px;"><div style="font-size: 10px; color: var(--s-muted); text-transform: uppercase; letter-spacing: 0.8px;">Actual so far</div><div style="font-size: 24px; font-weight: 700; margin-top: 4px; color: var(--s-green);">{{ kgActual }}</div><div style="font-size: 11px; color: var(--s-faint);">{{ kgActualSplit }}</div></div>
-      <div style="border-left: 1px solid var(--s-border); padding-left: 18px;"><div style="font-size: 10px; color: var(--s-muted); text-transform: uppercase; letter-spacing: 0.8px;">Calls still to happen</div><div style="font-size: 24px; font-weight: 700; margin-top: 4px; color: var(--s-text);">{{ kgUpcoming }}</div><div style="font-size: 11px; color: var(--s-faint);">booked this month</div></div>
-      <div style="background: {{ kgGapBg }}; border: 1px solid {{ kgGapBorder }}; border-radius: 10px; padding: 12px 14px; grid-column: 1 / -1;">
-        <div style="font-size: 12px; font-weight: 700; color: {{ kgGapColor }};">{{ kgGapTitle }}</div>
-        <div style="font-size: 12px; color: var(--s-text2); margin-top: 4px; line-height: 1.5;">{{ kgGapText }}</div>
-      </div>
-    </div>
-
-    <!-- CHANNEL PANELS -->
-    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 460px), 1fr)); gap: 16px;">
-      <sc-for list="{{ kgChannels }}" as="ch" hint-placeholder-count="2">
-        <div style="background: var(--s-card); border: 1px solid var(--s-border); border-top: 3px solid {{ ch.bar }}; border-radius: 12px; overflow: hidden;">
-          <div style="padding: 14px 20px; font-size: 15px; font-weight: 700; color: {{ ch.color }};">{{ ch.name }}</div>
-
-          <div style="padding: 0 20px 16px; display: flex; flex-direction: column; gap: 10px;">
-            <div style="font-size: 10px; font-weight: 700; color: var(--s-muted); text-transform: uppercase; letter-spacing: 1px;">1 · Plan</div>
-            <div style="display: flex; align-items: center; gap: 10px; font-size: 13px; flex-wrap: wrap;">
-              <input type="number" min="0" value="{{ ch.volVal }}" onChange="{{ ch.onVol }}" style="width: 90px; background: var(--s-card3); border: 1px solid var(--s-border); color: var(--s-text); padding: 7px 10px; border-radius: 6px; font-family: inherit; font-size: 14px; font-weight: 700;" style-focus="border-color: var(--s-blue);">
-              <span style="color: var(--s-text2);">{{ ch.unit }} per</span>
-              <div style="display: flex; background: var(--s-bg); border: 1px solid var(--s-border); border-radius: 6px; padding: 2px; gap: 2px;">
-                <button onClick="{{ ch.setDay }}" style="padding: 4px 10px; border: none; border-radius: 4px; font-family: inherit; font-size: 11px; font-weight: 700; cursor: pointer; background: {{ ch.dayBg }}; color: {{ ch.dayFg }};">day</button>
-                <button onClick="{{ ch.setWeek }}" style="padding: 4px 10px; border: none; border-radius: 4px; font-family: inherit; font-size: 11px; font-weight: 700; cursor: pointer; background: {{ ch.weekBg }}; color: {{ ch.weekFg }};">week</button>
+          <div class="kg-row kg-th"><span>Metric</span><span>Progress to KPI</span><span style="text-align: right;">Result</span><span style="text-align: center;">KPI</span><span></span></div>
+          <sc-for list="{{ ch.rows }}" as="r" hint-placeholder-count="7">
+            <div class="kg-row" title="{{ r.tip }}">
+              <div style="min-width: 0;"><div class="kg-t">{{ r.label }}</div><div class="kg-s">{{ r.sub }}</div></div>
+              <div class="kg-track"><i style="width: {{ r.barW }}; background: {{ r.barColor }};"></i><sc-if value="{{ r.hasTick }}" hint-placeholder-val="{{ true }}"><b></b></sc-if></div>
+              <div class="kg-res" style="color: {{ r.resColor }};">
+                <sc-if value="{{ r.editing }}" hint-placeholder-val="{{ false }}"><input type="number" step="0.1" value="{{ r.editVal }}" onChange="{{ r.onEdit }}" placeholder="auto"></sc-if>
+                <sc-if value="{{ r.notEditing }}" hint-placeholder-val="{{ true }}"><span>{{ r.result }}</span></sc-if>
               </div>
-              <span style="color: var(--s-faint); font-size: 12px;">{{ ch.volSummary }}</span>
+              <div class="kg-step"><button onClick="{{ r.dec }}">−</button><input type="number" step="{{ r.step }}" value="{{ r.kpi }}" onChange="{{ r.onKpi }}"><em>%</em><button onClick="{{ r.inc }}">+</button></div>
+              <button class="kg-pen" title="{{ r.penTip }}" onClick="{{ r.toggleEdit }}" style="color: {{ r.penColor }};"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L8 18l-4 1 1-4Z"></path></svg></button>
             </div>
-          </div>
-
-          <div style="border-top: 1px solid var(--s-card3);">
-            <div style="display: grid; grid-template-columns: minmax(0,1fr) 68px 68px 68px; padding: 12px 16px 6px; align-items: end; gap: 6px;">
-              <div style="font-size: 10px; font-weight: 700; color: var(--s-muted); text-transform: uppercase; letter-spacing: 1px;">2 · KPI vs actual</div>
-              <div style="font-size: 9px; color: var(--s-faint); text-transform: uppercase; letter-spacing: 0.9px; text-align: right;">KPI ✎</div>
-              <div style="font-size: 9px; color: var(--s-faint); text-transform: uppercase; letter-spacing: 0.9px; text-align: right;">Count ✎</div>
-              <div style="font-size: 9px; color: var(--s-faint); text-transform: uppercase; letter-spacing: 0.9px; text-align: right;">Actual ✎</div>
-            </div>
-            <sc-for list="{{ ch.rateRows }}" as="r" hint-placeholder-count="5">
-              <div style="display: grid; grid-template-columns: minmax(0,1fr) 68px 68px 68px; padding: 9px 16px; border-top: 1px solid var(--s-card3); align-items: center; gap: 6px; background: {{ r.rowBg }}; box-shadow: inset 3px 0 0 {{ r.rowEdge }};">
-                <div style="min-width: 0;">
-                  <div style="font-size: 13px; color: var(--s-text); display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">{{ r.label }} <span style="color: var(--s-faint); font-size: 11px;">{{ r.counts }}</span><sc-if value="{{ r.hasReview }}" hint-placeholder-val="{{ false }}"><button onClick="{{ r.openReview }}" title="See and fix who showed" style="font-family: inherit; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 6px; cursor: pointer; background: rgba(140,187,232,0.1); border: 1px solid rgba(140,187,232,0.45); color: var(--s-blue);">☰ Review</button></sc-if></div>
-                  <div style="font-size: 11px; color: var(--s-faint); margin-top: 2px;">{{ r.planLine }}</div>
-                  <sc-if value="{{ r.hasUpcoming }}" hint-placeholder-val="{{ false }}"><div style="font-size: 11px; color: var(--s-blue); margin-top: 2px;">{{ r.upcomingNote }}</div></sc-if>
-                  <sc-if value="{{ r.isOver }}" hint-placeholder-val="{{ false }}"><div style="font-size: 11px; color: var(--s-gold); margin-top: 2px; display: flex; gap: 8px;"><span>{{ r.overNote }}</span><button onClick="{{ r.reset }}" style="background: none; border: none; padding: 0; color: var(--s-blue); font-family: inherit; font-size: 11px; cursor: pointer; text-decoration: underline;">reset</button></div></sc-if>
-                </div>
-                <div style="display: flex; flex-direction: column; align-items: stretch; gap: 2px; min-width: 0;">
-                  <input type="number" min="0" step="0.1" value="{{ r.kpiVal }}" onChange="{{ r.onKpi }}" placeholder="—" style="width: 100%; height: 30px; box-sizing: border-box; text-align: right; background: var(--s-card3); border: 1px solid var(--s-border); border-radius: 6px; padding: 0 8px; font-family: inherit; font-size: 13px; font-weight: 700; color: var(--s-text);" style-focus="border-color: var(--s-blue);">
-                  <span style="font-size: 10px; color: var(--s-faint); text-align: right; height: 13px;">%</span>
-                </div>
-                <div style="display: flex; flex-direction: column; align-items: stretch; gap: 2px; min-width: 0;">
-                  <input type="number" min="0" step="1" value="{{ r.countInput }}" onChange="{{ r.onCount }}" placeholder="—" style="width: 100%; height: 30px; box-sizing: border-box; text-align: right; background: var(--s-card3); border: 1px solid var(--s-border); border-radius: 6px; padding: 0 8px; font-family: inherit; font-size: 13px; font-weight: 700; color: {{ r.countColor }};" style-focus="border-color: var(--s-blue);">
-                  <span style="font-size: 10px; color: var(--s-faint); text-align: right; height: 13px;">{{ r.countOf }}</span>
-                </div>
-                <div style="display: flex; flex-direction: column; align-items: stretch; gap: 2px; min-width: 0;">
-                  <input type="number" min="0" step="0.1" value="{{ r.actualInput }}" onChange="{{ r.onActual }}" placeholder="—" style="width: 100%; height: 30px; box-sizing: border-box; text-align: right; background: var(--s-card3); border: 1px solid var(--s-border); border-radius: 6px; padding: 0 8px; font-family: inherit; font-size: 13px; font-weight: 700; color: {{ r.actualColor }};" style-focus="border-color: var(--s-blue);">
-                  <span style="font-size: 10px; color: var(--s-faint); text-align: right; height: 13px;">%</span>
-                </div>
-              </div>
-            </sc-for>
-          </div>
+          </sc-for>
         </div>
       </sc-for>
     </div>
-    <div style="font-size: 11px; color: var(--s-faint); line-height: 1.5;">Volume × KPI % gives the plan line under each row. Actuals come from the cold-call tracker, Apollo and tagged pipeline cards (☎ / ✉). Type over any actual to correct it. Show-up only counts calls whose date has passed.</div>
+    <div style="font-size: 11px; color: var(--s-faint); line-height: 1.6;">{{ kvNote }}</div>
   </div>
 </sc-if>
 
@@ -2782,8 +2757,8 @@ class Component extends DCLogic {
     const prior = keys.filter(k => k <= key).pop() || keys[0];
     const base = {
       goal: 4,
-      cold: { vol: 60, per: 'day', pickup: 30, owner: 47, book: 13, show: 80, close: 10 },
-      email: { vol: 1000, per: 'week', reply: 1.8, prr: 30, prtbr: 50, show: 80, close: 10 },
+      cold: { vol: 60, per: 'day', pickup: 30, owner: 47, book: 13, show: 80, close: 10, i2p: 50, pns: 20, pclose: 30 },
+      email: { vol: 1000, per: 'week', reply: 1.8, prr: 30, prtbr: 50, show: 80, close: 10, i2p: 50, pns: 20, pclose: 30 },
     };
     const p = all[key] || (prior ? all[prior] : null) || {};
     return { goal: p.goal ?? base.goal, cold: { ...base.cold, ...(p.cold || {}) }, email: { ...base.email, ...(p.email || {}) } };
@@ -2885,11 +2860,12 @@ class Component extends DCLogic {
   // Booked: cold call cards by the day they were booked (call date if no booking day).
   // Intro show-up and every later step follow the people whose intro call fell in the period,
   // so each step is a share of the step before it. Upcoming calls are left out until they happen.
-  _coldFunnel(s, start, end) {
+  _coldFunnel(s, start, end) { return this._funnel(s, start, end, 'cold'); }
+  _funnel(s, start, end, chan) {
     const today = this._todayIso();
     const inP = (d) => { d = String(d || '').slice(0, 10); return !!d && d >= start && d <= end; };
     const dayNames = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
-    const F = { dials: 0, pickups: 0, owners: 0, trkBooked: 0, booked: 0, introHeld: 0, introNoShow: 0, introUpcoming: 0, propBooked: 0, propHeld: 0, propNoShow: 0, propUpcoming: 0, won: 0 };
+    const F = { chan, dials: 0, pickups: 0, owners: 0, trkBooked: 0, booked: 0, vol: 0, replies: 0, positive: 0, introHeld: 0, introNoShow: 0, introUpcoming: 0, propBooked: 0, propHeld: 0, propNoShow: 0, propUpcoming: 0, won: 0 };
     Object.values(s.callingByCampaign || {}).forEach(camp => Object.keys(camp || {}).forEach(k => {
       const wk = k.split('_')[1];
       if (!wk || !/^\d{4}-\d{2}-\d{2}$/.test(wk)) return;
@@ -2908,10 +2884,10 @@ class Component extends DCLogic {
     Object.values(s.crmData || {}).forEach(rd => ['pipeline', 'recycle'].forEach(g => (rd[g] || []).forEach(l => {
       if (g === 'recycle' && !l.recycledFrom && !l.pipelineDate) return;
       const id = nk(l) || l.id; if (id && seen.has(id)) return; if (id) seen.add(id);
-      if (this._chanOf(l) !== 'cold') return;
+      if (this._chanOf(l) !== chan) return;
       const st = l.pipelineStage || l.dealStage || '';
       const introD = (l.discDate || l.pipelineDate || '').slice(0, 10);
-      const bOn = (l.discBookedOn || '').slice(0, 10);
+      const bOn = (l.discBookedOn || (chan === 'email' ? l.emailBookedDate : '') || '').slice(0, 10);
       if (bOn ? inP(bOn) : inP(introD)) F.booked++;
       if (!inP(introD)) return;
       const r = this._callResult(l, today);
@@ -2929,10 +2905,89 @@ class Component extends DCLogic {
       if (att.some(e => e.stage === 'sales' && e.outcome === 'noShow')) { F.propNoShow++; return; }
       if (st === 'Sales Call Booked') F.propUpcoming++;
     })));
+    if (chan === 'email') { const e = this._chanActuals(s, start.slice(0, 7), { start, end }).email; F.vol = e.vol || 0; F.replies = e.replies || 0; F.positive = e.positive || 0; }
+    else F.vol = F.dials;
+    F.introDue = F.introHeld + F.introNoShow; F.propDue = F.propHeld + F.propNoShow;
     return F;
   }
 
-  _buildColdMetrics(s, key) {
+  // 1105o: Goals & KPIs page. Period runs from the Since date to today.
+  _buildKpiV2(s, goal) {
+    const today = this._todayIso();
+    const since0 = s.kpiSince || (this._curMonthKey() + '-01');
+    const start = since0 <= today ? since0 : today, end = today;
+    const key = start.slice(0, 7);
+    const plan = this._kpiPlan(s, key);
+    const ovKey = 'since:' + start;
+    const ov = (s.kpiOverrides || {})[ovKey] || {};
+    const wd = this._workDays(key), wks = wd / 5;
+    const tail = [
+      ['ins', 'Intro no-show rate', 'of booked intro calls', 'introNoShow', 'introDue', true],
+      ['i2p', 'Intro to proposal call', 'of intro calls held', 'propBooked', 'introHeld', false],
+      ['pns', 'Proposal no-show rate', 'of booked proposal calls', 'propNoShow', 'propDue', true],
+      ['pclose', 'Clients closed', 'of proposal calls held', 'won', 'propHeld', false],
+    ];
+    const DEF = {
+      cold: { name: 'Cold calls', dot: 'var(--s-gold)', unit: 'dials', rows: [['pickup', 'Answered calls', 'of dials made', 'pickups', 'vol', false], ['owner', 'Reached the owner', 'of answered calls', 'owners', 'pickups', false], ['book', 'Intro calls booked', 'of owners reached', 'booked', 'owners', false], ...tail] },
+      email: { name: 'Email', dot: 'var(--s-blue)', unit: 'emails', rows: [['reply', 'Replies', 'of emails sent', 'replies', 'vol', false], ['prr', 'Positive replies', 'of replies', 'positive', 'replies', false], ['prtbr', 'Intro calls booked', 'of positive replies', 'booked', 'positive', false], ...tail] },
+    };
+    const kpiOf = (p, k) => k === 'ins' ? (p.ins ?? Math.max(0, 100 - (Number(p.show) || 80))) : (Number(p[k]) || 0);
+    let bring = 0;
+    const channels = ['cold', 'email'].map(ch => {
+      const D = DEF[ch], p = plan[ch], F = this._funnel(s, start, end, ch);
+      const isDay = p.per === 'day';
+      const monthVol = (Number(p.vol) || 0) * (isDay ? wd : wks);
+      bring += D.rows.reduce((v, r) => v * (r[5] ? 100 - kpiOf(p, r[0]) : kpiOf(p, r[0])) / 100, monthVol);
+      const segOn = (on) => ({ bg: on ? 'var(--s-card3)' : 'transparent', color: on ? 'var(--s-text)' : 'var(--s-muted)' });
+      return {
+        name: D.name, dot: D.dot, unit: D.unit, volVal: p.vol,
+        onVol: (e) => this._setPlan(key, ch + '.vol', Number(e.target.value) || 0),
+        pers: [['day', 'day'], ['week', 'week']].map(([v, label]) => ({ label, ...segOn(p.per === v), pick: () => this._setPlan(key, ch + '.per', v) })),
+        rows: D.rows.map(([k, label, sub, num, den, inv]) => {
+          const id = ch + '.' + k, kpi = kpiOf(p, k);
+          const n = F[num] || 0, d = F[den] || 0;
+          const auto = d > 0 ? n / d * 100 : null;
+          const has = ov[id] !== undefined && ov[id] !== null;
+          const res = has ? Number(ov[id]) : auto;
+          const good = res === null ? null : inv ? res <= kpi : res >= kpi;
+          const scale = kpi > 0 ? kpi / 0.8 : 100;
+          const step = kpi < 10 ? 0.5 : 1;
+          const setK = (v) => this._setPlan(key, id, Math.max(0, Math.min(100, Math.round(v * 10) / 10)));
+          const editing = s.kgEdit === id;
+          const extra = k === 'ins' && F.introUpcoming ? ' · ' + F.introUpcoming + ' upcoming' : k === 'pns' && F.propUpcoming ? ' · ' + F.propUpcoming + ' upcoming' : '';
+          return {
+            label, sub: sub + ' · ' + (d > 0 ? n + ' of ' + d : 'no data yet') + extra,
+            tip: label + ': ' + n + ' of ' + d + (has ? ' (typed over, auto ' + this._fmtP(auto) + ')' : ''),
+            result: this._fmtP(res) + (has ? ' ✎' : ''),
+            resColor: res === null ? 'var(--s-faint)' : good ? 'var(--s-green)' : 'var(--s-red)',
+            barW: res === null ? '0%' : Math.min(100, res / scale * 100).toFixed(1) + '%',
+            barColor: good ? 'var(--s-green)' : '#E0707A', hasTick: kpi > 0,
+            kpi, step, dec: () => setK(kpi - step), inc: () => setK(kpi + step), onKpi: (e) => setK(Number(e.target.value) || 0),
+            editing, notEditing: !editing, editVal: has ? ov[id] : '',
+            onEdit: (e) => { this._setOverride(ovKey, id, e.target.value === '' ? '' : Number(e.target.value)); this.setState({ kgEdit: null }); },
+            toggleEdit: () => this.setState(st => ({ kgEdit: st.kgEdit === id ? null : id })),
+            penColor: has ? 'var(--s-gold)' : 'var(--s-faint)', penTip: has ? 'Typed over. Click and clear the box to go back to auto.' : 'Type over the result',
+          };
+        }),
+      };
+    });
+    let closed = 0, ahead = 0;
+    Object.values(s.crmData || {}).forEach(rd => (rd.pipeline || []).forEach(l => {
+      const st = l.pipelineStage || l.dealStage || '';
+      const w = (l.closedWonDate || '').slice(0, 10);
+      if (st === 'Closed Won' && w && w >= start && w <= end) closed++;
+      const d = (l.pipelineDate || '').slice(0, 10);
+      if ((st === 'Disc Call Booked' || st === 'Sales Call Booked') && d && d >= today) ahead++;
+    }));
+    return {
+      kvSince: start, onKvSince: (e) => this.setState({ kpiSince: e.target.value || null }),
+      kvBring: this._fmtN(bring), kvBringColor: bring + 0.05 >= (Number(goal) || 0) ? 'var(--s-green)' : 'var(--s-red)',
+      kvClosed: closed, kvAhead: ahead, kvChannels: channels,
+      kvNote: 'Results run from the Since date to today. Answered, owners and dials come from the calling tracker, emails from Apollo. Booked counts cards on the day they were booked. Intro no-show and every step after it follow the people whose intro call was in the period, so each step is a share of the one before; upcoming calls count once they happen. KPIs bring = your plan volume for a month × every KPI. Use − / + or type to change a KPI. The pen lets you type over a result.',
+    };
+  }
+
+  _buildColdMetricsOld(s, key) {
     const R = s.kpiRange && s.kpiRange.on ? s.kpiRange : null;
     const iso = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
     const [y, m] = key.split('-').map(Number);
@@ -3207,7 +3262,7 @@ class Component extends DCLogic {
     });
 
     return {
-      ...this._buildColdMetrics(s, key),
+      ...this._buildKpiV2(s, goal),
       kgMonthLabel: kgLabel,
       kgPrev: () => this.setState(st => ({ kpiMonthOffset: (st.kpiMonthOffset || 0) - 1 })),
       kgNext: () => this.setState(st => ({ kpiMonthOffset: (st.kpiMonthOffset || 0) + 1 })),
@@ -5985,7 +6040,7 @@ class Component extends DCLogic {
       delete toSave.crmFilterVia;
       delete toSave.eiBook;
       delete toSave.datePrompt;
-      delete toSave.rcPrompt; delete toSave.pcEdit; delete toSave.pcCopied; delete toSave.pcTab; delete toSave.kpiRange;
+      delete toSave.rcPrompt; delete toSave.pcEdit; delete toSave.pcCopied; delete toSave.pcTab; delete toSave.kpiRange; delete toSave.pipeAnim; delete toSave.kpiSince; delete toSave.kgEdit;
       delete toSave.ncModal;
       delete toSave.sqPop;
       delete toSave.revPrompt;
@@ -6730,9 +6785,13 @@ class Component extends DCLogic {
       pipelineMonthIsAll: pipeMonth === 'all',
       pipelineMonthOptions: pipeMonthOpts,
       pipelineMonthValue: pipeMonth,
-      onPipelineMonthChange: (e) => this.setState({ pipelineMonth: e.target.value }),
-      pipelinePrevMonth: () => this.setState({ pipelineMonth: this._shiftMonth(pipeMonth, -1) }),
-      pipelineNextMonth: () => this.setState({ pipelineMonth: this._shiftMonth(pipeMonth, 1) }),
+      onPipelineMonthChange: (e) => { const v = e.target.value; this.setState(st => ({ pipelineMonth: v, pipeAnim: (v < (st.pipelineMonth || pipeMonth) ? 'pc-inL' : 'pc-inR') + (st.pipeAnim && st.pipeAnim.endsWith('1') ? '2' : '1') })); },
+      pipelinePrevMonth: () => this.setState(st => ({ pipelineMonth: this._shiftMonth(pipeMonth, -1), pipeAnim: 'pc-inL' + (st.pipeAnim === 'pc-inL1' ? '2' : '1') })),
+      pipelineNextMonth: () => this.setState(st => ({ pipelineMonth: this._shiftMonth(pipeMonth, 1), pipeAnim: 'pc-inR' + (st.pipeAnim === 'pc-inR1' ? '2' : '1') })),
+      pipelineToday: () => { const cur = this._curMonthKey(); this.setState(st => ({ pipelineMonth: cur, pipeAnim: (cur < pipeMonth ? 'pc-inL' : 'pc-inR') + (st.pipeAnim && st.pipeAnim.endsWith('1') ? '2' : '1') })); },
+      pipeNotNow: pipeMonth !== this._curMonthKey(),
+      pipeAnim: s.pipeAnim || '',
+      pipeMonthLabel: pipeMonth === 'all' ? 'All months' : new Date(pipeMonth + '-01T12:00:00').toLocaleDateString('en-GB', { month: 'long', year: 'numeric' }),
       pipelineShowAll: () => this.setState({ pipelineMonth: 'all' }),
       pipelineUnassignedCount: allPipelineLeads.filter(l => !leadMonth(l)).length,
       ...this.buildLegacyCardMigration(s),
