@@ -129,6 +129,176 @@ div[style*="min-height: calc(100vh - 140px); background: var(--s-bg)"]{backgroun
 .pc-ov{background:rgba(8,10,14,.42)!important;-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px)}
 .pc-modal{background:var(--pc-glass),rgba(30,30,32,.8)!important;-webkit-backdrop-filter:blur(30px) saturate(170%);backdrop-filter:blur(30px) saturate(170%)}
 :root[data-theme="light"] .pc-modal{background:rgba(255,255,255,.84)!important}
+/* 1106a: pill nav, Overview, Email, Call Out Box */
+.sv-nav{display:flex;align-items:center;gap:16px;padding:14px 36px 4px;flex-wrap:wrap}
+.embed .sv-nav{padding:4px 18px 2px}
+.sv-nav h1{margin:0;font-size:22px;font-weight:700;color:var(--s-text);letter-spacing:-.3px}
+.sv-pills{display:flex;gap:2px;padding:4px;border-radius:14px;background:var(--pc-glass),var(--s-card);border:1px solid var(--pc-line);overflow-x:auto;scrollbar-width:none;max-width:100%;-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur)}
+.sv-pills::-webkit-scrollbar{display:none}
+.sv-pill{display:flex;align-items:center;gap:7px;padding:7px 14px;border-radius:10px;border:none;background:none;color:var(--s-muted);font-family:inherit;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap;transition:background .2s,color .2s}
+.sv-pill:hover{color:var(--s-text)}
+.sv-pill.on{background:rgba(255,255,255,.1);color:var(--s-text);box-shadow:inset 0 1px 0 rgba(255,255,255,.07)}
+:root[data-theme="light"] .sv-pill.on{background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.1)}
+.sv-badge{min-width:17px;height:17px;padding:0 5px;border-radius:9px;background:#E5534B;color:#fff;font-size:10px;font-weight:700;line-height:1;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box}
+.sv-right{margin-left:auto;display:flex;align-items:center;gap:10px}
+.sv-right .sr-bk{margin:0}
+.sv-sync{font-size:11px;color:var(--s-muted);white-space:nowrap}
+.sv-btn{padding:8px 14px;border-radius:10px;border:none;background:#2C6396;color:#fff;font-family:inherit;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap}
+.sv-btn:hover{background:#3571A8}
+.sv-ghost{padding:7px 12px;border-radius:10px;border:1px solid var(--pc-line);background:var(--pc-field);color:var(--s-muted);font-family:inherit;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap}
+.sv-ghost:hover{color:var(--s-text)}
+.sv-card{background:var(--pc-glass),var(--s-card);border:1px solid var(--pc-line);border-radius:18px;box-shadow:0 10px 30px rgba(0,0,0,.22),inset 0 1px 0 rgba(255,255,255,.05);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur)}
+/* Overview */
+.ov-lanes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,440px),1fr));gap:16px}
+.ov-lane{padding:20px 22px;display:flex;flex-direction:column;gap:16px}
+.ov-h{display:flex;align-items:center;gap:8px;font-size:11px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase}
+.ov-h i{width:3px;height:13px;border-radius:2px}
+.ov-body{display:flex;align-items:center;gap:28px;flex-wrap:wrap}
+.ov-donut{position:relative;width:176px;height:176px;flex:none;border-radius:50%;box-shadow:0 10px 30px rgba(0,0,0,.3);transition:transform .5s cubic-bezier(.2,.8,.2,1)}
+.ov-donut::after{content:'';position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle at 32% 26%,rgba(255,255,255,.28),transparent 58%);pointer-events:none}
+.ov-lane:hover .ov-donut{transform:rotate(-6deg) scale(1.02)}
+.ov-core{position:absolute;inset:44px;z-index:1;border-radius:50%;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.28);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:inset 0 1px 0 rgba(255,255,255,.25)}
+.ov-core b{font-size:28px;font-weight:800;color:#fff;line-height:1;text-shadow:0 1px 8px rgba(0,0,0,.3)}
+.ov-core > span{font-size:10px;font-weight:600;color:rgba(255,255,255,.8);margin-top:3px}
+.ov-rows{flex:1;min-width:230px;display:flex;flex-direction:column;gap:9px}
+.ov-row{display:flex;flex-direction:column;gap:5px}
+.ov-top{display:flex;align-items:center;gap:9px}
+.ov-top .d{width:7px;height:7px;border-radius:50%;flex:none}
+.ov-top .l{font-size:13px;font-weight:600;color:var(--s-text);flex:1;min-width:0}
+.ov-top .nt{font-size:10px;color:var(--s-blue);white-space:nowrap}
+.ov-top .v{font-size:15px;font-weight:800;color:var(--s-text);text-align:right}
+.ov-top .t{font-size:11px;color:var(--s-faint);min-width:46px;white-space:nowrap}
+.ov-list{font-family:inherit;font-size:10px;font-weight:700;padding:1px 6px;border-radius:6px;cursor:pointer;background:rgba(140,187,232,.1);border:1px solid rgba(140,187,232,.4);color:var(--s-blue)}
+.ov-bar{height:3px;border-radius:2px;background:var(--pc-line);overflow:hidden;margin-left:16px}
+.ov-bar i{display:block;height:100%;border-radius:2px;transition:width .7s cubic-bezier(.2,.8,.2,1)}
+/* Closed won card: lifts, a shine sweeps across, the medal ring spins and sparks pop on hover */
+.ov-won{position:relative;align-self:flex-start;display:inline-flex;align-items:center;gap:20px;padding:14px 24px 14px 14px;border-radius:22px;overflow:hidden;background:radial-gradient(260px 120px at 0% 50%,rgba(212,175,85,.16),transparent 70%),var(--pc-glass),var(--s-card);border:1px solid rgba(212,175,85,.24);box-shadow:0 10px 30px rgba(0,0,0,.22);transition:transform .4s cubic-bezier(.2,.8,.2,1),box-shadow .4s,border-color .4s;-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);max-width:100%;flex-wrap:wrap}
+.ov-won::before{content:'';position:absolute;top:-20%;bottom:-20%;left:-45%;width:30%;background:linear-gradient(100deg,transparent,rgba(255,228,160,.22),transparent);transform:skewX(-18deg);transition:left 1s cubic-bezier(.3,.7,.3,1);pointer-events:none}
+.ov-won:hover{transform:translateY(-3px);border-color:rgba(212,175,85,.55);box-shadow:0 18px 44px rgba(0,0,0,.35),0 0 36px rgba(212,175,85,.16)}
+.ov-won:hover::before{left:130%}
+.ov-medal{position:relative;width:56px;height:56px;flex:none;border-radius:50%;display:flex;align-items:center;justify-content:center}
+.ov-medal::before{content:'';position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 0deg,#F6E3A1,#B8913A,#F2D684,#8E6B22,#F6E3A1);box-shadow:0 0 0 rgba(212,175,85,0);transition:transform 1.3s cubic-bezier(.2,.8,.2,1),box-shadow .4s}
+.ov-won:hover .ov-medal::before{transform:rotate(360deg);box-shadow:0 0 22px rgba(232,200,110,.45)}
+.ov-medal::after{content:'';position:absolute;inset:3px;border-radius:50%;background:radial-gradient(circle at 40% 30%,#3B3323,#15120C)}
+.ov-medal svg{position:relative;z-index:1;width:24px;height:24px;color:#E9CB7A;transition:transform .55s cubic-bezier(.3,1.6,.5,1)}
+.ov-won:hover .ov-medal svg{transform:translateY(-2px) scale(1.14) rotate(-8deg)}
+.ov-spark{position:absolute;z-index:2;width:5px;height:5px;border-radius:50%;background:#F6E3A1;box-shadow:0 0 8px #F2D684;opacity:0;pointer-events:none}
+.ov-spark.s1{top:2px;right:4px;--dx:7px;--dy:-7px}.ov-spark.s2{bottom:4px;right:0;--dx:8px;--dy:5px}.ov-spark.s3{top:0;left:8px;--dx:-6px;--dy:-8px}.ov-spark.s4{bottom:2px;left:4px;--dx:-8px;--dy:6px}
+.ov-won:hover .ov-spark{animation:ovSpark .9s ease-out forwards}
+.ov-won:hover .s2{animation-delay:.1s}.ov-won:hover .s3{animation-delay:.2s}.ov-won:hover .s4{animation-delay:.3s}
+@keyframes ovSpark{0%{opacity:0;transform:translate(0,0) scale(.3)}35%{opacity:1;transform:translate(var(--dx),var(--dy)) scale(1.2)}100%{opacity:0;transform:translate(calc(var(--dx)*2.4),calc(var(--dy)*2.4)) scale(.3)}}
+.ov-won .k,.ov-won .k2{font-size:10px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;color:#D4AF55}
+.ov-won .k2{color:var(--s-faint)}
+.ov-wnum{display:flex;align-items:baseline;gap:8px;margin-top:3px}
+.ov-won .num{font-size:32px;font-weight:800;line-height:1;background:linear-gradient(180deg,#FBEFC6,#D4AF55);-webkit-background-clip:text;background-clip:text;color:transparent;transition:transform .4s cubic-bezier(.3,1.6,.5,1);display:inline-block}
+.ov-won:hover .num{transform:scale(1.08)}
+.ov-won .sub{font-size:12px;color:var(--s-muted)}
+.ov-won .sep{width:1px;align-self:stretch;background:var(--pc-line)}
+.ov-won .m b{display:inline-block;font-size:18px;font-weight:700;color:var(--s-text);margin-top:4px}
+.ov-won .m > small{font-size:11px;color:var(--s-muted);margin-left:5px}
+:root[data-theme="light"] .ov-won .num{background:linear-gradient(180deg,#C9A24A,#8E6B22);-webkit-background-clip:text;background-clip:text}
+@media (prefers-reduced-motion:reduce){.ov-won,.ov-won *,.ov-won::before,.ov-medal::before,.ov-donut{transition:none!important;animation:none!important}}
+/* Email */
+.em-grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:18px;align-items:start}
+@media (max-width:1050px){.em-grid{grid-template-columns:1fr}}
+.em-hd{display:flex;align-items:center;gap:10px;padding:18px 20px 12px;flex-wrap:wrap}
+.em-hd h3{margin:0;font-size:17px;font-weight:700;color:#7FB0E0;letter-spacing:-.2px}
+.em-sub{font-size:11px;color:var(--s-faint)}
+.em-seq{padding:14px 20px;border-top:1px solid var(--pc-line2)}
+.em-seq .top{display:flex;align-items:center;gap:8px}
+.em-seq .nm{font-size:13px;font-weight:700;color:var(--s-text);flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.em-seq .ran{font-size:11px;color:var(--s-faint);margin-top:2px}
+.em-pill{font-size:10px;font-weight:700;padding:3px 9px;border-radius:999px;white-space:nowrap}
+.em-stats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-top:10px}
+.em-stats > div > span{display:block;font-size:9px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;color:var(--s-faint)}
+.em-stats b{display:block;font-size:17px;font-weight:700;color:var(--s-text);margin-top:3px}
+.em-pbar{height:4px;border-radius:2px;background:var(--pc-line);margin-top:10px;overflow:hidden}
+.em-pbar i{display:block;height:100%;border-radius:2px;background:var(--s-green);transition:width .7s cubic-bezier(.2,.8,.2,1)}
+.em-tot{display:flex;gap:22px;align-items:center;padding:13px 20px;border-top:1px solid var(--pc-line2);background:rgba(255,255,255,.02);font-size:12px;color:var(--s-muted);border-radius:0 0 18px 18px;flex-wrap:wrap}
+.em-tot b{color:var(--s-text)}
+.em-kv{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px 20px;border-top:1px solid var(--pc-line2);font-size:13px;color:var(--s-text2)}
+.em-kv b{font-size:18px;font-weight:700;color:var(--s-text)}
+.em-kv small{font-size:10px;color:var(--s-faint);margin-right:12px}
+.em-tabs{display:flex;gap:2px;padding:3px;border-radius:11px;background:var(--pc-field);border:1px solid var(--pc-line);margin:0 20px 12px;overflow-x:auto;scrollbar-width:none}
+.em-tabs::-webkit-scrollbar{display:none}
+.em-tab{flex:none;padding:6px 11px;border-radius:8px;border:none;font-family:inherit;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap}
+.em-tab > span{opacity:.7;margin-left:3px}
+.em-rep{display:flex;gap:12px;padding:14px 20px;border-top:1px solid var(--pc-line2);transition:background .15s}
+.em-rep:hover{background:rgba(255,255,255,.025)}
+.em-av{width:34px;height:34px;flex:none;border-radius:50%;background:var(--s-card3);border:1px solid var(--pc-line);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:var(--s-text2)}
+.em-rn{font-size:13px;font-weight:700;color:var(--s-text)}
+.em-rs{font-size:11px;color:var(--s-faint);margin-top:2px}
+.em-rt{font-size:12px;color:var(--s-text2);margin-top:6px;line-height:1.45;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.em-acts{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:10px}
+.em-b{padding:6px 11px;border-radius:8px;border:1px solid var(--pc-line);background:var(--pc-field);color:var(--s-text2);font-family:inherit;font-size:11px;font-weight:600;cursor:pointer;white-space:nowrap}
+.em-b:hover{color:var(--s-text);border-color:rgba(255,255,255,.22)}
+.em-b.g{background:rgba(62,207,135,.12);border-color:rgba(62,207,135,.4);color:var(--s-green)}
+.em-b.r:hover{color:var(--s-red);border-color:rgba(245,118,109,.5)}
+/* Cold calling: segments and Call Out Box */
+.cb-seg{display:flex;gap:2px;padding:3px;border-radius:11px;background:var(--pc-glass),var(--s-card);border:1px solid var(--pc-line);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur)}
+.cb-seg button{display:flex;gap:6px;align-items:center;padding:6px 13px;border-radius:8px;border:none;background:none;color:var(--s-muted);font-family:inherit;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap}
+.cb-seg button:hover{color:var(--s-text)}
+.cb-seg button.on{background:rgba(255,255,255,.1);color:var(--s-text)}
+:root[data-theme="light"] .cb-seg button.on{background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.1)}
+.cb-seg button small{font-size:11px;color:var(--s-faint)}
+.cb-head{display:flex;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.cb-head h2{margin:0;font-size:22px;font-weight:700;color:var(--s-text);letter-spacing:-.3px}
+.cb-note{font-size:11px;color:var(--s-faint);margin-top:3px}
+.cb-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.cb-legend{display:flex;gap:14px;flex-wrap:wrap;margin-left:auto;font-size:11px;color:var(--s-muted)}
+.cb-legend > span{display:flex;align-items:center;gap:6px}
+.cb-legend i{width:7px;height:7px;border-radius:50%}
+.cb-panel{padding:14px 16px 16px;margin-bottom:14px}
+.cb-ph{display:flex;align-items:center;gap:8px;margin-bottom:12px}
+.cb-ph b{font-size:14px;color:var(--s-text)}
+.cb-ph > span{font-size:11px;color:var(--s-faint)}
+.cb-ph em{margin-left:auto;font-style:normal;font-size:11px;font-weight:700;min-width:22px;height:22px;padding:0 7px;box-sizing:border-box;border-radius:11px;background:var(--pc-field);border:1px solid var(--pc-line);display:inline-flex;align-items:center;justify-content:center;color:var(--s-text2)}
+.cb-empty{font-size:12px;color:var(--s-faint);padding:6px 2px}
+.cb-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
+.cb-card{display:block;width:100%;text-align:left;font-family:inherit;padding:11px 14px;border-radius:12px;border:1px solid var(--pc-line);border-left:3px solid;background:var(--pc-field);cursor:pointer;transition:transform .15s,border-color .15s,background .15s,box-shadow .15s}
+.cb-card:hover{transform:translateY(-1px);background:rgba(255,255,255,.06);box-shadow:0 6px 18px rgba(0,0,0,.2)}
+.cb-card.sel{background:rgba(255,255,255,.1);box-shadow:0 0 0 1px rgba(255,255,255,.18),0 8px 22px rgba(0,0,0,.25)}
+.cb-card .n{font-size:13px;font-weight:700;color:var(--s-text)}
+.cb-card .c{font-size:11px;color:var(--s-muted);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cb-card .o{font-size:11px;font-weight:700;margin-top:8px}
+.cb-card .a{font-size:11px;color:var(--s-faint);margin-top:2px}
+.cb-card .late{color:var(--s-red)}
+.cb-done{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr) auto;gap:16px;align-items:center;padding:10px 12px;border-radius:10px;background:var(--pc-field);border:1px solid var(--pc-line);margin-top:6px;font-size:12px}
+.cb-done .nm{font-weight:600;color:var(--s-text)}.cb-done .nm > span{font-weight:400;color:var(--s-muted)}.cb-done .sm{color:var(--s-text2)}
+.cb-sheet{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);width:min(1100px,calc(100% - 32px));max-height:74vh;overflow:auto;z-index:2800;box-sizing:border-box;display:grid;grid-template-columns:minmax(220px,300px) minmax(0,1fr) auto;gap:24px;padding:20px 22px;border-radius:20px;background:var(--pc-glass),rgba(36,36,38,.86);border:1px solid rgba(255,255,255,.12);box-shadow:0 24px 70px rgba(0,0,0,.55);-webkit-backdrop-filter:blur(28px) saturate(160%);backdrop-filter:blur(28px) saturate(160%);animation:cbUp .3s cubic-bezier(.2,.8,.2,1)}
+:root[data-theme="light"] .cb-sheet{background:rgba(255,255,255,.92);border-color:rgba(0,0,0,.08)}
+@keyframes cbUp{from{opacity:0;transform:translate(-50%,24px)}to{opacity:1;transform:translate(-50%,0)}}
+.cb-sl{border-right:1px solid var(--pc-line);padding-right:22px;min-width:0}
+.cb-sl .nm{font-size:20px;font-weight:700;color:var(--s-text);line-height:1.2}
+.cb-sl .co{font-size:13px;font-weight:600;margin-top:2px}
+.cb-chan{font-size:10px;font-weight:700;padding:3px 9px;border-radius:999px;white-space:nowrap}
+.cb-kv{display:grid;grid-template-columns:64px minmax(0,1fr);gap:8px 10px;font-size:12px;margin-top:14px}
+.cb-kv > span{color:var(--s-faint)}.cb-kv b{font-weight:400;color:var(--s-text2);overflow-wrap:anywhere;line-height:1.45}
+.cb-link{margin-top:14px;padding:0;border:none;background:none;color:var(--s-blue);font-family:inherit;font-size:12px;font-weight:600;cursor:pointer}
+.cb-sr{min-width:0}
+.cb-q{font-size:14px;font-weight:700;color:var(--s-text);margin-bottom:12px}
+.cb-choice{display:flex;gap:8px;flex-wrap:wrap}
+.cb-choice button{padding:10px 15px;border-radius:10px;border:1px solid var(--pc-line);background:var(--pc-field);color:var(--s-text);font-family:inherit;font-size:13px;font-weight:600;cursor:pointer;transition:background .15s,color .15s}
+.cb-choice button:hover{background:#F2F2F0;color:#141414}
+.cb-opts{display:flex;flex-direction:column;gap:6px}
+.cb-opt{display:grid;grid-template-columns:16px minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 14px;border-radius:10px;border:1px solid;cursor:pointer}
+.cb-opt .dot{width:14px;height:14px;border-radius:50%;border:2px solid;box-sizing:border-box}
+.cb-opt .lb{font-size:13px;font-weight:600}.cb-opt .ef{font-size:11px;color:var(--s-muted);text-align:right}
+.cb-fld{display:flex;flex-direction:column;gap:6px;margin-top:12px}
+.cb-fld > span{font-size:11px;color:var(--s-muted)}
+.cb-fld input,.cb-chips input{font-family:inherit;font-size:13px;padding:8px 11px;border-radius:9px;background:var(--pc-field);color:var(--s-text);border:1px solid var(--pc-line);color-scheme:dark;box-sizing:border-box}
+:root[data-theme="light"] .cb-fld input,:root[data-theme="light"] .cb-chips input{color-scheme:light}
+.cb-fld input[type="datetime-local"]{max-width:260px}
+.cb-chips{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.cb-chips button{display:flex;flex-direction:column;align-items:flex-start;gap:1px;padding:6px 11px;border-radius:9px;border:1px solid;color:var(--s-text);font-family:inherit;cursor:pointer}
+.cb-chips b{font-size:12px;font-weight:600}.cb-chips small{font-size:10px;color:var(--s-muted)}
+.cb-tick{display:flex;align-items:center;gap:9px;margin-top:12px;font-size:13px;color:var(--s-text2);cursor:pointer}
+.cb-tick > span{width:16px;height:16px;border-radius:4px;border:2px solid;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:var(--s-bg)}
+.cb-foot{display:flex;align-items:center;gap:12px;margin-top:16px;flex-wrap:wrap}
+.cb-save{padding:9px 20px;border-radius:10px;border:none;background:var(--s-green);color:#0E1A13;font-family:inherit;font-size:13px;font-weight:700;cursor:pointer}
+.cb-x{width:32px;height:32px;border-radius:9px;border:1px solid var(--pc-line);background:var(--pc-field);color:var(--s-muted);cursor:pointer;font-size:13px;font-family:inherit}
+.cb-x:hover{color:var(--s-text)}
+@media (max-width:760px){.cb-sheet{grid-template-columns:1fr;left:0;bottom:0;transform:none;width:100%;border-radius:18px 18px 0 0;max-height:82vh;animation:none;padding-top:48px}.cb-sl{border-right:none;padding-right:0;border-bottom:1px solid var(--pc-line);padding-bottom:14px}.cb-x{position:absolute;top:12px;right:12px}.cb-legend{margin-left:0}.em-stats{grid-template-columns:repeat(3,minmax(0,1fr))}.sv-right{margin-left:0}}
 /* 1105q: accordions on Goals & KPIs and CRM */
 .kg-grid.kg-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,520px),1fr));align-items:start}
 .kg-fold{display:flex;align-items:center;gap:8px;background:none;border:none;padding:0;cursor:pointer;font-family:inherit;color:var(--s-text);text-align:left;min-width:0}
@@ -434,17 +604,25 @@ div[style*="min-height: calc(100vh - 140px); background: var(--s-bg)"]{backgroun
   </div>
 </sc-if>
 
-<!-- TAB NAV -->
-<div class="sr-tabs" style="display: flex; gap: 4px; background: var(--s-card); border-bottom: 1px solid var(--s-border); padding: 0 36px; overflow-x: auto;">
-  <button onClick="{{ setTabOverview }}" style="padding: 12px 20px; font-size: 13px; font-weight: 500; border: none; background: none; cursor: pointer; font-family: inherit; border-bottom: 2px solid transparent; transition: all 0.2s; color: {{ overviewTabColor }}; border-bottom-color: {{ overviewTabBorder }};" style-hover="color: var(--s-text);">Overview</button>
-  <button onClick="{{ setTabEmails }}" style="padding: 12px 20px; font-size: 13px; font-weight: 500; border: none; background: none; cursor: pointer; font-family: inherit; border-bottom: 2px solid transparent; transition: all 0.2s; color: {{ emailsTabColor }}; border-bottom-color: {{ emailsTabBorder }};" style-hover="color: var(--s-text);">Email Tracking</button>
-  <button onClick="{{ setTabCalling }}" style="padding: 12px 20px; font-size: 13px; font-weight: 500; border: none; background: none; cursor: pointer; font-family: inherit; border-bottom: 2px solid transparent; transition: all 0.2s; color: {{ callingTabColor }}; border-bottom-color: {{ callingTabBorder }};" style-hover="color: var(--s-text);">Cold Calling</button>
-  <button onClick="{{ setTabPipeline }}" style="padding: 12px 20px; font-size: 13px; font-weight: 500; border: none; background: none; cursor: pointer; font-family: inherit; border-bottom: 2px solid transparent; transition: all 0.2s; color: {{ pipelineTabColor }}; border-bottom-color: {{ pipelineTabBorder }};" style-hover="color: var(--s-text);">Pipeline</button>
-  <button onClick="{{ setTabCRM }}" style="padding: 12px 20px; font-size: 13px; font-weight: 500; border: none; background: none; cursor: pointer; font-family: inherit; border-bottom: 2px solid transparent; transition: all 0.2s; color: {{ crmTabColor }}; border-bottom-color: {{ crmTabBorder }};" style-hover="color: var(--s-text);">CRM</button>
-  
-  <button onClick="{{ setTabGoals }}" style="padding: 12px 20px; font-size: 13px; font-weight: 500; border: none; background: none; cursor: pointer; font-family: inherit; border-bottom: 2px solid transparent; transition: all 0.2s; color: {{ goalsTabColor }}; border-bottom-color: {{ goalsTabBorder }};" style-hover="color: var(--s-text);">Goals &amp; KPIs</button>
-  <button onClick="{{ setTabRevenue }}" style="padding: 12px 20px; font-size: 13px; font-weight: 500; border: none; background: none; cursor: pointer; font-family: inherit; border-bottom: 2px solid transparent; transition: all 0.2s; color: {{ revTabColor }}; border-bottom-color: {{ revTabBorder }};" style-hover="color: var(--s-text);">Revenue</button>
-  <button type="button" class="sr-bk" onClick="{{ openBackups }}" title="Saved copies of your sales data. Restore an older one if something goes wrong.">&#128190; Backups</button>
+<!-- TAB NAV (1106a: pill tabs with badges) -->
+<div class="sv-nav">
+  <h1>Sales</h1>
+  <div class="sv-pills">
+    <button class="{{ navCls.ov }}" onClick="{{ setTabOverview }}">Overview</button>
+    <button class="{{ navCls.em }}" onClick="{{ setTabEmails }}">Email<sc-if value="{{ eiNewCount }}" hint-placeholder-val="{{ false }}"><span class="sv-badge" title="New email replies">{{ eiNewCount }}</span></sc-if></button>
+    <button class="{{ navCls.ca }}" onClick="{{ setTabCalling }}">Cold calling<sc-if value="{{ cbTodayCount }}" hint-placeholder-val="{{ false }}"><span class="sv-badge" title="People to call today in the Call Out Box">{{ cbTodayCount }}</span></sc-if></button>
+    <button class="{{ navCls.pi }}" onClick="{{ setTabPipeline }}">Pipeline<sc-if value="{{ poCount }}" hint-placeholder-val="{{ false }}"><span class="sv-badge" title="Calls that need an outcome">{{ poCount }}</span></sc-if></button>
+    <button class="{{ navCls.crm }}" onClick="{{ setTabCRM }}">CRM</button>
+    <button class="{{ navCls.go }}" onClick="{{ setTabGoals }}">Goals &amp; KPIs</button>
+    <button class="{{ navCls.rev }}" onClick="{{ setTabRevenue }}">Revenue</button>
+  </div>
+  <div class="sv-right">
+    <sc-if value="{{ isEmails }}" hint-placeholder-val="{{ false }}">
+      <span class="sv-sync">Last sync {{ apolloLastSync }}</span>
+      <button class="sv-btn" onClick="{{ syncApollo }}">↻ Sync Apollo</button>
+    </sc-if>
+    <button type="button" class="sr-bk" onClick="{{ openBackups }}" title="Saved copies of your sales data. Restore an older one if something goes wrong.">&#128190; Backups</button>
+  </div>
 </div>
 
 <div style="padding: clamp(14px, 3vw, 28px) clamp(12px, 3vw, 36px); min-height: calc(100vh - 140px); background: var(--s-bg);">
@@ -475,46 +653,42 @@ div[style*="min-height: calc(100vh - 140px); background: var(--s-bg)"]{backgroun
       </sc-if>
       <sc-if value="{{ ovIsWeek }}" hint-placeholder-val="{{ false }}"><span style="font-size: 11px; color: var(--s-faint);">Weekly targets are the monthly plan for one week. Booked counts calls dated in this week.</span></sc-if>
     </div>
-    <div style="display: flex; gap: 10px; flex-wrap: wrap;">
-      <div style="display: flex; align-items: baseline; gap: 10px; background: var(--s-card); border: 1px solid var(--s-border); border-radius: 10px; padding: 8px 14px;">
-        <span style="font-size: 11px; font-weight: 600; color: var(--s-muted);">Closed won</span>
-        <span style="font-size: 20px; font-weight: 700; color: var(--s-text);">{{ funnelClosedWon }}</span>
-        <span style="font-size: 11px; color: var(--s-faint);">{{ funnelClosedWonSub }}</span>
+    <!-- 1106a: closed won card, hover for the shine -->
+    <div class="ov-won" title="Closed won in {{ ovWonMonth }}">
+      <div class="ov-medal">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8"></path><path d="M12 17v4"></path><path d="M7 4h10v5a5 5 0 0 1-10 0V4z"></path><path d="M17 5h3v2a3 3 0 0 1-3 3"></path><path d="M7 5H4v2a3 3 0 0 0 3 3"></path></svg>
+        <i class="ov-spark s1"></i><i class="ov-spark s2"></i><i class="ov-spark s3"></i><i class="ov-spark s4"></i>
       </div>
-      <div style="display: flex; align-items: baseline; gap: 10px; background: var(--s-card); border: 1px solid var(--s-border); border-radius: 10px; padding: 8px 14px;">
-        <span style="font-size: 11px; font-weight: 600; color: var(--s-muted);">Recycled</span>
-        <span style="font-size: 20px; font-weight: 700; color: var(--s-text);">{{ funnelRecycle }}</span>
-        <span style="font-size: 11px; color: var(--s-faint);">{{ funnelRecycleSub }}</span>
+      <div class="ov-wmain">
+        <div class="k">Closed won</div>
+        <div class="ov-wnum"><span class="num">{{ ovWonN }}</span><span class="sub">{{ ovWonLabel }} in {{ ovWonMonth }}</span></div>
       </div>
+      <span class="sep"></span>
+      <div class="m"><div class="k2">Revenue</div><b>{{ ovWonRev }}</b><small>a month</small></div>
+      <span class="sep"></span>
+      <div class="m"><div class="k2">All time</div><b>{{ ovWonAll }}</b><small>{{ ovWonAllLabel }}</small></div>
     </div>
-    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 16px;">
+    <div class="ov-lanes">
     <sc-for list="{{ ovLanes }}" as="lane" hint-placeholder-count="2">
-      <div style="background: var(--s-card); border: 1px solid var(--s-border); border-radius: 12px; padding: 18px 20px; display: flex; flex-direction: column; gap: 14px;">
-        <div style="display: flex; align-items: center; gap: 8px;">
-          <div style="width: 3px; height: 13px; background: {{ lane.bar }}; border-radius: 2px;"></div>
-          <span style="font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 1.2px; color: {{ lane.color }};">{{ lane.name }}</span>
-        </div>
-        <div style="display: flex; align-items: center; gap: 24px; flex-wrap: wrap;">
-          <div style="position: relative; width: 190px; height: 190px; flex-shrink: 0; border-radius: 50%; background: {{ lane.conic }};">
-            <div style="position: absolute; inset: 34px; border-radius: 50%; background: var(--s-card); display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;">
-              <span style="font-size: 30px; font-weight: 800; letter-spacing: -0.5px; color: var(--s-text); line-height: 1.05;">{{ lane.centerValue }}</span>
-              <span style="font-size: 11px; font-weight: 600; color: var(--s-muted);">{{ lane.centerLabel }}</span>
-            </div>
+      <div class="sv-card ov-lane">
+        <div class="ov-h" style="color: {{ lane.color }};"><i style="background: {{ lane.bar }};"></i>{{ lane.name }}</div>
+        <div class="ov-body">
+          <div class="ov-donut" style="background: {{ lane.conic }};">
+            <div class="ov-core"><b>{{ lane.centerValue }}</b><span>{{ lane.centerLabel }}</span></div>
           </div>
-          <div style="display: flex; flex-direction: column; gap: 9px; flex: 1; min-width: 190px;">
-            <sc-for list="{{ lane.boxes }}" as="c" hint-placeholder-count="6">
-              <div style="display: flex; align-items: center; gap: 9px;">
-                <span style="width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; background: {{ c.segColor }};"></span>
-                <span style="font-size: 13px; font-weight: 600; color: var(--s-text2); flex: 1; min-width: 0;">{{ c.label }}</span>
-                <sc-if value="{{ c.hasList }}" hint-placeholder-val="{{ false }}">
-                  <button onClick="{{ c.openList }}" title="See who was booked" style="flex-shrink: 0; font-family: inherit; font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 6px; cursor: pointer; background: rgba(140,187,232,0.1); border: 1px solid rgba(140,187,232,0.45); color: var(--s-blue);">☰</button>
-                </sc-if>
-                <span style="font-size: 11px; color: var(--s-faint); white-space: nowrap;">{{ c.targetLine }}</span>
-                <span style="font-size: 16px; font-weight: 800; color: var(--s-text); min-width: 44px; text-align: right;">{{ c.value }}</span>
+          <div class="ov-rows">
+            <sc-for list="{{ lane.boxes }}" as="c" hint-placeholder-count="8">
+              <div class="ov-row">
+                <div class="ov-top">
+                  <span class="d" style="background: {{ c.segColor }};"></span>
+                  <span class="l">{{ c.label }}</span>
+                  <sc-if value="{{ c.note }}" hint-placeholder-val="{{ false }}"><span class="nt">{{ c.note }}</span></sc-if>
+                  <sc-if value="{{ c.hasList }}" hint-placeholder-val="{{ false }}"><button class="ov-list" onClick="{{ c.openList }}" title="See who was booked">☰</button></sc-if>
+                  <span class="v">{{ c.value }}</span>
+                  <span class="t">{{ c.of }}</span>
+                </div>
+                <div class="ov-bar"><i style="width: {{ c.pct }}; background: {{ c.segColor }};"></i></div>
               </div>
-              <sc-if value="{{ c.note }}" hint-placeholder-val="{{ false }}">
-                <span style="font-size: 11px; color: var(--s-blue); margin-left: 19px; margin-top: -6px;">{{ c.note }}</span>
-              </sc-if>
             </sc-for>
           </div>
         </div>
@@ -529,59 +703,23 @@ div[style*="min-height: calc(100vh - 140px); background: var(--s-bg)"]{backgroun
 
 </sc-if>
 
-<!-- ===== EMAIL TRACKING TAB ===== -->
+<!-- ===== EMAIL TRACKING TAB (1106a) ===== -->
 <sc-if value="{{ isEmails }}" hint-placeholder-val="{{ false }}">
-  <div style="animation: fadeIn 0.3s ease;">
-
-    <!-- RANGE -->
-    <div style="display: flex; gap: 12px; margin-bottom: 16px; align-items: center; flex-wrap: wrap;">
-      <span style="font-size: 11px; color: var(--s-faint);">{{ emSourceNote }}</span>
-    </div>
-
-    <!-- HEADLINE METRICS -->
-    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 22px;">
-      <div style="background: var(--s-card); border: 1px solid var(--s-border); border-radius: 12px; box-shadow: 0 1px 2px rgba(0,0,0,0.42); padding: 20px 18px; text-align: center;">
-        <div style="font-size: 10px; color: var(--s-muted); text-transform: uppercase; letter-spacing: 1.1px;">Total Sent</div>
-        <div style="font-size: 32px; font-weight: 700; margin-top: 8px; color: var(--s-text);">{{ emSent }}</div>
-      </div>
-      <div style="background: var(--s-card); border: 1px solid var(--s-border); border-radius: 12px; box-shadow: 0 1px 2px rgba(0,0,0,0.42); padding: 20px 18px; text-align: center;">
-        <div style="font-size: 10px; color: var(--s-muted); text-transform: uppercase; letter-spacing: 1.1px;">Replies</div>
-        <div style="font-size: 32px; font-weight: 700; margin-top: 8px; color: var(--s-green);">{{ emReplies }}</div>
-      </div>
-      <div style="background: var(--s-card); border: 1px solid var(--s-border); border-radius: 12px; box-shadow: 0 1px 2px rgba(0,0,0,0.42); padding: 20px 18px; text-align: center;">
-        <div style="font-size: 10px; color: var(--s-muted); text-transform: uppercase; letter-spacing: 1.1px;">Reply Rate</div>
-        <div style="font-size: 32px; font-weight: 700; margin-top: 8px; color: var(--s-green);">{{ emReplyRate }}</div>
-      </div>
-      <div style="background: var(--s-card); border: 1px solid var(--s-border); border-radius: 12px; box-shadow: 0 1px 2px rgba(0,0,0,0.42); padding: 20px 18px; text-align: center;">
-        <div style="font-size: 10px; color: var(--s-muted); text-transform: uppercase; letter-spacing: 1.1px;">Positive Replies</div>
-        <div style="font-size: 32px; font-weight: 700; margin-top: 8px; color: var(--s-gold);">{{ emPositive }}</div>
-        <div style="font-size: 11px; color: var(--s-faint); margin-top: 4px;">PRR {{ emPRR }}</div>
-      </div>
-      <div style="background: var(--s-card); border: 1px solid var(--s-border); border-radius: 12px; box-shadow: 0 1px 2px rgba(0,0,0,0.42); padding: 20px 18px; text-align: center;">
-        <div style="font-size: 10px; color: var(--s-muted); text-transform: uppercase; letter-spacing: 1.1px;">Calls Booked</div>
-        <div style="font-size: 32px; font-weight: 700; margin-top: 8px; color: var(--s-blue);">{{ emBooked }}</div>
-        <div style="font-size: 11px; color: var(--s-faint); margin-top: 4px;">PRtBR {{ emPRtBR }} · show up {{ emShowUp }}</div>
-      </div>
-    </div>
+  <div class="em-grid" style="animation: fadeIn 0.3s ease;">
 
     <!-- APOLLO CAMPAIGNS -->
-    <div style="background: var(--s-card); border: 1px solid var(--s-border); border-radius: 12px; box-shadow: 0 1px 2px rgba(0,0,0,0.42); overflow: visible; margin-bottom: 18px;">
-      <div style="padding: 18px 22px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
-        <div style="display: flex; align-items: baseline; gap: 12px;">
-          <div style="font-size: 17px; font-weight: 700; color: var(--s-blue); letter-spacing: -0.2px;">Apollo Campaigns</div>
-          <div style="font-size: 11px; color: var(--s-faint);">Last sync: {{ apolloLastSync }}</div>
-        </div>
-        <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap; position: relative;">
-          <button onClick="{{ toggleSqPop }}" style="display: flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 9px; font-size: 12px; font-weight: 600; cursor: pointer; font-family: inherit; border: 1px solid var(--s-border); background: transparent; color: var(--s-text2);" style-hover="border-color: var(--s-blue);"><span style="font-size: 13px; line-height: 1;">☰</span>Filters<sc-if value="{{ sqFilterCount }}" hint-placeholder-val="{{ false }}"><span style="min-width: 18px; height: 18px; line-height: 18px; text-align: center; border-radius: 9px; background: var(--s-blue); color: var(--s-bg); font-size: 10px; font-weight: 700;">{{ sqFilterCount }}</span></sc-if></button>
-          <input type="password" value="{{ apolloApiKey }}" onChange="{{ onApolloApiKeyChange }}" placeholder="API key…" style="background: var(--s-card3); border: 1px solid var(--s-border); color: var(--s-text); padding: 8px 12px; border-radius: 9px; font-family: inherit; font-size: 12px; width: 130px;">
-          <button onClick="{{ syncApollo }}" style="padding: 8px 18px; background: #2C6396; color: #ffffff; border: none; border-radius: 8px; font-size: 12px; font-weight: 600; cursor: pointer; font-family: inherit; white-space: nowrap;" style-hover="opacity: 0.9;">↻ Sync</button>
-        </div>
+    <div class="sv-card" style="overflow: visible;">
+      <div class="em-hd">
+        <h3>Apollo campaigns</h3>
+        <span class="em-sub" title="{{ sqSummary }}">{{ filteredApolloCounted }} in the numbers</span>
+        <button class="sv-ghost" style="margin-left: auto;" onClick="{{ toggleSqPop }}">☰ Filters<sc-if value="{{ sqFilterCount }}" hint-placeholder-val="{{ false }}"> · {{ sqFilterCount }}</sc-if></button>
       </div>
-
       <sc-if value="{{ sqPop }}" hint-placeholder-val="{{ false }}">
         <div onClick="{{ toggleSqPop }}" style="position: fixed; inset: 0; z-index: 40;"></div>
         <div style="position: relative; height: 0;">
           <div style="position: absolute; right: 22px; top: -6px; z-index: 41; width: 480px; max-width: calc(100% - 44px); background: var(--s-card); border: 1px solid var(--s-border); border-radius: 14px; box-shadow: 0 18px 50px rgba(0,0,0,0.5); padding: 20px; display: flex; flex-direction: column; gap: 18px;">
+            <div><div style="font-size: 10px; font-weight: 700; letter-spacing: 0.9px; text-transform: uppercase; color: var(--s-faint); margin-bottom: 8px;">Apollo API key</div>
+              <input type="password" value="{{ apolloApiKey }}" onChange="{{ onApolloApiKeyChange }}" placeholder="API key…" style="width: 100%; box-sizing: border-box; background: var(--s-card3); border: 1px solid var(--s-border); color: var(--s-text); padding: 9px 12px; border-radius: 9px; font-family: inherit; font-size: 13px;"></div>
             <div><div style="font-size: 10px; font-weight: 700; letter-spacing: 0.9px; text-transform: uppercase; color: var(--s-faint); margin-bottom: 8px;">Campaign name contains</div>
               <input type="text" value="{{ apolloSearchFilter }}" onChange="{{ onApolloSearchChange }}" placeholder="Filter campaigns…" style="width: 100%; box-sizing: border-box; background: var(--s-card3); border: 1px solid var(--s-border); color: var(--s-text); padding: 9px 12px; border-radius: 9px; font-family: inherit; font-size: 13px;"></div>
             <div><div style="font-size: 10px; font-weight: 700; letter-spacing: 0.9px; text-transform: uppercase; color: var(--s-faint); margin-bottom: 8px;">Status</div><div style="display: flex; gap: 6px; flex-wrap: wrap;">
@@ -607,94 +745,78 @@ div[style*="min-height: calc(100vh - 140px); background: var(--s-bg)"]{backgroun
           </div>
         </div>
       </sc-if>
-      <div style="padding: 0 22px 12px; font-size: 11px; color: var(--s-faint);">{{ sqSummary }}</div>
       <sc-if value="{{ apolloLoading }}" hint-placeholder-val="{{ false }}">
         <div style="padding: 40px; text-align: center; color: var(--s-blue); font-size: 13px;">Loading sequences from Apollo…</div>
       </sc-if>
       <sc-if value="{{ hasApolloError }}" hint-placeholder-val="{{ false }}">
-        <div style="padding: 18px 22px; color: var(--s-red); font-size: 12px; background: rgba(245,118,109,0.05); border-top: 1px solid var(--s-card3);">{{ apolloError }}</div>
+        <div style="padding: 14px 20px; color: var(--s-red); font-size: 12px; border-top: 1px solid var(--pc-line2);">{{ apolloError }}</div>
       </sc-if>
-
       <sc-if value="{{ hasApolloSequences }}" hint-placeholder-val="{{ false }}">
-        <div style="display: grid; grid-template-columns: repeat(3, 1fr); border-top: 1px solid var(--s-card3); border-bottom: 1px solid var(--s-card3);">
-          <div style="padding: 14px 16px; text-align: center; border-right: 1px solid var(--s-card3);"><div style="font-size: 10px; color: var(--s-faint); text-transform: uppercase; letter-spacing: 1px;">Sent</div><div style="font-size: 22px; font-weight: 700; color: var(--s-text); margin-top: 3px;">{{ filteredApolloSent }}</div></div>
-          <div style="padding: 14px 16px; text-align: center; border-right: 1px solid var(--s-card3);"><div style="font-size: 10px; color: var(--s-faint); text-transform: uppercase; letter-spacing: 1px;">Replies</div><div style="font-size: 22px; font-weight: 700; color: var(--s-green); margin-top: 3px;">{{ filteredApolloReplies }}</div></div>
-          <div style="padding: 14px 16px; text-align: center;"><div style="font-size: 10px; color: var(--s-faint); text-transform: uppercase; letter-spacing: 1px;">Bounces</div><div style="font-size: 22px; font-weight: 700; color: var(--s-red); margin-top: 3px;">{{ filteredApolloBounces }}</div></div>
-        </div>
-        <div style="overflow-x: auto;">
-          <table style="width: 100%; border-collapse: collapse; font-size: 13px;">
-            <thead><tr style="background: var(--s-card3);">
-              <th style="padding: 11px 22px; text-align: left; color: var(--s-muted); font-weight: 600; font-size: 10px; letter-spacing: 0.8px; text-transform: uppercase;">Sequence</th>
-              <th style="padding: 11px 12px; text-align: center; color: var(--s-muted); font-weight: 600; font-size: 10px; letter-spacing: 0.8px; text-transform: uppercase;">Status</th>
-              <th style="padding: 11px 12px; text-align: center; color: var(--s-muted); font-weight: 600; font-size: 10px; letter-spacing: 0.8px; text-transform: uppercase;">Ran</th>
-              <th style="padding: 11px 12px; text-align: center; color: var(--s-muted); font-weight: 600; font-size: 10px; letter-spacing: 0.8px; text-transform: uppercase;">Sent</th>
-              <th style="padding: 11px 12px; text-align: center; color: var(--s-muted); font-weight: 600; font-size: 10px; letter-spacing: 0.8px; text-transform: uppercase;">Replies</th>
-              <th style="padding: 11px 12px; text-align: center; color: var(--s-green); font-weight: 600; font-size: 10px; letter-spacing: 0.8px; text-transform: uppercase;">Reply %</th>
-              <th style="padding: 11px 12px; text-align: center; color: var(--s-muted); font-weight: 600; font-size: 10px; letter-spacing: 0.8px; text-transform: uppercase;">Bounces</th>
-              <th style="padding: 11px 12px; text-align: center; color: var(--s-red); font-weight: 600; font-size: 10px; letter-spacing: 0.8px; text-transform: uppercase;">Bounce %</th>
-              <th style="padding: 11px 22px;"></th>
-            </tr></thead>
-            <tbody>
-              <sc-for list="{{ filteredApolloSequences }}" as="seq" hint-placeholder-count="3">
-                <tr style="border-bottom: 1px solid var(--s-card2); opacity: {{ seq.rowOpacity }};" style-hover="background: var(--s-card3);">
-                  <td style="padding: 13px 22px; font-weight: 700; color: var(--s-text);">{{ seq.name }}</td>
-                  <td style="padding: 13px 12px; text-align: center;"><span style="font-size: 10px; font-weight: 600; padding: 3px 10px; border-radius: 10px; background: {{ seq.statusBg }}; color: {{ seq.statusColor }};">{{ seq.kindLabel }}</span></td>
-                  <td style="padding: 13px 12px; text-align: center; color: var(--s-muted); font-size: 12px; white-space: nowrap;">{{ seq.ranText }}</td>
-                  <td style="padding: 13px 12px; text-align: center; color: var(--s-text); font-weight: 600;">{{ seq.emailsSent }}</td>
-                  <td style="padding: 13px 12px; text-align: center; color: var(--s-text);">{{ seq.replies }}</td>
-                  <td style="padding: 13px 12px; text-align: center; color: var(--s-green); font-weight: 700;">{{ seq.replyRate }}%</td>
-                  <td style="padding: 13px 12px; text-align: center; color: var(--s-text);">{{ seq.bounces }}</td>
-                  <td style="padding: 13px 12px; text-align: center; color: var(--s-red); font-weight: 700;">{{ seq.bounceRate }}%</td>
-                  <td style="padding: 13px 22px; text-align: right;"><button onClick="{{ seq.toggleHide }}" title="Hidden campaigns are left out of the numbers and the sync" style="padding: 4px 10px; background: transparent; border: 1px solid var(--s-border); color: var(--s-muted); border-radius: 6px; font-size: 11px; cursor: pointer; font-family: inherit; white-space: nowrap;" style-hover="border-color: var(--s-blue); color: var(--s-blue);">{{ seq.hideLabel }}</button></td>
-                </tr>
-              </sc-for>
-            </tbody>
-          </table>
-        </div>
+        <sc-for list="{{ filteredApolloSequences }}" as="seq" hint-placeholder-count="3">
+          <div class="em-seq" style="opacity: {{ seq.rowOpacity }};">
+            <div class="top">
+              <span class="nm">{{ seq.name }}</span>
+              <span class="em-pill" style="background: {{ seq.statusBg }}; color: {{ seq.statusColor }};">{{ seq.kindLabel }}</span>
+              <button class="em-b" onClick="{{ seq.toggleHide }}" title="Hidden campaigns are left out of the numbers and the sync">{{ seq.hideLabel }}</button>
+            </div>
+            <div class="ran">Ran {{ seq.ranText }}</div>
+            <div class="em-stats">
+              <div><span>Sent</span><b>{{ seq.emailsSent }}</b></div>
+              <div><span>Replies</span><b>{{ seq.replies }}</b></div>
+              <div><span>Reply %</span><b style="color: {{ seq.replyColor }};">{{ seq.replyRate }}%</b></div>
+              <div><span>Bounces</span><b>{{ seq.bounces }}</b></div>
+              <div><span>Bounce %</span><b style="color: {{ seq.bounceColor }};">{{ seq.bounceRate }}%</b></div>
+            </div>
+            <div class="em-pbar" title="Reply rate, full bar is 12.5%"><i style="width: {{ seq.replyBar }};"></i></div>
+          </div>
+        </sc-for>
+        <div class="em-tot"><span>Total</span><span style="margin-left: auto;"><b>{{ filteredApolloSent }}</b> sent</span><span><b>{{ filteredApolloReplies }}</b> replies</span><span><b>{{ filteredApolloBounces }}</b> bounces</span></div>
       </sc-if>
       <sc-if value="{{ noApolloSequences }}" hint-placeholder-val="{{ true }}">
         <sc-if value="{{ notApolloLoading }}" hint-placeholder-val="{{ true }}">
-          <div style="padding: 40px; text-align: center; color: var(--s-faint); font-size: 13px; border-top: 1px solid var(--s-card3);">Add your API key and press Sync to pull live campaign data.</div>
+          <div style="padding: 40px; text-align: center; color: var(--s-faint); font-size: 13px; border-top: 1px solid var(--pc-line2);">Add your API key under Filters and press Sync Apollo to pull live campaign data.</div>
         </sc-if>
       </sc-if>
     </div>
 
-    <!-- EMAIL REPLIES INBOX -->
-    <div style="background: var(--s-card); border: 1px solid var(--s-border); border-radius: 12px; box-shadow: 0 1px 2px rgba(0,0,0,0.42); overflow: hidden; margin-bottom: 18px;">
-      <div style="padding: 18px 22px; display: flex; justify-content: space-between; align-items: center; gap: 14px; flex-wrap: wrap;">
-        <div style="display: flex; flex-direction: column; gap: 4px;">
-          <div style="font-size: 17px; font-weight: 700; color: var(--s-blue); letter-spacing: -0.2px;">Email replies</div>
-          <div style="font-size: 12px; color: var(--s-muted);">Synced from Apollo. Book them straight into the Pipeline, or send them to the Call Out Box to follow up.</div>
-          <div style="display: flex; align-items: center; gap: 10px; margin-top: 6px; flex-wrap: wrap;">
-            <button onClick="{{ syncApolloContacts }}" style="padding: 7px 14px; background: #2C6396; color: #ffffff; border: none; border-radius: 7px; font-size: 12px; font-weight: 600; cursor: pointer; font-family: inherit; white-space: nowrap;">↻ Sync replies</button>
-            <button onClick="{{ syncApolloContactsFull }}" title="Re-pull every campaign, even the ones that have not changed" style="padding: 7px 10px; background: transparent; color: var(--s-muted); border: 1px solid var(--s-border); border-radius: 7px; font-size: 11px; font-weight: 600; cursor: pointer; font-family: inherit; white-space: nowrap;">Full sync</button>
-            <span style="font-size: 11px; color: var(--s-faint);">Synced {{ apolloContactsLastSync }}</span>
-            <span style="font-size: 11px; color: var(--s-blue);">{{ apolloContactsProgress }}</span>
-          </div>
+    <div style="display: flex; flex-direction: column; gap: 18px; min-width: 0;">
+      <!-- PERIOD NUMBERS -->
+      <div class="sv-card">
+        <div class="em-hd"><h3>{{ emTitle }}</h3>
+          <div class="em-tabs" style="margin: 0 0 0 auto;"><sc-for list="{{ emRangeTabs }}" as="t" hint-placeholder-count="4"><button class="em-tab" onClick="{{ t.pick }}" style="background: {{ t.bg }}; color: {{ t.fg }};">{{ t.label }}</button></sc-for></div>
         </div>
-        <div style="display: flex; gap: 6px; flex-wrap: wrap;">
-          <sc-for list="{{ eiTabs }}" as="t" hint-placeholder-count="4">
-            <button onClick="{{ t.pick }}" onDragOver="{{ t.over }}" onDrop="{{ t.drop }}" style="display: flex; gap: 7px; align-items: center; padding: 7px 12px; border-radius: 7px; font-size: 12px; font-weight: 600; cursor: pointer; font-family: inherit; white-space: nowrap; background: {{ t.bg }}; color: {{ t.fg }}; border: 1px solid {{ t.border }};">
-              <span>{{ t.label }}</span><span style="font-weight: 700;">{{ t.count }}</span>
-            </button>
+        <div class="em-kv"><span>Total sent</span><b>{{ emSent }}</b></div>
+        <div class="em-kv"><span>Replies</span><b style="color: var(--s-green);">{{ emReplies }}</b></div>
+        <div class="em-kv"><span>Reply rate</span><b style="color: var(--s-green);">{{ emReplyRate }}</b></div>
+        <div class="em-kv"><span>Positive replies</span><span><small>PRR {{ emPRR }}</small><b>{{ emPositive }}</b></span></div>
+        <div class="em-kv"><span>Calls booked</span><span><small>PRtBR {{ emPRtBR }} · show up {{ emShowUp }}</small><b>{{ emBooked }}</b></span></div>
+        <div style="padding: 10px 20px 14px; border-top: 1px solid var(--pc-line2); font-size: 11px; color: var(--s-faint);">{{ emSourceNote }}</div>
+      </div>
+
+      <!-- EMAIL REPLIES INBOX -->
+      <div class="sv-card" style="overflow: hidden;">
+        <div class="em-hd">
+          <h3>Email replies</h3>
+          <span class="em-sub" style="margin-left: auto;">Synced {{ apolloContactsLastSync }}</span>
+          <button class="sv-btn" onClick="{{ syncApolloContacts }}">Sync replies</button>
+          <button class="sv-ghost" onClick="{{ syncApolloContactsFull }}" title="Re-pull every campaign, even the ones that have not changed">Full</button>
+        </div>
+        <sc-if value="{{ apolloContactsProgress }}" hint-placeholder-val="{{ false }}"><div style="padding: 0 20px 10px; font-size: 11px; color: var(--s-blue);">{{ apolloContactsProgress }}</div></sc-if>
+        <div class="em-tabs">
+          <sc-for list="{{ eiTabs }}" as="t" hint-placeholder-count="5">
+            <button onClick="{{ t.pick }}" onDragOver="{{ t.over }}" onDrop="{{ t.drop }}" class="em-tab" style="background: {{ t.bg }}; color: {{ t.fg }};">{{ t.label }} <span>{{ t.count }}</span></button>
           </sc-for>
         </div>
-      </div>
-      <sc-if value="{{ eiHasRows }}" hint-placeholder-val="{{ false }}">
-        <div>
-          <div>
-            <sc-for list="{{ eiRows }}" as="r" hint-placeholder-count="3">
-              <div draggable="true" onDragStart="{{ r.dragStart }}" title="Drag onto a tab above to move" style="display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; padding: 12px 22px; border-top: 1px solid var(--s-card2);" style-hover="background: var(--s-card2);">
-                <div style="min-width: 0; flex: 1 1 200px;">
-                  <div style="font-size: 13px; font-weight: 700; color: var(--s-text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">{{ r.name }}</div>
-                  <div style="font-size: 11px; color: var(--s-faint); margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">{{ r.sub }}</div>
-                </div>
-                <div style="flex: 0 1 180px; min-width: 0; display: flex; flex-direction: column; gap: 2px;">
-                  <span style="font-size: 12px; color: var(--s-muted); line-height: 1.35;">{{ r.campaign }}</span>
-                  <span style="display: flex; gap: 6px; align-items: center; flex-wrap: wrap;"><sc-if value="{{ r.hasStage }}" hint-placeholder-val="{{ false }}"><span style="font-size: 10px; font-weight: 700; padding: 0 7px; line-height: 16px; border-radius: 10px; color: {{ r.stageColor }}; background: color-mix(in srgb, {{ r.stageColor }} 14%, transparent); border: 1px solid color-mix(in srgb, {{ r.stageColor }} 40%, transparent);">{{ r.stageLabel }}</span></sc-if><span style="font-size: 11px; color: var(--s-faint);">{{ r.when }}</span></span>
-                </div>
-                <div style="flex: 2 1 240px; min-width: 0; font-size: 12px; color: var(--s-text2); line-height: 1.45; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;">{{ r.reply }}</div>
-                <div style="flex: 1 1 auto; display: flex; gap: 6px; justify-content: flex-end; align-items: center; flex-wrap: wrap;">
+        <sc-if value="{{ eiHasRows }}" hint-placeholder-val="{{ false }}">
+          <sc-for list="{{ eiRows }}" as="r" hint-placeholder-count="3">
+            <div class="em-rep" draggable="true" onDragStart="{{ r.dragStart }}" title="Drag onto a tab above to move">
+              <span class="em-av">{{ r.ini }}</span>
+              <div style="min-width: 0; flex: 1;">
+                <div class="em-rn">{{ r.name }}</div>
+                <div class="em-rs">{{ r.sub }}</div>
+                <div class="em-rt">{{ r.reply }}</div>
+                <div class="em-rs" style="display: flex; gap: 6px; align-items: center; flex-wrap: wrap;"><span>{{ r.campaign }}</span><sc-if value="{{ r.hasStage }}" hint-placeholder-val="{{ false }}"><span style="font-size: 10px; font-weight: 700; padding: 0 7px; line-height: 16px; border-radius: 10px; color: {{ r.stageColor }}; background: color-mix(in srgb, {{ r.stageColor }} 14%, transparent);">{{ r.stageLabel }}</span></sc-if><span>· {{ r.when }}</span></div>
+                <div class="em-acts">
                   <sc-if value="{{ r.booking }}" hint-placeholder-val="{{ false }}">
                     <span style="font-size: 11px; color: var(--s-muted);">Call date + time</span>
                     <input type="date" value="{{ r.bookDate }}" onChange="{{ r.onBookDate }}" style="background: var(--s-card3); border: 1px solid var(--s-border); color: var(--s-text); padding: 5px 8px; border-radius: 6px; font-family: inherit; font-size: 12px; color-scheme: dark;">
@@ -704,39 +826,44 @@ div[style*="min-height: calc(100vh - 140px); background: var(--s-bg)"]{backgroun
                   </sc-if>
                   <sc-if value="{{ r.notBooking }}" hint-placeholder-val="{{ true }}">
                     <sc-if value="{{ r.isNew }}" hint-placeholder-val="{{ true }}">
-                      <button onClick="{{ r.startBook }}" style="padding: 6px 10px; background: rgba(62,207,135,0.12); border: 1px solid rgba(62,207,135,0.35); color: var(--s-green); border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer; font-family: inherit; white-space: nowrap;">Booked → Pipeline</button>
-                      <button onClick="{{ r.follow }}" style="padding: 6px 10px; background: rgba(169,143,224,0.12); border: 1px solid rgba(169,143,224,0.35); color: #A98FE0; border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer; font-family: inherit; white-space: nowrap;">Follow up → Call Out</button>
-                      <button onClick="{{ r.notInt }}" style="padding: 6px 10px; background: transparent; border: 1px solid var(--s-border); color: var(--s-muted); border-radius: 6px; font-size: 11px; font-weight: 600; cursor: pointer; font-family: inherit; white-space: nowrap;" style-hover="border-color: var(--s-red); color: var(--s-red);">Not interested</button>
-                      <button onClick="{{ r.trash }}" title="Remove from the list. Kept in Trash, you can restore it." style="padding: 6px 10px; background: transparent; border: 1px solid var(--s-border); color: var(--s-muted); border-radius: 6px; font-size: 11px; font-weight: 600; cursor: pointer; font-family: inherit; white-space: nowrap;" style-hover="border-color: var(--s-red); color: var(--s-red);">Trash</button>
+                      <button onClick="{{ r.startBook }}" class="em-b g">Booked → Pipeline</button>
+                      <button onClick="{{ r.follow }}" class="em-b p">Follow up → Call Out</button>
+                      <button onClick="{{ r.notInt }}" class="em-b r">Not interested</button>
+                      <button onClick="{{ r.trash }}" title="Remove from the list. Kept in Trash, you can restore it." class="em-b r">Trash</button>
                     </sc-if>
                     <sc-if value="{{ r.isCrm }}" hint-placeholder-val="{{ false }}">
-                      <sc-if value="{{ r.canBook }}" hint-placeholder-val="{{ true }}"><button onClick="{{ r.startBook }}" style="padding: 6px 10px; background: rgba(62,207,135,0.12); border: 1px solid rgba(62,207,135,0.35); color: var(--s-green); border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer; font-family: inherit; white-space: nowrap;">Booked → Pipeline</button></sc-if>
-                      <sc-if value="{{ r.canFollow }}" hint-placeholder-val="{{ true }}"><button onClick="{{ r.toFollow }}" style="padding: 6px 10px; background: rgba(169,143,224,0.12); border: 1px solid rgba(169,143,224,0.35); color: #A98FE0; border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer; font-family: inherit; white-space: nowrap;">→ Call Out Box</button></sc-if>
-                      <sc-if value="{{ r.canNotInt }}" hint-placeholder-val="{{ true }}"><button onClick="{{ r.toNotInt }}" title="Moves to Recycle, back in 2 months" style="padding: 6px 10px; background: transparent; border: 1px solid var(--s-border); color: var(--s-muted); border-radius: 6px; font-size: 11px; font-weight: 600; cursor: pointer; font-family: inherit; white-space: nowrap;" style-hover="border-color: var(--s-red); color: var(--s-red);">→ Not interested</button></sc-if>
-                      <button onClick="{{ r.open }}" style="padding: 6px 10px; background: transparent; border: 1px solid var(--s-border); color: var(--s-muted); border-radius: 6px; font-size: 11px; cursor: pointer; font-family: inherit;" style-hover="border-color: var(--s-blue); color: var(--s-blue);">Open</button>
-                      <button onClick="{{ r.trash }}" title="Remove from the list. Kept in Trash, you can restore it." style="padding: 6px 10px; background: transparent; border: 1px solid var(--s-border); color: var(--s-muted); border-radius: 6px; font-size: 11px; font-weight: 600; cursor: pointer; font-family: inherit; white-space: nowrap;" style-hover="border-color: var(--s-red); color: var(--s-red);">Trash</button>
+                      <sc-if value="{{ r.canBook }}" hint-placeholder-val="{{ true }}"><button onClick="{{ r.startBook }}" class="em-b g">Booked → Pipeline</button></sc-if>
+                      <sc-if value="{{ r.canFollow }}" hint-placeholder-val="{{ true }}"><button onClick="{{ r.toFollow }}" class="em-b p">→ Call Out Box</button></sc-if>
+                      <sc-if value="{{ r.canNotInt }}" hint-placeholder-val="{{ true }}"><button onClick="{{ r.toNotInt }}" title="Moves to Recycle, back in 2 months" class="em-b r">→ Not interested</button></sc-if>
+                      <button onClick="{{ r.open }}" class="em-b">Open</button>
+                      <button onClick="{{ r.trash }}" title="Remove from the list. Kept in Trash, you can restore it." class="em-b r">Trash</button>
                     </sc-if>
                     <sc-if value="{{ r.isTrash }}" hint-placeholder-val="{{ false }}">
-                      <button onClick="{{ r.restore }}" style="padding: 6px 12px; background: rgba(62,207,135,0.12); border: 1px solid rgba(62,207,135,0.35); color: var(--s-green); border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer; font-family: inherit; white-space: nowrap;">Restore</button>
+                      <button onClick="{{ r.restore }}" class="em-b g">Restore</button>
                     </sc-if>
                   </sc-if>
                 </div>
               </div>
-            </sc-for>
-          </div>
-        </div>
-      </sc-if>
-      <sc-if value="{{ eiEmpty }}" hint-placeholder-val="{{ true }}">
-        <div style="padding: 32px; text-align: center; color: var(--s-faint); font-size: 12px; border-top: 1px solid var(--s-card3);">{{ eiEmptyText }}</div>
-      </sc-if>
+            </div>
+          </sc-for>
+        </sc-if>
+        <sc-if value="{{ eiEmpty }}" hint-placeholder-val="{{ true }}">
+          <div style="padding: 28px 20px; text-align: center; color: var(--s-faint); font-size: 12px; border-top: 1px solid var(--pc-line2);">{{ eiEmptyText }}</div>
+        </sc-if>
+      </div>
     </div>
 
   </div>
 </sc-if>
 
-<!-- ===== COLD CALLING TAB ===== -->
+<!-- ===== COLD CALLING TAB (1106a: Weekly tracker | Call Out Box) ===== -->
 <sc-if value="{{ isCalling }}" hint-placeholder-val="{{ false }}">
   <div style="animation: fadeIn 0.3s ease;">
+    <div class="cb-seg" style="display: inline-flex; margin-bottom: 18px;">
+      <button class="{{ callSubTracker }}" onClick="{{ setCallTracker }}">Weekly tracker</button>
+      <button class="{{ callSubBox }}" onClick="{{ setCallBox }}">Call Out Box<sc-if value="{{ cbTodayCount }}" hint-placeholder-val="{{ false }}"><span class="sv-badge">{{ cbTodayCount }}</span></sc-if></button>
+    </div>
+    <sc-if value="{{ callIsTracker }}" hint-placeholder-val="{{ true }}">
     <!-- PERSON SELECTOR -->
     <div style="display: flex; gap: 8px; margin-bottom: 20px;">
       <button onClick="{{ setPersonJosh }}" style="padding: 8px 20px; border-radius: 6px; font-size: 13px; font-weight: 600; cursor: pointer; font-family: inherit; border: 1px solid; transition: all 0.2s; background: {{ joshBtnBg }}; color: {{ joshBtnColor }}; border-color: {{ joshBtnBorder }};">Josh</button>
@@ -840,213 +967,130 @@ div[style*="min-height: calc(100vh - 140px); background: var(--s-bg)"]{backgroun
       </div>
     </div>
 
-    <!-- CALL-OUT BOX -->
-    <div style="background: var(--s-card); border: 1px solid var(--s-border); border-radius: 3px; box-shadow: 0 1px 2px rgba(0,0,0,0.42); padding: 24px 28px; margin-top: 16px; display: flex; flex-direction: column; gap: 18px;">
-      <div style="display: flex; justify-content: space-between; align-items: center; gap: 20px; flex-wrap: wrap;">
-        <div style="display: flex; flex-direction: column; gap: 4px;">
-          <div style="font-size: 16px; font-weight: 700; color: var(--s-blue);">Call Out Box</div>
-          <div style="font-size: 12px; color: var(--s-muted);">{{ cbTotal }} people · {{ cbFollowWeek }}</div>
-          <div style="display: flex; gap: 6px; margin-top: 6px; flex-wrap: wrap;">
-            <sc-for list="{{ cbChanTabs }}" as="t" hint-placeholder-count="3">
-              <button onClick="{{ t.pick }}" style="display: flex; gap: 6px; align-items: center; padding: 5px 10px; border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer; font-family: inherit; white-space: nowrap; background: {{ t.bg }}; color: {{ t.color }}; border: 1px solid {{ t.border }};"><span>{{ t.label }}</span><span>{{ t.count }}</span></button>
-            </sc-for>
+    </sc-if>
+
+    <!-- CALL OUT BOX -->
+    <sc-if value="{{ callIsBox }}" hint-placeholder-val="{{ false }}">
+      <div style="padding-bottom: {{ cbPad }};">
+        <div class="cb-head">
+          <div>
+            <h2>Call Out Box</h2>
+            <div class="cb-note">{{ cbFollowWeek }}</div>
+          </div>
+          <div style="margin-left: auto; display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+            <button class="sv-ghost" onClick="{{ cbTogglePin }}" style="color: {{ cbPinFg }};">{{ cbPinLabel }}</button>
+            <div class="cb-seg"><button class="{{ cbJoshCls }}" onClick="{{ cbSetJosh }}">Josh</button><button class="{{ cbMattCls }}" onClick="{{ cbSetMatt }}">Matt</button></div>
           </div>
         </div>
-        <div style="display: flex; align-items: center; gap: 10px;">
-          <div style="display: flex; background: var(--s-bg); border: 1px solid var(--s-border); border-radius: 3px; padding: 3px; gap: 3px;">
-            <button onClick="{{ cbSetJosh }}" style="white-space: nowrap; font-family: inherit; font-size: 13px; font-weight: 600; padding: 8px 22px; border-radius: 3px; cursor: pointer; border: none; background: {{ cbJoshBg }}; color: {{ cbJoshFg }};">Josh</button>
-            <button onClick="{{ cbSetMatt }}" style="white-space: nowrap; font-family: inherit; font-size: 13px; font-weight: 600; padding: 8px 22px; border-radius: 3px; cursor: pointer; border: none; background: {{ cbMattBg }}; color: {{ cbMattFg }};">Matt</button>
+        <div class="cb-bar">
+          <div class="cb-seg">
+            <sc-for list="{{ cbViewTabs }}" as="t" hint-placeholder-count="4"><button class="{{ t.cls }}" onClick="{{ t.pick }}">{{ t.label }} <small>{{ t.count }}</small></button></sc-for>
           </div>
-          <button onClick="{{ cbTogglePin }}" style="white-space: nowrap; font-family: inherit; font-size: 12px; font-weight: 600; padding: 8px 13px; border-radius: 3px; cursor: pointer; background: {{ cbPinBg }}; color: {{ cbPinFg }}; border: 1px solid {{ cbPinBorder }};">{{ cbPinLabel }}</button>
+          <div class="cb-seg">
+            <sc-for list="{{ cbChanTabs }}" as="t" hint-placeholder-count="3"><button onClick="{{ t.pick }}" style="background: {{ t.bg }}; color: {{ t.color }};">{{ t.label }} <small style="color: inherit; opacity: 0.75;">{{ t.count }}</small></button></sc-for>
+          </div>
+          <div class="cb-legend"><span><i style="background: var(--s-gold);"></i>Book intro call</span><span><i style="background: #5A93C9;"></i>Follow up</span><span><i style="background: var(--s-orange);"></i>Re-book</span><span><i style="background: var(--s-red);"></i>Recycle</span></div>
         </div>
-      </div>
-
-      <div style="display: flex; gap: 6px; flex-wrap: wrap;">
-        <sc-for list="{{ cbFilters }}" as="f" hint-placeholder-count="6">
-          <button onClick="{{ f.pick }}" style="white-space: nowrap; font-family: inherit; font-size: 12px; font-weight: 600; padding: 7px 12px; border-radius: 3px; cursor: pointer; background: {{ f.bg }}; color: {{ f.fg }}; border: 1px solid {{ f.border }}; display: flex; align-items: center; gap: 8px;">
-            <span>{{ f.label }}</span><span style="font-weight: 700; color: {{ f.countColor }};">{{ f.count }}</span>
-          </button>
-        </sc-for>
-      </div>
-
-      <div style="display: flex; flex-direction: column; gap: 10px;">
-        <sc-for list="{{ cbSections }}" as="sec" hint-placeholder-count="4">
-          <div style="display: flex; flex-direction: column; gap: 0; padding-top: 18px;">
-            <div style="display: flex; align-items: baseline; gap: 12px; padding-bottom: 8px; border-bottom: 1px solid var(--s-border);">
-              <span style="font-family: 'Playfair Display', Georgia, serif; font-size: 20px; font-weight: 700; color: {{ sec.titleColor }};">{{ sec.label }}</span>
-              <span style="font-size: 12px; font-weight: 600; color: {{ sec.color }};">{{ sec.date }}</span>
-              <span style="font-size: 12px; color: {{ sec.countColor }};">{{ sec.countLabel }}</span>
+        <sc-for list="{{ cbGroups }}" as="g" hint-placeholder-count="1">
+          <div class="sv-card cb-panel">
+            <div class="cb-ph"><b>{{ g.title }}</b><span>{{ g.sub }}</span><em>{{ g.count }}</em></div>
+            <sc-if value="{{ g.isEmpty }}" hint-placeholder-val="{{ false }}"><div class="cb-empty">{{ g.empty }}</div></sc-if>
+            <div class="cb-grid">
+              <sc-for list="{{ g.cards }}" as="c" hint-placeholder-count="4">
+                <button class="{{ c.cls }}" onClick="{{ c.open }}" style="border-left-color: {{ c.color }};">
+                  <div class="n">{{ c.name }}</div>
+                  <div class="c">{{ c.company }}</div>
+                  <div class="o" style="color: {{ c.color }};">{{ c.objective }}</div>
+                  <div class="a">{{ c.line }}</div>
+                  <sc-if value="{{ c.late }}" hint-placeholder-val="{{ false }}"><div class="a late">{{ c.lateLine }}</div></sc-if>
+                </button>
+              </sc-for>
             </div>
-            <sc-if value="{{ sec.isOpen }}" hint-placeholder-val="{{ true }}">
-              <div style="display: flex; flex-direction: column; gap: 0;">
-                <sc-if value="{{ sec.isEmpty }}" hint-placeholder-val="{{ false }}">
-                  <div style="padding: 10px 4px; font-size: 12px; color: var(--s-faint); border-bottom: 1px solid var(--s-card2);">Nothing scheduled.</div>
-                </sc-if>
-                <sc-for list="{{ sec.segments }}" as="seg" hint-placeholder-count="1">
-                  <div style="display: flex; flex-direction: column; gap: 0;">
-                    <sc-if value="{{ seg.hasTitle }}" hint-placeholder-val="{{ false }}">
-                      <div style="display: flex; align-items: baseline; gap: 10px; padding: 14px 4px 6px;">
-                        <span style="font-size: 12px; font-weight: 700; color: {{ seg.color }}; text-transform: uppercase; letter-spacing: 0.5px;">{{ seg.title }}</span>
-                        <span style="font-size: 12px; color: var(--s-muted);">{{ seg.action }} · {{ seg.count }}</span>
-                      </div>
-                    </sc-if>
-                    <sc-for list="{{ seg.items }}" as="p" hint-placeholder-count="2">
-            <div style="border-bottom: 1px solid var(--s-card2); background: {{ p.rowBg }};">
-              <div onClick="{{ p.toggle }}" style="cursor: pointer; display: grid; grid-template-columns: 4px minmax(0,1fr) auto; gap: 14px; align-items: center; padding: 9px 4px;" style-hover="background: var(--s-bg);">
-                <span style="width: 4px; height: 30px; background: {{ p.color }};"></span>
-                <div style="display: flex; flex-direction: column; gap: 3px; min-width: 0;">
-                  <span style="font-size: 14px; color: var(--s-text);">{{ p.name }}</span>
-                  <div style="display: flex; gap: 10px; font-size: 11px; flex-wrap: wrap;">
-                    <span style="font-weight: 600; color: {{ p.color }};">{{ p.company }}</span>
-                    <span style="color: var(--s-faint);">{{ p.region }}</span>
-                    <span style="color: var(--s-faint);">{{ p.from }}</span>
-                    <span style="font-size: 10px; font-weight: 700; padding: 1px 7px; border-radius: 8px; white-space: nowrap; background: {{ p.chanBg }}; color: {{ p.chanColor }};">{{ p.chanLabel }}</span>
-                  </div>
+          </div>
+        </sc-for>
+        <sc-if value="{{ cbIsToday }}" hint-placeholder-val="{{ false }}">
+          <sc-if value="{{ cbDoneCount }}" hint-placeholder-val="{{ false }}">
+            <div class="sv-card cb-panel">
+              <div class="cb-ph"><b style="color: var(--s-green);">Called today</b><em>{{ cbDoneCount }}</em></div>
+              <sc-for list="{{ cbDone }}" as="d" hint-placeholder-count="2">
+                <div class="cb-done">
+                  <span class="nm">✓ {{ d.name }} <span>· {{ d.company }}</span></span>
+                  <span class="sm">{{ d.summary }}</span>
+                  <sc-if value="{{ d.canUndo }}" hint-placeholder-val="{{ false }}"><button class="em-b" onClick="{{ d.undo }}" style="color: var(--s-orange);">Undo</button></sc-if>
                 </div>
-                <div style="display: flex; align-items: center; gap: 16px; font-size: 11px;">
-                  <span style="white-space: nowrap; font-weight: 600; color: {{ p.color }};">{{ p.objective }}</span>
-                  <span style="white-space: nowrap; color: var(--s-faint);">{{ p.attemptsLine }}</span>
-                  <sc-if value="{{ p.hasDate }}" hint-placeholder-val="{{ true }}">
-                    <span style="white-space: nowrap; color: {{ p.dueColor }};">{{ p.dueLine }}</span>
-                  </sc-if>
-                  <sc-if value="{{ p.noDate }}" hint-placeholder-val="{{ false }}">
-                    <div onClick="{{ p.stop }}" style="display: flex; align-items: center; gap: 6px;">
-                      <span style="white-space: nowrap; font-weight: 600; color: var(--s-orange);">{{ p.noDateLabel }}</span>
-                      <input type="date" value="" onChange="{{ p.onInlineDate }}" style="width: 128px; font-family: inherit; font-size: 11px; padding: 3px 6px; border-radius: 2px; background: var(--s-card); color: var(--s-text); border: 1px solid var(--s-orange); color-scheme: dark;">
-                    </div>
-                  </sc-if>
-                  <span style="white-space: nowrap; color: var(--s-faint); width: 12px; text-align: right;">{{ p.chev }}</span>
-                </div>
+              </sc-for>
+            </div>
+          </sc-if>
+        </sc-if>
+      </div>
+
+      <sc-if value="{{ cbSheet }}" hint-placeholder-val="{{ false }}">
+        <div class="cb-sheet">
+          <div class="cb-sl">
+            <div style="display: flex; gap: 10px; align-items: flex-start; justify-content: space-between;">
+              <div style="min-width: 0;"><div class="nm">{{ cbS.name }}</div><div class="co" style="color: {{ cbS.color }};">{{ cbS.company }}</div></div>
+              <span class="cb-chan" style="background: {{ cbS.chanBg }}; color: {{ cbS.chanColor }};">{{ cbS.chanLabel }}</span>
+            </div>
+            <div class="cb-kv">
+              <span>Goal</span><b style="color: {{ cbS.color }};">{{ cbS.objective }}</b>
+              <span>Phone</span><b>{{ cbS.phoneTxt }}</b>
+              <span>Email</span><b>{{ cbS.emailTxt }}</b>
+              <span>Last note</span><b>{{ cbS.note }}</b>
+            </div>
+            <button class="cb-link" onClick="{{ cbS.openDetails }}">Open full details →</button>
+          </div>
+          <div class="cb-sr">
+            <sc-if value="{{ cbS.stepPick }}" hint-placeholder-val="{{ false }}">
+              <div class="cb-q">What happened on the call?</div>
+              <div class="cb-choice">
+                <sc-for list="{{ cbS.pickCols }}" as="c" hint-placeholder-count="3"><button onClick="{{ c.pick }}" title="{{ c.sub }}">{{ c.title }}</button></sc-for>
               </div>
-
-              <sc-if value="{{ p.isOpen }}" hint-placeholder-val="{{ false }}">
-                <div style="border-top: 1px solid var(--s-border); margin: 0 4px 12px 22px; padding: 18px 0 8px; display: grid; grid-template-columns: 280px minmax(0,1fr); gap: 30px;">
-                  <div style="display: flex; flex-direction: column; gap: 14px;">
-                    <div style="display: flex; flex-direction: column; gap: 4px;"><span style="font-size: 10px; color: var(--s-muted); text-transform: uppercase; letter-spacing: 0.6px;">Name</span><input type="text" value="{{ p.name }}" onChange="{{ p.onNameEdit }}" placeholder="Full name" style="font-family: inherit; font-size: 12px; padding: 7px 9px; border-radius: 3px; background: var(--s-card2); color: var(--s-text); border: 1px solid var(--s-border); font-weight: 600; font-size: 14px;"></div>
-                    <div style="display: flex; flex-direction: column; gap: 4px;"><span style="font-size: 10px; color: var(--s-muted); text-transform: uppercase; letter-spacing: 0.6px;">Company</span><input type="text" value="{{ p.company }}" onChange="{{ p.onCompanyEdit }}" placeholder="Company" style="font-family: inherit; font-size: 12px; padding: 7px 9px; border-radius: 3px; background: var(--s-card2); color: var(--s-text); border: 1px solid var(--s-border);"></div>
-                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;"><div style="display: flex; flex-direction: column; gap: 4px;"><span style="font-size: 10px; color: var(--s-muted); text-transform: uppercase; letter-spacing: 0.6px;">Account owner</span><select value="{{ p.person }}" onChange="{{ p.onPersonEdit }}" style="font-family: inherit; font-size: 12px; padding: 7px 9px; border-radius: 3px; background: var(--s-card2); color: var(--s-text); border: 1px solid var(--s-border);"><option value="Josh">Josh</option><option value="Matt">Matt</option></select></div><div style="display: flex; flex-direction: column; gap: 4px;"><span style="font-size: 10px; color: var(--s-muted); text-transform: uppercase; letter-spacing: 0.6px;">Location</span><select value="{{ p.regionValue }}" onChange="{{ p.onRegionEdit }}" style="font-family: inherit; font-size: 12px; padding: 7px 9px; border-radius: 3px; background: var(--s-card2); color: var(--s-text); border: 1px solid var(--s-border);"><sc-for list="{{ p.regionOptions }}" as="ro" hint-placeholder-count="3"><option value="{{ ro.id }}">{{ ro.name }}</option></sc-for></select></div></div>
-                    <sc-if value="{{ p.valueOpen }}" hint-placeholder-val="{{ true }}"><div style="display: flex; flex-direction: column; gap: 4px;"><span style="font-size: 10px; color: var(--s-muted); text-transform: uppercase; letter-spacing: 0.6px;">Value ($)</span><input type="number" value="{{ p.valueNum }}" onChange="{{ p.onValueEdit }}" style="font-family: inherit; font-size: 12px; padding: 7px 9px; border-radius: 3px; background: var(--s-card2); color: var(--s-text); border: 1px solid var(--s-border); color: var(--s-green);"></div></sc-if>
-                    <div style="display: flex; flex-direction: column; gap: 4px;"><span style="font-size: 10px; color: var(--s-muted); text-transform: uppercase; letter-spacing: 0.6px;">Phone</span><input type="text" value="{{ p.phone }}" onChange="{{ p.onPhoneEdit }}" placeholder="No number yet" style="font-family: inherit; font-size: 14px; font-weight: 600; padding: 7px 9px; border-radius: 3px; background: var(--s-card2); color: var(--s-text); border: 1px solid var(--s-border);"></div>
-                    <div style="display: flex; flex-direction: column; gap: 4px;"><span style="font-size: 10px; color: var(--s-muted); text-transform: uppercase; letter-spacing: 0.6px;">Email</span><input type="text" value="{{ p.email }}" onChange="{{ p.onEmailEdit }}" style="font-family: inherit; font-size: 12px; padding: 7px 9px; border-radius: 3px; background: var(--s-card2); color: var(--s-blue); border: 1px solid var(--s-border);"></div>
-                    <div style="display: flex; flex-direction: column; gap: 4px;"><span style="font-size: 10px; color: var(--s-muted); text-transform: uppercase; letter-spacing: 0.6px;">{{ p.nextFieldLabel }}</span><input type="date" value="{{ p.nextRaw }}" onChange="{{ p.onNextEdit }}" style="font-family: inherit; font-size: 12px; padding: 7px 9px; border-radius: 3px; background: var(--s-card2); color: var(--s-text); border: 1px solid var(--s-border); color-scheme: dark;"></div>
-                    <sc-if value="{{ p.isPipe }}" hint-placeholder-val="{{ false }}">
-                      <div style="display: flex; flex-direction: column; gap: 4px;"><span style="font-size: 10px; color: var(--s-muted); text-transform: uppercase; letter-spacing: 0.6px;">Pipeline stage</span>
-                        <select value="{{ p.stage }}" onChange="{{ p.onStageEdit }}" style="font-family: inherit; font-size: 12px; padding: 7px 9px; border-radius: 3px; background: var(--s-card2); color: var(--s-blue); border: 1px solid var(--s-border);">
-                          <option value="Disc Call Booked">Intro Call Booked</option><option value="__noshow">No-show</option><option value="Cancelled / Re-book">Cancelled</option><option value="Sales Call Being Booked">Booking Proposal Call</option><option value="Sales Call Booked">Proposal Call Booked</option><option value="In Negotiation">In Negotiation</option><option value="Closed Won">Closed Won</option><option value="Closed Lost">Closed Lost</option>
-                        </select>
-                      </div>
-                    </sc-if>
-                    <div style="display: flex; flex-direction: column; gap: 4px;"><span style="font-size: 10px; color: var(--s-muted); text-transform: uppercase; letter-spacing: 0.6px;">Last note</span><span style="font-size: 12px; color: var(--s-text2); line-height: 1.55;">{{ p.note }}</span></div>
-                    <button onClick="{{ p.openDetails }}" style="align-self: flex-start; white-space: nowrap; font-family: inherit; font-size: 12px; font-weight: 600; padding: 8px 14px; border-radius: 3px; cursor: pointer; background: var(--s-card2); color: var(--s-blue); border: 1px solid var(--s-border);" style-hover="border-color: #5A93C9;">Open full details →</button>
+            </sc-if>
+            <sc-if value="{{ cbS.stepOpts }}" hint-placeholder-val="{{ false }}">
+              <div class="cb-q">{{ cbS.colTitle }}</div>
+              <div class="cb-opts">
+                <sc-for list="{{ cbS.opts }}" as="o" hint-placeholder-count="3">
+                  <div class="cb-opt" onClick="{{ o.pick }}" style="background: {{ o.bg }}; border-color: {{ o.border }};">
+                    <span class="dot" style="border-color: {{ o.dotBorder }}; background: {{ o.dot }};"></span>
+                    <span class="lb" style="color: {{ o.labelColor }};">{{ o.label }}</span>
+                    <span class="ef">{{ o.effect }}</span>
                   </div>
-
-                  <div style="display: flex; flex-direction: column; gap: 18px;">
-                    <sc-if value="{{ p.stepPick }}" hint-placeholder-val="{{ false }}">
-                      <div style="display: flex; flex-direction: column; gap: 12px;">
-                        <span style="font-size: 15px; font-weight: 600; color: var(--s-text);">What happened on the call?</span>
-                        <div style="display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 10px;">
-                          <sc-for list="{{ p.pickCols }}" as="c" hint-placeholder-count="3">
-                            <button onClick="{{ c.pick }}" style="font-family: inherit; text-align: left; padding: 16px 18px; border-radius: 3px; cursor: pointer; background: var(--s-card); border: 1px solid var(--s-border); color: var(--s-text); display: flex; flex-direction: column; gap: 4px;" style-hover="border-color: #5A93C9;">
-                              <span style="font-size: 14px; font-weight: 600;">{{ c.title }}</span><span style="font-size: 12px; color: var(--s-muted);">{{ c.sub }}</span>
-                            </button>
-                          </sc-for>
-                        </div>
-                        <button onClick="{{ p.cancel }}" style="align-self: flex-start; white-space: nowrap; font-family: inherit; font-size: 12px; padding: 7px 14px; border-radius: 3px; cursor: pointer; background: transparent; color: var(--s-muted); border: 1px solid var(--s-border);">Cancel</button>
-                      </div>
-                    </sc-if>
-                    <sc-if value="{{ p.stepOpts }}" hint-placeholder-val="{{ false }}">
-                      <div style="display: flex; flex-direction: column; gap: 10px;">
-                        <span style="font-size: 15px; font-weight: 600; color: var(--s-text);">{{ p.colTitle }}</span>
-                        <div style="display: flex; flex-direction: column; gap: 8px;">
-                          <sc-for list="{{ p.opts }}" as="o" hint-placeholder-count="3">
-                            <div onClick="{{ o.pick }}" style="cursor: pointer; display: grid; grid-template-columns: 18px minmax(0,1fr) auto; gap: 14px; align-items: center; padding: 12px 16px; border-radius: 3px; background: {{ o.bg }}; border: 1px solid {{ o.border }};">
-                              <span style="width: 16px; height: 16px; border-radius: 50%; border: 2px solid {{ o.dotBorder }}; background: {{ o.dot }};"></span>
-                              <span style="font-size: 14px; font-weight: 600; color: {{ o.labelColor }};">{{ o.label }}</span>
-                              <span style="font-size: 12px; color: var(--s-muted); text-align: right;">{{ o.effect }}</span>
-                            </div>
-                          </sc-for>
-                        </div>
-                      </div>
-                    </sc-if>
-                    <sc-if value="{{ p.showMeeting }}" hint-placeholder-val="{{ false }}">
-                      <div style="display: flex; flex-direction: column; gap: 8px;">
-                        <span style="font-size: 12px; color: var(--s-muted);">Call date and time</span>
-                        <input type="datetime-local" value="{{ p.meetingVal }}" onChange="{{ p.onMeeting }}" style="width: 260px; font-family: inherit; font-size: 13px; padding: 9px 12px; border-radius: 3px; background: var(--s-card); color: var(--s-text); border: 1px solid var(--s-border); color-scheme: dark;">
-                      </div>
-                    </sc-if>
-                    <sc-if value="{{ p.showNext }}" hint-placeholder-val="{{ false }}">
-                      <div style="display: flex; flex-direction: column; gap: 8px;">
-                        <span style="font-size: 12px; color: var(--s-muted);">{{ p.nextLabel }}</span>
-                        <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
-                          <sc-for list="{{ p.chips }}" as="c" hint-placeholder-count="4">
-                            <button onClick="{{ c.pick }}" style="white-space: nowrap; font-family: inherit; font-size: 13px; padding: 8px 13px; border-radius: 3px; cursor: pointer; background: {{ c.bg }}; color: var(--s-text); border: 1px solid {{ c.border }}; display: flex; flex-direction: column; gap: 2px; align-items: flex-start;">
-                              <span style="font-weight: 600;">{{ c.label }}</span><span style="font-size: 11px; color: var(--s-muted);">{{ c.sub }}</span>
-                            </button>
-                          </sc-for>
-                          <input type="date" value="{{ p.nextVal }}" onChange="{{ p.onNext }}" style="font-family: inherit; font-size: 13px; padding: 9px 12px; border-radius: 3px; background: var(--s-card); color: var(--s-text); border: 1px solid var(--s-border); color-scheme: dark;">
-                        </div>
-                      </div>
-                    </sc-if>
-                    <sc-if value="{{ p.showReason }}" hint-placeholder-val="{{ false }}">
-                      <div style="display: flex; flex-direction: column; gap: 8px;">
-                        <span style="font-size: 12px; color: var(--s-muted);">{{ p.reasonLabel }}</span>
-                        <input type="text" value="{{ p.reasonVal }}" onChange="{{ p.onReason }}" placeholder="{{ p.reasonPh }}" style="font-family: inherit; font-size: 13px; padding: 10px 12px; border-radius: 3px; background: var(--s-card); color: var(--s-text); border: 1px solid var(--s-border);">
-                      </div>
-                    </sc-if>
-                    <sc-if value="{{ p.showValue }}" hint-placeholder-val="{{ false }}">
-                      <div style="display: flex; flex-direction: column; gap: 8px;">
-                        <span style="font-size: 12px; color: var(--s-muted);">Deal value ($)</span>
-                        <input type="number" value="{{ p.valueVal }}" onChange="{{ p.onValue }}" style="width: 200px; font-family: inherit; font-size: 13px; padding: 9px 12px; border-radius: 3px; background: var(--s-card); color: var(--s-text); border: 1px solid var(--s-border);">
-                      </div>
-                    </sc-if>
-                    <sc-if value="{{ p.showPhone }}" hint-placeholder-val="{{ false }}">
-                      <div style="display: flex; flex-direction: column; gap: 8px;">
-                        <span style="font-size: 12px; color: var(--s-muted);">Correct number (optional). If you add one, they stay on the list for the next working day.</span>
-                        <input type="text" value="{{ p.phoneVal }}" onChange="{{ p.onPhone }}" style="width: 260px; font-family: inherit; font-size: 13px; padding: 9px 12px; border-radius: 3px; background: var(--s-card); color: var(--s-text); border: 1px solid var(--s-border);">
-                      </div>
-                    </sc-if>
-                    <sc-if value="{{ p.showEmail }}" hint-placeholder-val="{{ false }}">
-                      <div onClick="{{ p.toggleEmail }}" style="cursor: pointer; display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--s-text2);">
-                        <span style="width: 18px; height: 18px; border-radius: 3px; border: 2px solid {{ p.emailBorder }}; background: {{ p.emailBg }}; color: var(--s-bg); font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center;">{{ p.emailMark }}</span>
-                        <span>Email sent too</span>
-                      </div>
-                    </sc-if>
-                    <sc-if value="{{ p.stepOpts }}" hint-placeholder-val="{{ false }}">
-                      <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; padding-top: 4px;">
-                        <button onClick="{{ p.back }}" style="white-space: nowrap; font-family: inherit; font-size: 13px; padding: 10px 16px; border-radius: 3px; cursor: pointer; background: transparent; color: var(--s-muted); border: 1px solid var(--s-border);">← Back</button>
-                        <div style="display: flex; align-items: center; gap: 14px;">
-                          <span style="font-size: 12px; color: var(--s-muted);">{{ p.trackerLine }}</span>
-                          <button onClick="{{ p.save }}" style="white-space: nowrap; font-family: inherit; font-size: 13px; font-weight: 600; padding: 10px 22px; border-radius: 3px; cursor: pointer; background: var(--s-green); color: var(--s-bg); border: none; opacity: {{ p.saveOpacity }};">Save call</button>
-                        </div>
-                      </div>
-                    </sc-if>
+                </sc-for>
+              </div>
+              <sc-if value="{{ cbS.showMeeting }}" hint-placeholder-val="{{ false }}">
+                <div class="cb-fld"><span>Call date and time</span><input type="datetime-local" value="{{ cbS.meetingVal }}" onChange="{{ cbS.onMeeting }}"></div>
+              </sc-if>
+              <sc-if value="{{ cbS.showNext }}" hint-placeholder-val="{{ false }}">
+                <div class="cb-fld"><span>{{ cbS.nextLabel }}</span>
+                  <div class="cb-chips">
+                    <sc-for list="{{ cbS.chips }}" as="c" hint-placeholder-count="5"><button onClick="{{ c.pick }}" style="background: {{ c.bg }}; border-color: {{ c.border }};"><b>{{ c.label }}</b><small>{{ c.sub }}</small></button></sc-for>
+                    <input type="date" value="{{ cbS.nextVal }}" onChange="{{ cbS.onNext }}">
                   </div>
                 </div>
               </sc-if>
-            </div>
-                    </sc-for>
-                  </div>
-                </sc-for>
-                <sc-if value="{{ sec.hasDone }}" hint-placeholder-val="{{ false }}">
-                  <div style="display: flex; flex-direction: column; gap: 8px; padding-top: 4px;">
-                    <span style="font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.6px; color: var(--s-green);">Called today · {{ cbDoneCount }}</span>
-                    <sc-for list="{{ cbDone }}" as="d" hint-placeholder-count="2">
-                      <div style="display: grid; grid-template-columns: minmax(0,1fr) minmax(0,2fr) auto; gap: 20px; align-items: center; padding: 12px 18px; border-radius: 3px; background: var(--s-bg); border: 1px solid var(--s-border);">
-                        <span style="font-size: 13px; font-weight: 600; color: var(--s-text);">✓ {{ d.name }} <span style="font-weight: 400; color: var(--s-muted);">· {{ d.company }}</span></span>
-                        <span style="font-size: 12px; color: var(--s-text2);">{{ d.summary }}</span>
-                        <sc-if value="{{ d.canUndo }}" hint-placeholder-val="{{ false }}">
-                          <button onClick="{{ d.undo }}" style="white-space: nowrap; font-family: inherit; font-size: 12px; font-weight: 600; padding: 6px 12px; border-radius: 3px; cursor: pointer; background: transparent; color: var(--s-orange); border: 1px solid rgba(232,147,90,0.5);" style-hover="background: rgba(232,147,90,0.1);">Undo</button>
-                        </sc-if>
-                      </div>
-                    </sc-for>
-                  </div>
-                </sc-if>
+              <sc-if value="{{ cbS.showReason }}" hint-placeholder-val="{{ false }}">
+                <div class="cb-fld"><span>{{ cbS.reasonLabel }}</span><input type="text" value="{{ cbS.reasonVal }}" onChange="{{ cbS.onReason }}" placeholder="{{ cbS.reasonPh }}"></div>
+              </sc-if>
+              <sc-if value="{{ cbS.showValue }}" hint-placeholder-val="{{ false }}">
+                <div class="cb-fld"><span>Deal value ($)</span><input type="number" value="{{ cbS.valueVal }}" onChange="{{ cbS.onValue }}" style="max-width: 200px;"></div>
+              </sc-if>
+              <sc-if value="{{ cbS.showPhone }}" hint-placeholder-val="{{ false }}">
+                <div class="cb-fld"><span>Correct number (optional). If you add one, they stay on the list for the next working day.</span><input type="text" value="{{ cbS.phoneVal }}" onChange="{{ cbS.onPhone }}" style="max-width: 260px;"></div>
+              </sc-if>
+              <sc-if value="{{ cbS.showEmail }}" hint-placeholder-val="{{ false }}">
+                <div onClick="{{ cbS.toggleEmail }}" class="cb-tick"><span style="border-color: {{ cbS.emailBorder }}; background: {{ cbS.emailBg }};">{{ cbS.emailMark }}</span>Email sent too</div>
+              </sc-if>
+              <div class="cb-foot">
+                <button class="sv-ghost" onClick="{{ cbS.back }}">← Back</button>
+                <span class="cb-note" style="margin-left: auto;">{{ cbS.trackerLine }}</span>
+                <button class="cb-save" onClick="{{ cbS.save }}" style="opacity: {{ cbS.saveOpacity }};">Save call</button>
               </div>
             </sc-if>
           </div>
-        </sc-for>
-      </div>
-    </div>
+          <button class="cb-x" onClick="{{ cbClose }}" title="Close">✕</button>
+        </div>
+      </sc-if>
+    </sc-if>
   </div>
 </sc-if>
 
@@ -3395,8 +3439,8 @@ class Component extends DCLogic {
       ovWeekNext: () => this.setState(st => ({ ovWeekOffset: Math.min(0, (st.ovWeekOffset || 0) + 1) })),
     };
     const laneDefs = {
-      cold: { name: '☎ Cold calls', color: 'var(--s-gold)', bar: '#BDA262', labels: ['Dials', 'Pick-ups', 'Owners', 'Booked', 'Intro held', 'Proposal booked', 'Proposal held', 'Clients'], keys: ['vol', 'pickups', 'owners', 'booked', 'introHeld', 'propBooked', 'propHeld', 'clients'], arrows: ['pick-up', 'owner', 'book', 'no-show', 'to proposal', 'no-show', 'close'] },
-      email: { name: '✉ Email', color: 'var(--s-blue)', bar: '#2C6396', labels: ['Sent', 'Replies', 'Positive', 'Booked', 'Intro held', 'Proposal booked', 'Proposal held', 'Clients'], keys: ['vol', 'replies', 'positive', 'booked', 'introHeld', 'propBooked', 'propHeld', 'clients'], arrows: ['reply', 'PRR', 'PRtBR', 'no-show', 'to proposal', 'no-show', 'close'] },
+      cold: { name: 'Cold calls', color: 'var(--s-gold)', bar: '#BDA262', labels: ['Dials', 'Pick-ups', 'Owners', 'Booked', 'Intro held', 'Proposal booked', 'Proposal held', 'Clients'], keys: ['vol', 'pickups', 'owners', 'booked', 'introHeld', 'propBooked', 'propHeld', 'clients'], arrows: ['pick-up', 'owner', 'book', 'no-show', 'to proposal', 'no-show', 'close'] },
+      email: { name: 'Email', color: 'var(--s-blue)', bar: '#2C6396', labels: ['Sent', 'Replies', 'Positive', 'Booked', 'Intro held', 'Proposal booked', 'Proposal held', 'Clients'], keys: ['vol', 'replies', 'positive', 'booked', 'introHeld', 'propBooked', 'propHeld', 'clients'], arrows: ['reply', 'PRR', 'PRtBR', 'no-show', 'to proposal', 'no-show', 'close'] },
     };
     const ovLanes = ['cold', 'email'].map(ch => {
       const d = laneDefs[ch], o = O.out[ch];
@@ -3406,7 +3450,7 @@ class Component extends DCLogic {
         const r = i > 0 ? o.rates[i - 1] : null;
         boxes.push({
           label: d.labels[i], value: this._fmtN(val),
-          targetLine: 'target ' + this._fmtN(target),
+          targetLine: 'target ' + this._fmtN(target), of: '/ ' + this._fmtN(target),
           pct: Math.min(100, target > 0 ? val / target * 100 : 0).toFixed(0) + '%',
           barColor: frac === 0 ? 'var(--s-border)' : val >= exp - 0.01 ? 'var(--s-green)' : d.color,
           glow: d.color, hasRate: !!r,
@@ -3591,7 +3635,7 @@ class Component extends DCLogic {
       });
     }
     const dragTo = (r, k) => { if (k === tab) return; if (k === 'booked') return r.startBook(); if (k === 'follow') return tab === 'new' ? r.follow() : r.toFollow(); if (k === 'trash') return r.trash ? r.trash() : null; if (k === 'notint') return tab === 'new' ? r.notInt() : r.toNotInt(); };
-    rows = rows.map(r => ({ ...r, dragStart: (e) => { window.__eiDrag = (k) => dragTo(r, k); try { e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', 'ei'); } catch (x) {} } }));
+    rows = rows.map(r => ({ ...r, ini: String(r.name || '?').split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase(), dragStart: (e) => { window.__eiDrag = (k) => dragTo(r, k); try { e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', 'ei'); } catch (x) {} } }));
     const counts = { new: newOnes.length, follow: crm.follow.length, booked: crm.booked.length, notint: crm.notint.length, trash: trashAp.length + trashCrm.length };
     const eiTabs = [['new', 'New'], ['follow', 'In Call Out Box'], ['booked', 'Booked'], ['notint', 'Not interested'], ['trash', 'Trash']].map(([k, l]) => ({
       label: l, count: counts[k], bg: tab === k ? 'var(--s-blue)' : 'transparent', fg: tab === k ? 'var(--s-bg)' : 'var(--s-text2)', border: tab === k ? 'var(--s-blue)' : 'var(--s-border)',
@@ -4618,6 +4662,7 @@ class Component extends DCLogic {
       emSourceNote: (range === 'all' ? 'Apollo campaign totals' : range === 'week' ? (hasDaily ? 'Mon–Sun this week' : 'Press ↻ Sync replies to load day-by-day numbers') : (m.hasMonthly ? new Date(key + '-01T12:00:00').toLocaleDateString('en-GB', { month: 'long', year: 'numeric' }) : 'Press ↻ Sync replies to load month-by-month numbers'))
         + (tabSeqs.length && tabSeqs.length < (s.apolloSequences || []).length ? ` · ${tabSeqs.length} campaign${tabSeqs.length === 1 ? '' : 's'} in filter` : '')
         + (ovList.length ? ` · ${ovList.join(', ')} from Goals & KPIs` : ''),
+      emTitle: ({ week: 'This week', month: 'This month', lastmonth: 'Last month', all: 'All time' })[range] || 'This month',
       emSent: m.sent.toLocaleString(), emReplies: m.replies, emReplyRate: pc(m.replies, m.sent),
       emPositive: m.positive, emPRR: pc(m.positive, m.replies),
       emBooked: m.booked, emPRtBR: pc(m.booked, m.positive), emShowUp: pc(m.held, decided),
@@ -6872,6 +6917,10 @@ class Component extends DCLogic {
       activeTab: s.activeTab,
       activePerson: s.activePerson,
       isOverview, isEmails, isCalling, isPipeline, isCalllog, isGoals, isTasks,
+      callIsTracker: isCalling && s.callSub !== 'callout', callIsBox: isCalling && s.callSub === 'callout',
+      callSubTracker: s.callSub !== 'callout' ? 'on' : '', callSubBox: s.callSub === 'callout' ? 'on' : '',
+      setCallTracker: () => this.setState({ callSub: 'tracker', cbLog: null, cbExpanded: null }), setCallBox: () => this.setState({ callSub: 'callout' }),
+      navCls: (() => { const t = s.activeTab, f = (k) => 'sv-pill' + (t === k ? ' on' : ''); return { ov: f('overview'), em: f('emails'), ca: f('calling'), pi: f('pipeline'), crm: f('crm'), go: f('goals'), rev: f('revenue') }; })(),
       isJosh, isMatt,
       overviewTabColor: isOverview ? '#5A93C9' : 'var(--s-muted)',
       overviewTabBorder: isOverview ? '#5A93C9' : 'transparent',
@@ -7101,6 +7150,9 @@ class Component extends DCLogic {
             emailsSent: sent, replies: rep, bounces: bnc, hidden: hid,
             replyRate: sent > 0 ? (rep / sent * 100).toFixed(1) : '0.0',
             bounceRate: sent > 0 ? (bnc / sent * 100).toFixed(1) : '0.0',
+            replyBar: Math.min(100, sent > 0 ? rep / sent * 100 / 12.5 * 100 : 0).toFixed(0) + '%',
+            replyColor: sent > 0 && rep / sent >= 0.05 ? 'var(--s-green)' : 'var(--s-text)',
+            bounceColor: sent > 0 && bnc / sent >= 0.02 ? 'var(--s-red)' : 'var(--s-muted)',
             kindLabel: { sending: 'Sending', paused: 'Paused', finished: 'Finished' }[kind],
             statusBg: kind === 'sending' ? 'rgba(63,185,80,0.13)' : kind === 'finished' ? 'rgba(140,187,232,0.13)' : 'rgba(139,148,158,0.13)',
             statusColor: kind === 'sending' ? 'var(--s-green)' : kind === 'finished' ? 'var(--s-blue)' : 'var(--s-muted)',
@@ -7136,7 +7188,7 @@ class Component extends DCLogic {
           filteredApolloSequences: filtered,
           hasApolloSequences: filtered.length > 0,
           noApolloSequences: filtered.length === 0,
-          filteredApolloSent: fSent,
+          filteredApolloSent: fSent, filteredApolloCounted: counted.length,
           filteredApolloOpens: fOpens,
           filteredApolloReplies: fReplies,
           filteredApolloBounces: fBounces,
@@ -7148,7 +7200,7 @@ class Component extends DCLogic {
       notApolloLoading: !s.apolloLoading,
       apolloError: s.apolloError || '',
       hasApolloError: !!(s.apolloError),
-      apolloLastSync: s.apolloLastSync ? new Date(s.apolloLastSync).toLocaleString() : 'Never',
+      apolloLastSync: s.apolloLastSync ? new Date(s.apolloLastSync).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : 'Never',
       syncApollo: () => { this.loadApolloSequences(); },
       syncApolloContacts: () => this.loadApolloContacts(),
       syncApolloContactsFull: () => this.loadApolloContacts(true),
@@ -8408,11 +8460,11 @@ class Component extends DCLogic {
 
   _cbObjectives() {
     return {
-      disc: { label: 'Book discovery call', color: 'var(--s-gold)' },
-      rebook: { label: 'Re-book discovery call', color: 'var(--s-orange)' },
-      sales: { label: 'Book sales call ASAP', color: '#5A93C9' },
+      disc: { label: 'Book intro call', color: 'var(--s-gold)' },
+      rebook: { label: 'Re-book intro call', color: 'var(--s-orange)' },
+      sales: { label: 'Book proposal call', color: '#5A93C9' },
       prop: { label: 'Get back on a call', color: '#7FB0E0' },
-      recy: { label: 'Book discovery call again', color: 'var(--s-red)' },
+      recy: { label: 'Book intro call again', color: 'var(--s-red)' },
       confirm: { label: 'Confirm booked call', color: 'var(--s-green)' },
     };
   }
@@ -8743,6 +8795,31 @@ class Component extends DCLogic {
         pick: () => this.setState({ cbFilter: k, cbLog: null, cbExpanded: null }) };
     });
     const cbSections = cbSectionsAll.filter(x => inF[fsel](x.k));
+    // 1106a: Call Out Box tab. Cards per view; the open card shows in a bottom sheet.
+    const cbv = ['week', 'later', 'nodate'].includes(fsel) ? fsel : 'today';
+    const sortE = (arr) => arr.slice().sort((a, b) => (a.next || '').localeCompare(b.next || '') || prio[a.obj] - prio[b.obj]);
+    const keyOf = (e) => e.rid + '|' + e.group + '|' + (e.lead.id || e.idx);
+    const shortD = (iso) => new Date(iso + 'T00:00').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+    const cbCard = (e) => {
+      const o = O[e.obj], lead = e.lead, key = keyOf(e), n = lead.attempts || 0, late = !!e.next && e.next < todayIso, sel = !!(L && L.key === key);
+      return { name: lead.name || '(no name)', company: lead.company || '—', objective: o.label, color: o.color,
+        line: n + ' attempt' + (n === 1 ? '' : 's') + (lead.lastContactDate ? ' · last ' + this._cbFmt(lead.lastContactDate) : ''),
+        late, lateLine: late ? 'Was due ' + this._cbFmt(e.next) : '', cls: 'cb-card' + (sel ? ' sel' : ''),
+        open: () => this.setState(sel ? { cbExpanded: null, cbLog: null } : { cbExpanded: key, cbLog: { key, col: null, opt: null } }) };
+    };
+    const grp = (title, sub, list, empty) => ({ title, sub, count: list.length, cards: sortE(list).map(cbCard), isEmpty: !list.length, empty: empty || 'Nothing scheduled.' });
+    const inB = (k) => entries.filter(e => e.bucket === k);
+    let cbGroups;
+    if (cbv === 'today') cbGroups = [grp('Today', shortD(todayIso), inB('today'), 'Nobody to call today.')];
+    else if (cbv === 'week') cbGroups = [grp('Today', shortD(todayIso), inB('today'))].concat(strip.map(iso => grp(iso === tmIso ? 'Tomorrow' : new Date(iso + 'T00:00').toLocaleDateString('en-GB', { weekday: 'long' }), shortD(iso), inB(iso))));
+    else if (cbv === 'later') cbGroups = [grp('Later', 'After ' + shortD(strip[3]), inB('later'))];
+    else cbGroups = segDefs.map(([k, title, action]) => grp(title, action, inB('nodate').filter(e => e.seg === k))).filter(g => g.count > 0);
+    if (cbv === 'nodate' && !cbGroups.length) cbGroups = [grp('No date set', '', [], 'Everyone has a date.')];
+    const wkN = inB('today').length + strip.reduce((a, iso) => a + inB(iso).length, 0);
+    const cbViewTabs = [['today', 'Today', inB('today').length], ['week', 'This week', wkN], ['later', 'Later', inB('later').length], ['nodate', 'No date', inB('nodate').length]].map(([k, label, count]) => ({
+      label, count, cls: cbv === k ? 'on' : '', pick: () => this.setState({ cbFilter: k, cbLog: null, cbExpanded: null }) }));
+    const selE = L ? entries.find(e => keyOf(e) === L.key) : null;
+    const cbTodayAll = entriesAll.filter(e => e.next && e.next <= todayIso).length;
     const pinned = s.cbPinned || '';
     const isJ = person === 'josh';
     const setP = (p) => () => this.setState({ activePerson: p, cbLog: null, cbExpanded: null });
@@ -8757,7 +8834,9 @@ class Component extends DCLogic {
         return 'Follow-ups this week: ' + calls + ' call' + (calls === 1 ? '' : 's') + ' · ' + booked + ' booked · not counted as cold calls';
       })(),
       cbTotal: entries.length, cbSections, cbFilters,
-      cbSetJosh: setP('josh'), cbSetMatt: setP('matt'),
+      cbGroups, cbViewTabs, cbIsToday: cbv === 'today', cbSheet: !!selE, cbS: selE ? Object.assign(mkCard(selE), { phoneTxt: selE.lead.phone || 'No number yet', emailTxt: selE.lead.email || '—' }) : {}, cbClose: () => this.setState({ cbLog: null, cbExpanded: null }),
+      cbTodayCount: cbTodayAll, cbHasToday: cbTodayAll > 0, cbPad: selE ? '300px' : '0px',
+      cbSetJosh: setP('josh'), cbSetMatt: setP('matt'), cbJoshCls: isJ ? 'on' : '', cbMattCls: !isJ ? 'on' : '',
       cbJoshBg: isJ ? '#5A93C9' : 'transparent', cbJoshFg: isJ ? 'var(--s-bg)' : 'var(--s-muted)',
       cbMattBg: !isJ ? '#5A93C9' : 'transparent', cbMattFg: !isJ ? 'var(--s-bg)' : 'var(--s-muted)',
       cbPinLabel: pinned === person ? '📌 ' + (isJ ? 'Josh' : 'Matt') + ' is my default' : '📌 Make ' + (isJ ? 'Josh' : 'Matt') + ' my default',
@@ -8828,6 +8907,8 @@ class Component extends DCLogic {
           funnelLeads: mf.leads, funnelLeadsSub: 'in ' + ml + ' · ' + crmStats.totalLeads + ' active in total',
           funnelPipeline: mf.pipeline, funnelPipelineValue: '$' + mf.pipelineValue.toLocaleString(), funnelPipelineSub: 'calls in ' + ml + ' · ' + crmStats.totalPipeline + ' in pipeline now',
           funnelClosedWon: mf.won, funnelClosedWonSub: 'in ' + ml + (mf.wonValue ? ' · $' + mf.wonValue.toLocaleString() : '') + ' · ' + crmStats.totalClosedWon + ' all time',
+          ovWonN: mf.won, ovWonRev: '$' + (mf.wonValue || 0).toLocaleString(), ovWonAll: crmStats.totalClosedWon, ovWonAllLabel: crmStats.totalClosedWon === 1 ? 'deal' : 'deals', ovWonMonth: ml,
+          ovWonLabel: mf.won === 1 ? 'deal won' : 'deals won',
           funnelRecycle: mf.recycled, funnelRecycleSub: 'in ' + ml + ' · ' + crmStats.totalRecycle + ' in recycle total',
         };
       })(),
