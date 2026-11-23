@@ -9,8 +9,8 @@
 </script>
 <style>
 /* Sales uses the client dashboard colours. Dark is the default, light follows the dashboard theme. */
-:root{--s-bg:#191919;--s-card:#202020;--s-card2:#252525;--s-card3:#2B2B2B;--s-border:#2F2F2F;--s-text:#E6E6E4;--s-text2:#CFCFCB;--s-muted:#9B9B97;--s-faint:#787874;--s-blue:#8CBBE8;--s-green:#4CC38A;--s-red:#F87171;--s-gold:#DBBF69;--s-orange:#E8935A;--s-total:#2E2A1C;color-scheme:dark}
-:root[data-theme="light"]{--s-bg:#FFFFFF;--s-card:#FFFFFF;--s-card2:#F7F7F5;--s-card3:#EFEFED;--s-border:#E9E9E7;--s-text:#37352F;--s-text2:#4B4A45;--s-muted:#787774;--s-faint:#9B9A97;--s-blue:#2F5C99;--s-green:#087443;--s-red:#B42318;--s-gold:#8A5A00;--s-orange:#B4531F;--s-total:#FBF1DC;color-scheme:light}
+:root{--s-bg:#191919;--s-card:#202020;--s-card2:#252525;--s-card3:#2B2B2B;--s-border:#2F2F2F;--s-text:#E6E6E4;--s-text2:#CFCFCB;--s-muted:#9B9B97;--s-faint:#787874;--s-blue:#8CBBE8;--s-green:#4CC38A;--s-red:#F87171;--s-gold:#DBBF69;--s-orange:#E8935A;--s-total:#2E2A1C;--s-fill:#142C49;--s-filltx:#E6EEF8;color-scheme:dark}
+:root[data-theme="light"]{--s-bg:#FFFFFF;--s-card:#FFFFFF;--s-card2:#F7F7F5;--s-card3:#EFEFED;--s-border:#E9E9E7;--s-text:#37352F;--s-text2:#4B4A45;--s-muted:#787774;--s-faint:#9B9A97;--s-blue:#2F5C99;--s-green:#087443;--s-red:#B42318;--s-gold:#8A5A00;--s-orange:#B4531F;--s-total:#FBF1DC;--s-fill:#142C49;--s-filltx:#FFFFFF;color-scheme:light}
 .embed .sr-hdr{display:none!important}
 .sr-bk{display:none}
 .embed .sr-bk{display:inline-flex;align-items:center;gap:6px;margin:6px 0 6px auto;padding:6px 14px;border-radius:9px;border:1px solid var(--s-border);background:var(--s-card2);color:var(--s-text2);font:600 12px Inter,system-ui,sans-serif;cursor:pointer;white-space:nowrap}
@@ -299,6 +299,22 @@ div[style*="min-height: calc(100vh - 140px); background: var(--s-bg)"]{backgroun
 .cb-x{width:32px;height:32px;border-radius:9px;border:1px solid var(--pc-line);background:var(--pc-field);color:var(--s-muted);cursor:pointer;font-size:13px;font-family:inherit}
 .cb-x:hover{color:var(--s-text)}
 @media (max-width:760px){.cb-sheet{grid-template-columns:1fr;left:0;bottom:0;transform:none;width:100%;border-radius:18px 18px 0 0;max-height:82vh;animation:none;padding-top:48px}.cb-sl{border-right:none;padding-right:0;border-bottom:1px solid var(--pc-line);padding-bottom:14px}.cb-x{position:absolute;top:12px;right:12px}.cb-legend{margin-left:0}.em-stats{grid-template-columns:repeat(3,minmax(0,1fr))}.sv-right{margin-left:0}}
+/* 1106b: Overview period control, closed won in the menu icon style */
+.ov-per{align-self:flex-start;display:inline-flex;align-items:center;gap:2px;padding:4px;border-radius:14px;background:var(--pc-glass),var(--s-card);border:1px solid var(--pc-line);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur)}
+.ov-vo{padding:7px 14px;border-radius:10px;border:none;background:none;color:var(--s-muted);font-family:inherit;font-size:13px;font-weight:600;cursor:pointer;transition:background .2s,color .2s}
+.ov-vo.on{background:rgba(255,255,255,.1);color:var(--s-text)}
+.ov-psep{width:1px;height:20px;background:var(--pc-line);margin:0 6px}
+.ov-arr{width:30px;height:30px;border-radius:9px;border:none;background:none;color:var(--s-muted);font-size:18px;cursor:pointer;transition:background .2s,color .2s}
+.ov-arr:hover{background:rgba(255,255,255,.08);color:var(--s-text)}
+.ov-plab{min-width:150px;text-align:center;font-size:14px;font-weight:700;color:var(--s-text);animation:fadeIn .25s ease}
+.ov-won{background:var(--pc-glass),var(--s-card)!important;border-color:var(--pc-line)!important}
+.ov-won:hover{border-color:rgba(255,255,255,.18)!important;box-shadow:0 14px 36px rgba(0,0,0,.32)!important}
+.ov-won::before{background:linear-gradient(100deg,transparent,rgba(255,255,255,.1),transparent)!important}
+.ov-medal{--cc:#9AA1AC;width:44px!important;height:44px!important;border-radius:13px!important;color:var(--cc);background:color-mix(in srgb,var(--cc) 16%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--cc) 32%,transparent)}
+.ov-medal::before,.ov-medal::after{display:none!important}
+.ov-medal svg{width:22px!important;height:22px!important;color:var(--cc)!important}
+.ov-won .k{color:var(--s-muted)!important}
+.ov-won .num{background:none!important;color:var(--s-text)!important;-webkit-text-fill-color:var(--s-text)}
 /* 1105q: accordions on Goals & KPIs and CRM */
 .kg-grid.kg-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,520px),1fr));align-items:start}
 .kg-fold{display:flex;align-items:center;gap:8px;background:none;border:none;padding:0;cursor:pointer;font-family:inherit;color:var(--s-text);text-align:left;min-width:0}
@@ -438,7 +454,7 @@ div[style*="min-height: calc(100vh - 140px); background: var(--s-bg)"]{backgroun
       <div style="display: flex; justify-content: space-between; gap: 8px;">
         <sc-if value="{{ cxShowDate }}" hint-placeholder-val="{{ false }}"><button onClick="{{ cxRecycle }}" style="padding: 8px 14px; background: transparent; border: 1px solid rgba(245,118,109,0.5); color: var(--s-red); border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer; font-family: inherit;">Not interested · Recycle</button></sc-if>
         <button onClick="{{ cxSkip }}" style="padding: 8px 14px; background: transparent; border: 1px solid var(--s-border); color: var(--s-muted); border-radius: 6px; font-size: 12px; cursor: pointer; font-family: inherit;">Decide later</button>
-        <button onClick="{{ cxSave }}" style="padding: 8px 18px; background: var(--s-blue); color: var(--s-bg); border: none; border-radius: 6px; font-size: 12px; font-weight: 700; cursor: pointer; font-family: inherit; opacity: {{ cxSaveOpacity }};">Save</button>
+        <button onClick="{{ cxSave }}" style="padding: 8px 18px; background: var(--s-fill); color: var(--s-filltx); border: none; border-radius: 6px; font-size: 12px; font-weight: 700; cursor: pointer; font-family: inherit; opacity: {{ cxSaveOpacity }};">Save</button>
       </div>
     </div>
   </div>
@@ -610,7 +626,8 @@ div[style*="min-height: calc(100vh - 140px); background: var(--s-bg)"]{backgroun
   <div class="sv-pills">
     <button class="{{ navCls.ov }}" onClick="{{ setTabOverview }}">Overview</button>
     <button class="{{ navCls.em }}" onClick="{{ setTabEmails }}">Email<sc-if value="{{ eiNewCount }}" hint-placeholder-val="{{ false }}"><span class="sv-badge" title="New email replies">{{ eiNewCount }}</span></sc-if></button>
-    <button class="{{ navCls.ca }}" onClick="{{ setTabCalling }}">Cold calling<sc-if value="{{ cbTodayCount }}" hint-placeholder-val="{{ false }}"><span class="sv-badge" title="People to call today in the Call Out Box">{{ cbTodayCount }}</span></sc-if></button>
+    <button class="{{ navCls.ca }}" onClick="{{ setTabCalling }}">Cold calling</button>
+    <button class="{{ navCls.cb }}" onClick="{{ setTabCallout }}">Call Out Box<sc-if value="{{ cbTodayCount }}" hint-placeholder-val="{{ false }}"><span class="sv-badge" title="People to call today, overdue included">{{ cbTodayCount }}</span></sc-if></button>
     <button class="{{ navCls.pi }}" onClick="{{ setTabPipeline }}">Pipeline<sc-if value="{{ poCount }}" hint-placeholder-val="{{ false }}"><span class="sv-badge" title="Calls that need an outcome">{{ poCount }}</span></sc-if></button>
     <button class="{{ navCls.crm }}" onClick="{{ setTabCRM }}">CRM</button>
     <button class="{{ navCls.go }}" onClick="{{ setTabGoals }}">Goals &amp; KPIs</button>
@@ -621,7 +638,6 @@ div[style*="min-height: calc(100vh - 140px); background: var(--s-bg)"]{backgroun
       <span class="sv-sync">Last sync {{ apolloLastSync }}</span>
       <button class="sv-btn" onClick="{{ syncApollo }}">↻ Sync Apollo</button>
     </sc-if>
-    <button type="button" class="sr-bk" onClick="{{ openBackups }}" title="Saved copies of your sales data. Restore an older one if something goes wrong.">&#128190; Backups</button>
   </div>
 </div>
 
@@ -629,36 +645,18 @@ div[style*="min-height: calc(100vh - 140px); background: var(--s-bg)"]{backgroun
 
 <!-- ===== OVERVIEW TAB ===== -->
 <sc-if value="{{ isOverview }}" hint-placeholder-val="{{ true }}">
-  <!-- MONTH NAVIGATION -->
-  <div style="display: flex; gap: 8px; margin-bottom: 18px; align-items: center;">
-    <button onClick="{{ prevMonth }}" style="padding: 6px 12px; background: var(--s-card2); border: 1px solid var(--s-border); color: var(--s-muted); border-radius: 8px; cursor: pointer; font-family: inherit; white-space: nowrap;" style-hover="border-color: var(--s-blue); color: var(--s-blue);">← Prev</button>
-    <span style="font-size: 16px; font-weight: 600; color: var(--s-blue); padding: 0 8px;">{{ ovMonthLabel }}</span>
-    <button onClick="{{ nextMonth }}" style="padding: 6px 12px; background: var(--s-card2); border: 1px solid var(--s-border); color: var(--s-muted); border-radius: 8px; cursor: pointer; font-family: inherit; white-space: nowrap;" style-hover="border-color: var(--s-blue); color: var(--s-blue);">Next →</button>
-  </div>
-
-  <!-- FUNNEL LANES -->
   <div style="display: flex; flex-direction: column; gap: 20px; animation: fadeIn 0.3s ease;">
-    <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
-      <div style="display: flex; background: var(--s-bg); border: 1px solid var(--s-border); border-radius: 8px; padding: 2px; gap: 2px;">
-        <sc-for list="{{ ovViewOpts }}" as="vo" hint-placeholder-count="2">
-          <button onClick="{{ vo.pick }}" style="font-family: inherit; font-size: 12px; font-weight: 700; padding: 5px 12px; border: none; border-radius: 6px; cursor: pointer; background: {{ vo.bg }}; color: {{ vo.color }};">{{ vo.label }}</button>
-        </sc-for>
-      </div>
-      <sc-if value="{{ ovIsWeek }}" hint-placeholder-val="{{ false }}">
-        <div style="display: flex; align-items: center; gap: 6px;">
-          <button onClick="{{ ovWeekPrev }}" style="padding: 5px 10px; background: var(--s-card2); border: 1px solid var(--s-border); color: var(--s-muted); border-radius: 6px; cursor: pointer; font-family: inherit;" style-hover="color: var(--s-blue); border-color: var(--s-blue);">‹</button>
-          <span style="font-size: 13px; font-weight: 600; color: var(--s-blue);">{{ ovWeekLabel }}</span>
-          <button onClick="{{ ovWeekNext }}" style="padding: 5px 10px; background: var(--s-card2); border: 1px solid var(--s-border); color: var(--s-muted); border-radius: 6px; cursor: pointer; font-family: inherit;" style-hover="color: var(--s-blue); border-color: var(--s-blue);">›</button>
-        </div>
-      </sc-if>
-      <sc-if value="{{ ovIsWeek }}" hint-placeholder-val="{{ false }}"><span style="font-size: 11px; color: var(--s-faint);">Weekly targets are the monthly plan for one week. Booked counts calls dated in this week.</span></sc-if>
+    <!-- 1106b: one control for Month/Week and the period arrows -->
+    <div class="ov-per">
+      <sc-for list="{{ ovViewOpts }}" as="vo" hint-placeholder-count="2"><button class="{{ vo.cls }}" onClick="{{ vo.pick }}">{{ vo.label }}</button></sc-for>
+      <span class="ov-psep"></span>
+      <button class="ov-arr" onClick="{{ ovPrev }}" title="Previous">‹</button>
+      <span class="ov-plab">{{ ovPerLabel }}</span>
+      <button class="ov-arr" onClick="{{ ovNext }}" title="Next">›</button>
     </div>
     <!-- 1106a: closed won card, hover for the shine -->
     <div class="ov-won" title="Closed won in {{ ovWonMonth }}">
-      <div class="ov-medal">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8"></path><path d="M12 17v4"></path><path d="M7 4h10v5a5 5 0 0 1-10 0V4z"></path><path d="M17 5h3v2a3 3 0 0 1-3 3"></path><path d="M7 5H4v2a3 3 0 0 0 3 3"></path></svg>
-        <i class="ov-spark s1"></i><i class="ov-spark s2"></i><i class="ov-spark s3"></i><i class="ov-spark s4"></i>
-      </div>
+      <div class="ov-medal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8"></path><path d="M12 17v4"></path><path d="M7 4h10v5a5 5 0 0 1-10 0V4z"></path><path d="M17 5h3v2a3 3 0 0 1-3 3"></path><path d="M7 5H4v2a3 3 0 0 0 3 3"></path></svg></div>
       <div class="ov-wmain">
         <div class="k">Closed won</div>
         <div class="ov-wnum"><span class="num">{{ ovWonN }}</span><span class="sub">{{ ovWonLabel }} in {{ ovWonMonth }}</span></div>
@@ -856,14 +854,9 @@ div[style*="min-height: calc(100vh - 140px); background: var(--s-bg)"]{backgroun
   </div>
 </sc-if>
 
-<!-- ===== COLD CALLING TAB (1106a: Weekly tracker | Call Out Box) ===== -->
+<!-- ===== COLD CALLING TAB ===== -->
 <sc-if value="{{ isCalling }}" hint-placeholder-val="{{ false }}">
   <div style="animation: fadeIn 0.3s ease;">
-    <div class="cb-seg" style="display: inline-flex; margin-bottom: 18px;">
-      <button class="{{ callSubTracker }}" onClick="{{ setCallTracker }}">Weekly tracker</button>
-      <button class="{{ callSubBox }}" onClick="{{ setCallBox }}">Call Out Box<sc-if value="{{ cbTodayCount }}" hint-placeholder-val="{{ false }}"><span class="sv-badge">{{ cbTodayCount }}</span></sc-if></button>
-    </div>
-    <sc-if value="{{ callIsTracker }}" hint-placeholder-val="{{ true }}">
     <!-- PERSON SELECTOR -->
     <div style="display: flex; gap: 8px; margin-bottom: 20px;">
       <button onClick="{{ setPersonJosh }}" style="padding: 8px 20px; border-radius: 6px; font-size: 13px; font-weight: 600; cursor: pointer; font-family: inherit; border: 1px solid; transition: all 0.2s; background: {{ joshBtnBg }}; color: {{ joshBtnColor }}; border-color: {{ joshBtnBorder }};">Josh</button>
@@ -967,27 +960,22 @@ div[style*="min-height: calc(100vh - 140px); background: var(--s-bg)"]{backgroun
       </div>
     </div>
 
-    </sc-if>
+  </div>
+</sc-if>
 
-    <!-- CALL OUT BOX -->
-    <sc-if value="{{ callIsBox }}" hint-placeholder-val="{{ false }}">
+<!-- ===== CALL OUT BOX TAB (1106b: own tab) ===== -->
+<sc-if value="{{ isCallout }}" hint-placeholder-val="{{ false }}">
+  <div style="animation: fadeIn 0.3s ease;">
       <div style="padding-bottom: {{ cbPad }};">
         <div class="cb-head">
-          <div>
-            <h2>Call Out Box</h2>
-            <div class="cb-note">{{ cbFollowWeek }}</div>
-          </div>
+          <h2>Call Out Box</h2>
           <div style="margin-left: auto; display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
-            <button class="sv-ghost" onClick="{{ cbTogglePin }}" style="color: {{ cbPinFg }};">{{ cbPinLabel }}</button>
             <div class="cb-seg"><button class="{{ cbJoshCls }}" onClick="{{ cbSetJosh }}">Josh</button><button class="{{ cbMattCls }}" onClick="{{ cbSetMatt }}">Matt</button></div>
           </div>
         </div>
         <div class="cb-bar">
           <div class="cb-seg">
             <sc-for list="{{ cbViewTabs }}" as="t" hint-placeholder-count="4"><button class="{{ t.cls }}" onClick="{{ t.pick }}">{{ t.label }} <small>{{ t.count }}</small></button></sc-for>
-          </div>
-          <div class="cb-seg">
-            <sc-for list="{{ cbChanTabs }}" as="t" hint-placeholder-count="3"><button onClick="{{ t.pick }}" style="background: {{ t.bg }}; color: {{ t.color }};">{{ t.label }} <small style="color: inherit; opacity: 0.75;">{{ t.count }}</small></button></sc-for>
           </div>
           <div class="cb-legend"><span><i style="background: var(--s-gold);"></i>Book intro call</span><span><i style="background: #5A93C9;"></i>Follow up</span><span><i style="background: var(--s-orange);"></i>Re-book</span><span><i style="background: var(--s-red);"></i>Recycle</span></div>
         </div>
@@ -1090,7 +1078,6 @@ div[style*="min-height: calc(100vh - 140px); background: var(--s-bg)"]{backgroun
           <button class="cb-x" onClick="{{ cbClose }}" title="Close">✕</button>
         </div>
       </sc-if>
-    </sc-if>
   </div>
 </sc-if>
 
@@ -2116,7 +2103,7 @@ div[style*="min-height: calc(100vh - 140px); background: var(--s-bg)"]{backgroun
       </div>
       <div style="display: flex; justify-content: space-between; align-items: center;">
         <button onClick="{{ dpLater }}" style="background: none; border: none; color: var(--s-faint); font-family: inherit; font-size: 12px; cursor: pointer; padding: 0;">{{ dpLaterLabel }}</button>
-        <button onClick="{{ dpSave }}" style="font-size: 13px; font-weight: 700; padding: 9px 18px; border-radius: 7px; border: none; background: var(--s-blue); color: var(--s-bg); cursor: pointer; font-family: inherit; opacity: {{ dpSaveOpacity }};">Save</button>
+        <button onClick="{{ dpSave }}" style="font-size: 13px; font-weight: 700; padding: 9px 18px; border-radius: 7px; border: none; background: var(--s-fill); color: var(--s-filltx); cursor: pointer; font-family: inherit; opacity: {{ dpSaveOpacity }};">Save</button>
       </div>
     </div>
   </div>
@@ -2147,7 +2134,7 @@ div[style*="min-height: calc(100vh - 140px); background: var(--s-bg)"]{backgroun
       </sc-if>
       <div style="display: flex; justify-content: space-between; align-items: center;">
         <button onClick="{{ rcCancel }}" style="background: none; border: none; color: var(--s-faint); font-family: inherit; font-size: 12px; cursor: pointer; padding: 0;">Cancel</button>
-        <button onClick="{{ rcSave }}" style="font-size: 13px; font-weight: 700; padding: 9px 18px; border-radius: 7px; border: none; background: var(--s-blue); color: var(--s-bg); cursor: pointer; font-family: inherit; opacity: {{ rcSaveOpacity }};">{{ rcBtn }}</button>
+        <button onClick="{{ rcSave }}" style="font-size: 13px; font-weight: 700; padding: 9px 18px; border-radius: 7px; border: none; background: var(--s-fill); color: var(--s-filltx); cursor: pointer; font-family: inherit; opacity: {{ rcSaveOpacity }};">{{ rcBtn }}</button>
       </div>
     </div>
   </div>
@@ -3432,8 +3419,9 @@ class Component extends DCLogic {
     })();
     const ovPeriodUi = {
       ...bkUi,
-      ovViewOpts: [['month', 'Month'], ['week', 'Week']].map(([k, l]) => { const on = (s.ovView || 'month') === k; return { label: l, pick: () => this.setState({ ovView: k }), bg: on ? 'var(--s-blue)' : 'transparent', color: on ? 'var(--s-bg)' : 'var(--s-muted)' }; }),
-      ovIsWeek: ovWeek,
+      ovViewOpts: [['month', 'Month'], ['week', 'Week']].map(([k, l]) => { const on = (s.ovView || 'month') === k; return { label: l, cls: 'ov-vo' + (on ? ' on' : ''), pick: () => this.setState({ ovView: k }), bg: on ? 'var(--s-fill)' : 'transparent', color: on ? 'var(--s-filltx)' : 'var(--s-muted)' }; }),
+      ovIsWeek: ovWeek, ovWkLabel: ovWeek ? fd(wStart) + ' – ' + fd(wEnd) : '',
+      ovWPrev: () => this.setState(st => ({ ovWeekOffset: (st.ovWeekOffset || 0) - 1 })), ovWNext: () => this.setState(st => ({ ovWeekOffset: Math.min(0, (st.ovWeekOffset || 0) + 1) })),
       ovWeekLabel: (wOff === 0 ? 'This week · ' : wOff === -1 ? 'Last week · ' : '') + fd(wStart) + ' – ' + fd(wEnd),
       ovWeekPrev: () => this.setState(st => ({ ovWeekOffset: (st.ovWeekOffset || 0) - 1 })),
       ovWeekNext: () => this.setState(st => ({ ovWeekOffset: Math.min(0, (st.ovWeekOffset || 0) + 1) })),
@@ -3638,7 +3626,7 @@ class Component extends DCLogic {
     rows = rows.map(r => ({ ...r, ini: String(r.name || '?').split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase(), dragStart: (e) => { window.__eiDrag = (k) => dragTo(r, k); try { e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', 'ei'); } catch (x) {} } }));
     const counts = { new: newOnes.length, follow: crm.follow.length, booked: crm.booked.length, notint: crm.notint.length, trash: trashAp.length + trashCrm.length };
     const eiTabs = [['new', 'New'], ['follow', 'In Call Out Box'], ['booked', 'Booked'], ['notint', 'Not interested'], ['trash', 'Trash']].map(([k, l]) => ({
-      label: l, count: counts[k], bg: tab === k ? 'var(--s-blue)' : 'transparent', fg: tab === k ? 'var(--s-bg)' : 'var(--s-text2)', border: tab === k ? 'var(--s-blue)' : 'var(--s-border)',
+      label: l, count: counts[k], bg: tab === k ? 'var(--s-fill)' : 'transparent', fg: tab === k ? 'var(--s-filltx)' : 'var(--s-text2)', border: tab === k ? 'var(--s-fill)' : 'var(--s-border)',
       pick: () => this.setState({ eiTab: k, eiBook: null }),
       over: (e) => { if (window.__eiDrag && k !== tab) e.preventDefault(); },
       drop: (e) => { e.preventDefault(); const f = window.__eiDrag; window.__eiDrag = null; if (f) f(k); },
@@ -4395,7 +4383,7 @@ class Component extends DCLogic {
       t5OnbWarn: np > onb + 0.05 ? 'These numbers bring about ' + Math.ceil(np - 1e-6) + ' new clients a month, but the team can only take on ' + onb + ' (' + P.team + ' × ' + P.onboard + '). The extra ' + Math.ceil(np - onb - 1e-6) + ' can\'t be onboarded.' : '',
       t5HasOnbWarn: np > onb + 0.05,
       t5NewPerMonth: '≈ ' + Math.ceil(Math.min(np, onb) - 1e-6) + ' new clients a month' + (np > onb + 0.05 ? ' (capped by onboarding)' : ''),
-      t5RateOpts: [['kpi', 'KPI targets'], ['actual', 'Our actual rates']].map(([kk, lb]) => { const on = (S.rates || 'kpi') === kk; return { label: lb, pick: () => setP({ rates: kk }), bg: on ? 'var(--s-blue)' : 'transparent', color: on ? 'var(--s-bg)' : 'var(--s-muted)' }; }),
+      t5RateOpts: [['kpi', 'KPI targets'], ['actual', 'Our actual rates']].map(([kk, lb]) => { const on = (S.rates || 'kpi') === kk; return { label: lb, pick: () => setP({ rates: kk }), bg: on ? 'var(--s-fill)' : 'transparent', color: on ? 'var(--s-filltx)' : 'var(--s-muted)' }; }),
       t5RateNote: useAct ? 'Using your real conversion rates from the last 3 months. Any stage with fewer than 5 data points uses its KPI instead.' : 'Using the KPI % from Goals & KPIs.',
       t5Formula: (() => { const gap = Math.max(0, GOAL - now), pm = gap / left; const t = fm(gap) + ' gap ÷ ' + left + ' month' + (left === 1 ? '' : 's') + ' = ' + fm(pm) + ' a month ÷ ' + fm(P.ret) + ' retainer = ' + (pm / P.ret).toFixed(1) + ' → ' + Math.ceil((pm / P.ret) - 1e-6) + ' new clients a month (rounded up)'; this._revFormula = t; return t; })(),
       t5Diag: diag, t5DiagColor: dc, t5DiagBg: db, t5Sugg: sugg, t5NeedN: nNeed,
@@ -4658,7 +4646,7 @@ class Component extends DCLogic {
       emailMonthLabel: d.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' }),
       prevEmailMonth: () => this.setState(st => ({ emailMonthOffset: (st.emailMonthOffset || 0) - 1 })),
       nextEmailMonth: () => this.setState(st => ({ emailMonthOffset: (st.emailMonthOffset || 0) + 1 })),
-      emRangeTabs: [['week', 'This week'], ['month', 'This month'], ['lastmonth', 'Last month'], ['all', 'All time']].map(([k, l]) => ({ label: l, bg: range === k ? 'var(--s-blue)' : 'transparent', fg: range === k ? 'var(--s-bg)' : 'var(--s-muted)', pick: () => this.setState({ emRange: k }) })),
+      emRangeTabs: [['week', 'This week'], ['month', 'This month'], ['lastmonth', 'Last month'], ['all', 'All time']].map(([k, l]) => ({ label: l, bg: range === k ? 'var(--s-fill)' : 'transparent', fg: range === k ? 'var(--s-filltx)' : 'var(--s-muted)', pick: () => this.setState({ emRange: k }) })),
       emSourceNote: (range === 'all' ? 'Apollo campaign totals' : range === 'week' ? (hasDaily ? 'Mon–Sun this week' : 'Press ↻ Sync replies to load day-by-day numbers') : (m.hasMonthly ? new Date(key + '-01T12:00:00').toLocaleDateString('en-GB', { month: 'long', year: 'numeric' }) : 'Press ↻ Sync replies to load month-by-month numbers'))
         + (tabSeqs.length && tabSeqs.length < (s.apolloSequences || []).length ? ` · ${tabSeqs.length} campaign${tabSeqs.length === 1 ? '' : 's'} in filter` : '')
         + (ovList.length ? ` · ${ovList.join(', ')} from Goals & KPIs` : ''),
@@ -6917,10 +6905,8 @@ class Component extends DCLogic {
       activeTab: s.activeTab,
       activePerson: s.activePerson,
       isOverview, isEmails, isCalling, isPipeline, isCalllog, isGoals, isTasks,
-      callIsTracker: isCalling && s.callSub !== 'callout', callIsBox: isCalling && s.callSub === 'callout',
-      callSubTracker: s.callSub !== 'callout' ? 'on' : '', callSubBox: s.callSub === 'callout' ? 'on' : '',
-      setCallTracker: () => this.setState({ callSub: 'tracker', cbLog: null, cbExpanded: null }), setCallBox: () => this.setState({ callSub: 'callout' }),
-      navCls: (() => { const t = s.activeTab, f = (k) => 'sv-pill' + (t === k ? ' on' : ''); return { ov: f('overview'), em: f('emails'), ca: f('calling'), pi: f('pipeline'), crm: f('crm'), go: f('goals'), rev: f('revenue') }; })(),
+      isCallout: s.activeTab === 'callout', setTabCallout: () => this.setState({ activeTab: 'callout' }),
+      navCls: (() => { const t = s.activeTab, f = (k) => 'sv-pill' + (t === k ? ' on' : ''); return { ov: f('overview'), em: f('emails'), ca: f('calling'), cb: f('callout'), pi: f('pipeline'), crm: f('crm'), go: f('goals'), rev: f('revenue') }; })(),
       isJosh, isMatt,
       overviewTabColor: isOverview ? '#5A93C9' : 'var(--s-muted)',
       overviewTabBorder: isOverview ? '#5A93C9' : 'transparent',
@@ -7168,7 +7154,7 @@ class Component extends DCLogic {
         const fReplies = counted.reduce((sum, sq) => sum + (sq.replies || 0), 0);
         const fBounces = counted.reduce((sum, sq) => sum + (sq.bounces || 0), 0);
         const hidCount = all.filter(sq => hiddenMap[sq.id]).length;
-        const mkChip = (cur, key, label, set) => ({ label, bg: cur === key ? 'var(--s-blue)' : 'transparent', fg: cur === key ? 'var(--s-bg)' : 'var(--s-text2)', border: cur === key ? 'var(--s-blue)' : 'var(--s-border)', pick: () => set(key) });
+        const mkChip = (cur, key, label, set) => ({ label, bg: cur === key ? 'var(--s-fill)' : 'transparent', fg: cur === key ? 'var(--s-filltx)' : 'var(--s-text2)', border: cur === key ? 'var(--s-fill)' : 'var(--s-border)', pick: () => set(key) });
         const curK = s.sqStatus || 'all', curP = s.sqPeriod || 'any';
         const kcount = (k) => all.filter(sq => !(sq.name || '').toLowerCase().includes('atrium') && (!search || (sq.name || '').toLowerCase().includes(search)) && !hiddenMap[sq.id] && this._seqKind(s, sq) === k).length;
         Object.assign(this, { _sqUi: {
@@ -7441,6 +7427,12 @@ class Component extends DCLogic {
 
       // Monthly overview
       ovMonthLabel,
+      ...(() => { const wk = (s.ovView || 'month') === 'week';
+        const d0 = new Date(); d0.setHours(0, 0, 0, 0); d0.setDate(d0.getDate() - ((d0.getDay() + 6) % 7) + 7 * (s.ovWeekOffset || 0));
+        const d1 = new Date(d0); d1.setDate(d1.getDate() + 6); const f = (d) => d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+        return { ovPerLabel: wk ? f(d0) + ' – ' + f(d1) : ovMonthLabel,
+          ovPrev: () => wk ? this.setState(st => ({ ovWeekOffset: (st.ovWeekOffset || 0) - 1 })) : this.setState(st => ({ overviewMonthOffset: (st.overviewMonthOffset || 0) - 1 })),
+          ovNext: () => wk ? this.setState(st => ({ ovWeekOffset: Math.min(0, (st.ovWeekOffset || 0) + 1) })) : this.setState(st => ({ overviewMonthOffset: (st.overviewMonthOffset || 0) + 1 })) }; })(),
       ovMonthKey,
       prevMonth: () => this.setState(st => ({ overviewMonthOffset: (st.overviewMonthOffset || 0) - 1 })),
       nextMonth: () => this.setState(st => ({ overviewMonthOffset: (st.overviewMonthOffset || 0) + 1 })),
@@ -8300,7 +8292,7 @@ class Component extends DCLogic {
               dateB: isP ? '' : 'Next ' + (fmt(nextD) || '-'),
               dateBColor: nextD && nextD < today ? 'var(--s-red)' : nextD === today ? 'var(--s-gold)' : 'var(--s-muted)',
               heartColor: l.nurtureIconColor,
-              tint: sel(sec.regionId, g, l._idx) ? 'var(--s-card3)' : 'transparent', selBorder: sel(sec.regionId, g, l._idx) ? 'var(--s-blue)' : 'transparent',
+              tint: sel(sec.regionId, g, l._idx) ? 'var(--s-card3)' : 'transparent', selBorder: sel(sec.regionId, g, l._idx) ? 'var(--s-fill)' : 'transparent',
             };
           }),
         });
@@ -8323,7 +8315,7 @@ class Component extends DCLogic {
           dateA: l.lostAt ? 'At ' + l.lostAt : '', dateAColor: 'var(--s-text2)',
           dateB: l.notFitDate ? 'Marked ' + fmt(l.notFitDate) : '', dateBColor: 'var(--s-muted)',
           heartColor: 'var(--s-border)',
-          tint: sel(region.id, 'recycle', idx) ? 'var(--s-card3)' : 'transparent', selBorder: sel(region.id, 'recycle', idx) ? 'var(--s-blue)' : 'transparent',
+          tint: sel(region.id, 'recycle', idx) ? 'var(--s-card3)' : 'transparent', selBorder: sel(region.id, 'recycle', idx) ? 'var(--s-fill)' : 'transparent',
         })),
       });
     }
@@ -8342,7 +8334,7 @@ class Component extends DCLogic {
           dateA: 'From ' + n.sourceLabel, dateAColor: 'var(--s-text2)',
           dateB: 'Next ' + (fmt(n.nextTouch) || '-'), dateBColor: n.nextTouch && n.nextTouch < today ? 'var(--s-red)' : n.nextTouch === today ? 'var(--s-gold)' : 'var(--s-muted)',
           heartColor: 'var(--s-orange)',
-          tint: sel(n._rid, n._g, n._idx) ? 'var(--s-card3)' : 'transparent', selBorder: sel(n._rid, n._g, n._idx) ? 'var(--s-blue)' : 'transparent',
+          tint: sel(n._rid, n._g, n._idx) ? 'var(--s-card3)' : 'transparent', selBorder: sel(n._rid, n._g, n._idx) ? 'var(--s-fill)' : 'transparent',
         })),
       });
     }
@@ -8656,7 +8648,7 @@ class Component extends DCLogic {
     const todayIso = this._cbIso(new Date());
     const strip = [1, 2, 3, 4].map(n => this._cbIso(this._cbAddWorking(n)));
     const entriesAll = this._cbEntries(s);
-    const cbCh = s.cbChannel || 'all';
+    const cbCh = 'all';
     const entries = cbCh === 'all' ? entriesAll : entriesAll.filter(e => this._chanOf(e.lead) === cbCh);
     const bucket = (e) => {
       if (!e.next) return 'nodate';
@@ -8825,7 +8817,7 @@ class Component extends DCLogic {
     const setP = (p) => () => this.setState({ activePerson: p, cbLog: null, cbExpanded: null });
     return {
       cbPersonName: isJ ? 'Josh' : 'Matt', cbChanTabs: [['all', 'All', entriesAll.length, 'var(--s-blue)'], ['email', '✉ Email', entriesAll.filter(e => this._chanOf(e.lead) === 'email').length, 'var(--s-blue)'], ['cold', '☎ Cold call', entriesAll.filter(e => this._chanOf(e.lead) === 'cold').length, 'var(--s-gold)']].map(([k, l, n, c]) => ({
-        label: l, count: n, color: cbCh === k ? 'var(--s-bg)' : c, bg: cbCh === k ? 'var(--s-blue)' : 'transparent', border: cbCh === k ? 'var(--s-blue)' : 'var(--s-border)',
+        label: l, count: n, color: cbCh === k ? 'var(--s-filltx)' : c, bg: cbCh === k ? 'var(--s-fill)' : 'transparent', border: cbCh === k ? 'var(--s-fill)' : 'var(--s-border)',
         pick: () => this.setState({ cbChannel: k, cbLog: null, cbExpanded: null }),
       })),
       cbFollowWeek: (() => {
@@ -8834,7 +8826,7 @@ class Component extends DCLogic {
         return 'Follow-ups this week: ' + calls + ' call' + (calls === 1 ? '' : 's') + ' · ' + booked + ' booked · not counted as cold calls';
       })(),
       cbTotal: entries.length, cbSections, cbFilters,
-      cbGroups, cbViewTabs, cbIsToday: cbv === 'today', cbSheet: !!selE, cbS: selE ? Object.assign(mkCard(selE), { phoneTxt: selE.lead.phone || 'No number yet', emailTxt: selE.lead.email || '—' }) : {}, cbClose: () => this.setState({ cbLog: null, cbExpanded: null }),
+      cbGroups, cbViewTabs, cbIsToday: cbv === 'today', cbSheet: !!selE, cbS: selE ? Object.assign(mkCard(selE), { openDetails: () => this.setState({ cbLog: null, cbExpanded: null, crmLeadDetail: { regionId: selE.rid, group: selE.group, leadIdx: selE.idx }, crmNewNote: '' }), phoneTxt: selE.lead.phone || 'No number yet', emailTxt: selE.lead.email || '—' }) : {}, cbClose: () => this.setState({ cbLog: null, cbExpanded: null }),
       cbTodayCount: cbTodayAll, cbHasToday: cbTodayAll > 0, cbPad: selE ? '300px' : '0px',
       cbSetJosh: setP('josh'), cbSetMatt: setP('matt'), cbJoshCls: isJ ? 'on' : '', cbMattCls: !isJ ? 'on' : '',
       cbJoshBg: isJ ? '#5A93C9' : 'transparent', cbJoshFg: isJ ? 'var(--s-bg)' : 'var(--s-muted)',
