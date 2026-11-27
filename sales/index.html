@@ -142,6 +142,13 @@ html.embed{background:transparent!important}
 :root[data-theme="light"] .sv-pill.on{background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.1)}
 .sv-badge{min-width:17px;height:17px;padding:0 5px;border-radius:9px;background:#E5534B;color:#fff;font-size:10px;font-weight:700;line-height:1;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box}
 .sv-right{margin-left:auto;display:flex;align-items:center;gap:10px}
+/* 1106f: no Sales title; the tab bar is see-through and centred. In Eclipse the right side keeps room for the floating search */
+.sv-nav{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center}
+.sv-pills{background:none!important;border:0!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;box-shadow:none!important}
+.sv-left{min-width:0}
+.sv-right{justify-content:flex-end}
+@media (min-width:861px){.embed .sv-nav{grid-template-columns:minmax(0,1fr) auto minmax(250px,1fr);padding-top:6px}.embed .sv-right{padding-right:250px}.embed .sv-root{padding-top:8px!important}}
+@media (max-width:760px){.sv-nav{grid-template-columns:1fr}.sv-left{display:none}}
 .sv-right .sr-bk{margin:0}
 .sv-sync{font-size:11px;color:var(--s-muted);white-space:nowrap}
 .sv-btn{padding:8px 14px;border-radius:10px;border:none;background:#2C6396;color:#fff;font-family:inherit;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap}
@@ -641,7 +648,7 @@ html.embed{background:transparent!important}
 
 <!-- TAB NAV (1106a: pill tabs with badges) -->
 <div class="sv-nav">
-  <h1>Sales</h1>
+  <div class="sv-left"></div>
   <div class="sv-pills">
     <button class="{{ navCls.ov }}" onClick="{{ setTabOverview }}">Overview</button>
     <button class="{{ navCls.em }}" onClick="{{ setTabEmails }}">Email<sc-if value="{{ eiNewCount }}" hint-placeholder-val="{{ false }}"><span class="sv-badge" title="New email replies">{{ eiNewCount }}</span></sc-if></button>

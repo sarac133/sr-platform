@@ -1845,3 +1845,23 @@ body.sr-pdragging,body.sr-pdragging *{cursor:grabbing!important;-webkit-user-sel
 .nsb:not(.nsbd) .hm-av,.nsb:not(.nsbd) .hm-n{background:rgba(0,0,0,.06)}
 .nsb:not(.nsbd) .hm-seg button.on .hm-n{background:rgba(0,0,0,.08)}
 @media (max-width:860px){.hm-bar{gap:8px}.hm-seg{max-width:100%;overflow-x:auto;scrollbar-width:none}.hm-seg button{height:32px;padding:0 11px}}
+
+/* 1106f: no top bar on desktop. Search and the account button float in the top right corner; the page title bar is gone. */
+@media (min-width:861px){
+  .has-rail .sr-main > .sr-top,.nt .has-rail .sr-main > .sr-top,.has-rail .sr-main.on-sales > .sr-top{position:absolute!important;top:14px;right:18px;left:auto;z-index:62;margin:0!important;padding:0!important;min-height:0;border:0!important;background:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;width:auto}
+  .has-rail .sr-main > .sr-top > div:first-child{display:none}
+  .has-rail .sr-main > .sr-top .tb-search{height:32px;border-radius:10px;background:color-mix(in srgb,var(--glass) 80%,transparent);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);box-shadow:0 4px 14px rgba(0,0,0,.18)}
+  .has-rail .sr-main > .sr-top .tb-av{width:32px;height:32px}
+  .has-rail .sr-main.on-sales .sales-frame{height:calc(100vh - 28px)}
+}
+
+/* 1106f: menu order Home, Goals / Workspace / Clients list, more compact */
+.rl.wide .rl-b{height:32px;font-size:13px}
+.rl-gl{padding:12px 10px 4px}
+.rl-g:first-child{padding-top:2px}
+.rl-cl .rl-sub{padding:0;animation:none}
+.rl-cl .rl-si{height:28px;padding:0 10px;gap:10px}
+.rl-cl .rl-si .sr-cmark{width:19px!important;height:19px!important}
+.rl-bot .rl-b{height:30px}
+.rl:not(.wide) .rl-g:first-child .rl-b{margin-bottom:2px}
+@media (min-width:861px){.has-rail .sr-main:not(.on-sales){padding-top:58px!important}}
