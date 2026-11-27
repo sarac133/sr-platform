@@ -62,7 +62,7 @@ window.SR = window.SR || {};
       <section style="padding:4px 0">
         <div class="hm-bar">
           <div class="hm-seg" role="tablist" aria-label="View">${[['date', 'By date'], ['list', 'List'], ['client', 'By client']].map(function (v) { return html`<button key=${v[0]} type="button" role="tab" aria-selected=${view === v[0]} class=${view === v[0] ? 'on' : ''} onClick=${function () { setView(v[0]); }}>${v[1]}</button>`; })}</div>
-          <div class="hm-seg hm-who" role="group" aria-label="Filter by person">${[['all', 'Everyone']].concat(SR.TEAM.map(function (n) { return [n, n]; })).map(function (c) { return html`<button key=${c[0]} type="button" class=${who === c[0] ? 'on' : ''} aria-pressed=${who === c[0]} onClick=${function () { p.setWho(c[0]); }}>${c[0] === 'all' ? null : html`<span class="hm-av">${String(c[1]).slice(0, 2).toUpperCase()}</span>`}<span>${c[1]}</span><span class="hm-n">${chipCount(c[0])}</span></button>`; })}</div>
+          <div class="hm-seg hm-who" role="group" aria-label="Filter by person">${[['all', 'Everyone']].concat(SR.TEAM.map(function (n) { return [n, n]; })).map(function (c) { return html`<button key=${c[0]} type="button" class=${who === c[0] ? 'on' : ''} aria-pressed=${who === c[0]} onClick=${function () { p.setWho(c[0]); }}><span>${c[1]}</span><span class="hm-n">${chipCount(c[0])}</span></button>`; })}</div>
         </div>
         <div style="height:10px"></div>
         ${view === 'client' ? (function () {

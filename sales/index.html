@@ -145,13 +145,13 @@ html.embed{background:transparent!important}
 /* 1106f: no Sales title; the tab bar is see-through and centred. In Eclipse the right side keeps room for the floating search */
 .sv-nav{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center}
 .sv-pills{background:none!important;border:0!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;box-shadow:none!important}
-.sv-left{min-width:0}
+.sv-left{min-width:0}.sv-right{min-width:0;overflow:hidden}.sv-btn{padding:7px 12px}
 .sv-right{justify-content:flex-end}
-@media (min-width:861px){.embed .sv-nav{grid-template-columns:minmax(0,1fr) auto minmax(250px,1fr);padding-top:6px}.embed .sv-right{padding-right:250px}.embed .sv-root{padding-top:8px!important}}
+@media (min-width:861px){.embed .sv-root{padding-top:4px!important}}
 @media (max-width:760px){.sv-nav{grid-template-columns:1fr}.sv-left{display:none}}
 .sv-right .sr-bk{margin:0}
 .sv-sync{font-size:11px;color:var(--s-muted);white-space:nowrap}
-.sv-btn{padding:8px 14px;border-radius:10px;border:none;background:#2C6396;color:#fff;font-family:inherit;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap}
+.sv-btn{padding:8px 14px;border-radius:10px;border:none;background:var(--s-fill);color:var(--s-filltx);font-family:inherit;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap}
 .sv-btn:hover{background:#3571A8}
 .sv-ghost{padding:7px 12px;border-radius:10px;border:1px solid var(--pc-line);background:var(--pc-field);color:var(--s-muted);font-family:inherit;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap}
 .sv-ghost:hover{color:var(--s-text)}
@@ -603,7 +603,7 @@ html.embed{background:transparent!important}
     <span id="sr-savestat" style="font-size: 11px; color: var(--s-faint); margin-right: 8px;"></span><sc-if value="{{ saveError }}" hint-placeholder-val="{{ false }}"><span title="Couldn't reach the database. Retrying every 8 seconds." style="padding: 6px 10px; font-size: 12px; font-weight: 700; color: var(--s-red); border: 1px solid rgba(245,118,109,0.5); border-radius: 8px; white-space: nowrap;">⚠ Not saved · retrying</span></sc-if>
     <button onClick="{{ toggleSfx }}" title="{{ sfxTitle }}" style="padding: 6px 12px; background: var(--s-card2); color: {{ sfxColor }}; border: 1px solid var(--s-border); border-radius: 8px; font-size: 12px; font-weight: 600; cursor: pointer; font-family: inherit; white-space: nowrap;" style-hover="color: var(--s-text);">{{ sfxLabel }}</button>
     <button onClick="{{ openBackups }}" style="padding: 6px 14px; background: var(--s-card2); color: var(--s-muted); border: 1px solid var(--s-border); border-radius: 8px; font-size: 12px; font-weight: 600; cursor: pointer; font-family: inherit; white-space: nowrap;" style-hover="color: var(--s-text); border-color: #BDA262;">🕘 Backups</button>
-    <button onClick="{{ exportCSV }}" style="padding: 6px 14px; background: #2C6396; color: #ffffff; border: none; border-radius: 8px; font-size: 12px; font-weight: 600; cursor: pointer; font-family: inherit; white-space: nowrap;" style-hover="background: linear-gradient(135deg, #7FB0E0, #5A93C9);">⬇ Export CSV</button>
+    <button onClick="{{ exportCSV }}" style="padding: 6px 14px; background: var(--s-fill); color: var(--s-filltx); border: none; border-radius: 8px; font-size: 12px; font-weight: 600; cursor: pointer; font-family: inherit; white-space: nowrap;" style-hover="background: linear-gradient(135deg, #7FB0E0, #5A93C9);">⬇ Export CSV</button>
   </div>
 </div>
 
@@ -638,7 +638,7 @@ html.embed{background:transparent!important}
               <div style="font-size: 12px; color: var(--s-text); font-weight: 600;">{{ b.at }}</div>
               <div style="font-size: 11px; color: var(--s-faint); margin-top: 2px;">{{ b.summary }}</div>
             </div>
-            <button onClick="{{ b.restore }}" style="padding: 6px 12px; background: #1F4C74; border: none; color: var(--s-text); border-radius: 7px; font-size: 11px; font-weight: 600; cursor: pointer; font-family: inherit; white-space: nowrap;" style-hover="background: #5A93C9;">Restore</button>
+            <button onClick="{{ b.restore }}" style="padding: 6px 12px; background: var(--s-fill); border: none; color: var(--s-filltx); border-radius: 7px; font-size: 11px; font-weight: 600; cursor: pointer; font-family: inherit; white-space: nowrap;" style-hover="background: #5A93C9;">Restore</button>
           </div>
         </sc-for>
       </div>
@@ -661,8 +661,7 @@ html.embed{background:transparent!important}
   </div>
   <div class="sv-right">
     <sc-if value="{{ isEmails }}" hint-placeholder-val="{{ false }}">
-      <span class="sv-sync">Last sync {{ apolloLastSync }}</span>
-      <button class="sv-btn" onClick="{{ syncApollo }}">↻ Sync Apollo</button>
+      <button class="sv-btn" onClick="{{ syncApollo }}" title="Sync Apollo · last sync {{ apolloLastSync }}">↻ Sync</button>
     </sc-if>
   </div>
 </div>
@@ -680,18 +679,7 @@ html.embed{background:transparent!important}
       <span class="ov-plab">{{ ovPerLabel }}</span>
       <button class="ov-arr" onClick="{{ ovNext }}" title="Next">›</button>
     </div>
-    <!-- 1106a: closed won card, hover for the shine -->
-    <div class="ov-won" title="Closed won in {{ ovWonMonth }}">
-      <div class="ov-medal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8"></path><path d="M12 17v4"></path><path d="M7 4h10v5a5 5 0 0 1-10 0V4z"></path><path d="M17 5h3v2a3 3 0 0 1-3 3"></path><path d="M7 5H4v2a3 3 0 0 0 3 3"></path></svg></div>
-      <div class="ov-wmain">
-        <div class="k">Closed won</div>
-        <div class="ov-wnum"><span class="num">{{ ovWonN }}</span><span class="sub">{{ ovWonLabel }} in {{ ovWonMonth }}</span></div>
-      </div>
-      <span class="sep"></span>
-      <div class="m"><div class="k2">Revenue</div><b>{{ ovWonRev }}</b><small>a month</small></div>
-      <span class="sep"></span>
-      <div class="m"><div class="k2">All time</div><b>{{ ovWonAll }}</b><small>{{ ovWonAllLabel }}</small></div>
-    </div>
+    <!-- 1106g: closed won card removed from the screen (ovWon* values still built) -->
     <div class="ov-lanes">
     <sc-for list="{{ ovLanes }}" as="lane" hint-placeholder-count="2">
       <div class="sv-card ov-lane">
@@ -719,7 +707,6 @@ html.embed{background:transparent!important}
       </div>
     </sc-for>
     </div>
-    <div style="font-size: 11px; color: var(--s-faint);">{{ ovLaneNote }}</div>
   </div>
 
   <!-- ANNUAL REVENUE CHART -->
@@ -1357,7 +1344,7 @@ html.embed{background:transparent!important}
             <div style="font-size: 11px; color: var(--s-muted); margin-top: 2px;">The board now reads the CRM, so these need importing to show up. They land in {{ legacyRegionName }} as pipeline leads.</div>
           </div>
           <div style="display: flex; gap: 6px;">
-            <button onClick="{{ importAllLegacy }}" style="padding: 6px 12px; background: #2C6396; color: #ffffff; border: none; border-radius: 6px; font-size: 11px; font-weight: 600; cursor: pointer; font-family: inherit;">Import all</button>
+            <button onClick="{{ importAllLegacy }}" style="padding: 6px 12px; background: var(--s-fill); color: var(--s-filltx); border: none; border-radius: 6px; font-size: 11px; font-weight: 600; cursor: pointer; font-family: inherit;">Import all</button>
             <button onClick="{{ discardAllLegacy }}" style="padding: 6px 12px; background: transparent; border: 1px solid var(--s-border); color: var(--s-muted); border-radius: 6px; font-size: 11px; cursor: pointer; font-family: inherit;" style-hover="border-color: var(--s-red); color: var(--s-red);">Discard all</button>
           </div>
         </div>
@@ -1463,7 +1450,7 @@ html.embed{background:transparent!important}
                 <input type="text" value="{{ pipelineAddIndustry }}" onChange="{{ onPipelineIndustryChange }}" placeholder="Industry..." style="background: var(--s-card2); border: 1px solid var(--s-border); color: var(--s-text); padding: 6px 8px; border-radius: 4px; font-family: inherit; font-size: 11px; width: 100%; box-sizing: border-box;">
                 <sc-if value="{{ col.valueOpen }}" hint-placeholder-val="{{ false }}"><input type="number" value="{{ pipelineAddValue }}" onChange="{{ onPipelineValueChange }}" placeholder="USD Value" style="background: var(--s-card2); border: 1px solid var(--s-border); color: var(--s-text); padding: 6px 8px; border-radius: 4px; font-family: inherit; font-size: 11px; width: 100%; box-sizing: border-box;"></sc-if>
                 <div style="display: flex; gap: 4px;">
-                  <button onClick="{{ col.confirmAdd }}" style="flex: 1; padding: 5px; background: #2C6396; color: #ffffff; border: none; border-radius: 4px; font-size: 10px; font-weight: 600; cursor: pointer; font-family: inherit;">Add</button>
+                  <button onClick="{{ col.confirmAdd }}" style="flex: 1; padding: 5px; background: var(--s-fill); color: var(--s-filltx); border: none; border-radius: 4px; font-size: 10px; font-weight: 600; cursor: pointer; font-family: inherit;">Add</button>
                   <button onClick="{{ col.cancelAdd }}" style="flex: 1; padding: 5px; background: var(--s-card2); border: 1px solid var(--s-border); color: var(--s-muted); border-radius: 4px; font-size: 10px; cursor: pointer; font-family: inherit;">Cancel</button>
                 </div>
               </div>
@@ -1498,7 +1485,7 @@ html.embed{background:transparent!important}
     <sc-if value="{{ crmAddRegionMode }}" hint-placeholder-val="{{ false }}">
       <div style="display: flex; gap: 6px; align-items: center; margin-bottom: 12px;">
         <input type="text" value="{{ crmAddRegionName }}" onChange="{{ onCrmRegionNameChange }}" placeholder="Region name..." style="background: var(--s-card); border: 1px solid #5A93C9; color: var(--s-text); padding: 8px 12px; border-radius: 8px; font-family: inherit; font-size: 13px; width: 200px;">
-        <button onClick="{{ confirmCrmAddRegion }}" style="padding: 7px 14px; background: #2C6396; color: #ffffff; border: none; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer; font-family: inherit;">Add</button>
+        <button onClick="{{ confirmCrmAddRegion }}" style="padding: 7px 14px; background: var(--s-fill); color: var(--s-filltx); border: none; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer; font-family: inherit;">Add</button>
         <button onClick="{{ cancelCrmAddRegion }}" style="padding: 7px 14px; background: var(--s-card2); border: 1px solid var(--s-border); color: var(--s-muted); border-radius: 6px; font-size: 12px; cursor: pointer; font-family: inherit;">Cancel</button>
       </div>
     </sc-if>
@@ -1628,7 +1615,7 @@ html.embed{background:transparent!important}
             <span style="font-size: 12px; color: var(--s-faint);">{{ callListTotalAll }} total</span>
             <span style="font-size: 11px; color: var(--s-faint);">Synced {{ apolloContactsLastSync }}</span>
           </div>
-          <button onClick="{{ syncApolloContacts }}" style="padding: 9px 18px; background: #2C6396; color: #ffffff; border: none; border-radius: 8px; font-size: 12px; font-weight: 600; cursor: pointer; font-family: inherit; white-space: nowrap;" style-hover="opacity: 0.9;">{{ apolloSyncLabel }}</button>
+          <button onClick="{{ syncApolloContacts }}" style="padding: 9px 18px; background: var(--s-fill); color: var(--s-filltx); border: none; border-radius: 8px; font-size: 12px; font-weight: 600; cursor: pointer; font-family: inherit; white-space: nowrap;" style-hover="opacity: 0.9;">{{ apolloSyncLabel }}</button>
         </div>
         <!-- FILTER BAR -->
         <div style="padding: 0 22px 16px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
@@ -1984,7 +1971,7 @@ html.embed{background:transparent!important}
             <button onClick="{{ toggleCsvDedupe }}" style="padding: 7px 12px; border-radius: 7px; font-size: 11px; font-weight: 600; cursor: pointer; font-family: inherit; border: 1px solid var(--s-border); background: {{ csvDedupeBg }}; color: {{ csvDedupeColor }};">{{ csvDedupeLabel }}</button>
             <div style="margin-left: auto; display: flex; gap: 8px;">
               <button onClick="{{ cancelCsvImport }}" style="padding: 9px 16px; background: transparent; border: 1px solid var(--s-border); color: var(--s-muted); border-radius: 8px; font-size: 12px; font-weight: 600; cursor: pointer; font-family: inherit;" style-hover="color: var(--s-text);">Cancel</button>
-              <button onClick="{{ confirmCsvImport }}" style="padding: 9px 18px; background: #2C6396; border: none; color: #ffffff; border-radius: 8px; font-size: 12px; font-weight: 700; cursor: pointer; font-family: inherit;" style-hover="background: #1F4C74;">Import {{ csvRowCount }} rows</button>
+              <button onClick="{{ confirmCsvImport }}" style="padding: 9px 18px; background: var(--s-fill); border: none; color: var(--s-filltx); border-radius: 8px; font-size: 12px; font-weight: 700; cursor: pointer; font-family: inherit;" style-hover="background: #1F4C74;">Import {{ csvRowCount }} rows</button>
             </div>
           </div>
         </div>
@@ -2012,7 +1999,7 @@ html.embed{background:transparent!important}
           </div>
           <div style="padding: 14px 24px 20px; display: flex; gap: 8px; justify-content: flex-end;">
             <button onClick="{{ closeReplyModal }}" style="padding: 9px 18px; background: var(--s-card); border: 1px solid var(--s-border); color: var(--s-muted); border-radius: 8px; font-size: 13px; cursor: pointer; font-family: inherit;" style-hover="border-color: var(--s-faint);">Cancel</button>
-            <button onClick="{{ replyModal.save }}" style="padding: 9px 22px; background: #2C6396; color: #ffffff; border: none; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; font-family: inherit;" style-hover="opacity: 0.9;">Save reply</button>
+            <button onClick="{{ replyModal.save }}" style="padding: 9px 22px; background: var(--s-fill); color: var(--s-filltx); border: none; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; font-family: inherit;" style-hover="opacity: 0.9;">Save reply</button>
           </div>
         </div>
       </div>
@@ -6990,10 +6977,10 @@ class Component extends DCLogic {
       tasksTabBorder: isTasks ? '#5A93C9' : 'transparent',
       setTabTasks: () => this.setState({ activeTab: 'tasks' }),
       personLabelJosh: isJosh ? 'Josh' : 'Matt',
-      joshBtnBg: isJosh ? '#2C6396' : 'var(--s-card2)',
+      joshBtnBg: isJosh ? 'var(--s-fill)' : 'var(--s-card2)',
       joshBtnColor: isJosh ? 'var(--s-card)' : 'var(--s-muted)',
       joshBtnBorder: isJosh ? '#5A93C9' : 'var(--s-border)',
-      mattBtnBg: isMatt ? '#2C6396' : 'var(--s-card2)',
+      mattBtnBg: isMatt ? 'var(--s-fill)' : 'var(--s-card2)',
       mattBtnColor: isMatt ? 'var(--s-card)' : 'var(--s-muted)',
       mattBtnBorder: isMatt ? '#5A93C9' : 'var(--s-border)',
       replyRateColor: (() => { const s2 = this.getFilteredApolloTotal(s, 'emailsSent'); const r2 = this.getFilteredApolloTotal(s, 'replies'); return s2 > 0 && (r2/s2*100) > 5 ? 'var(--s-green)' : 'var(--s-red)'; })(),
@@ -7304,7 +7291,7 @@ class Component extends DCLogic {
       // Campaign selectors
       emailCampaigns: (s.campaigns || []).map(c => ({
         id: c.id, name: c.name,
-        bgColor: c.id === s.activeEmailCampaign ? '#2C6396' : 'var(--s-card2)',
+        bgColor: c.id === s.activeEmailCampaign ? 'var(--s-fill)' : 'var(--s-card2)',
         textColor: c.id === s.activeEmailCampaign ? 'var(--s-card)' : 'var(--s-muted)',
         borderColor: c.id === s.activeEmailCampaign ? '#5A93C9' : 'var(--s-border)',
         select: () => this.setState({ activeEmailCampaign: c.id }),
@@ -7314,7 +7301,7 @@ class Component extends DCLogic {
       })),
       callingCampaigns: (s.campaigns || []).map(c => ({
         id: c.id, name: c.name,
-        bgColor: c.id === s.activeCallingCampaign ? '#2C6396' : 'var(--s-card2)',
+        bgColor: c.id === s.activeCallingCampaign ? 'var(--s-fill)' : 'var(--s-card2)',
         textColor: c.id === s.activeCallingCampaign ? 'var(--s-card)' : 'var(--s-muted)',
         borderColor: c.id === s.activeCallingCampaign ? '#5A93C9' : 'var(--s-border)',
         select: () => this.setState({ activeCallingCampaign: c.id }),
@@ -7350,7 +7337,7 @@ class Component extends DCLogic {
       onCrmSearchChange: (e) => this.setState({ crmSearch: e.target.value }),
       // Region selector
       crmActiveRegion: s.crmActiveRegion || 'all',
-      crmRegionTabs: [{ id: 'all', name: 'All Regions', canRemove: false, isActive: (s.crmActiveRegion || 'all') === 'all', showRemove: false, remove: () => {}, bgColor: (s.crmActiveRegion || 'all') === 'all' ? '#2C6396' : 'var(--s-card2)', textColor: (s.crmActiveRegion || 'all') === 'all' ? 'var(--s-card)' : 'var(--s-muted)', select: () => this.setState({ crmActiveRegion: 'all' }) }, ...(s.crmRegions || []).map(r => ({ id: r.id, name: r.name, canRemove: (s.crmRegions || []).length > 1, isActive: s.crmActiveRegion === r.id, showRemove: (s.crmRegions || []).length > 1 && s.crmActiveRegion === r.id, remove: () => { if (window.confirm('Delete the region "' + r.name + '" and every lead, pipeline card and recycle row in it?')) this.crmRemoveRegion(r.id); }, bgColor: s.crmActiveRegion === r.id ? '#2C6396' : 'var(--s-card2)', textColor: s.crmActiveRegion === r.id ? 'var(--s-card)' : 'var(--s-muted)', select: () => this.setState({ crmActiveRegion: r.id }) }))],
+      crmRegionTabs: [{ id: 'all', name: 'All Regions', canRemove: false, isActive: (s.crmActiveRegion || 'all') === 'all', showRemove: false, remove: () => {}, bgColor: (s.crmActiveRegion || 'all') === 'all' ? 'var(--s-fill)' : 'var(--s-card2)', textColor: (s.crmActiveRegion || 'all') === 'all' ? 'var(--s-card)' : 'var(--s-muted)', select: () => this.setState({ crmActiveRegion: 'all' }) }, ...(s.crmRegions || []).map(r => ({ id: r.id, name: r.name, canRemove: (s.crmRegions || []).length > 1, isActive: s.crmActiveRegion === r.id, showRemove: (s.crmRegions || []).length > 1 && s.crmActiveRegion === r.id, remove: () => { if (window.confirm('Delete the region "' + r.name + '" and every lead, pipeline card and recycle row in it?')) this.crmRemoveRegion(r.id); }, bgColor: s.crmActiveRegion === r.id ? 'var(--s-fill)' : 'var(--s-card2)', textColor: s.crmActiveRegion === r.id ? 'var(--s-card)' : 'var(--s-muted)', select: () => this.setState({ crmActiveRegion: r.id }) }))],
       // Overdue filter
       crmFilterOverdue: s.crmFilterOverdue || false,
       notCrmFilterOverdue: !s.crmFilterOverdue,
@@ -7388,7 +7375,7 @@ class Component extends DCLogic {
       crmIsLeads: s.crmActiveGroup === 'leads',
       crmIsPipeline: s.crmActiveGroup === 'pipeline',
       crmIsRecycle: s.crmActiveGroup === 'recycle',
-      crmAllBg: (s.crmActiveGroup || 'all') === 'all' ? '#2C6396' : 'var(--s-card2)',
+      crmAllBg: (s.crmActiveGroup || 'all') === 'all' ? 'var(--s-fill)' : 'var(--s-card2)',
       crmAllColor: (s.crmActiveGroup || 'all') === 'all' ? 'var(--s-card)' : 'var(--s-muted)',
       crmLeadsBg: s.crmActiveGroup === 'leads' ? 'var(--s-green)' : 'var(--s-card2)',
       crmLeadsColor: s.crmActiveGroup === 'leads' ? 'var(--s-card)' : 'var(--s-green)',
@@ -8848,7 +8835,7 @@ class Component extends DCLogic {
     const cnt = (fk) => cbSectionsAll.filter(x => inF[fk](x.k)).reduce((a, x) => a + x.n, 0);
     const cbFilters = [['all', 'All'], ['today', 'Today'], ['week', 'This week'], ['later', 'Later'], ['nodate', 'No date set']].map(([k, label]) => {
       const on = fsel === k, c = cnt(k);
-      return { label, count: c, bg: on ? '#5A93C9' : 'var(--s-bg)', fg: on ? 'var(--s-bg)' : 'var(--s-text2)', border: on ? '#5A93C9' : 'var(--s-border)',
+      return { label, count: c, bg: on ? 'var(--s-fill)' : 'var(--s-bg)', fg: on ? 'var(--s-filltx)' : 'var(--s-text2)', border: on ? 'var(--s-fill)' : 'var(--s-border)',
         countColor: on ? 'var(--s-bg)' : (k === 'over' && c ? 'var(--s-red)' : k === 'nodate' && c ? 'var(--s-orange)' : 'var(--s-faint)'),
         pick: () => this.setState({ cbFilter: k, cbLog: null, cbExpanded: null }) };
     });
@@ -8896,8 +8883,8 @@ class Component extends DCLogic {
       cbGroups, cbViewTabs, cbIsToday: cbv === 'today', cbSheet: !!selE, cbS: selE ? Object.assign(mkCard(selE), { openDetails: () => this.setState({ cbLog: null, cbExpanded: null, crmLeadDetail: { regionId: selE.rid, group: selE.group, leadIdx: selE.idx }, crmNewNote: '' }), phoneTxt: selE.lead.phone || 'No number yet', emailTxt: selE.lead.email || '—' }) : {}, cbClose: () => this.setState({ cbLog: null, cbExpanded: null }),
       cbTodayCount: cbTodayAll, cbHasToday: cbTodayAll > 0, cbPad: selE ? '300px' : '0px',
       cbSetJosh: setP('josh'), cbSetMatt: setP('matt'), cbJoshCls: isJ ? 'on' : '', cbMattCls: !isJ ? 'on' : '',
-      cbJoshBg: isJ ? '#5A93C9' : 'transparent', cbJoshFg: isJ ? 'var(--s-bg)' : 'var(--s-muted)',
-      cbMattBg: !isJ ? '#5A93C9' : 'transparent', cbMattFg: !isJ ? 'var(--s-bg)' : 'var(--s-muted)',
+      cbJoshBg: isJ ? 'var(--s-fill)' : 'transparent', cbJoshFg: isJ ? 'var(--s-filltx)' : 'var(--s-muted)',
+      cbMattBg: !isJ ? 'var(--s-fill)' : 'transparent', cbMattFg: !isJ ? 'var(--s-filltx)' : 'var(--s-muted)',
       cbPinLabel: pinned === person ? '📌 ' + (isJ ? 'Josh' : 'Matt') + ' is my default' : '📌 Make ' + (isJ ? 'Josh' : 'Matt') + ' my default',
       cbPinBg: pinned === person ? 'rgba(62,207,135,0.1)' : 'transparent', cbPinFg: pinned === person ? 'var(--s-green)' : 'var(--s-muted)', cbPinBorder: pinned === person ? 'rgba(62,207,135,0.4)' : 'var(--s-border)',
       cbTogglePin: () => {
@@ -9836,9 +9823,9 @@ class Component extends DCLogic {
       reachBasis: basis,
       planIsActive: usePlan,
       actualIsActive: !usePlan,
-      planBg: usePlan ? '#2C6396' : 'transparent',
+      planBg: usePlan ? 'var(--s-fill)' : 'transparent',
       planColor: usePlan ? '#ffffff' : 'var(--s-muted)',
-      actualBg: usePlan ? 'transparent' : '#2C6396',
+      actualBg: usePlan ? 'transparent' : 'var(--s-fill)',
       actualColor: usePlan ? 'var(--s-muted)' : '#ffffff',
       setBasisPlan: () => this.setState({ reachBasis: 'plan' }),
       setBasisActual: () => this.setState({ reachBasis: 'actual' }),

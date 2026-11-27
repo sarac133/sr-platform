@@ -1865,3 +1865,31 @@ body.sr-pdragging,body.sr-pdragging *{cursor:grabbing!important;-webkit-user-sel
 .rl-bot .rl-b{height:30px}
 .rl:not(.wide) .rl-g:first-child .rl-b{margin-bottom:2px}
 @media (min-width:861px){.has-rail .sr-main:not(.on-sales){padding-top:58px!important}}
+
+/* 1106g: Sales gets its own row for the floating search, tabs sit centred below it */
+@media (min-width:861px){.has-rail .sr-main.on-sales{padding-top:56px!important}.has-rail .sr-main.on-sales .sales-frame{height:calc(100vh - 72px)}}
+/* 1106g: Home person switch without initials; the task count floats on the corner */
+.hm-who{overflow:visible!important}
+.hm-who button,.hm-who button:first-child{position:relative;padding:0 16px}
+.hm-who .hm-n{position:absolute;top:-7px;right:-5px;min-width:17px;height:17px;line-height:17px;padding:0 5px;font-size:10px;font-weight:700;background:#3A3A3F;color:#E6E6E4;box-shadow:0 0 0 2px var(--bg),0 2px 6px rgba(0,0,0,.3);z-index:1;pointer-events:none}
+.hm-who button.on .hm-n{background:#E6E6E4;color:#1C1C1E}
+.nsb:not(.nsbd) .hm-who .hm-n{background:#E4E4E1;color:#3C3C43}
+.nsb:not(.nsbd) .hm-who button.on .hm-n{background:#1C1C1E;color:#fff}
+.hm-who{margin-top:6px;margin-right:6px}
+/* 1106g: tighter menu: 216px wide, 30px rows, smaller labels and gaps */
+.rl-sp.wide{flex-basis:216px;width:216px}.rl.wide{width:216px}
+.rl{padding:8px 8px 10px}
+.rl-top{min-height:34px;padding:0 0 6px;gap:8px}
+.rl-logo{width:30px;height:30px}
+.rl-name b{font-size:13px}.rl-name small{font-size:10.5px}
+.rl-hide{width:26px;height:26px}
+.rl.wide .rl-b{height:30px;font-size:12.5px;gap:10px;padding:0 9px;border-radius:8px}
+.rl-g{gap:1px}
+.rl-gl{padding:10px 9px 3px;font-size:10.5px}
+.rl-cl .rl-si{height:26px;padding:0 9px;font-size:12.5px;gap:9px}
+.rl-cl .rl-si .sr-cmark{width:17px!important;height:17px!important}
+.rl-bot{padding-top:6px;margin-top:4px}
+.rl-bot .rl-b{height:28px}
+.rl.wide .rl-badge{height:16px;line-height:16px;min-width:16px;font-size:10px}
+/* 1106g: main buttons use the same navy fill as Sales instead of bright blue (a chosen accent in Settings still wins) */
+.nt,.nt.ntd{--primary:var(--uacc,#142C49);--goldFill:var(--uacc,#142C49);--onPrimary:#E6EEF8;--onGold:#E6EEF8}
