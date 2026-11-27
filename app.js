@@ -25,6 +25,14 @@
     var navRef = React.useRef(null); SR.useFlip(navRef, '.sr-navrow[data-fk]', 'data-fk');
     var setClientsOpen = function (v) { setClientsOpenS(v); try { localStorage.setItem('sr_navclients', v ? '1' : '0'); } catch (e) {} };
     var fo = useState(function () { try { return localStorage.getItem('sr_navfronts') === '1'; } catch (e) { return false; } }); var frontsOpen = fo[0], setFrontsOpenS = fo[1];
+    // 1106c: glass icon rail with flyouts (desktop)
+    var flS = useState(null), fly = flS[0], setFly = flS[1];
+    var fpS = useState(function () { try { return localStorage.getItem('sr_railpin') || ''; } catch (e) { return ''; } }), flyPin = fpS[0], setFlyPinS = fpS[1];
+    var setFlyPin = function (v) { setFlyPinS(v); try { if (v) localStorage.setItem('sr_railpin', v); else localStorage.removeItem('sr_railpin'); } catch (e) {} };
+    var fqS = useState(''), flyQ = fqS[0], setFlyQ = fqS[1];
+    var sbS = useState(function () { try { return +localStorage.getItem('sr_salesbadge') || 0; } catch (e) { return 0; } }), salesBadge = sbS[0], setSalesBadge = sbS[1];
+    useEffect(function () { var on = function (e) { if (e.data && e.data.sr === 'badge' && typeof e.data.n === 'number') { setSalesBadge(e.data.n); try { localStorage.setItem('sr_salesbadge', String(e.data.n)); } catch (x) {} } }; window.addEventListener('message', on); return function () { window.removeEventListener('message', on); }; }, []);
+    useEffect(function () { var k = function (e) { if (e.key === 'Escape') setFly(null); }; window.addEventListener('keydown', k); return function () { window.removeEventListener('keydown', k); }; }, []);
     var setFrontsOpen = function (v) { setFrontsOpenS(v); try { localStorage.setItem('sr_navfronts', v ? '1' : '0'); } catch (e) {} };
     var na = useState(false); var navAuto = na[0], setNavAuto = na[1];
     useEffect(function () { var on = function (e) { if (e.data && e.data.sr === 'nav') setNavAuto(!!e.data.compact); }; window.addEventListener('message', on); return function () { window.removeEventListener('message', on); }; }, []);
@@ -713,6 +721,60 @@
       <div class="sr-nfoot" style=${compact ? 'display:none' : ''}>${me} · ${saveState === 'saving' ? 'Saving…' : saveState === 'error' ? 'Not saved, retrying' : (SR.store.mode === 'cloud' ? 'Saved' : 'Saved on this device')}</div>
       <div class="sr-nresize" style=${compact ? 'display:none' : ''} title="Drag to resize, double-click to reset" onDoubleClick=${function () { setNavW(232); try { localStorage.setItem('sr_navw', '232'); } catch (x) {} }} onMouseDown=${function (e) { e.preventDefault(); var x0 = e.clientX, w0 = navW, last = w0; document.body.style.cursor = 'ew-resize'; var mv = function (ev) { last = Math.max(200, Math.min(420, w0 + ev.clientX - x0)); setNavW(last); }; var up = function () { document.removeEventListener('mousemove', mv); document.removeEventListener('mouseup', up); document.body.style.cursor = ''; try { localStorage.setItem('sr_navw', String(last)); } catch (x) {} }; document.addEventListener('mousemove', mv); document.addEventListener('mouseup', up); }}></div>
     </nav>`;
+    var useRail = vw > 860;
+    var flyOpen = useRail ? (fly || flyPin || null) : null;
+    var flyPick = function (fn) { fn(); setOpenId(null); if (!flyPin) setFly(null); };
+    var flyToggle = function (k) { if (flyOpen === k) { setFly(null); if (flyPin === k) setFlyPin(''); } else { setFly(k); setFlyQ(''); if (flyPin) setFlyPin(k); } };
+    var railBtn = function (k, icon, label, on, click, badge) {
+      return html`<button key=${k} type="button" class=${'rl-b' + (on ? ' on' : '') + (flyOpen === k ? ' open' : '')} data-tip=${label} aria-label=${label} aria-current=${on ? 'page' : null} onClick=${click}>${SR.Icon(icon, 20)}${badge ? html`<span class="rl-badge">${badge}</span>` : null}</button>`;
+    };
+    var go = function (k) { return function () { setScreen(k); setOpenId(null); if (!flyPin) setFly(null); }; };
+    var openOf = function (id) { return tasks.filter(function (t) { return !t.done && t.clientId === id; }); };
+    var dotOf = function (id) { var o = openOf(id); return o.some(function (t) { return t.date && t.date < SR.TODAY; }) ? 'red' : o.some(function (t) { return t.date === SR.TODAY; }) ? 'yellow' : ''; };
+    var flyHead = function (k, label) {
+      return html`<div class="rf-head"><span>${label}</span>
+        <button type="button" class=${'rf-ic' + (flyPin === k ? ' on' : '')} title=${flyPin === k ? 'Unpin, close when I pick something' : 'Pin, keep this panel open'} aria-label="Pin panel" onClick=${function () { setFlyPin(flyPin === k ? '' : k); if (flyPin === k) setFly(null); }}>${SR.Icon('pin', 15)}</button>
+        <button type="button" class="rf-ic" title="Close" aria-label="Close panel" onClick=${function () { setFly(null); if (flyPin === k) setFlyPin(''); }}>${SR.Icon('close', 15)}</button></div>`;
+    };
+    var flyFronts = function () {
+      var fr = SR.fronts([]);
+      return html`${flyHead('fronts', 'Battlefronts')}
+        <div class="rf-list">
+          <button type="button" class=${'rf-it' + (screen === 'overview' ? ' on' : '')} onClick=${function () { flyPick(function () { setScreen('overview'); }); }}><span class="rf-all">${SR.Icon('compass', 15)}</span><span class="nm">Overview</span></button>
+          ${fr.map(function (f) { var on = screen === 'front' && activeFront === f.id; var n = openOf(f.id).length; return html`<button key=${f.id} type="button" class=${'rf-it' + (on ? ' on' : '')} onContextMenu=${function (e) { SR.frontMenu(e, f); }} onClick=${function () { flyPick(function () { setActiveFront(f.id); setScreen('front'); }); }}>${SR.FrontMark(f, 28)}<span class="nm">${f.name}</span>${n ? html`<span class="ct">${n}</span>` : null}</button>`; })}
+        </div>
+        <div class="rf-foot">${newFront === null ? html`<button type="button" class="rf-add" onClick=${function () { setNewFront(''); }}>+ New battlefront</button>` : html`<input class="rf-search" autofocus placeholder="Name it, press Enter" value=${newFront} ref=${function (el) { if (el && !el._f) { el._f = 1; el.focus(); } }} onInput=${function (e) { setNewFront(e.target.value); }} onKeyDown=${function (e) { if (e.key === 'Enter') { addFront(newFront); setNewFront(null); } else if (e.key === 'Escape') { e.stopPropagation(); setNewFront(null); } }} onBlur=${function () { if (newFront && newFront.trim()) addFront(newFront); setNewFront(null); }} />`}</div>`;
+    };
+    var flyClients = function () {
+      var q = flyQ.trim().toLowerCase();
+      var list = clients.filter(function (c) { return !q || String(c.name).toLowerCase().indexOf(q) > -1; });
+      return html`${flyHead('clients', 'Clients')}
+        <div class="rf-sw">${SR.Icon('search', 14)}<input class="rf-search" placeholder="Find a client" value=${flyQ} onInput=${function (e) { setFlyQ(e.target.value); }} onKeyDown=${function (e) { if (e.key === 'Enter' && list.length) flyPick(function () { openClient(list[0].id); }); }} /></div>
+        <div class="rf-list">
+          <button type="button" class=${'rf-it' + (screen === 'clients' ? ' on' : '')} onClick=${function () { flyPick(function () { setScreen('clients'); }); }}><span class="rf-all">${SR.Icon('briefcase', 15)}</span><span class="nm">All clients</span><span class="ct">${clients.length}</span></button>
+          ${list.map(function (c) { var on = screen === 'client' && activeClient === c.id; var n = openOf(c.id).length, d = dotOf(c.id); return html`<button key=${c.id} type="button" class=${'rf-it' + (on ? ' on' : '')} onContextMenu=${function (e) { SR.clientMenu(e, c); }} onClick=${function () { flyPick(function () { openClient(c.id); }); }}>${SR.ClientMark(c, 28, CIC[c.id])}<span class="nm">${shortN(c.name)}</span>${d ? html`<span class=${'rf-dot ' + d} title=${d === 'red' ? 'Overdue tasks' : 'Tasks due today'}></span>` : null}${n ? html`<span class="ct">${n}</span>` : null}</button>`; })}
+          ${list.length ? null : html`<div class="rf-none">No client matches.</div>`}
+        </div>
+        <div class="rf-foot"><button type="button" class="rf-add" onClick=${function () { flyPick(startOnboard); }}>+ Onboard client</button></div>`;
+    };
+    var meIni = String(me || '?').split(/\s+/).map(function (w) { return w[0]; }).join('').slice(0, 2).toUpperCase();
+    var frontsOn = ['overview', 'front', 'war'].indexOf(screen) > -1, clientsOn = ['clients', 'client', 'onboard'].indexOf(screen) > -1;
+    var rail = html`<div class=${'rl-sp' + (flyPin ? ' pinned' : '')} aria-hidden="true"></div>
+      <nav aria-label="Main" class="rl">
+        <button type="button" class="rl-logo" data-tip="Home" aria-label="Eclipse home" onClick=${go('home')}>${SR.Logo(30)}</button>
+        ${railBtn('home', 'house', 'Home', screen === 'home' || screen === 'mytasks', go('home'))}
+        ${railBtn('fronts', 'flag', 'Battlefronts', frontsOn, function () { flyToggle('fronts'); })}
+        ${railBtn('sales', 'trend', 'Sales', screen === 'sales', go('sales'), salesBadge)}
+        ${railBtn('clients', 'briefcase', 'Clients', clientsOn, function () { flyToggle('clients'); })}
+        <span class="rl-sep"></span>
+        ${railBtn('finance', 'wallet', 'Finance', screen === 'finance', go('finance'))}
+        ${railBtn('drive', 'drive', 'Drive', screen === 'drive', go('drive'))}
+        <span style="flex:1"></span>
+        <button type="button" class="rl-av" data-tip=${me + ' · ' + (saveState === 'saving' ? 'Saving…' : saveState === 'error' ? 'Not saved, retrying' : 'Saved')} aria-label="Your account" onClick=${function () { var b = document.querySelector('.tb-av'); if (b) b.click(); }}>${meIni}</button>
+      </nav>
+      ${flyOpen && !flyPin ? html`<div class="rf-bg" onMouseDown=${function () { setFly(null); }}></div>` : null}
+      ${flyOpen ? html`<aside key=${flyOpen} class=${'rf' + (flyPin ? ' pinned' : '')} aria-label=${flyOpen === 'fronts' ? 'Battlefronts' : 'Clients'}>${flyOpen === 'fronts' ? flyFronts() : flyClients()}</aside>` : null}`;
+
 
     var crumb = screen === 'client' ? 'Clients › ' + SR.clientById(clients, activeClient).name : { home: 'Home', clients: 'Clients', results: 'Results', finance: 'Finance', drive: 'Drive', onboard: 'New client', sales: 'Sales', calendar: 'Calendar', mytasks: 'My tasks', war: 'Battlefronts', front: 'Battlefronts › ' + (SR.FRONTS[activeFront] || (SR.uiprefs.fronts && SR.uiprefs.fronts[activeFront]) || {}).name }[screen];
     if (screen !== 'client' && (SR.uiprefs.labels || {})[screen]) crumb = SR.uiprefs.labels[screen];
@@ -740,7 +802,7 @@
     else if (screen === 'mytasks') body = html`<${SR.Home} ...${taskProps} who=${who} setWho=${setWho} openClient=${openClient} me=${me} />`;
     else if (screen === 'clients') body = html`<${SR.Clients} tasks=${tasks} clients=${clients} openClient=${openClient} go=${startOnboard} />`;
     else if (screen === 'onboard') body = html`<${SR.Onboarding} draft=${draft} step=${step} proj=${proj} setProj=${setProj} setField=${setField} next=${onbNext} back=${onbBack} reset=${onbReset} doneClient=${doneClient} openClient=${openClient} />`;
-    else if (screen === 'sales') body = html`<iframe class="sales-frame" title="Sales dashboard" src=${'./sales/index.html?v=' + (SR.BUILD || '1106b')}></iframe>`;
+    else if (screen === 'sales') body = html`<iframe class="sales-frame" title="Sales dashboard" src=${'./sales/index.html?v=' + (SR.BUILD || '1106c')}></iframe>`;
     else if (screen === 'finance') body = html`<${SR.Finance} clients=${clients} />`;
     else if (screen === 'drive') body = html`<${SR.Drive} />`;
     else if (screen === 'results') body = html`<${SR.Results} clients=${clients} resPick=${resPick} setResPick=${setResPick} period=${period} setPeriod=${setPeriod} imported=${imported} doImport=${function (id) { setImported(function (o) { var n = Object.assign({}, o); n[id] = true; return n; }); }} />`;
@@ -748,7 +810,7 @@
 
     var openTask = null; for (var i = 0; i < tasks.length; i++) if (tasks[i].id === openId) openTask = tasks[i];
     var pwNow = 392; try { pwNow = parseInt(getComputedStyle(document.documentElement).getPropertyValue('--panelw'), 10) || 392; } catch (e) {}
-    var dock = !!openTask && screen !== 'calendar' && (vw - (compact ? 64 : navW) - pwNow - 66) >= 720;
+    var dock = !!openTask && screen !== 'calendar' && (vw - (useRail ? (flyPin ? 414 : 104) : compact ? 64 : navW) - pwNow - 66) >= 720;
     var selCount = Object.keys(selected).filter(function (k) { return selected[k]; }).length;
     var where = '';
     if (openTask) {
@@ -758,8 +820,8 @@
     }
 
     var ntOn = ['home', 'overview', 'front', 'clients', 'client', 'onboard', 'war', 'finance', 'sales', 'drive'].indexOf(screen) > -1;
-    return html`<div class=${'nsb' + (theme === 'dark' ? ' nsbd' : '') + (ntOn ? ' nt' + (theme === 'dark' ? ' ntd' : '') : '')} style="font-family:Inter,system-ui,sans-serif;background:var(--bg);color:var(--text);min-height:100vh;display:flex;flex-wrap:wrap;align-items:stretch">
-      ${sidebar}
+    return html`<div class=${'nsb' + (useRail ? ' has-rail' : '') + (theme === 'dark' ? ' nsbd' : '') + (ntOn ? ' nt' + (theme === 'dark' ? ' ntd' : '') : '')} style="font-family:Inter,system-ui,sans-serif;background:var(--bg);color:var(--text);min-height:100vh;display:flex;flex-wrap:wrap;align-items:stretch">
+      ${useRail ? rail : sidebar}
       <main class=${"sr-main" + (screen === "sales" ? " on-sales" : "") + (dock ? " pdock" : "")} style=${"flex:999 1 640px;min-width:0;position:relative;box-sizing:border-box;padding:22px 34px 120px 34px"}>
         ${topbar}
         ${body}

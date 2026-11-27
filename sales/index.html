@@ -154,7 +154,7 @@ div[style*="min-height: calc(100vh - 140px); background: var(--s-bg)"]{backgroun
 .ov-h{display:flex;align-items:center;gap:8px;font-size:11px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase}
 .ov-h i{width:3px;height:13px;border-radius:2px}
 .ov-body{display:flex;align-items:center;gap:28px;flex-wrap:wrap}
-.ov-donut{position:relative;width:176px;height:176px;flex:none;border-radius:50%;box-shadow:0 10px 30px rgba(0,0,0,.3);transition:transform .5s cubic-bezier(.2,.8,.2,1)}
+.ov-donut{position:relative;width:176px;height:176px;flex:none;border-radius:50%;box-shadow:0 10px 30px rgba(0,0,0,.3),0 0 0 1px rgba(255,255,255,.06);transition:transform .5s cubic-bezier(.2,.8,.2,1)}
 .ov-donut::after{content:'';position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle at 32% 26%,rgba(255,255,255,.28),transparent 58%);pointer-events:none}
 .ov-lane:hover .ov-donut{transform:rotate(-6deg) scale(1.02)}
 .ov-core{position:absolute;inset:44px;z-index:1;border-radius:50%;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.28);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:inset 0 1px 0 rgba(255,255,255,.25)}
@@ -315,6 +315,16 @@ div[style*="min-height: calc(100vh - 140px); background: var(--s-bg)"]{backgroun
 .ov-medal svg{width:22px!important;height:22px!important;color:var(--cc)!important}
 .ov-won .k{color:var(--s-muted)!important}
 .ov-won .num{background:none!important;color:var(--s-text)!important;-webkit-text-fill-color:var(--s-text)}
+/* 1106c: compact Apollo campaign rows */
+.em-seq{display:grid;grid-template-columns:minmax(0,1fr) repeat(4,62px) 44px;gap:2px 10px;align-items:center;padding:9px 18px}
+.em-sn{min-width:0}.em-sn .nm{display:block;font-size:12.5px;font-weight:700;color:var(--s-text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.em-sn .ran{display:flex;align-items:center;gap:5px;font-size:10.5px;color:var(--s-faint);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.em-dot{width:6px;height:6px;border-radius:50%;flex:none}
+.em-c{text-align:right;line-height:1.15}.em-c b{display:block;font-size:13px;font-weight:700;color:var(--s-text)}.em-c > span{font-size:9.5px;color:var(--s-faint)}
+.em-h{padding:3px 0;border-radius:7px;border:1px solid var(--pc-line);background:transparent;color:var(--s-faint);font-family:inherit;font-size:10px;font-weight:600;cursor:pointer}
+.em-h:hover{color:var(--s-text)}
+.em-seq .em-pbar{grid-column:1/-1;height:2px;margin-top:5px}
+@media (max-width:600px){.em-seq{grid-template-columns:minmax(0,1fr) repeat(2,56px) 44px}.em-seq .em-c:nth-of-type(3),.em-seq .em-c:nth-of-type(5){display:none}}
 /* 1105q: accordions on Goals & KPIs and CRM */
 .kg-grid.kg-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,520px),1fr));align-items:start}
 .kg-fold{display:flex;align-items:center;gap:8px;background:none;border:none;padding:0;cursor:pointer;font-family:inherit;color:var(--s-text);text-align:left;min-width:0}
@@ -752,19 +762,12 @@ div[style*="min-height: calc(100vh - 140px); background: var(--s-bg)"]{backgroun
       <sc-if value="{{ hasApolloSequences }}" hint-placeholder-val="{{ false }}">
         <sc-for list="{{ filteredApolloSequences }}" as="seq" hint-placeholder-count="3">
           <div class="em-seq" style="opacity: {{ seq.rowOpacity }};">
-            <div class="top">
-              <span class="nm">{{ seq.name }}</span>
-              <span class="em-pill" style="background: {{ seq.statusBg }}; color: {{ seq.statusColor }};">{{ seq.kindLabel }}</span>
-              <button class="em-b" onClick="{{ seq.toggleHide }}" title="Hidden campaigns are left out of the numbers and the sync">{{ seq.hideLabel }}</button>
-            </div>
-            <div class="ran">Ran {{ seq.ranText }}</div>
-            <div class="em-stats">
-              <div><span>Sent</span><b>{{ seq.emailsSent }}</b></div>
-              <div><span>Replies</span><b>{{ seq.replies }}</b></div>
-              <div><span>Reply %</span><b style="color: {{ seq.replyColor }};">{{ seq.replyRate }}%</b></div>
-              <div><span>Bounces</span><b>{{ seq.bounces }}</b></div>
-              <div><span>Bounce %</span><b style="color: {{ seq.bounceColor }};">{{ seq.bounceRate }}%</b></div>
-            </div>
+            <div class="em-sn"><span class="nm" title="{{ seq.name }}">{{ seq.name }}</span><span class="ran"><span class="em-dot" style="background: {{ seq.statusColor }};" title="{{ seq.kindLabel }}"></span>{{ seq.kindLabel }} · {{ seq.ranText }}</span></div>
+            <div class="em-c"><b>{{ seq.emailsSent }}</b><span>sent</span></div>
+            <div class="em-c"><b>{{ seq.replies }}</b><span>replies</span></div>
+            <div class="em-c"><b style="color: {{ seq.replyColor }};">{{ seq.replyRate }}%</b><span>reply</span></div>
+            <div class="em-c"><b style="color: {{ seq.bounceColor }};">{{ seq.bounceRate }}%</b><span>{{ seq.bounces }} bounced</span></div>
+            <button class="em-h" onClick="{{ seq.toggleHide }}" title="Hidden campaigns are left out of the numbers and the sync">{{ seq.hideLabel }}</button>
             <div class="em-pbar" title="Reply rate, full bar is 12.5%"><i style="width: {{ seq.replyBar }};"></i></div>
           </div>
         </sc-for>
@@ -3460,11 +3463,13 @@ class Component extends DCLogic {
       const raw = boxes.map((b, i) => o.act[d.keys[i]] || 0), tot = raw.reduce((x, y) => x + y, 0);
       let stops = [], at = 0;
       if (tot > 0) {
-        const sh = raw.map(v => v > 0 ? Math.max(v / tot * 100, 4) : 0), ss = sh.reduce((x, y) => x + y, 0);
-        sh.forEach((w, i) => { if (!w) return; const len = w / ss * 100, gap = Math.min(0.8, len / 4); stops.push(pal[i] + ' ' + at.toFixed(2) + '% ' + (at + len - gap).toFixed(2) + '%'); stops.push('var(--s-card) ' + (at + len - gap).toFixed(2) + '% ' + (at + len).toFixed(2) + '%'); at += len; });
+        // 1106c: square-root sizes keep the late funnel stages visible; fixed hairline gaps in one solid colour.
+        const sq = raw.map(v => v > 0 ? Math.sqrt(v) : 0), sqT = sq.reduce((x, y) => x + y, 0);
+        const sh = sq.map(v => v > 0 ? Math.max(v / sqT * 100, 6) : 0), ss = sh.reduce((x, y) => x + y, 0), n = sh.filter(Boolean).length;
+        sh.forEach((w, i) => { if (!w) return; const len = w / ss * 100, gap = n > 1 ? 0.6 : 0; stops.push(pal[i] + ' ' + at.toFixed(2) + '% ' + (at + len - gap).toFixed(2) + '%'); if (gap) stops.push('#151517 ' + (at + len - gap).toFixed(2) + '% ' + (at + len).toFixed(2) + '%'); at += len; });
       }
       boxes.forEach((b, i) => { b.segColor = pal[i]; });
-      const conic = stops.length ? 'conic-gradient(' + stops.join(', ') + ')' : 'var(--s-border)';
+      const conic = stops.length ? 'conic-gradient(from -90deg, ' + stops.join(', ') + ')' : 'conic-gradient(rgba(255,255,255,.08), rgba(255,255,255,.03))';
       return { name: d.name, color: d.color, bar: d.bar, boxes, conic, centerValue: this._fmtN(raw[0]), centerLabel: d.labels[0] };
     });
 
@@ -8815,6 +8820,7 @@ class Component extends DCLogic {
     const pinned = s.cbPinned || '';
     const isJ = person === 'josh';
     const setP = (p) => () => this.setState({ activePerson: p, cbLog: null, cbExpanded: null });
+    if (window.top !== window && this._postedBadge !== cbTodayAll) { this._postedBadge = cbTodayAll; try { window.parent.postMessage({ sr: 'badge', n: cbTodayAll }, location.origin); } catch (e) {} }
     return {
       cbPersonName: isJ ? 'Josh' : 'Matt', cbChanTabs: [['all', 'All', entriesAll.length, 'var(--s-blue)'], ['email', '✉ Email', entriesAll.filter(e => this._chanOf(e.lead) === 'email').length, 'var(--s-blue)'], ['cold', '☎ Cold call', entriesAll.filter(e => this._chanOf(e.lead) === 'cold').length, 'var(--s-gold)']].map(([k, l, n, c]) => ({
         label: l, count: n, color: cbCh === k ? 'var(--s-filltx)' : c, bg: cbCh === k ? 'var(--s-fill)' : 'transparent', border: cbCh === k ? 'var(--s-fill)' : 'var(--s-border)',
