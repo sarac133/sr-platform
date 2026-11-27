@@ -1995,3 +1995,59 @@ body.sr-pdragging,body.sr-pdragging *{cursor:grabbing!important;-webkit-user-sel
 /* 1106i: the page behind the app matches the app, so overscroll never shows another colour */
 html,body{background:var(--bg,#141415)}
 .cl-head{align-items:center}
+
+/* ===== 1106j: one glass system. Soft borders, light frosting, gentle depth, the same translucency everywhere.
+   Surfaces: --g-surf (cards, bars), --g-pop (pop-ups, needs to stay readable), --g-line hairline borders,
+   --g-hi top highlight, --g-sh / --g-shpop depth. No colour in the glass, no heavy blur. ===== */
+.nsb{--g-surf:rgba(255,255,255,.62);--g-raise:rgba(255,255,255,.78);--g-pop:rgba(255,255,255,.9);--g-field:rgba(0,0,0,.03);--g-line:rgba(0,0,0,.07);--g-line2:rgba(0,0,0,.13);--g-hi:inset 0 1px 0 rgba(255,255,255,.7);--g-sh:0 1px 2px rgba(0,0,0,.04),0 8px 24px rgba(0,0,0,.05);--g-shpop:0 2px 6px rgba(0,0,0,.06),0 24px 60px rgba(0,0,0,.14);--g-blur:blur(18px) saturate(140%);--g-scrim:rgba(20,20,22,.16);--g-hover:rgba(0,0,0,.04);--g-r:14px}
+.nsb.nsbd{--g-surf:rgba(38,38,42,.46);--g-raise:rgba(52,52,56,.5);--g-pop:rgba(30,30,33,.88);--g-field:rgba(0,0,0,.2);--g-line:rgba(255,255,255,.075);--g-line2:rgba(255,255,255,.13);--g-hi:inset 0 1px 0 rgba(255,255,255,.045);--g-sh:0 1px 2px rgba(0,0,0,.16),0 8px 24px rgba(0,0,0,.14);--g-shpop:0 2px 6px rgba(0,0,0,.22),0 28px 70px rgba(0,0,0,.42);--g-scrim:rgba(6,6,8,.42);--g-hover:rgba(255,255,255,.05)}
+/* the older glass names now point at the same tokens, so every screen agrees */
+.nsb,.nsb.nsbd{--glass:var(--g-surf);--glass2:var(--g-surf);--glassStrong:var(--g-pop);--glassLine:var(--g-line);--blur:var(--g-blur)}
+.nsb.nt,.nsb.nsbd.nt.ntd{--card:var(--g-surf);--border:var(--g-line);--input:var(--g-field)}
+
+/* cards and panels */
+.fin-card,.nt .fin-card,.listcard,.on-onboard [style*="background:var(--card)"],.on-onboard [style*="background: var(--card)"],.cl-card,.cl-bar{background:var(--g-surf)!important;border:1px solid var(--g-line)!important;border-radius:var(--g-r)!important;box-shadow:var(--g-hi),var(--g-sh)!important;-webkit-backdrop-filter:var(--g-blur);backdrop-filter:var(--g-blur)}
+.cl-bar{border-radius:var(--g-r)!important}
+
+/* fields: quiet until focused, then a soft ring */
+.nsb input:not([type=checkbox]):not([type=radio]):not([type=range]),.nsb select,.nsb textarea{transition:border-color .18s var(--ease),box-shadow .2s var(--ease),background-color .18s var(--ease)}
+.cal-in,.nsearch,.nsel,.qas-s,.fin-mod input,.fin-mod select,.fin-mod textarea,.on-onboard input,.on-onboard select,.on-onboard textarea{background:var(--g-field)!important;border:1px solid var(--g-line)!important;border-radius:10px!important}
+.nsb input:not([type=checkbox]):not([type=radio]):focus,.nsb select:focus,.nsb textarea:focus{outline:none;border-color:var(--g-line2)!important;box-shadow:0 0 0 3px color-mix(in srgb,var(--text) 7%,transparent)}
+.cl-search input:focus,.rl-in:focus,.pal .pal-in input:focus{box-shadow:none!important}
+
+/* buttons: soft border, a touch of lift on hover, press to scale */
+.kbtn,.fin-btn,.nchip{border-color:var(--g-line)!important;background:var(--g-raise);box-shadow:var(--g-hi);transition:background-color .18s var(--ease),border-color .18s var(--ease),color .18s var(--ease),box-shadow .2s var(--ease),transform .4s var(--spring)}
+.kbtn:hover,.fin-btn:hover,.nchip:hover{border-color:var(--g-line2)!important;color:var(--text)}
+.kbtn:active,.fin-btn:active,.nchip:active{transform:scale(.96);transition-duration:.1s}
+.fin-btn.pri{background:var(--text)!important;border-color:transparent!important;color:var(--bg)!important;box-shadow:0 1px 2px rgba(0,0,0,.2),0 6px 16px rgba(0,0,0,.18)}
+.nchip.on{background:var(--g-hover);border-color:var(--g-line2)!important;color:var(--text)}
+
+/* pop-ups: search / quick actions, finance logging, task panel, event pop-over */
+.pal-bg,.qas-bg,.fin-scrim,.gd-ov{background:var(--g-scrim)!important;-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px);animation:gScrim .22s var(--ease)}
+.pal,.qas,.fin-mod,.evp,.bell-pop{background:var(--g-pop)!important;border:1px solid var(--g-line)!important;box-shadow:var(--g-hi),var(--g-shpop)!important;-webkit-backdrop-filter:blur(24px) saturate(150%)!important;backdrop-filter:blur(24px) saturate(150%)!important}
+.pal,.qas,.fin-mod{border-radius:18px!important;animation:gPop .42s var(--spring)}
+.evp{border-radius:14px!important;animation:gPop .38s var(--spring)}
+.sr-panel{background:var(--g-pop)!important;border-left:1px solid var(--g-line)!important;-webkit-backdrop-filter:blur(24px) saturate(150%);backdrop-filter:blur(24px) saturate(150%)}
+.pal-i,.qas-row,.qas-f{transition:background-color .15s var(--ease),transform .35s var(--spring)}
+.pal-i.on{background:var(--g-hover)!important;box-shadow:inset 0 0 0 1px var(--g-line)}
+.pal-ic{background:var(--g-raise)!important;border-color:var(--g-line)!important}
+.qas-row:hover,.qas-f:hover{background:var(--g-hover)!important}
+.pal-i:active,.qas-row:active,.qas-f:active{transform:scale(.985)}
+@keyframes gScrim{from{opacity:0}to{opacity:1}}
+@keyframes gPop{from{opacity:0;transform:translateY(8px) scale(.975)}to{opacity:1;transform:none}}
+
+/* right-click and nav menus stay solid (1105x) but open on the same spring, from the pointer */
+.ctx,.sr-navmenu{border-radius:12px!important;box-shadow:var(--g-shpop)!important;animation:gMenu .3s var(--spring)!important;transform-origin:top left}
+@keyframes gMenu{from{opacity:0;transform:scale(.94)}to{opacity:1;transform:none}}
+.ctx button,.sr-navmenu button{border-radius:7px;transition:background-color .12s var(--ease)}
+
+/* expanding sections: content settles in instead of popping */
+.sr-nsub,.frows,.kg-body,.dgroup > .frows{animation:gOpen .32s var(--spring)}
+@keyframes gOpen{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+:root{interpolate-size:allow-keywords}
+
+@media (prefers-reduced-motion:reduce){.pal,.qas,.fin-mod,.evp,.ctx,.sr-navmenu,.pal-bg,.qas-bg,.fin-scrim,.gd-ov,.sr-nsub,.frows{animation:none!important}.kbtn:active,.fin-btn:active,.nchip:active{transform:none}}
+/* onboarding: neutral accent (no blue) for the step bars and chosen options */
+.nsb .on-onboard{--accent:rgba(28,28,30,.85);--accentBg:rgba(0,0,0,.06)}
+.nsb.nsbd .on-onboard{--accent:rgba(236,236,240,.82);--accentBg:rgba(255,255,255,.08)}
+.on-onboard li > span:first-child{transition:background-color .4s var(--ease)}
