@@ -1942,3 +1942,56 @@ body.sr-pdragging,body.sr-pdragging *{cursor:grabbing!important;-webkit-user-sel
   .rl-b:active,.rl-si:active,.tb-search:active,.hm-seg button:active{transform:none}
 }
 .hm-seg.seg-nt::before{transition:none}
+
+/* 1106i: Clients page. Quiet header with one primary action, one glass toolbar, the table on a translucent card,
+   and a soft neutral glow behind the page (Apple / Linear feel). */
+.cl-page{position:relative;display:flex;flex-direction:column;gap:22px;isolation:isolate}
+.cl-page::before{content:"";position:absolute;z-index:-1;left:0;right:0;top:-140px;height:520px;pointer-events:none;background:radial-gradient(60% 55% at 30% 20%,rgba(255,255,255,.065),transparent 70%),radial-gradient(45% 50% at 85% 10%,rgba(255,255,255,.04),transparent 70%)}
+.cl-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;padding-bottom:2px}
+.cl-primary{display:inline-flex;align-items:center;gap:7px;height:36px;padding:0 16px 0 13px;border-radius:10px;border:1px solid rgba(255,255,255,.14);background:linear-gradient(180deg,#F4F4F2,#DCDCD8);color:#111113;font:inherit;font-size:13.5px;font-weight:600;letter-spacing:-.1px;cursor:pointer;white-space:nowrap;box-shadow:0 1px 0 rgba(255,255,255,.5) inset,0 6px 18px rgba(0,0,0,.28),0 1px 2px rgba(0,0,0,.3);transition:transform .4s var(--spring),box-shadow .2s var(--ease),filter .2s var(--ease)}
+.cl-primary:hover{filter:brightness(1.04);box-shadow:0 1px 0 rgba(255,255,255,.5) inset,0 10px 26px rgba(0,0,0,.34),0 1px 2px rgba(0,0,0,.3)}
+.cl-primary:active{transform:scale(.96);transition-duration:.1s}
+.cl-primary:focus-visible{outline:2px solid rgba(255,255,255,.5);outline-offset:2px}
+
+.cl-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:6px;border-radius:14px;background:linear-gradient(180deg,rgba(255,255,255,.045),rgba(255,255,255,.02)),rgba(30,30,33,.5);border:1px solid rgba(255,255,255,.07);box-shadow:inset 0 1px 0 rgba(255,255,255,.04),0 8px 24px rgba(0,0,0,.18);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur)}
+.cl-bar .hm-seg{background:rgba(118,118,128,.14);border-color:transparent}
+.cl-bar .hm-seg button{height:28px;padding:0 12px;font-size:12.5px}
+.cl-search{flex:1 1 200px;min-width:160px;display:flex;align-items:center;gap:8px;height:34px;padding:0 10px;border-radius:9px;background:rgba(0,0,0,.18);border:1px solid rgba(255,255,255,.06);color:var(--muted);transition:border-color .18s var(--ease),background .18s var(--ease),box-shadow .2s var(--ease)}
+.cl-search:focus-within{border-color:rgba(255,255,255,.2);background:rgba(0,0,0,.26);box-shadow:0 0 0 3px rgba(255,255,255,.05)}
+.cl-search input{flex:1;min-width:0;border:0;outline:0;background:none;color:var(--text);font:inherit;font-size:13px}
+.cl-search input::-webkit-search-cancel-button{display:none}
+.cl-x{border:0;background:rgba(255,255,255,.1);color:var(--text);width:18px;height:18px;border-radius:50%;font-size:13px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0}
+.cl-fil button{gap:6px}
+.cl-dot{width:6px;height:6px;border-radius:50%;display:inline-block}
+.cl-dot.ok{background:#4CC38A}.cl-dot.watch{background:#E8C15A}.cl-dot.risk{background:#F87171}
+.cl-n{font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums;opacity:.85}
+.hm-seg button.on .cl-n{color:var(--text)}
+.cl-sort{position:relative;display:flex;align-items:center;gap:6px;height:34px;padding:0 8px 0 12px;border-radius:9px;color:var(--muted);font-size:12.5px;cursor:pointer;transition:background .18s var(--ease)}
+.cl-sort:hover{background:rgba(255,255,255,.05)}
+.cl-sort select{appearance:none;-webkit-appearance:none;border:0;background:none;color:var(--text);font:inherit;font-size:12.5px;font-weight:550;padding:0 18px 0 0;cursor:pointer;outline:0}
+.cl-sort svg{position:absolute;right:8px;pointer-events:none}
+
+.cl-card{border-radius:16px;padding:6px 8px 8px;background:linear-gradient(180deg,rgba(255,255,255,.04),rgba(255,255,255,.015)),rgba(28,28,31,.45);border:1px solid rgba(255,255,255,.07);box-shadow:inset 0 1px 0 rgba(255,255,255,.035),0 18px 44px rgba(0,0,0,.22);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur)}
+.cl-table .nrow{grid-template-columns:minmax(0,2.4fr) minmax(0,1.5fr) minmax(0,1.5fr) minmax(0,.8fr) minmax(0,.7fr);gap:16px;min-height:52px;padding:0 14px;border-bottom:1px solid rgba(255,255,255,.05);border-radius:10px;transition:background .18s var(--ease),transform .35s var(--spring)}
+.cl-card .nrow:last-child{border-bottom-color:transparent}
+.cl-card .nrow:not(.h):hover,.cl-card .nrow:not(.h):focus-visible{background:rgba(255,255,255,.045);border-bottom-color:transparent}
+.cl-card .nrow:not(.h):active{transform:scale(.995);transition-duration:.1s}
+.cl-card .nrow.h{min-height:38px;font-size:11.5px;font-weight:500;color:var(--muted);letter-spacing:.2px;border-bottom-color:rgba(255,255,255,.07);border-radius:0}
+.cl-card .nrow:not(.h)[style]{min-height:52px;padding:0 14px;border-radius:10px;border-bottom:1px solid rgba(255,255,255,.05)}
+.cl-card .nav{width:26px;height:26px;border-radius:8px;font-size:10.5px}
+.cl-card .ntag{border-radius:6px;padding:2px 8px;font-size:12.5px}
+.cl-card .ntag.n{background:rgba(255,255,255,.06);color:var(--text);box-shadow:inset 0 0 0 1px rgba(255,255,255,.05)}
+.cl-empty{padding:40px 0;text-align:center;color:var(--muted);font-size:14px;border-radius:16px;border:1px dashed rgba(255,255,255,.08)}
+
+.nsb:not(.nsbd) .cl-page::before{background:radial-gradient(60% 55% at 30% 20%,rgba(255,255,255,.8),transparent 70%)}
+.nsb:not(.nsbd) .cl-primary{background:linear-gradient(180deg,#26262A,#111113);color:#fff;border-color:rgba(0,0,0,.2);box-shadow:0 1px 0 rgba(255,255,255,.12) inset,0 6px 16px rgba(0,0,0,.16)}
+.nsb:not(.nsbd) .cl-bar,.nsb:not(.nsbd) .cl-card{background:rgba(255,255,255,.62);border-color:rgba(0,0,0,.06);box-shadow:0 1px 2px rgba(0,0,0,.04),0 12px 30px rgba(0,0,0,.06)}
+.nsb:not(.nsbd) .cl-search{background:rgba(0,0,0,.035);border-color:rgba(0,0,0,.06)}
+.nsb:not(.nsbd) .cl-card .nrow{border-bottom-color:rgba(0,0,0,.05)}
+.nsb:not(.nsbd) .cl-card .nrow:not(.h):hover{background:rgba(0,0,0,.035)}
+.nsb:not(.nsbd) .cl-card .ntag.n{background:rgba(0,0,0,.045);box-shadow:none}
+@media (max-width:860px){.cl-head{align-items:center}.cl-bar{padding:6px}.cl-search{flex-basis:100%;order:-1}.cl-fil{overflow-x:auto;max-width:100%}}
+@media (prefers-reduced-motion:reduce){.cl-primary,.cl-card .nrow{transition:none}}
+/* 1106i: the page behind the app matches the app, so overscroll never shows another colour */
+html,body{background:var(--bg,#141415)}
+.cl-head{align-items:center}

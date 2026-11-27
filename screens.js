@@ -450,6 +450,8 @@ window.SR = window.SR || {};
     var fs = useState('all'), fil = fs[0], setFil = fs[1];
     var qs = useState(''), q = qs[0], setQ = qs[1];
     var ss = useState('attn'), sort = ss[0], setSort = ss[1];
+    var clRef = React.useRef(null);
+    React.useLayoutEffect(function () { if (SR.segInd) SR.segInd(clRef.current); });
     var rows = p.clients.map(function (c) {
       var projs = (c.projects || [c.type]).map(function (t) { var T = SR.TEMPLATES[t] || {}; return { t: t, label: T.label || t, color: T.color || '#C9A84C', pct: SR.projPct(c, t, tasks) }; });
       var H = SR.clientHealth(c, tasks), A = H.A;
@@ -467,17 +469,16 @@ window.SR = window.SR || {};
     var dot = function (c) { return html`<span class="nav" style=${'background:' + c.color}>${SR.ini ? SR.ini(c.name) : c.name.split(/\s+/).map(function (w) { return w[0]; }).join('').slice(0, 2).toUpperCase()}</span>`; };
     var open = function (c) { p.openClient(c.id); };
     var nextTxt = function (r) { return r.nxt ? html`<span style=${r.nxt.date < SR.TODAY ? 'color:var(--red)' : ''}>${r.nxt.name.length > 34 ? r.nxt.name.slice(0, 32) + '…' : r.nxt.name}</span> <span class="m">${SR.fmtDay(r.nxt.date)}</span>` : html`<span class="m">Nothing scheduled</span>`; };
-    var table = html`<div role="table" aria-label="Clients">
-      <div class="nrow h" role="row"><span>Client</span><span>Projects</span><span>Health</span><span>Fee</span><span>Ends</span><span>Next task</span></div>
+    var table = html`<div role="table" aria-label="Clients" class="cl-table">
+      <div class="nrow h" role="row"><span>Client</span><span>Projects</span><span>Health</span><span>Fee</span><span>Ends</span></div>
       ${vis.map(function (r) { var c = r.c;
         return html`<div key=${c.id} class="nrow" role="row" tabindex="0" onContextMenu=${function (e) { SR.clientMenu(e, c); }} onClick=${function () { open(c); }} onKeyDown=${function (e) { if (e.key === 'Enter') open(c); }}>
           <span style="display:flex;align-items:center;gap:10px;min-width:0">${dot(c)}<b style="font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${c.name}</b><span class="m">${c.region || ''}</span></span>
           <span style="display:flex;flex-wrap:wrap;gap:4px">${r.projs.map(function (x) { return html`<span key=${x.t} class="ntag n" title=${x.pct.src === 'results' ? 'Latest result vs target' : 'Setup progress'}>${x.label} ${x.pct.v}%</span>`; })}</span>
           <span>${tag(r.h, r.why || null)}</span>
           <span style="font-variant-numeric:tabular-nums"><b style="font-weight:500">${SR.money(r.mrr)}</b></span>
-          <span class="m">${r.H.end ? SR.fmtDay(r.H.end) : '—'}</span>
-          <span>${nextTxt(r)}</span></div>`; })}
-      <button type="button" class="nchip" style="margin-top:10px;border:0" onClick=${function () { p.go('onboard'); }}>+ New client</button></div>`;
+          <span class="m">${r.H.end ? SR.fmtDay(r.H.end) : '—'}</span></div>`; })}
+      </div>`;
     var board = html`<div class="nboard">${[['risk', 'At risk'], ['watch', 'Watch'], ['ok', 'On track']].map(function (col) {
       var cs = vis.filter(function (r) { return r.h === col[0]; });
       return html`<div key=${col[0]} class="ncol"><b>${col[1]} <span style="color:var(--muted);font-weight:400">${cs.length}</span></b>
@@ -489,14 +490,16 @@ window.SR = window.SR || {};
         ${cs.length ? null : html`<div style="font-size:13px;color:var(--muted);padding:4px">Nobody here</div>`}</div>`; })}</div>`;
     var renewals = html`<div role="table" aria-label="Renewals">${vis.slice().sort(function (x, y) { return (x.H.end || '9').localeCompare(y.H.end || '9'); }).map(function (r) { var c = r.c;
       return html`<div key=${c.id} class="nrow" style="grid-template-columns:minmax(0,2.2fr) minmax(0,1fr) minmax(0,1fr) minmax(0,1fr)" tabindex="0" onClick=${function () { open(c); }} onKeyDown=${function (e) { if (e.key === 'Enter') open(c); }}><span style="display:flex;align-items:center;gap:10px">${dot(c)}<b style="font-weight:600">${c.name}</b></span><span>${r.H.end ? SR.fmtDay(r.H.end) : '—'}</span><span class="m">${r.H.dl == null ? '' : r.H.dl < 0 ? 'ended' : r.H.dl + ' days left'}</span><span style="font-variant-numeric:tabular-nums">${SR.money(r.mrr)}</span></div>`; })}</div>`;
-    return html`<div style="display:flex;flex-direction:column;gap:16px">
-      <div><${SR.Ed} tag="h1" id="clients.title" def="Clients" style="margin:0" ph="Add a title" /><p style="margin:6px 0 0;font-size:14px;color:var(--muted)">${rows.length} clients · ${SR.money(total)} a month · ${attn ? attn + ' need attention' : 'everyone is on track'}</p><${SR.Ed} tag="p" id="clients.desc" def="" ph="Add a description" style="margin:4px 0 0;font-size:14px;color:var(--muted)" /></div>
-      <div class="ntabs" role="tablist">${[['table', 'Table'], ['board', 'Board'], ['renew', 'Renewals']].map(function (v) { return html`<button key=${v[0]} type="button" role="tab" aria-selected=${view === v[0]} class=${view === v[0] ? 'on' : ''} onClick=${function () { setView(v[0]); }}>${v[1]}</button>`; })}<span class="sp"></span>
-        <button type="button" onClick=${function () { p.go('onboard'); }} style="color:var(--accent);font-weight:600">+ Onboard client</button></div>
-      <div class="nfil"><input class="nsearch" type="search" placeholder="Search clients" aria-label="Search clients" value=${q} onInput=${function (e) { setQ(e.target.value); }} />
-        ${[['all', 'All'], ['ok', 'On track'], ['watch', 'Watch'], ['risk', 'At risk']].map(function (f) { return html`<button key=${f[0]} type="button" class=${'nchip' + (fil === f[0] ? ' on' : '')} aria-pressed=${fil === f[0]} onClick=${function () { setFil(f[0]); }}>${f[1]} ${cnt(f[0])}</button>`; })}
-        <span style="flex:1"></span><label style="font-size:13px;color:var(--muted)">Sort <select class="nsel" value=${sort} onChange=${function (e) { setSort(e.target.value); }}><option value="attn">Needs attention</option><option value="mrr">Fee, high to low</option><option value="end">Contract end</option><option value="name">Name</option></select></label></div>
-      ${vis.length ? (view === 'board' ? board : view === 'renew' ? renewals : table) : html`<div style="padding:30px 0;color:var(--muted);font-size:14px">No clients match.</div>`}
+    return html`<div ref=${clRef} class="cl-page">
+      <div class="cl-head"><div style="min-width:0"><${SR.Ed} tag="h1" id="clients.title" def="Clients" style="margin:0" ph="Add a title" /><${SR.Ed} tag="p" id="clients.desc" def="" ph="Add a description" style="margin:4px 0 0;font-size:14px;color:var(--muted)" /></div>
+        <button type="button" class="cl-primary" onClick=${function () { p.go('onboard'); }}><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5.5v13M5.5 12h13"/></svg>Onboard client</button></div>
+      <div class="cl-bar" role="toolbar" aria-label="View, search, filter and sort">
+        <div class="hm-seg" role="tablist" aria-label="View">${[['table', 'Table'], ['board', 'Board'], ['renew', 'Renewals']].map(function (v) { return html`<button key=${v[0]} type="button" role="tab" aria-selected=${view === v[0]} class=${view === v[0] ? 'on' : ''} onClick=${function () { setView(v[0]); }}>${v[1]}</button>`; })}</div>
+        <label class="cl-search">${SR.NavIcon ? SR.NavIcon('search', 15) : null}<input type="search" placeholder="Search clients" aria-label="Search clients" value=${q} onInput=${function (e) { setQ(e.target.value); }} />${q ? html`<button type="button" class="cl-x" aria-label="Clear search" onClick=${function () { setQ(''); }}>×</button>` : null}</label>
+        <div class="hm-seg cl-fil" role="group" aria-label="Filter by health">${[['all', 'All'], ['ok', 'On track'], ['watch', 'Watch'], ['risk', 'At risk']].map(function (f) { return html`<button key=${f[0]} type="button" class=${fil === f[0] ? 'on' : ''} aria-pressed=${fil === f[0]} onClick=${function () { setFil(f[0]); }}>${f[0] === 'all' ? null : html`<i class=${'cl-dot ' + f[0]}></i>`}${f[1]}<span class="cl-n">${cnt(f[0])}</span></button>`; })}</div>
+        <label class="cl-sort"><span>Sort</span><select value=${sort} onChange=${function (e) { setSort(e.target.value); }}><option value="attn">Needs attention</option><option value="mrr">Fee, high to low</option><option value="end">Contract end</option><option value="name">Name</option></select><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 10l5 5 5-5"/></svg></label>
+      </div>
+      ${vis.length ? (view === 'board' ? board : html`<div class="cl-card">${view === 'renew' ? renewals : table}</div>`) : html`<div class="cl-empty">No clients match.</div>`}
       <${SR.Blocks} id="clients" />
     </div>`;
   };

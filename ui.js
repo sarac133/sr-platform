@@ -5,8 +5,9 @@ window.SR = window.SR || {};
   var R = React;
 
   SR.THEMES = {
-    light: { bg: '#F3F5F8', card: '#FFFFFF', card2: '#F6F8FB', border: '#DCE2EA', line: '#EBEFF4', text: '#13213A', muted: '#5B6678', accent: '#2F5C99', accentBg: '#E7EEF8', green: '#087443', greenBg: '#E5F4EC', red: '#B42318', redBg: '#FCEBEA', gold: '#8A5A00', goldBg: '#FBF1DC', input: '#FFFFFF', primary: '#2F5C99', nav: '#0F1C33', cbline: '#8896A8', pillBg: '#E6ECF4', pillInk: '#142C49', goldFill: '#C9A84C', onGold: '#142C49', greenBtn: '#1F8A56', onPrimary: '#FFFFFF' },
-    dark: { bg: '#0B1626', card: '#11233A', card2: '#0F1E33', border: '#2F4A6C', line: '#223855', text: '#EEF2F7', muted: '#9FB0C5', accent: '#DBBF69', accentBg: '#1A2F4B', green: '#4CC38A', greenBg: '#13302A', red: '#F87171', redBg: '#3A1B20', gold: '#DBBF69', goldBg: '#3A3014', input: '#0B1626', primary: '#C9A84C', nav: '#08111F', cbline: '#5C7392', pillBg: '#1D3452', pillInk: '#E3CB86', goldFill: '#C9A84C', onGold: '#142C49', greenBtn: '#2E9E68', onPrimary: '#142C49' }
+    // 1106i: neutral greys like the rest of Eclipse (the old navy base showed as a blue flash on overscroll and on some screens)
+    light: { bg: '#F4F4F1', card: '#FFFFFF', card2: '#F7F7F5', border: '#E6E6E3', line: '#EDEDEB', text: '#1C1C1E', muted: '#6E6E73', accent: '#2F5C99', accentBg: '#E9EEF5', green: '#087443', greenBg: '#E5F4EC', red: '#B42318', redBg: '#FCEBEA', gold: '#8A5A00', goldBg: '#FBF1DC', input: '#FFFFFF', primary: '#142C49', nav: '#1C1C1E', cbline: '#B8B7B3', pillBg: '#EFEFED', pillInk: '#1C1C1E', goldFill: '#C9A84C', onGold: '#1C1C1E', greenBtn: '#1F8A56', onPrimary: '#FFFFFF' },
+    dark: { bg: '#141415', card: '#1C1C1E', card2: '#202022', border: '#2F2F2F', line: '#2A2A2C', text: '#E6E6E4', muted: '#9B9B97', accent: '#DBBF69', accentBg: '#2A2620', green: '#4CC38A', greenBg: '#1F302C', red: '#F87171', redBg: '#3A2321', gold: '#DBBF69', goldBg: '#3A3220', input: '#1C1C1E', primary: '#C9A84C', nav: '#111112', cbline: '#5A5A57', pillBg: '#2B2B2B', pillInk: '#E3CB86', goldFill: '#C9A84C', onGold: '#141415', greenBtn: '#2E9E68', onPrimary: '#141415' }
   };
   /* Switch between Clients and Sales. Both live in the same app, behind the same login. */
   SR.AppSwitch = function (p) {
