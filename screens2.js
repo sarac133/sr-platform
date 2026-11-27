@@ -2108,7 +2108,7 @@ window.SR = window.SR || {};
     clients: { l: 'Active clients', g: 'Platform', now: true }, mrr: { l: 'MRR (monthly retainers)', g: 'Platform', now: true },
     revenue: { l: 'Revenue collected', g: 'Platform · Finance payments' }, tasksdone: { l: 'Tasks completed here', g: 'Platform · this battlefront' }
   };
-  var RM = [['month', 'This month'], ['week', 'This week'], ['last', 'Last N days'], ['mission', 'Whole mission'], ['custom', 'Custom dates']];
+  var RM = [['month', 'This month'], ['week', 'This week'], ['last', 'Last N days'], ['mission', 'Target dates'], ['custom', 'Custom dates']];
   var rangeOf = function (t, M) {
     var T = SR.TODAY, m = t.rm || 'month', d = new Date(T + 'T12:00:00');
     if (m === 'week') { var w = wkDays(); return [w[0], w[6]]; }
@@ -2158,6 +2158,61 @@ window.SR = window.SR || {};
     return html`<button type="button" class=${'gl-tk' + (done ? ' on' : '')} disabled=${!mine} title=${mine ? (done ? 'Untick today' : 'Tick today') : p.n + ' ticks their own'} onClick=${function () { var g = SR.gt(p.n); g[p.h.id] = Object.assign({}, g[p.h.id] || {}); if (done) delete g[p.h.id][SR.TODAY]; else g[p.h.id][SR.TODAY] = 1; p.re(); }}>${SR.Avatar(p.n, 18)}<span>${done ? '✓' : 'Tick'}</span></button>`;
   };
 
+  /* 1106q: frosted controls. SR.Pop (anchored glass popover), SR.Select (dropdown), SR.DateField (calendar) */
+  SR.Pop = function (p) {
+    var ref = React.useRef(null), r = p.anchor.getBoundingClientRect(), W = p.w || Math.max(200, r.width), vw = window.innerWidth, vh = window.innerHeight;
+    var left = Math.max(12, Math.min(r.left, vw - W - 12)), below = vh - r.bottom > (p.h || 300) || r.top < vh / 2;
+    var pos = 'left:' + left + 'px;width:' + W + 'px;' + (below ? 'top:' + (r.bottom + 6) + 'px;max-height:' + (vh - r.bottom - 18) + 'px' : 'bottom:' + (vh - r.top + 6) + 'px;max-height:' + (r.top - 18) + 'px');
+    React.useEffect(function () {
+      var md = function (e) { if (ref.current && !ref.current.contains(e.target) && !p.anchor.contains(e.target)) p.onClose(); };
+      var kd = function (e) { if (e.key === 'Escape') { e.stopPropagation(); p.onClose(); } };
+      var sc = function (e) { if (ref.current && ref.current.contains(e.target)) return; p.onClose(); };
+      document.addEventListener('mousedown', md, true); document.addEventListener('keydown', kd, true); window.addEventListener('scroll', sc, true); window.addEventListener('resize', p.onClose);
+      return function () { document.removeEventListener('mousedown', md, true); document.removeEventListener('keydown', kd, true); window.removeEventListener('scroll', sc, true); window.removeEventListener('resize', p.onClose); };
+    }, []);
+    var host = document.querySelector('.nsb') || document.body;
+    return ReactDOM.createPortal(html`<div ref=${ref} class=${'sp-pop' + (below ? '' : ' up')} style=${pos} role=${p.role || 'dialog'}>${p.children}</div>`, host);
+  };
+  var chev = html`<svg class="sp-chev" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 10l5 5 5-5"/></svg>`;
+  /* options: [{v, l, g (group), d (small note)}] */
+  SR.Select = function (p) {
+    var o = useState(false), open = o[0], setOpen = o[1], bt = React.useRef(null);
+    var cur = (p.options || []).filter(function (x) { return x.v === p.value; })[0], groups = [], seen = {};
+    (p.options || []).forEach(function (x) { var g = x.g || ''; if (!seen[g]) { seen[g] = []; groups.push(g); } seen[g].push(x); });
+    return html`<span class=${'sp-sel' + (p.cls ? ' ' + p.cls : '')}><button type="button" ref=${bt} class=${'sp-btn' + (open ? ' on' : '') + (cur ? '' : ' ph')} aria-haspopup="listbox" aria-expanded=${open} aria-label=${p.label || null} onClick=${function () { setOpen(!open); }}><span class="sp-v">${cur ? cur.l : (p.ph || 'Pick')}</span>${chev}</button>
+      ${open ? html`<${SR.Pop} anchor=${bt.current} w=${p.w} role="listbox" onClose=${function () { setOpen(false); }}>${groups.map(function (g) { return html`<div key=${'g' + g} class="sp-grp">${g ? html`<div class="sp-gh">${g}</div>` : null}${seen[g].map(function (x) { return html`<button type="button" key=${x.v} role="option" aria-selected=${x.v === p.value} class=${'sp-opt' + (x.v === p.value ? ' on' : '')} onClick=${function () { setOpen(false); if (x.v !== p.value) p.onChange(x.v); }}><span>${x.l}${x.d ? html`<small>${x.d}</small>` : null}</span>${x.v === p.value ? html`<i>✓</i>` : null}</button>`; })}</div>`; })}<//>` : null}</span>`;
+  };
+  var MN = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  var dIso = function (y, m, d) { return y + '-' + String(m + 1).padStart(2, '0') + '-' + String(d).padStart(2, '0'); };
+  SR.DateField = function (p) {
+    var o = useState(false), open = o[0], setOpen = o[1], bt = React.useRef(null);
+    var base = p.value || SR.TODAY, vm = useState(null), view = vm[0] || [+base.slice(0, 4), +base.slice(5, 7) - 1], setView = vm[1];
+    var y = view[0], m = view[1], first = (new Date(y, m, 1).getDay() + 6) % 7, nd = new Date(y, m + 1, 0).getDate(), cells = [];
+    for (var i = 0; i < first; i++) cells.push(null); for (var k = 1; k <= nd; k++) cells.push(k);
+    var pick = function (v) { setOpen(false); setView(null); p.onChange(v); };
+    var nice = p.value ? new Date(p.value + 'T12:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : (p.ph || 'Pick a date');
+    return html`<span class=${'sp-sel' + (p.cls ? ' ' + p.cls : '')}><button type="button" ref=${bt} class=${'sp-btn' + (open ? ' on' : '') + (p.value ? '' : ' ph')} aria-label=${p.label || 'Pick a date'} onClick=${function () { setOpen(!open); setView(null); }}><svg class="sp-cal" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="4" y="5.5" width="16" height="14" rx="3"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/></svg><span class="sp-v">${nice}</span></button>
+      ${open ? html`<${SR.Pop} anchor=${bt.current} w=${264} h=${320} onClose=${function () { setOpen(false); setView(null); }}><div class="dp">
+        <div class="dp-h"><button type="button" class="dp-nav" aria-label="Previous month" onClick=${function () { setView(m ? [y, m - 1] : [y - 1, 11]); }}>‹</button><b>${MN[m]} ${y}</b><button type="button" class="dp-nav" aria-label="Next month" onClick=${function () { setView(m < 11 ? [y, m + 1] : [y + 1, 0]); }}>›</button></div>
+        <div class="dp-g">${['M', 'T', 'W', 'T', 'F', 'S', 'S'].map(function (d, j) { return html`<span key=${'h' + j} class="dp-wd">${d}</span>`; })}
+          ${cells.map(function (c, j) { if (!c) return html`<span key=${'e' + j}></span>`; var v = dIso(y, m, c); return html`<button type="button" key=${v} class=${'dp-d' + (v === p.value ? ' on' : '') + (v === SR.TODAY ? ' now' : '')} onClick=${function () { pick(v); }}>${c}</button>`; })}</div>
+        <div class="dp-f"><button type="button" onClick=${function () { pick(SR.TODAY); }}>Today</button>${p.value && !p.required ? html`<button type="button" onClick=${function () { pick(''); }}>Clear</button>` : null}</div></div><//>` : null}</span>`;
+  };
+  /* number field that looks like the rest: prefix/suffix inside a frosted pill */
+  SR.NumField = function (p) {
+    return html`<label class=${'sp-num' + (p.cls ? ' ' + p.cls : '')}>${p.pre ? html`<span>${p.pre}</span>` : null}<input type="number" inputmode="decimal" value=${p.value == null ? '' : p.value} placeholder=${p.ph || ''} aria-label=${p.label || 'Number'} onChange=${function (e) { p.onChange(+e.target.value || 0); }} />${p.suf ? html`<span>${p.suf}</span>` : null}</label>`;
+  };
+  /* pop-up shell in the pipeline pop-up style (.ob-*) */
+  SR.Sheet = function (p) {
+    React.useEffect(function () { var kd = function (e) { if (e.key === 'Escape' && !document.querySelector('.sp-pop')) p.onClose(); }; document.addEventListener('keydown', kd); return function () { document.removeEventListener('keydown', kd); }; }, []);
+    var host = document.querySelector('.nsb') || document.body;
+    return ReactDOM.createPortal(html`<div class="ob-ov" onMouseDown=${function (e) { if (e.target === e.currentTarget) p.onClose(); }}><form class="ob-modal sp-sheet" onSubmit=${function (e) { e.preventDefault(); if (!p.disabled) p.onSubmit(); }}>
+      <div class="ob-mh"><span class="ob-pill">${p.pill}</span><span style="flex:1"></span><button type="button" class="ob-ib" aria-label="Close" onClick=${p.onClose}>✕</button></div>
+      <div class="ob-title">${p.title}</div>${p.sub ? html`<div class="ob-sub">${p.sub}</div>` : null}
+      ${p.children}
+      <div class="ob-foot"><button type="button" class="c" onClick=${p.onClose}>Cancel</button><button type="submit" class="ob-main" disabled=${!!p.disabled}>${p.cta}</button></div></form></div>`, host);
+  };
+
   /* 1106p: battlefront page. 1 Target (big goal) with milestones as checkpoints, KPI cards,
      missions = the battlefront's tasks, habits as a week checklist.
      Stored in SR.uiprefs.goals.bf[frontId]. Until the first edit it is built from the old
@@ -2185,16 +2240,19 @@ window.SR = window.SR || {};
     var color = F.color || '#6aa5ff', people = SR.TEAM.slice(), groups = {};
     Object.keys(SYNC).forEach(function (k) { (groups[SYNC[k].g] = groups[SYNC[k].g] || []).push(k); });
     var fmt = function (t, v) { v = +v || 0; var u = (SYNC[t.kind] || {}).unit || ''; if (MONEY[t.kind]) return v >= 10000 ? '$' + (Math.round(v / 100) / 10) + 'k' : SR.money(v); return v.toLocaleString() + u; };
-    var kindSel = function (val, onPick, ph) { return html`<select class="ms-sel" value=${val || ''} aria-label=${ph} onChange=${function (e) { if (e.target.value) onPick(e.target.value); }}>${val ? null : html`<option value="">${ph}</option>`}<option value="manual">Manual number</option>${Object.keys(groups).map(function (g) { return html`<optgroup key=${g} label=${'Synced: ' + g}>${groups[g].map(function (k) { return html`<option key=${k} value=${k}>${SYNC[k].l}</option>`; })}</optgroup>`; })}</select>`; };
+    var kindOpts = [{ v: 'manual', l: 'Manual number', d: 'You type the number' }].concat([].concat.apply([], Object.keys(groups).map(function (g) { return groups[g].map(function (k) { return { v: k, l: SYNC[k].l, g: g }; }); })));
+    var kindSel = function (val, onPick, ph) { return html`<${SR.Select} value=${val || ''} options=${kindOpts} w=${280} ph=${ph} label=${ph} onChange=${onPick} />`; };
+    var rmOpts = RM.map(function (o) { return { v: o[0], l: o[1] }; });
     var newT = function (k) { var nt = { id: 't' + Date.now().toString(36), name: k === 'manual' ? 'New number' : SYNC[k].l, kind: k, cur: 0, rm: 'month', rn: 30 }; nt.goal = defGoal(k, nt, cx); return nt; };
-    var periodCtl = function (x) {
-      var sy = SYNC[x.kind]; if (!sy) return html`<span>Manual number</span>`; var r = !sy.now ? rangeOf(x, pm) : null;
-      return html`<span class="ms-sy" title=${sy.g}>⟳ Synced</span>${sy.now ? html`<span>right now</span>` : html`<select class="ms-sel" value=${x.rm || 'month'} aria-label="Period" onChange=${function (e) { x.rm = e.target.value; saveB(); }}>${RM.map(function (o) { return html`<option key=${o[0]} value=${o[0]}>${o[1]}</option>`; })}</select>`}
-        ${sy && !sy.now && x.rm === 'last' ? html`<input class="ms-goal" type="number" min="1" value=${x.rn || 30} aria-label="Days" onChange=${function (e) { x.rn = +e.target.value || 30; saveB(); }} /><span>days</span>` : null}
-        ${sy && !sy.now && x.rm === 'custom' ? html`<input type="date" class="ms-dt" value=${x.rf || ''} aria-label="From" onChange=${function (e) { x.rf = e.target.value; saveB(); }} /><span>to</span><input type="date" class="ms-dt" value=${x.rt || ''} aria-label="To" onChange=${function (e) { x.rt = e.target.value; saveB(); }} />` : null}
-        ${r ? html`<span>${short(r[0])} to ${short(r[1])}</span>` : null}`;
+    var periodCtl = function (x, withRange) {
+      var sy = SYNC[x.kind]; if (!sy || sy.now) return null; var r = rangeOf(x, pm);
+      return html`<span class="sp-row"><${SR.Select} value=${x.rm || 'month'} options=${rmOpts} label="Period" onChange=${function (v) { x.rm = v; saveB(); }} />
+        ${x.rm === 'last' ? html`<${SR.NumField} cls="sm" value=${x.rn || 30} suf="days" label="Days" onChange=${function (v) { x.rn = v || 30; saveB(); }} />` : null}
+        ${x.rm === 'custom' ? html`<${SR.DateField} value=${x.rf || ''} label="From" onChange=${function (v) { x.rf = v; saveB(); }} /><${SR.DateField} value=${x.rt || ''} label="To" onChange=${function (v) { x.rt = v; saveB(); }} />` : null}</span>
+        ${withRange ? html`<span class="kp-rng">${short(r[0])} to ${short(r[1])}</span>` : null}`;
     };
-
+    var syncIc = function (x) { var sy = SYNC[x.kind]; return sy ? html`<span class="kp-sy" title=${'Synced from ' + sy.g}><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.3-4.9L4 8"/><path d="M4 4v4h4"/><path d="M4 13a8 8 0 0 0 14.3 4.9L20 16"/><path d="M20 20v-4h-4"/></svg></span>` : null; };
+    var aS = useState(null), addSheet = aS[0], setAddSheet = aS[1];
     /* ---------- Target hero ---------- */
     var hero;
     if (!T) {
@@ -2212,14 +2270,14 @@ window.SR = window.SR || {};
           <div class="ms-track bf-track"><div class="ms-fill" style=${'width:' + pc + '%'}></div>
             ${marks.map(function (m) { var at = Math.round(+m.value / +T.goal * 100), ok = m.done || (+v || 0) >= +m.value; return html`<span key=${m.id} class=${'bf-mk' + (ok ? ' ok' : '')} style=${'left:' + at + '%'}><em>${fmt(T, m.value)}${m.due ? html`<small>${short(m.due)}</small>` : null}</em></span>`; })}</div>
           <div class="ms-ends"><span>${T.start ? short(T.start) : ''}</span><span>${fmt(T, T.goal)}${T.due ? ' · ' + short(T.due) : ''}</span></div></div>
-        <div class="ms-big2"><b>${pc}%</b><small>${fmt(T, v)} now · ${fmt(T, togo)} to go</small></div>
-        <div class="ms-side">
+        <div class="ms-big2"><b>${pc}%</b><small>complete</small></div>
+        <div class="ms-side bf-side">
           <div><span>Tracks</span>${kindSel(T.kind, function (k) { var nt = newT(k); T.kind = k; T.name = nt.name; T.goal = nt.goal; saveB(); }, 'Pick')}</div>
-          <div><span>Goal</span><input class="ms-num" type="number" value=${T.goal || 0} aria-label="Goal" onChange=${function (e) { T.goal = +e.target.value || 0; saveB(); }} /></div>
-          ${SYNC[T.kind] ? null : html`<div><span>Now</span><input class="ms-num" type="number" value=${T.cur || 0} aria-label="Current value" onChange=${function (e) { T.cur = +e.target.value || 0; saveB(); }} /></div>`}
-          <label><span>Start</span><input type="date" value=${T.start || ''} onChange=${function (e) { T.start = e.target.value; saveB(); }} /></label>
-          <label><span>Due</span><input type="date" value=${T.due || ''} onChange=${function (e) { T.due = e.target.value; saveB(); }} /></label>
-          <div class="ms-tft">${periodCtl(T)}</div></div>
+          <div><span>Goal</span><${SR.NumField} value=${T.goal || 0} pre=${MONEY[T.kind] ? '$' : ''} suf=${(SYNC[T.kind] || {}).unit || ''} label="Goal" onChange=${function (n) { T.goal = n; saveB(); }} /></div>
+          ${SYNC[T.kind] ? null : html`<div><span>Now</span><${SR.NumField} value=${T.cur || 0} label="Current value" onChange=${function (n) { T.cur = n; saveB(); }} /></div>`}
+          <div><span>Start</span><${SR.DateField} value=${T.start || ''} label="Start date" onChange=${function (s) { T.start = s; saveB(); }} /></div>
+          <div><span>Due</span><${SR.DateField} value=${T.due || ''} label="Due date" ph="No due date" onChange=${function (s) { T.due = s; saveB(); }} /></div>
+          ${SYNC[T.kind] && !SYNC[T.kind].now ? html`<div><span>Period</span>${periodCtl(T)}</div>` : null}</div>
       </div>`;
     }
 
@@ -2227,26 +2285,42 @@ window.SR = window.SR || {};
     var mls = (B.milestones || []).slice().sort(function (a, b) { return (+a.value || 0) - (+b.value || 0); });
     var vNow = T ? (+tval(T, cx) || 0) : 0, nextId = null;
     mls.forEach(function (m) { if (!nextId && !(m.done || vNow >= +m.value)) nextId = m.id; });
-    var addMs = function () { var last = mls.length ? +mls[mls.length - 1].value : vNow, g = T ? +T.goal || 0 : 0, val = g > last ? Math.round((last + (g - last) / 2) / 100) * 100 : last; B.milestones = (B.milestones || []).concat([{ id: 'ms' + Date.now().toString(36), value: val, due: '' }]); saveB(); };
+    var addMs = function () { var last = mls.length ? +mls[mls.length - 1].value : vNow, g = T ? +T.goal || 0 : 0, val = g > last ? Math.round((last + (g - last) / 2) / 100) * 100 : last; setAddSheet({ t: 'ms', value: val, due: '' }); };
     var mlRow = T ? html`<div class="ms-sec">Milestones</div><div class="bf-ml">${mls.map(function (m) {
         var ok = m.done || vNow >= +m.value, st = ok ? ['Reached', 'ok'] : m.id === nextId ? ['Next', 'next'] : ['Later', 'later'];
         return html`<div key=${m.id} class=${'bf-mc ' + st[1]}><div class="bf-mh"><span class="bf-ms">${st[0]}</span><button type="button" class=${'bf-tick' + (m.done ? ' on' : '')} title=${m.done ? 'Untick' : 'Mark reached by hand'} aria-label="Mark reached" onClick=${function () { m.done = !m.done; saveB(); }}>✓</button><button type="button" class="ms-rm" title="Remove milestone" aria-label="Remove milestone" onClick=${function () { SR.undoable('Milestone removed. Ctrl+Z to undo', function () { B.milestones = B.milestones.filter(function (x) { return x !== m; }); saveB(); }); }}>×</button></div>
-          <div class="bf-mv">${MONEY[T.kind] ? '$' : ''}<input type="number" value=${m.value || 0} aria-label="Milestone value" onChange=${function (e) { m.value = +e.target.value || 0; saveB(); }} /></div>
-          <div class="bf-md"><span>Due</span><input type="date" class="ms-dt" value=${m.due || ''} aria-label="Milestone due date" onChange=${function (e) { m.due = e.target.value; saveB(); }} /></div>
+          <div class="bf-mv"><${SR.NumField} cls="big" value=${m.value || 0} pre=${MONEY[T.kind] ? '$' : ''} label="Milestone value" onChange=${function (n) { m.value = n; saveB(); }} /></div>
+          <div class="bf-md"><${SR.DateField} value=${m.due || ''} ph="Set a due date" label="Milestone due date" onChange=${function (s) { m.due = s; saveB(); }} /></div>
           ${st[1] === 'next' ? html`<div class="bf-mg">${fmt(T, Math.max(0, +m.value - vNow))} to go</div>` : null}</div>`; })}
         <button type="button" class="bf-mc bf-add" onClick=${addMs}><span class="mc-plus">+</span><b>Add milestone</b></button></div>` : null;
 
     /* ---------- KPI cards ---------- */
     var kcard = function (x) {
       var kv = tval(x, cx), q = pct(kv, x.goal), u = (SYNC[x.kind] || {}).unit || '';
-      return html`<div class="ms-tc" key=${x.id} style=${'--tc:' + (q >= 100 ? '#4ade80' : color)}>
-        <div class="ms-tch"><input class="ms-tn" value=${x.name} aria-label="KPI name" onChange=${function (e) { x.name = e.target.value; saveB(); }} /><b class="ms-tp">${q}%</b><button type="button" class="ms-rm" title="Remove KPI" aria-label="Remove KPI" onClick=${function () { SR.undoable('KPI removed. Ctrl+Z to undo', function () { B.kpis = B.kpis.filter(function (y) { return y !== x; }); saveB(); }); }}>×</button></div>
-        <div class="ms-tv">${SYNC[x.kind] ? html`<b>${(+kv || 0).toLocaleString()}${u}</b>` : html`<input class="ms-big" type="number" value=${x.cur || 0} aria-label="Current value" onChange=${function (e) { x.cur = +e.target.value || 0; saveB(); }} />`}</div>
-        <div class="ms-tof">of <input class="ms-goal" type="number" value=${x.goal || 0} aria-label="Goal" onChange=${function (e) { x.goal = +e.target.value || 0; saveB(); }} />${u}</div>
+      return html`<div class="ms-tc kp" key=${x.id} style=${'--tc:' + (q >= 100 ? '#4ade80' : color)}>
+        <div class="ms-tch"><input class="ms-tn" value=${x.name} aria-label="KPI name" onChange=${function (e) { x.name = e.target.value; saveB(); }} />${syncIc(x)}<button type="button" class="ms-rm" title="Remove KPI" aria-label="Remove KPI" onClick=${function () { SR.undoable('KPI removed. Ctrl+Z to undo', function () { B.kpis = B.kpis.filter(function (y) { return y !== x; }); saveB(); }); }}>×</button></div>
+        <div class="kp-v">${SYNC[x.kind] ? html`<b>${(+kv || 0).toLocaleString()}${u}</b>` : html`<input class="kp-in" type="number" value=${x.cur || 0} aria-label="Current value" onChange=${function (e) { x.cur = +e.target.value || 0; saveB(); }} />`}<span class="kp-of">of</span><${SR.NumField} cls="kp-goal" value=${x.goal || 0} suf=${u} label="Goal" onChange=${function (n) { x.goal = n; saveB(); }} /></div>
         <div class="ms-bar"><i style=${'width:' + q + '%'}></i></div>
-        <div class="ms-tft">${periodCtl(x)}</div></div>`;
+        <div class="kp-ft">${SYNC[x.kind] ? periodCtl(x, true) : html`<span class="kp-rng">Manual number</span>`}</div></div>`;
     };
-    var kpiRow = html`<div class="ms-sec">KPIs</div><div class="ms-tg">${(B.kpis || []).map(kcard)}<label class="ms-tc ms-add"><span class="mc-plus">+</span><b>Add KPI</b>${kindSel('', function (k) { B.kpis = (B.kpis || []).concat([newT(k)]); saveB(); }, 'Pick what to track')}</label></div>`;
+    var kpiRow = html`<div class="ms-sec">KPIs</div><div class="ms-tg">${(B.kpis || []).map(kcard)}<button type="button" class="ms-tc ms-add" onClick=${function () { setAddSheet({ t: 'kpi', kind: '', goal: 0, rm: 'month' }); }}><span class="mc-plus">+</span><b>Add KPI</b></button></div>`;
+
+    /* ---------- Add KPI / Add milestone pop-ups ---------- */
+    var sheet = null, S = addSheet, setS = function (o) { setAddSheet(Object.assign({}, S, o)); };
+    if (S && S.t === 'kpi') {
+      var sy2 = SYNC[S.kind];
+      sheet = html`<${SR.Sheet} pill="New KPI" title="Add a KPI" sub="A number to watch next to the target." cta="Add KPI" disabled=${!S.kind} onClose=${function () { setAddSheet(null); }} onSubmit=${function () { var nt = newT(S.kind); nt.goal = +S.goal || nt.goal; nt.rm = S.rm || 'month'; B.kpis = (B.kpis || []).concat([nt]); setAddSheet(null); saveB(); }}>
+        <div class="ob-box"><div class="h">What to track</div><div class="sp-tiles">${kindOpts.map(function (o) { return html`<button type="button" key=${o.v} class=${'sp-tile' + (S.kind === o.v ? ' on' : '')} onClick=${function () { var nt = newT(o.v); setS({ kind: o.v, goal: nt.goal }); }}><b>${o.l}</b><small>${o.g || o.d || ''}</small></button>`; })}</div></div>
+        ${S.kind ? html`<div class="ob-box"><div class="h">Goal</div><div class="ob-g2"><div class="ob-f"><label>Aim for</label><${SR.NumField} value=${S.goal} pre=${MONEY[S.kind] ? '$' : ''} suf=${(sy2 || {}).unit || ''} label="Goal" onChange=${function (n) { setS({ goal: n }); }} /></div>
+          ${sy2 && !sy2.now ? html`<div class="ob-f"><label>Counted over</label><${SR.Select} value=${S.rm} options=${rmOpts} label="Period" onChange=${function (v) { setS({ rm: v }); }} /></div>` : null}</div></div>` : null}
+      <//>`;
+    } else if (S && S.t === 'ms' && T) {
+      sheet = html`<${SR.Sheet} pill="New milestone" title="Add a milestone" sub=${'A checkpoint on the way to ' + fmt(T, T.goal) + '. It is reached when the number gets there.'} cta="Add milestone" disabled=${!(+S.value > 0)} onClose=${function () { setAddSheet(null); }} onSubmit=${function () { B.milestones = (B.milestones || []).concat([{ id: 'ms' + Date.now().toString(36), value: +S.value, due: S.due || '' }]); setAddSheet(null); saveB(); }}>
+        <div class="ob-box"><div class="ob-g2"><div class="ob-f"><label>Reach</label><${SR.NumField} value=${S.value} pre=${MONEY[T.kind] ? '$' : ''} suf=${(SYNC[T.kind] || {}).unit || ''} label="Milestone value" onChange=${function (n) { setS({ value: n }); }} /></div>
+          <div class="ob-f"><label>By</label><${SR.DateField} value=${S.due} ph="Pick a date" label="Milestone due date" onChange=${function (s) { setS({ due: s }); }} /></div></div>
+          <div class="sp-hint">Now ${fmt(T, vNow)} · target ${fmt(T, T.goal)}</div></div>
+      <//>`;
+    }
 
     /* ---------- Missions = this battlefront's tasks ---------- */
     var all = (p.allTasks || []).filter(function (t) { return t.clientId === F.id; });
@@ -2275,7 +2349,7 @@ window.SR = window.SR || {};
       <button type="button" class="bf-addh" onClick=${function (e) { SR.openMenu(e, [{ head: 'Who ticks it' }, { label: 'Everyone', fn: function () { addHabit(''); } }].concat(people.map(function (n) { return { label: n + ' only', fn: function () { addHabit(n); } }; }))); }}><span>+</span>Add habit</button></div>`;
 
     return html`<div class="gl gl-one"><div class="gl-right ms bf" style=${'--mcol:' + color}>
-      ${hero}${mlRow}${kpiRow}
+      ${hero}${mlRow}${kpiRow}${sheet}
       <div class="ms-two">${missions}${habitsP}</div></div></div>`;
   };
 
