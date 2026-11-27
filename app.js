@@ -25,14 +25,14 @@
     var navRef = React.useRef(null); SR.useFlip(navRef, '.sr-navrow[data-fk]', 'data-fk');
     var setClientsOpen = function (v) { setClientsOpenS(v); try { localStorage.setItem('sr_navclients', v ? '1' : '0'); } catch (e) {} };
     var fo = useState(function () { try { return localStorage.getItem('sr_navfronts') === '1'; } catch (e) { return false; } }); var frontsOpen = fo[0], setFrontsOpenS = fo[1];
-    // 1106m: glass icon rail with flyouts (desktop)
+    // 1106n: glass icon rail with flyouts (desktop)
     var flS = useState(null), fly = flS[0], setFly = flS[1];
     var fpS = useState(function () { try { return localStorage.getItem('sr_railpin') || ''; } catch (e) { return ''; } }), flyPin = fpS[0], setFlyPinS = fpS[1];
     var setFlyPin = function (v) { setFlyPinS(v); try { if (v) localStorage.setItem('sr_railpin', v); else localStorage.removeItem('sr_railpin'); } catch (e) {} };
     var fqS = useState(''), flyQ = fqS[0], setFlyQ = fqS[1];
     var sbS = useState(function () { try { return +localStorage.getItem('sr_salesbadge') || 0; } catch (e) { return 0; } }), salesBadge = sbS[0], setSalesBadge = sbS[1];
     useEffect(function () { var on = function (e) { if (e.data && e.data.sr === 'badge' && typeof e.data.n === 'number') { setSalesBadge(e.data.n); try { localStorage.setItem('sr_salesbadge', String(e.data.n)); } catch (x) {} } }; window.addEventListener('message', on); return function () { window.removeEventListener('message', on); }; }, []);
-    // 1106m: the desktop menu opens wide (labels, groups, inline lists) or folds to the icon rail. Cmd/Ctrl + \\ toggles it.
+    // 1106n: the desktop menu opens wide (labels, groups, inline lists) or folds to the icon rail. Cmd/Ctrl + \\ toggles it.
     var nmS = useState(function () { try { return localStorage.getItem('sr_navmini') === '1'; } catch (e) { return false; } }), navMini = nmS[0], setNavMiniS = nmS[1];
     var setNavMini = function (v) { setNavMiniS(v); setFly(null); try { localStorage.setItem('sr_navmini', v ? '1' : '0'); } catch (e) {} };
     var nxS = useState(function () { try { return JSON.parse(localStorage.getItem('sr_navx') || '{"fronts":1,"clients":0}'); } catch (e) { return { fronts: 1, clients: 0 }; } }), navX = nxS[0], setNavXS = nxS[1];
@@ -384,7 +384,7 @@
     var setField = function (k, v) { setDraft(function (d) { var n = Object.assign({}, d); n[k] = v; return n; }); };
     var createClient = function () {
       var id = (draft.name || 'client').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 24) || ('client' + seq);
-      // 1106m: never reuse an existing client id
+      // 1106n: never reuse an existing client id
       var base = id, k2 = 2; while (clients.some(function (x) { return x.id === id; })) { id = base + '-' + k2++; }
       var tp = SR.TEMPLATES[proj];
       var math = proj === 'seo' ? {} : proj === 'aeo' ? { vis: parseFloat(draft.vis) || 0, by: draft.by, prompts: parseFloat(draft.prompts) || 0, articles: parseFloat(draft.articles) || 0 }
@@ -420,7 +420,7 @@
     var onbNext = function () { if (step < 4) setStep(step + 1); else createClient(); };
     var onbBack = function () { if (step > 0) setStep(step - 1); };
     var onbReset = function () { setStep(0); setProj('gads'); setDraft(BLANK_DRAFT()); setDoneClient(null); };
-    // 1106m: onboarding is a pop-up over the current page
+    // 1106n: onboarding is a pop-up over the current page
     var obS = useState(false), onbOpen = obS[0], setOnbOpen = obS[1];
     var startOnboard = function () { onbReset(); setOnbOpen(true); };
     useEffect(function () { if (screen === 'onboard') { setScreen('clients'); setOnbOpen(true); } }, [screen]);
@@ -837,13 +837,13 @@
     else if (screen === 'war') body = html`<${SR.Battlefronts} tasks=${tasks} clients=${clients} me=${me} onQuick=${function (fid, nm) { var t = { id: seq, clientId: fid, name: nm, owner: me, date: SR.TODAY, subs: [], note: '' }; undoable('Task added', function () { setTasks(tasks.concat([t])); setSeq(seq + 1); }); }} onOpenClient=${openClient} onGo=${function (sc) { setScreen(sc); setOpenId(null); }} />`;
     else if (screen === 'front') { var AF = SR.FRONTS[activeFront] || (SR.uiprefs.fronts && SR.uiprefs.fronts[activeFront]); body = !AF ? html`<div style="padding:24px;color:var(--muted)">This battlefront was removed.</div>` : html`<div style="display:flex;flex-direction:column;gap:6px">
         <div><div style="font-size:13px;color:var(--muted)">Battlefront</div><div style="display:flex;align-items:center;gap:10px"><input type="color" class="sr-fcolor" value=${/^#[0-9a-f]{6}$/i.test(AF.color) ? AF.color : '#8F99AA'} title="Change colour" aria-label="Battlefront colour" onInput=${function (e) { editFront(AF.id, { color: e.target.value }); }} /><h1 key=${AF.id} contentEditable="true" suppressContentEditableWarning=${true} spellcheck="false" style="margin:0;font-family:'DM Sans',system-ui,sans-serif;font-size:32px;outline:none" onBlur=${function (e) { renFront(AF.id, e.currentTarget.textContent); }} onKeyDown=${function (e) { if (e.key === 'Enter') { e.preventDefault(); e.currentTarget.blur(); } }}>${AF.name}</h1><button type="button" class="nchip" style="margin-left:8px" onClick=${function () { ask('Delete ' + AF.name + '?', 'Its tasks move to another battlefront.', 'Delete battlefront', function () { delFront(AF.id); }); }}>Delete</button></div>
-        <div style="font-size:13px;color:var(--muted);margin-top:4px">Rename it by clicking the title, change the colour with the dot. Tasks here are not tied to a client. Add one below, or drag any task onto this battlefront in the sidebar.</div></div>
+</div>
         <${SR.FrontTabs} front=${AF} me=${me} clients=${clients} allTasks=${tasks} onToggle=${toggle} onOpen=${openFn} onPatch=${patch} tasksNode=${html`<${SR.TaskList} ...${taskProps} selected=${selected} tasks=${tasks.filter(function (t) { return t.clientId === AF.id && (!t.done || settling[t.id] || t.doneDay === SR.TODAY); })} flat=${false} dnd=${true} showClient=${false} qFront=${AF.id} lockFront=${true} />`} />
       </div>`; }
     else if (screen === 'mytasks') body = html`<${SR.Home} ...${taskProps} who=${who} setWho=${setWho} openClient=${openClient} me=${me} />`;
     else if (screen === 'clients') body = html`<${SR.Clients} tasks=${tasks} clients=${clients} openClient=${openClient} go=${startOnboard} />`;
     else if (screen === 'onboard') body = html`<${SR.Onboarding} draft=${draft} step=${step} proj=${proj} setProj=${setProj} setField=${setField} next=${onbNext} back=${onbBack} reset=${onbReset} doneClient=${doneClient} openClient=${openClient} />`;
-    else if (screen === 'sales') body = html`<iframe class="sales-frame" title="Sales dashboard" src=${'./sales/index.html?v=' + (SR.BUILD || '1106m')}></iframe>`;
+    else if (screen === 'sales') body = html`<iframe class="sales-frame" title="Sales dashboard" src=${'./sales/index.html?v=' + (SR.BUILD || '1106n')}></iframe>`;
     else if (screen === 'finance') body = html`<${SR.Finance} clients=${clients} />`;
     else if (screen === 'drive') body = html`<${SR.Drive} />`;
     else if (screen === 'results') body = html`<${SR.Results} clients=${clients} resPick=${resPick} setResPick=${setResPick} period=${period} setPeriod=${setPeriod} imported=${imported} doImport=${function (id) { setImported(function (o) { var n = Object.assign({}, o); n[id] = true; return n; }); }} />`;

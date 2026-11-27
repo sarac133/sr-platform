@@ -2219,41 +2219,67 @@ window.SR = window.SR || {};
       var pc = prog(M), d = daysLeft(M), showT = !!(G.showTasks || {})[F.id], ts = tasksOf(M), open = ts.filter(function (t) { return !t.done; }), done = ts.filter(function (t) { return t.done && t.doneDay === SR.TODAY; });
       var people = SR.TEAM.slice(), cx = ctxFor(M), groups = {};
       Object.keys(SYNC).forEach(function (k) { (groups[SYNC[k].g] = groups[SYNC[k].g] || []).push(k); });
-      detail = html`<div class="gl-right" key=${M.id}>
-        <div class="gl-hero"><${Ring} size=${124} pct=${pc} color=${lc(M)} label=${true} />
-          <div class="gl-hm"><h2 contentEditable="true" suppressContentEditableWarning=${true} spellcheck="false" onBlur=${function (e) { var v = e.currentTarget.textContent.trim(); if (v && v !== M.name) upd(M, { name: v }); }} onKeyDown=${function (e) { if (e.key === 'Enter') { e.preventDefault(); e.currentTarget.blur(); } }}>${M.name}</h2>
-            <input class="gl-why" placeholder="Why does this matter? (click to write)" value=${M.why || ''} onChange=${function (e) { upd(M, { why: e.target.value }); }} />
-            <div class="gl-stats">${showT ? html`<span><b>${ts.filter(function (t) { return t.done; }).length}</b> <i>of ${ts.length} tasks done</i></span>` : html`<span><b>${(M.targets || []).length}</b> <i>targets</i></span>`}<span><b>${d == null ? '–' : Math.abs(d)}</b> <i>${d != null && d < 0 ? 'days late' : 'days left'}</i></span>
-              <label class="gl-due"><i>Start</i><input type="date" value=${M.start || ''} onChange=${function (e) { upd(M, { start: e.target.value }); }} /></label>
-              <label class="gl-due"><i>Due</i><input type="date" value=${M.due || ''} onChange=${function (e) { upd(M, { due: e.target.value }); }} /></label><button type="button" class="gl-x" onClick=${function () { delMission(M); }}>Delete mission</button></div></div></div>
+      /* 1106n: mission page. Hero, target cards, habits with streak bars, tasks beside them */
+      var st0 = M.start || '', el = (st0 && M.due && M.due > st0) ? Math.max(0, Math.min(100, Math.round((new Date(SR.TODAY + 'T12:00:00') - new Date(st0 + 'T12:00:00')) / (new Date(M.due + 'T12:00:00') - new Date(st0 + 'T12:00:00')) * 100))) : null;
+      var pace = pc >= 100 ? ['Done', 'ok'] : d != null && d < 0 ? ['Overdue', 'bad'] : el == null ? null : pc + 10 >= el ? ['On track', 'ok'] : pc + 25 >= el ? ['A bit behind', 'warn'] : ['Behind', 'bad'];
+      var tDone = ts.filter(function (x) { return x.done; }).length;
+      var days14 = []; for (var di = 13; di >= 0; di--) days14.push(addD(SR.TODAY, -di));
+      var schedTxt = function (h) { var ds = h.days || [1, 2, 3, 4, 5]; return ds.length >= 7 ? 'Daily' : ds.length === 5 && [1, 2, 3, 4, 5].every(function (x) { return ds.indexOf(x) > -1; }) ? 'Weekdays' : ds.length + ' a week'; };
+      var habs = M.habits || [], todayH = habs.filter(function (h) { return sched(h, SR.TODAY) && who(h).indexOf(me) > -1; }), todayD = todayH.filter(function (h) { return ticked(me, h.id, SR.TODAY); }).length;
+      var rmTarget = function (x) { SR.undoable('Target removed. Ctrl+Z to undo', function () { M.targets = M.targets.filter(function (y) { return y !== x; }); save(); }); };
+      var tcard = function (x) {
+        var v = tval(x, cx), q = pct(v, x.goal), sy = SYNC[x.kind], r = sy && !sy.now ? rangeOf(x, M) : null, u = sy && sy.unit ? sy.unit : '';
+        return html`<div class="ms-tc" key=${x.id} style=${'--tc:' + (q >= 100 ? '#4ade80' : color)}>
+          <div class="ms-tch"><input class="ms-tn" value=${x.name} aria-label="Target name" onChange=${function (e) { x.name = e.target.value; save(); }} /><b class="ms-tp">${q}%</b><button type="button" class="ms-rm" title="Remove target" aria-label="Remove target" onClick=${function () { rmTarget(x); }}>×</button></div>
+          <div class="ms-tv">${sy ? html`<b>${(+v || 0).toLocaleString()}${u}</b>` : html`<input class="ms-big" type="number" value=${x.cur || 0} aria-label="Current value" onChange=${function (e) { x.cur = +e.target.value || 0; save(); }} />`}</div>
+          <div class="ms-tof">of <input class="ms-goal" type="number" value=${x.goal || 0} aria-label="Goal" onChange=${function (e) { x.goal = +e.target.value || 0; save(); }} />${u}</div>
+          <div class="ms-bar"><i style=${'width:' + q + '%'}></i></div>
+          <div class="ms-tft">${sy ? html`<span class="ms-sy" title=${sy.g}>⟳ Synced</span>${sy.now ? html`<span>right now</span>` : html`<select class="ms-sel" value=${x.rm || 'month'} aria-label="Period" onChange=${function (e) { x.rm = e.target.value; save(); }}>${RM.map(function (o) { return html`<option value=${o[0]}>${o[1]}</option>`; })}</select>`}` : html`<span>Manual number</span>`}</div>
+          ${sy && !sy.now && x.rm === 'last' ? html`<div class="ms-tft"><input class="ms-goal" type="number" min="1" value=${x.rn || 30} aria-label="Days" onChange=${function (e) { x.rn = +e.target.value || 30; save(); }} /><span>days</span></div>` : null}
+          ${sy && !sy.now && x.rm === 'custom' ? html`<div class="ms-tft"><input type="date" class="ms-dt" value=${x.rf || ''} aria-label="From" onChange=${function (e) { x.rf = e.target.value; save(); }} /><span>to</span><input type="date" class="ms-dt" value=${x.rt || ''} aria-label="To" onChange=${function (e) { x.rt = e.target.value; save(); }} /></div>` : null}
+          ${r ? html`<div class="ms-rng">${short(r[0])} to ${short(r[1])}</div>` : null}
+        </div>`;
+      };
+      var addT = html`<label class="ms-tc ms-add"><span class="mc-plus">+</span><b>Add target</b><select value="" aria-label="Add target" onChange=${function (e) { var k = e.target.value; if (!k) return; var nm = k === 'manual' ? 'New target' : SYNC[k].l, nt = { id: 't' + Date.now().toString(36), name: nm, kind: k, cur: 0, rm: 'month', rn: 30 }; nt.goal = defGoal(k, nt, cx); M.targets = (M.targets || []).concat([nt]); save(); }}><option value="">Pick what to track</option><option value="manual">Manual number</option>${Object.keys(groups).map(function (g) { return html`<optgroup label=${'Synced: ' + g}>${groups[g].map(function (k) { return html`<option value=${k}>${SYNC[k].l}</option>`; })}</optgroup>`; })}</select></label>`;
+      var hrow = function (h) {
+        var P2 = who(h), best = Math.max.apply(null, P2.map(function (n) { return SR.streak(n, h); }).concat([0]));
+        return html`<div class="ms-hr" key=${h.id}>
+          <div class="ms-hk">${P2.map(function (n) { return html`<${Tick} key=${n} n=${n} h=${h} me=${me} re=${re} />`; })}</div>
+          <div class="ms-hn"><div class="ms-hl"><input class="ms-hname" value=${h.name} aria-label="Habit name" onChange=${function (e) { h.name = e.target.value; save(); }} /><span class="ms-chip">${schedTxt(h)}</span></div>
+            <small class=${best ? 'on' : ''}>${best ? best + ' day streak' : 'No streak yet'}${h.mode === 'owned' ? ' · ' + h.owner : P2.length > 1 ? ' · everyone · team ' + SR.teamStreak(h) : ''}</small></div>
+          <div class="ms-hb" aria-label="Last 14 days">${days14.map(function (dy) { var on = sched(h, dy), n = P2.filter(function (x) { return ticked(x, h.id, dy); }).length; return html`<i key=${dy} title=${dy + (on ? ' · ' + n + ' of ' + P2.length : ' · rest day')} class=${(!on ? 'off' : n === P2.length ? 'full' : n ? 'part' : '') + (dy === SR.TODAY ? ' today' : '')}></i>`; })}</div>
+          <button type="button" class="ms-rm" title="Remove habit" aria-label="Remove habit" onClick=${function () { SR.undoable('Habit "' + h.name + '" removed. Ctrl+Z to undo', function () { M.habits = M.habits.filter(function (x) { return x !== h; }); save(); }); }}>×</button></div>`;
+      };
+      detail = html`<div class="gl-right ms" key=${M.id} style=${'--mcol:' + color}>
+        <div class="ms-hero">
+          <div class="ms-hm"><div class="ms-k">Mission${pace ? html`<span class=${'ms-pace ' + pace[1]}><i></i>${pace[0]}</span>` : null}</div>
+            <h2 contentEditable="true" suppressContentEditableWarning=${true} spellcheck="false" onBlur=${function (e) { var v = e.currentTarget.textContent.trim(); if (v && v !== M.name) upd(M, { name: v }); }} onKeyDown=${function (e) { if (e.key === 'Enter') { e.preventDefault(); e.currentTarget.blur(); } }}>${M.name}</h2>
+            <input class="ms-why" placeholder="Why does this matter? Click to write" value=${M.why || ''} onChange=${function (e) { upd(M, { why: e.target.value }); }} />
+            <div class="ms-track"><div class="ms-fill" style=${'width:' + pc + '%'}></div>${el != null ? html`<span class="ms-now" style=${'left:' + el + '%'} title="Where you should be today"><em>Today</em></span>` : null}</div>
+            <div class="ms-ends"><span>${M.start ? short(M.start) : 'No start'}</span><span>${M.due ? short(M.due) : 'No due date'}</span></div></div>
+          <div class="ms-big2"><b>${pc}%</b><small>complete</small></div>
+          <div class="ms-side">
+            <label><span>Start</span><input type="date" value=${M.start || ''} onChange=${function (e) { upd(M, { start: e.target.value }); }} /></label>
+            <label><span>Due</span><input type="date" value=${M.due || ''} onChange=${function (e) { upd(M, { due: e.target.value }); }} /></label>
+            <div><span>${d != null && d < 0 ? 'Late by' : 'Time left'}</span><b>${d == null ? '–' : Math.abs(d) + (Math.abs(d) === 1 ? ' day' : ' days')}</b></div>
+            <div><span>${showT ? 'Tasks done' : 'Targets'}</span><b>${showT ? tDone + ' of ' + ts.length : (M.targets || []).length}</b></div>
+            <button type="button" class="ms-del" onClick=${function () { delMission(M); }}>Delete mission</button></div>
+        </div>
 
-        <div class="gl-sec">TARGETS</div>
-        ${(M.targets || []).map(function (t) { var v = tval(t, cx), pcT = pct(v, t.goal), sy = SYNC[t.kind], r = sy && !sy.now ? rangeOf(t, M) : null; return html`<div class="gl-tw" key=${t.id}><div class="gl-tr">
-          <input class="gl-tn" value=${t.name} onChange=${function (e) { t.name = e.target.value; save(); }} />
-          <div class="gl-bar"><i style=${'width:' + pcT + '%;background:' + (pcT >= 100 ? '#4ade80' : color)}></i></div>
-          <span class="gl-nums">${sy ? html`<b>${v.toLocaleString()}${sy.unit || ''}</b>` : html`<input class="gl-num" type="number" value=${t.cur || 0} onChange=${function (e) { t.cur = +e.target.value || 0; save(); }} />`} / <input class="gl-num" type="number" value=${t.goal || 0} onChange=${function (e) { t.goal = +e.target.value || 0; save(); }} />${sy && sy.unit ? sy.unit : ''}</span>
-          <button type="button" class="gl-rm" title="Remove target" onClick=${function () { SR.undoable('Target removed. Ctrl+Z to undo', function () { M.targets = M.targets.filter(function (x) { return x !== t; }); save(); }); }}>×</button></div>
-          ${sy ? html`<div class="gl-rg"><span class="gl-sy">⟳ Synced</span><span class="gl-src">${sy.g}</span>
-            ${sy.now ? html`<span class="gl-src">right now</span>` : html`<select class="gl-sel" value=${t.rm || 'month'} onChange=${function (e) { t.rm = e.target.value; save(); }}>${RM.map(function (o) { return html`<option value=${o[0]}>${o[1]}</option>`; })}</select>
-            ${(t.rm === 'last') ? html`<input class="gl-num" type="number" min="1" value=${t.rn || 30} onChange=${function (e) { t.rn = +e.target.value || 30; save(); }} /><span class="gl-src">days</span>` : null}
-            ${(t.rm === 'custom') ? html`<input type="date" class="gl-dt2" value=${t.rf || ''} onChange=${function (e) { t.rf = e.target.value; save(); }} /><span class="gl-src">to</span><input type="date" class="gl-dt2" value=${t.rt || ''} onChange=${function (e) { t.rt = e.target.value; save(); }} />` : null}
-            <span class="gl-src">${short(r[0])} to ${short(r[1])}</span>`}</div>` : null}</div>`; })}
-        <div class="gl-add"><select class="gl-sel" value="" onChange=${function (e) { var k = e.target.value; if (!k) return; var nm = k === 'manual' ? 'New target' : SYNC[k].l, nt = { id: 't' + Date.now().toString(36), name: nm, kind: k, cur: 0, rm: 'month', rn: 30 }; nt.goal = defGoal(k, nt, cx); M.targets = (M.targets || []).concat([nt]); save(); }}><option value="">+ Add target</option><option value="manual">Manual number</option>${Object.keys(groups).map(function (g) { return html`<optgroup label=${'Synced: ' + g}>${groups[g].map(function (k) { return html`<option value=${k}>${SYNC[k].l}</option>`; })}</optgroup>`; })}</select></div>
+        <div class="ms-sec">Targets <small>${(M.targets || []).length ? 'Progress counts toward the mission' : 'Add a number to aim for'}</small></div>
+        <div class="ms-tg">${(M.targets || []).map(tcard)}${addT}</div>
 
-        <div class="gl-sec" style="margin-top:26px">HABITS · THIS WEEK <span class="gl-hint">each person ticks their own</span></div>
-        ${(M.habits || []).map(function (h) { var P2 = who(h), days = wkDays(); return html`<div class="gl-hr" key=${h.id}>
-          <div class="gl-hn"><input class="gl-hname" value=${h.name} onChange=${function (e) { h.name = e.target.value; save(); }} /><small>${h.mode === 'owned' ? 'Daily · owner ' + h.owner : 'Everyone ticks'}${P2.length > 1 ? ' · team streak ' + SR.teamStreak(h) : ''}</small></div>
-          <div class="gl-wk">${days.map(function (dy) { return html`<${Dot} key=${dy} h=${h} day=${dy} people=${P2} />`; })}</div>
-          <div class="gl-hr2"><div class="gl-st">${P2.map(function (n) { return html`<span key=${n} title=${n + ' streak'}>${SR.Avatar(n, 20)} <em>🔥 ${SR.streak(n, h)}</em></span>`; })}</div>
-            <div class="gl-tks"><small>Today</small>${P2.map(function (n) { return html`<${Tick} key=${n} n=${n} h=${h} me=${me} re=${re} />`; })}</div></div>
-          <button type="button" class="gl-rm" title="Remove habit" onClick=${function () { SR.undoable('Habit "' + h.name + '" removed. Ctrl+Z to undo', function () { M.habits = M.habits.filter(function (x) { return x !== h; }); save(); }); }}>×</button></div>`; })}
-        <div class="gl-add"><select class="gl-sel" value="" onChange=${function (e) { var k = e.target.value; if (!k) return; var o = k === 'shared' ? '' : k.slice(2); M.habits = (M.habits || []).concat([{ id: 'h' + Date.now().toString(36), name: 'New habit', mode: o ? 'owned' : 'shared', owner: o, days: [1, 2, 3, 4, 5] }]); save(); }}><option value="">+ Add habit</option><option value="shared">Shared, everyone ticks</option>${people.map(function (n) { return html`<option value=${'o:' + n}>Owned by ${n}</option>`; })}</select></div>
+        <div class="ms-two">
+          <div class="ms-pan"><div class="ms-ph"><b>Habits</b><small>recurring work</small><span class="ms-sp"></span><small>${todayH.length ? todayD + ' of ' + todayH.length + ' done today' : 'Each person ticks their own'}</small></div>
+            ${habs.length ? habs.map(hrow) : html`<div class="ms-empty">No habits yet. Add the small things that move this mission every day.</div>`}
+            <div class="ms-pf"><select class="ms-sel" value="" aria-label="Add habit" onChange=${function (e) { var k = e.target.value; if (!k) return; var o = k === 'shared' ? '' : k.slice(2); M.habits = (M.habits || []).concat([{ id: 'h' + Date.now().toString(36), name: 'New habit', mode: o ? 'owned' : 'shared', owner: o, days: [1, 2, 3, 4, 5] }]); save(); }}><option value="">+ Add habit</option><option value="shared">Shared, everyone ticks</option>${people.map(function (n) { return html`<option value=${'o:' + n}>Owned by ${n}</option>`; })}</select></div></div>
 
-        <div class="gl-sec" style="margin-top:26px">TASKS ${showT ? html`<span class="gl-hint">every task on this battlefront shows up here on its own</span>` : html`<span class="gl-hint">hidden</span>`}<button type="button" class="gl-tg" onClick=${function () { var h = Object.assign({}, G.showTasks || {}); h[F.id] = !showT; G.showTasks = h; save(); }}>${showT ? 'Hide tasks' : 'Show tasks'}</button></div>
-        ${showT ? open.concat(done).map(function (t) { return html`<div class="gl-tk2" key=${t.id}><button type="button" class=${'gl-cb' + (t.done ? ' d' : '')} aria-label="Tick task" onClick=${function () { p.onToggle(t.id); setTimeout(re, 50); }}>${t.done ? '✓' : ''}</button><span class=${t.done ? 'dn' : ''} onClick=${function () { p.onOpen(t.id); }}>${t.name}</span><span class="gl-sp"></span>
-          ${ms.length > 1 ? html`<select class="gl-sel gl-ms" value=${t.mission || ''} title="Which mission this task counts for" onChange=${function (e) { p.onPatch(t.id, { mission: e.target.value }); setTimeout(re, 50); }}><option value="">All missions</option>${ms.map(function (x) { return html`<option value=${x.id}>${x.name}</option>`; })}</select>` : null}
-          <span class="gl-dt">${t.date || ''}</span>${t.owner ? SR.Avatar(t.owner, 22) : null}</div>`; }) : null}
-        ${showT && ts.length === 0 ? html`<div class="gl-empty">No tasks on this battlefront yet. Add one on the Tasks tab.</div>` : null}
+          <div class="ms-pan"><div class="ms-ph"><b>Tasks</b><small>${showT ? 'from this battlefront' : 'hidden'}</small><span class="ms-sp"></span><button type="button" class="ms-tg2" onClick=${function () { var hh = Object.assign({}, G.showTasks || {}); hh[F.id] = !showT; G.showTasks = hh; save(); }}>${showT ? 'Hide tasks' : 'Show tasks'}</button></div>
+            ${showT ? open.concat(done).map(function (x) { return html`<div class="ms-tk" key=${x.id}><button type="button" class=${'gl-cb' + (x.done ? ' d' : '')} aria-label="Tick task" onClick=${function () { p.onToggle(x.id); setTimeout(re, 50); }}>${x.done ? '✓' : ''}</button><span class=${'ms-tkn' + (x.done ? ' dn' : '')} onClick=${function () { p.onOpen(x.id); }}>${x.name}</span>
+              ${ms.length > 1 ? html`<select class="ms-sel ms-ms" value=${x.mission || ''} title="Which mission this task counts for" onChange=${function (e) { p.onPatch(x.id, { mission: e.target.value }); setTimeout(re, 50); }}><option value="">All missions</option>${ms.map(function (y) { return html`<option value=${y.id}>${y.name}</option>`; })}</select>` : null}
+              <span class="ms-dt2">${x.date ? short(x.date) : ''}</span>${x.owner ? SR.Avatar(x.owner, 20) : null}</div>`; }) : html`<div class="ms-empty">Show tasks to count them in this mission's progress.</div>`}
+            ${showT && ts.length === 0 ? html`<div class="ms-empty">No tasks here yet. Add one on the Tasks tab.</div>` : null}</div>
+        </div>
       </div>`;
     }
     if (detail) return html`<div class="gl gl-one"><button type="button" class="mc-back" onClick=${function () { setSel(''); }}><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>All missions</button>${detail}</div>`;
