@@ -2111,3 +2111,8 @@ html,body{background:var(--bg,#141415)}
 .cl-sort{margin-left:auto}
 .cl-card{padding:4px!important}
 }
+
+/* 1106l: blurred mountain behind the whole app, under a veil so it is barely visible and text always reads */
+.nsb{background:linear-gradient(180deg,rgba(244,244,241,.86),rgba(244,244,241,.92)),url(bg-mountain.webp) center/cover no-repeat fixed,#F4F4F1!important}
+.nsb.nsbd{background:linear-gradient(180deg,rgba(15,15,17,.70),rgba(13,13,15,.80)),url(bg-mountain.webp) center/cover no-repeat fixed,#141415!important}
+html,body{background-color:var(--bg,#141415)}

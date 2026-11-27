@@ -198,10 +198,12 @@ window.SR = window.SR || {};
   /* ---- editable text, Notion style: click a title or description to change it ---- */
   SR.uiprefs = SR.uiprefs || {};
   SR.uiprefs.texts = SR.uiprefs.texts || {}; SR.uiprefs.labels = SR.uiprefs.labels || {}; SR.uiprefs.icons = SR.uiprefs.icons || {}; SR.uiprefs.order = SR.uiprefs.order || [];
-  /* Eclipse mark: glass app icon with a crescent moon */
+  /* 1106l: new Eclipse mark, dark tile with a glowing crescent rim (eclipse) */
   SR.Logo = function (size, tile) {
-    var s = size || 22; return html`<svg width=${s} height=${s} viewBox="0 0 200 200" role="img" aria-label="Eclipse" style="flex:none;display:block"><defs><linearGradient id="srg1" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#2a2f55"/><stop offset="1" stop-color="#0d0e1c"/></linearGradient><linearGradient id="srg2" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fff" stop-opacity=".9"/><stop offset="1" stop-color="#a9b4ff" stop-opacity=".35"/></linearGradient></defs><rect x="8" y="8" width="184" height="184" rx="48" fill="url(#srg1)" stroke="#4a5090" stroke-width="2"/><circle cx="100" cy="102" r="50" fill="url(#srg2)"/><circle cx="118" cy="91" r="48" fill="#0d0e1c"/><path d="M30 62 Q100 8 170 62" stroke="#fff" stroke-opacity=".25" fill="none" stroke-width="4" stroke-linecap="round"/></svg>`;
+    var s = size || 22, u = 'e' + (SR._lgN = (SR._lgN || 0) + 1);
+    return html`<svg width=${s} height=${s} viewBox="0 0 200 200" role="img" aria-label="Eclipse" style="flex:none;display:block" dangerouslySetInnerHTML=${{ __html: LOGO_SVG.replace(/ec([TRG])/g, u + '$1') }}></svg>`;
   };
+  var LOGO_SVG = '<defs><linearGradient id="ecT" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#121318"/><stop offset="1" stop-color="#07080A"/></linearGradient><linearGradient id="ecR" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#FBF5E6"/><stop offset="1" stop-color="#CDBE98"/></linearGradient><filter id="ecG" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="9"/></filter></defs><rect x="5" y="5" width="190" height="190" rx="44" fill="url(#ecT)" stroke="#24262C" stroke-width="2"/><circle cx="97" cy="103" r="53" fill="#E9DDBE" opacity=".5" filter="url(#ecG)"/><circle cx="97" cy="103" r="53" fill="url(#ecR)"/><circle cx="102" cy="99" r="52" fill="#07080A"/>';
 
   SR.Ed = function (p) {
     var tk = React.useState(0), setT = tk[1], T = SR.uiprefs.texts || (SR.uiprefs.texts = {}), has = Object.prototype.hasOwnProperty.call(T, p.id), v = has ? T[p.id] : (p.def || '');
