@@ -34,12 +34,10 @@ window.SR = window.SR || {};
     var liveCount = p.clients.length, slots = 14;
     var st0 = p.settling || {};
     var doneCount = p.tasks.filter(function (t) { return t.done; }).length;
-    var vws = useState(function () { try { return localStorage.getItem('sr_view') || 'list'; } catch (e) { return 'list'; } }), view = vws[0], setViewS = vws[1];
+    var vws = useState(function () { try { var v = localStorage.getItem('sr_view') || 'date'; return v === 'people' ? 'date' : v; } catch (e) { return 'date'; } }), view = vws[0], setViewS = vws[1];
     var setView = function (v) { setViewS(v); try { localStorage.setItem('sr_view', v); } catch (e) {} };
     var dys = useState('all'), day = dys[0], setDay = dys[1];
-    var cfs = useState(function () { try { return localStorage.getItem('sr_hcf') || ''; } catch (e) { return ''; } }), cf = cfs[0], setCfS = cfs[1];
-    var setCf = function (v) { setCfS(v); try { localStorage.setItem('sr_hcf', v); } catch (e) {} };
-    var qs = useState(''), q = qs[0], setQ = qs[1];
+    var cf = '', q = ''; /* 1106e: client filter and task search removed from Home */
     var dps = useState(''), dpick = dps[0], setDpick = dps[1];
     var lts = useState(false), later = lts[0], setLater = lts[1];
     var cbs = useState({}), colB = cbs[0], setColB = cbs[1];
@@ -62,13 +60,9 @@ window.SR = window.SR || {};
     return html`<div ref=${hr} class=${'home' + (narrow ? ' narrow' : '')} style="display:flex;flex-direction:column;gap:20px">
       <div><div style="font-size:14px;color:var(--muted);margin-bottom:6px">${(function () { var n = SR.nowParts(); return n.date + ' · ' + n.time + ' ' + n.zone; })()}</div>${H1((function () { var h = new Date().getHours(); return (h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening') + (p.me ? ', ' + String(p.me).split(' ')[0] : ''); })())}<${SR.Ed} tag="p" id="home.desc" def="" ph="Add a description" style="margin:6px 0 0;font-size:14px;color:var(--muted)" /></div>
       <section style="padding:4px 0">
-        <div class="ntabs hd-row" role="tablist" aria-label="View">${[['list', 'List'], ['date', 'By date'], ['people', 'Workload'], ['client', 'By client']].map(function (v) { return html`<button key=${v[0]} type="button" role="tab" aria-selected=${view === v[0]} class=${view === v[0] ? 'on' : ''} onClick=${function () { setView(v[0]); }}>${v[1]}</button>`; })}<span class="sp"></span>
-          <div class="nfil hd-fil" role="group" aria-label="Filter by person" style="padding-bottom:5px">${[['all', 'Everyone']].concat(SR.TEAM.map(function (n) { return [n, n]; })).map(function (c) { return html`<button key=${c[0]} type="button" class=${'nchip' + (who === c[0] ? ' on' : '')} aria-pressed=${who === c[0]} onClick=${function () { p.setWho(c[0]); }}>${c[1]} <span style="opacity:.55">${chipCount(c[0])}</span></button>`; })}</div>
-        </div>
-        <div class="hd-flt" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px">
-          <select class="cal-in" aria-label="Filter by client" value=${cf} onChange=${function (e) { setCf(e.target.value); }} style="max-width:220px"><option value="">All clients</option>${p.clients.map(function (c) { return html`<option key=${c.id} value=${c.id}>${c.name}</option>`; })}${SR.fronts([]).map(function (f) { return html`<option key=${f.id} value=${f.id}>${f.name}</option>`; })}</select>
-          <input class="cal-in" type="search" placeholder="Search tasks" aria-label="Search tasks" value=${q} onInput=${function (e) { setQ(e.target.value); }} style="max-width:220px" />
-          ${(cf || q) ? html`<button type="button" class="nchip" onClick=${function () { setCf(''); setQ(''); }}>Clear filters</button>` : null}
+        <div class="hm-bar">
+          <div class="hm-seg" role="tablist" aria-label="View">${[['date', 'By date'], ['list', 'List'], ['client', 'By client']].map(function (v) { return html`<button key=${v[0]} type="button" role="tab" aria-selected=${view === v[0]} class=${view === v[0] ? 'on' : ''} onClick=${function () { setView(v[0]); }}>${v[1]}</button>`; })}</div>
+          <div class="hm-seg hm-who" role="group" aria-label="Filter by person">${[['all', 'Everyone']].concat(SR.TEAM.map(function (n) { return [n, n]; })).map(function (c) { return html`<button key=${c[0]} type="button" class=${who === c[0] ? 'on' : ''} aria-pressed=${who === c[0]} onClick=${function () { p.setWho(c[0]); }}>${c[0] === 'all' ? null : html`<span class="hm-av">${String(c[1]).slice(0, 2).toUpperCase()}</span>`}<span>${c[1]}</span><span class="hm-n">${chipCount(c[0])}</span></button>`; })}</div>
         </div>
         <div style="height:10px"></div>
         ${view === 'client' ? (function () {

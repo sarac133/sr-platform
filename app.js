@@ -25,13 +25,19 @@
     var navRef = React.useRef(null); SR.useFlip(navRef, '.sr-navrow[data-fk]', 'data-fk');
     var setClientsOpen = function (v) { setClientsOpenS(v); try { localStorage.setItem('sr_navclients', v ? '1' : '0'); } catch (e) {} };
     var fo = useState(function () { try { return localStorage.getItem('sr_navfronts') === '1'; } catch (e) { return false; } }); var frontsOpen = fo[0], setFrontsOpenS = fo[1];
-    // 1106d: glass icon rail with flyouts (desktop)
+    // 1106e: glass icon rail with flyouts (desktop)
     var flS = useState(null), fly = flS[0], setFly = flS[1];
     var fpS = useState(function () { try { return localStorage.getItem('sr_railpin') || ''; } catch (e) { return ''; } }), flyPin = fpS[0], setFlyPinS = fpS[1];
     var setFlyPin = function (v) { setFlyPinS(v); try { if (v) localStorage.setItem('sr_railpin', v); else localStorage.removeItem('sr_railpin'); } catch (e) {} };
     var fqS = useState(''), flyQ = fqS[0], setFlyQ = fqS[1];
     var sbS = useState(function () { try { return +localStorage.getItem('sr_salesbadge') || 0; } catch (e) { return 0; } }), salesBadge = sbS[0], setSalesBadge = sbS[1];
     useEffect(function () { var on = function (e) { if (e.data && e.data.sr === 'badge' && typeof e.data.n === 'number') { setSalesBadge(e.data.n); try { localStorage.setItem('sr_salesbadge', String(e.data.n)); } catch (x) {} } }; window.addEventListener('message', on); return function () { window.removeEventListener('message', on); }; }, []);
+    // 1106e: the desktop menu opens wide (labels, groups, inline lists) or folds to the icon rail. Cmd/Ctrl + \\ toggles it.
+    var nmS = useState(function () { try { return localStorage.getItem('sr_navmini') === '1'; } catch (e) { return false; } }), navMini = nmS[0], setNavMiniS = nmS[1];
+    var setNavMini = function (v) { setNavMiniS(v); setFly(null); try { localStorage.setItem('sr_navmini', v ? '1' : '0'); } catch (e) {} };
+    var nxS = useState(function () { try { return JSON.parse(localStorage.getItem('sr_navx') || '{"fronts":1,"clients":0}'); } catch (e) { return { fronts: 1, clients: 0 }; } }), navX = nxS[0], setNavXS = nxS[1];
+    var togNavX = function (k) { setNavXS(function (o) { var n = Object.assign({}, o); n[k] = o[k] ? 0 : 1; try { localStorage.setItem('sr_navx', JSON.stringify(n)); } catch (e) {} return n; }); };
+    useEffect(function () { var k = function (e) { if ((e.metaKey || e.ctrlKey) && e.key === '\\') { e.preventDefault(); setNavMiniS(function (v) { try { localStorage.setItem('sr_navmini', v ? '0' : '1'); } catch (x) {} return !v; }); setFly(null); } }; window.addEventListener('keydown', k); return function () { window.removeEventListener('keydown', k); }; }, []);
     useEffect(function () { var k = function (e) { if (e.key === 'Escape') setFly(null); }; window.addEventListener('keydown', k); return function () { window.removeEventListener('keydown', k); }; }, []);
     var setFrontsOpen = function (v) { setFrontsOpenS(v); try { localStorage.setItem('sr_navfronts', v ? '1' : '0'); } catch (e) {} };
     var na = useState(false); var navAuto = na[0], setNavAuto = na[1];
@@ -722,7 +728,8 @@
       <div class="sr-nresize" style=${compact ? 'display:none' : ''} title="Drag to resize, double-click to reset" onDoubleClick=${function () { setNavW(232); try { localStorage.setItem('sr_navw', '232'); } catch (x) {} }} onMouseDown=${function (e) { e.preventDefault(); var x0 = e.clientX, w0 = navW, last = w0; document.body.style.cursor = 'ew-resize'; var mv = function (ev) { last = Math.max(200, Math.min(420, w0 + ev.clientX - x0)); setNavW(last); }; var up = function () { document.removeEventListener('mousemove', mv); document.removeEventListener('mouseup', up); document.body.style.cursor = ''; try { localStorage.setItem('sr_navw', String(last)); } catch (x) {} }; document.addEventListener('mousemove', mv); document.addEventListener('mouseup', up); }}></div>
     </nav>`;
     var useRail = vw > 860;
-    var flyOpen = useRail ? (fly || flyPin || null) : null;
+    var wide = useRail && !navMini;
+    var flyOpen = useRail && !wide ? (fly || flyPin || null) : null;
     var flyPick = function (fn) { fn(); setOpenId(null); if (!flyPin) setFly(null); };
     var flyToggle = function (k) { if (flyOpen === k) { setFly(null); if (flyPin === k) setFlyPin(''); } else { setFly(k); setFlyQ(''); if (flyPin) setFlyPin(k); } };
     var railBtn = function (k, icon, label, on, click, badge) {
@@ -738,7 +745,7 @@
     };
     var flyFronts = function () {
       var fr = SR.fronts([]);
-      return html`${flyHead('fronts', 'Battlefronts')}
+      return html`${flyHead('fronts', 'Goals')}
         <div class="rf-list">
           <button type="button" class=${'rf-it' + (screen === 'overview' ? ' on' : '')} onClick=${function () { flyPick(function () { setScreen('overview'); }); }}><span class="rf-all">${SR.Icon('compass', 15)}</span><span class="nm">Overview</span></button>
           ${fr.map(function (f) { var on = screen === 'front' && activeFront === f.id; var n = openOf(f.id).length; return html`<button key=${f.id} type="button" class=${'rf-it' + (on ? ' on' : '')} onContextMenu=${function (e) { SR.frontMenu(e, f); }} onClick=${function () { flyPick(function () { setActiveFront(f.id); setScreen('front'); }); }}>${SR.FrontMark(f, 28)}<span class="nm">${f.name}</span>${n ? html`<span class="ct">${n}</span>` : null}</button>`; })}
@@ -759,21 +766,51 @@
     };
     var meIni = String(me || '?').split(/\s+/).map(function (w) { return w[0]; }).join('').slice(0, 2).toUpperCase();
     var frontsOn = ['overview', 'front', 'war'].indexOf(screen) > -1, clientsOn = ['clients', 'client', 'onboard'].indexOf(screen) > -1;
-    var rail = html`<div class=${'rl-sp' + (flyPin ? ' pinned' : '')} aria-hidden="true"></div>
-      <nav aria-label="Main" class="rl">
-        <button type="button" class="rl-logo" data-tip="Home" aria-label="Eclipse home" onClick=${go('home')}>${SR.Logo(30)}</button>
-        ${railBtn('home', 'house', 'Home', screen === 'home' || screen === 'mytasks', go('home'))}
-        ${railBtn('fronts', 'flag', 'Battlefronts', frontsOn, function () { flyToggle('fronts'); })}
-        ${railBtn('sales', 'trend', 'Sales', screen === 'sales', go('sales'), salesBadge)}
-        ${railBtn('clients', 'briefcase', 'Clients', clientsOn, function () { flyToggle('clients'); })}
-        <span class="rl-sep"></span>
-        ${railBtn('finance', 'wallet', 'Finance', screen === 'finance', go('finance'))}
-        ${railBtn('drive', 'drive', 'Drive', screen === 'drive', go('drive'))}
-        <span style="flex:1"></span>
-        ${railBtn('theme', theme === 'light' ? 'moon' : 'sun', theme === 'light' ? 'Dark mode' : 'Light mode', false, function () { setTheme(theme === 'light' ? 'dark' : 'light'); })}
+    var NI = SR.NavIcon;
+    var navItem = function (k, icon, label, on, click, badge, sub) {
+      var open = wide && sub && navX[sub];
+      return html`<button key=${k} type="button" class=${'rl-b' + (on ? ' on' : '') + (flyOpen === k ? ' open' : '')} data-tip=${wide ? null : label} aria-label=${label} aria-current=${on ? 'page' : null} onClick=${click}>${NI(icon, 19)}${wide ? html`<span class="rl-l">${label}</span>` : null}${badge ? html`<span class="rl-badge">${badge}</span>` : null}${wide && sub ? html`<span class=${'rl-chev' + (open ? ' open' : '')} role="button" aria-label=${(open ? 'Fold ' : 'Show ') + label} title=${open ? 'Fold list' : 'Show list'} onClick=${function (e) { e.stopPropagation(); togNavX(sub); }}>${NI('chev', 13)}</span>` : null}</button>`;
+    };
+    var navGroup = function (label, kids) { return html`<div class="rl-g" key=${label}>${wide ? html`<div class="rl-gl">${label}</div>` : html`<span class="rl-sep"></span>`}${kids}</div>`; };
+    var subFronts = function () {
+      return html`<div class="rl-sub">${SR.fronts([]).map(function (f) { var on = screen === 'front' && activeFront === f.id; var n = openOf(f.id).length; return html`<button key=${f.id} type="button" class=${'rl-si' + (on ? ' on' : '')} onContextMenu=${function (e) { SR.frontMenu(e, f); }} onClick=${function () { setActiveFront(f.id); setScreen('front'); setOpenId(null); }}>${SR.FrontMark(f, 20)}<span class="rl-l">${f.name}</span>${n ? html`<span class="rl-ct">${n}</span>` : null}</button>`; })}
+        ${newFront === null ? html`<button type="button" class="rl-si rl-add" onClick=${function () { setNewFront(''); }}><span class="rl-plus">+</span><span class="rl-l">New battlefront</span></button>` : html`<input class="rl-in" placeholder="Name it, press Enter" value=${newFront} ref=${function (el) { if (el && !el._f) { el._f = 1; el.focus(); } }} onInput=${function (e) { setNewFront(e.target.value); }} onBlur=${function () { if (!String(newFront || '').trim()) setNewFront(null); }} onKeyDown=${function (e) { if (e.key === 'Enter') { addFront(newFront); setNewFront(null); } else if (e.key === 'Escape') setNewFront(null); }} />`}</div>`;
+    };
+    var subClients = function () {
+      return html`<div class="rl-sub">${clients.map(function (c) { var on = screen === 'client' && activeClient === c.id; var n = openOf(c.id).length, d = dotOf(c.id); return html`<button key=${c.id} type="button" class=${'rl-si' + (on ? ' on' : '')} onContextMenu=${function (e) { SR.clientMenu(e, c); }} onClick=${function () { openClient(c.id); setOpenId(null); }}>${SR.ClientMark(c, 20, CIC[c.id])}<span class="rl-l">${shortN(c.name)}</span>${d ? html`<span class=${'rf-dot ' + d} title=${d === 'red' ? 'Overdue tasks' : 'Due today'}></span>` : null}${n ? html`<span class="rl-ct">${n}</span>` : null}</button>`; })}
+        <button type="button" class="rl-si rl-add" onClick=${startOnboard}><span class="rl-plus">+</span><span class="rl-l">Onboard client</span></button></div>`;
+    };
+    var navW2 = wide ? 248 : flyPin ? 360 : 60;
+    var rail = html`<div class=${'rl-sp' + (wide ? ' wide' : '') + (!wide && flyPin ? ' pinned' : '')} aria-hidden="true"></div>
+      <nav aria-label="Main" class=${'rl' + (wide ? ' wide' : '')}>
+        <div class="rl-top">
+          <button type="button" class="rl-logo" data-tip=${wide ? null : 'Home'} aria-label="Eclipse home" onClick=${go('home')}>${SR.Logo(26)}</button>
+          ${wide ? html`<span class="rl-name"><b>Eclipse</b><small>Sarac Ramsay</small></span>` : null}
+          <button type="button" class="rl-hide" data-tip=${wide ? null : 'Show menu'} title=${wide ? 'Hide menu (' + (/Mac/.test(navigator.platform || '') ? '⌘' : 'Ctrl') + ' \\)' : null} aria-label=${wide ? 'Hide menu' : 'Show menu'} onClick=${function () { setNavMini(wide); }}>${NI('sidebar', 17)}</button>
+        </div>
+        <div class="rl-scroll">
+          ${navGroup('Workspace', [
+            navItem('home', 'home', 'Home', screen === 'home' || screen === 'mytasks', go('home')),
+            navItem('fronts', 'goals', 'Goals', frontsOn, wide ? go('overview') : function () { flyToggle('fronts'); }, 0, 'fronts'),
+            wide && navX.fronts ? html`<div key="sf">${subFronts()}</div>` : null
+          ])}
+          ${navGroup('Growth', [
+            navItem('sales', 'sales', 'Sales', screen === 'sales', go('sales'), salesBadge),
+            navItem('clients', 'clients', 'Clients', clientsOn, wide ? go('clients') : function () { flyToggle('clients'); }, 0, 'clients'),
+            wide && navX.clients ? html`<div key="sc">${subClients()}</div>` : null
+          ])}
+          ${navGroup('Operations', [
+            navItem('finance', 'finance', 'Finance', screen === 'finance', go('finance')),
+            navItem('drive', 'drive', 'Drive', screen === 'drive', go('drive'))
+          ])}
+        </div>
+        <div class="rl-bot">
+          ${navItem('theme', theme === 'light' ? 'moon' : 'sun', theme === 'light' ? 'Dark mode' : 'Light mode', false, function () { setTheme(theme === 'light' ? 'dark' : 'light'); })}
+          ${navItem('settings', 'settings', 'Settings', false, function () { setSettingsOpen(true); })}
+        </div>
       </nav>
       ${flyOpen && !flyPin ? html`<div class="rf-bg" onMouseDown=${function () { setFly(null); }}></div>` : null}
-      ${flyOpen ? html`<aside key=${flyOpen} class=${'rf' + (flyPin ? ' pinned' : '')} aria-label=${flyOpen === 'fronts' ? 'Battlefronts' : 'Clients'}>${flyOpen === 'fronts' ? flyFronts() : flyClients()}</aside>` : null}`;
+      ${flyOpen ? html`<aside key=${flyOpen} class=${'rf' + (flyPin ? ' pinned' : '')} aria-label=${flyOpen === 'fronts' ? 'Goals' : 'Clients'}>${flyOpen === 'fronts' ? flyFronts() : flyClients()}</aside>` : null}`;
 
 
     var crumb = screen === 'client' ? 'Clients › ' + SR.clientById(clients, activeClient).name : { home: 'Home', clients: 'Clients', results: 'Results', finance: 'Finance', drive: 'Drive', onboard: 'New client', sales: 'Sales', calendar: 'Calendar', mytasks: 'My tasks', war: 'Battlefronts', front: 'Battlefronts › ' + (SR.FRONTS[activeFront] || (SR.uiprefs.fronts && SR.uiprefs.fronts[activeFront]) || {}).name }[screen];
@@ -802,7 +839,7 @@
     else if (screen === 'mytasks') body = html`<${SR.Home} ...${taskProps} who=${who} setWho=${setWho} openClient=${openClient} me=${me} />`;
     else if (screen === 'clients') body = html`<${SR.Clients} tasks=${tasks} clients=${clients} openClient=${openClient} go=${startOnboard} />`;
     else if (screen === 'onboard') body = html`<${SR.Onboarding} draft=${draft} step=${step} proj=${proj} setProj=${setProj} setField=${setField} next=${onbNext} back=${onbBack} reset=${onbReset} doneClient=${doneClient} openClient=${openClient} />`;
-    else if (screen === 'sales') body = html`<iframe class="sales-frame" title="Sales dashboard" src=${'./sales/index.html?v=' + (SR.BUILD || '1106d')}></iframe>`;
+    else if (screen === 'sales') body = html`<iframe class="sales-frame" title="Sales dashboard" src=${'./sales/index.html?v=' + (SR.BUILD || '1106e')}></iframe>`;
     else if (screen === 'finance') body = html`<${SR.Finance} clients=${clients} />`;
     else if (screen === 'drive') body = html`<${SR.Drive} />`;
     else if (screen === 'results') body = html`<${SR.Results} clients=${clients} resPick=${resPick} setResPick=${setResPick} period=${period} setPeriod=${setPeriod} imported=${imported} doImport=${function (id) { setImported(function (o) { var n = Object.assign({}, o); n[id] = true; return n; }); }} />`;
@@ -810,7 +847,7 @@
 
     var openTask = null; for (var i = 0; i < tasks.length; i++) if (tasks[i].id === openId) openTask = tasks[i];
     var pwNow = 392; try { pwNow = parseInt(getComputedStyle(document.documentElement).getPropertyValue('--panelw'), 10) || 392; } catch (e) {}
-    var dock = !!openTask && screen !== 'calendar' && (vw - (useRail ? (flyPin ? 360 : 60) : compact ? 64 : navW) - pwNow - 66) >= 720;
+    var dock = !!openTask && screen !== 'calendar' && (vw - (useRail ? navW2 : compact ? 64 : navW) - pwNow - 66) >= 720;
     var selCount = Object.keys(selected).filter(function (k) { return selected[k]; }).length;
     var where = '';
     if (openTask) {

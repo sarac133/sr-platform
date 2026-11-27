@@ -575,6 +575,24 @@ window.SR = window.SR || {};
     var z = size || 20;
     return html`<span class="sr-cmark sr-fmark" style=${'width:' + z + 'px;height:' + z + 'px;border-radius:' + Math.round(z / 3.4) + 'px'} aria-hidden="true">${SR.Icon(SR.frontIcon(f), Math.round(z * 0.62))}</span>`;
   };
+  /* 1106e: menu icons. One even 1.6 stroke on a 24 grid with soft corners, drawn to sit together like system symbols. */
+  var NAV_ICONS = {
+    home: '<path d="M4.2 10.4L12 4.2l7.8 6.2V18.6a1.9 1.9 0 01-1.9 1.9h-3.2v-4.9a1.2 1.2 0 00-1.2-1.2h-3a1.2 1.2 0 00-1.2 1.2v4.9H6.1a1.9 1.9 0 01-1.9-1.9z"/>',
+    goals: '<circle cx="12" cy="12" r="8.4"/><circle cx="12" cy="12" r="4.6"/><circle cx="12" cy="12" r="1.1" fill="currentColor" stroke="none"/>',
+    sales: '<rect x="3.6" y="3.6" width="16.8" height="16.8" rx="4.4"/><path d="M7.6 15.2l2.9-3.1 2.5 2.1 3.4-4.6"/><path d="M14.2 9.6h2.2v2.2"/>',
+    clients: '<circle cx="9.2" cy="8.6" r="3.3"/><path d="M3.6 19.4c.5-3.1 2.8-5 5.6-5s5.1 1.9 5.6 5"/><path d="M15.4 5.5a3.2 3.2 0 010 6.2"/><path d="M17.4 14.7c1.6.6 2.7 2.2 3 4.7"/>',
+    finance: '<rect x="2.9" y="5.4" width="18.2" height="13.2" rx="3"/><path d="M2.9 9.9h18.2"/><path d="M6.6 14.9h3.6"/>',
+    drive: '<path d="M3.4 7.3a2.3 2.3 0 012.3-2.3h3.4c.6 0 1.1.2 1.5.6l1.3 1.4h6.4a2.3 2.3 0 012.3 2.3v7.4a2.3 2.3 0 01-2.3 2.3H5.7a2.3 2.3 0 01-2.3-2.3z"/><path d="M3.4 10.2h17.2"/>',
+    settings: '<path d="M12.22 2h-.44a2 2 0 00-2 2v.18a2 2 0 01-1 1.73l-.43.25a2 2 0 01-2 0l-.15-.08a2 2 0 00-2.73.73l-.22.38a2 2 0 00.73 2.73l.15.1a2 2 0 011 1.72v.51a2 2 0 01-1 1.74l-.15.09a2 2 0 00-.73 2.73l.22.38a2 2 0 002.73.73l.15-.08a2 2 0 012 0l.43.25a2 2 0 011 1.73V20a2 2 0 002 2h.44a2 2 0 002-2v-.18a2 2 0 011-1.73l.43-.25a2 2 0 012 0l.15.08a2 2 0 002.73-.73l.22-.39a2 2 0 00-.73-2.73l-.15-.08a2 2 0 01-1-1.74v-.5a2 2 0 011-1.74l.15-.09a2 2 0 00.73-2.73l-.22-.38a2 2 0 00-2.73-.73l-.15.08a2 2 0 01-2 0l-.43-.25a2 2 0 01-1-1.73V4a2 2 0 00-2-2z" transform="translate(12 12) scale(.88) translate(-12 -12)"/><circle cx="12" cy="12" r="2.8"/>',
+    sun: '<circle cx="12" cy="12" r="3.9"/><path d="M12 2.9v1.6M12 19.5v1.6M5.6 5.6l1.1 1.1M17.3 17.3l1.1 1.1M2.9 12h1.6M19.5 12h1.6M5.6 18.4l1.1-1.1M17.3 6.7l1.1-1.1"/>',
+    moon: '<path d="M19.6 14.6A7.9 7.9 0 019.4 4.4a7.9 7.9 0 1010.2 10.2z"/>',
+    sidebar: '<rect x="3.2" y="4.6" width="17.6" height="14.8" rx="3.4"/><path d="M9.4 4.6v14.8"/><path d="M5.7 8.3h1.4M5.7 11h1.4"/>',
+    chev: '<path d="M9.6 6.4L15.2 12l-5.6 5.6"/>'
+  };
+  SR.NavIcon = function (name, size) {
+    var z = size || 18;
+    return html`<svg viewBox="0 0 24 24" width=${z} height=${z} fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none" dangerouslySetInnerHTML=${{ __html: NAV_ICONS[name] || ICONS[name] || ICONS.list }}></svg>`;
+  };
   SR.Icon = function (name, size) {
     var z = size || 16;
     return html`<svg viewBox="0 0 24 24" width=${z} height=${z} fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none" dangerouslySetInnerHTML=${{ __html: ICONS[name] || ICONS.list }}></svg>`;
