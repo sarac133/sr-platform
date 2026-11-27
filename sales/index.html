@@ -45,6 +45,7 @@
 .pc-ob.ok{background:rgba(76,195,138,0.08);border-color:rgba(76,195,138,0.35)}.pc-ob.ok b{color:var(--s-green)}
 .pc-ob.bad{background:rgba(248,113,113,0.08);border-color:rgba(248,113,113,0.35)}.pc-ob.bad b{color:var(--s-red)}
 .pc-ob.dim b{color:var(--s-muted)}
+.pc-card.nf{opacity:.82}.pc-card.nf:hover{opacity:1}
 .pc-board{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(232px,1fr);gap:12px;overflow-x:auto;padding-bottom:8px;min-height:400px;align-items:start}
 .pc-col{background:var(--pc-col);border:1px solid var(--pc-line2);border-radius:16px;padding:12px 10px 10px;display:flex;flex-direction:column;gap:10px;min-height:120px}
 .pc-colh{display:flex;align-items:flex-start;gap:6px;padding:0 4px}
@@ -117,14 +118,14 @@
 .pc-foot2 .pc-main{margin-top:0;flex:1}
 @media (max-width:600px){.pc-g3{grid-template-columns:1fr}.pc-g2{grid-template-columns:1fr}.pc-modal{padding:18px}.pc-mn{font-size:22px}}
 /* 1105q: frosted glass. Panels let the background show through softly. */
-:root{--amb:radial-gradient(1100px 700px at 100% -10%,rgba(255,255,255,.05),transparent 60%),radial-gradient(900px 650px at -5% 105%,rgba(255,255,255,.035),transparent 60%);--s-card:rgba(36,36,38,.55);--s-card2:rgba(52,52,56,.42);--s-card3:rgba(62,62,66,.42);--s-border:rgba(255,255,255,.08);--pc-col:rgba(255,255,255,.025);--blur:blur(20px) saturate(150%)}
-:root[data-theme="light"]{--amb:radial-gradient(1100px 700px at 100% -10%,rgba(255,255,255,.7),transparent 60%),radial-gradient(900px 650px at -5% 105%,rgba(0,0,0,.035),transparent 60%);--s-card:rgba(255,255,255,.62);--s-card2:rgba(255,255,255,.5);--s-card3:rgba(236,236,232,.55);--s-border:rgba(0,0,0,.07);--pc-glass:linear-gradient(180deg,rgba(255,255,255,.72),rgba(255,255,255,.48));--pc-col:rgba(255,255,255,.3);--pc-line:rgba(0,0,0,.07);--pc-line2:rgba(0,0,0,.05);--pc-field:rgba(255,255,255,.55)}
+:root{--amb:radial-gradient(1100px 700px at 100% -10%,rgba(255,255,255,.05),transparent 60%),radial-gradient(900px 650px at -5% 105%,rgba(255,255,255,.035),transparent 60%);--s-bg:#141415;--s-card:rgba(36,36,38,.55);--s-card2:rgba(52,52,56,.42);--s-card3:rgba(62,62,66,.42);--s-border:rgba(255,255,255,.08);--pc-col:rgba(255,255,255,.025);--blur:blur(20px) saturate(150%)}
+:root[data-theme="light"]{--amb:radial-gradient(1100px 700px at 100% -10%,rgba(255,255,255,.7),transparent 60%),radial-gradient(900px 650px at -5% 105%,rgba(0,0,0,.035),transparent 60%);--s-bg:#F4F4F1;--s-card:rgba(255,255,255,.62);--s-card2:rgba(255,255,255,.5);--s-card3:rgba(236,236,232,.55);--s-border:rgba(0,0,0,.07);--pc-glass:linear-gradient(180deg,rgba(255,255,255,.72),rgba(255,255,255,.48));--pc-col:rgba(255,255,255,.3);--pc-line:rgba(0,0,0,.07);--pc-line2:rgba(0,0,0,.05);--pc-field:rgba(255,255,255,.55)}
 html{background:var(--amb),#141415;background-attachment:fixed}
 :root[data-theme="light"]{background:var(--amb),#F4F4F1;background-attachment:fixed}
 body{background:transparent!important}
 html.embed{background:transparent!important}
-div[style*="min-height: calc(100vh - 140px); background: var(--s-bg)"]{background:transparent!important}
-@media (min-width:861px){.embed div[style*="min-height: calc(100vh - 140px); background: var(--s-bg)"]{padding:18px 18px!important}}
+.sv-root{background:transparent!important}
+@media (min-width:861px){.embed .sv-root{padding:18px 18px!important}}
 .sr-tabs,.pc-bar,.pc-col,.kg-card,[style*="background: var(--s-card);"]{-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur)}
 .pc-ov{background:rgba(8,10,14,.42)!important;-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px)}
 .pc-modal{background:var(--pc-glass),rgba(30,30,32,.8)!important;-webkit-backdrop-filter:blur(30px) saturate(170%);backdrop-filter:blur(30px) saturate(170%)}
@@ -325,6 +326,14 @@ div[style*="min-height: calc(100vh - 140px); background: var(--s-bg)"]{backgroun
 .em-h:hover{color:var(--s-text)}
 .em-seq .em-pbar{grid-column:1/-1;height:2px;margin-top:5px}
 @media (max-width:600px){.em-seq{grid-template-columns:minmax(0,1fr) repeat(2,56px) 44px}.em-seq .em-c:nth-of-type(3),.em-seq .em-c:nth-of-type(5){display:none}}
+.kg-ls{margin-left:8px;font-family:inherit;font-size:10px;font-weight:700;padding:1px 7px;border-radius:6px;cursor:pointer;background:rgba(140,187,232,.1);border:1px solid rgba(140,187,232,.4);color:var(--s-blue);vertical-align:1px}
+/* 1106d: edit mode is wider and shorter, so Save shows without scrolling */
+.pc-modal:has(.pc-etitle){width:780px}
+.pc-modal:has(.pc-etitle) .pc-g4{grid-template-columns:1.1fr 1fr 1fr 1fr}
+.pc-modal:has(.pc-etitle) .pc-ccg{grid-template-columns:repeat(4,minmax(0,1fr))}
+.pc-modal:has(.pc-etitle) .pc-box{margin-top:12px}
+@media (max-width:820px){.pc-modal:has(.pc-etitle) .pc-g4,.pc-modal:has(.pc-etitle) .pc-ccg{grid-template-columns:1fr 1fr}}
+@media (max-width:600px){.pc-modal:has(.pc-etitle) .pc-g4,.pc-modal:has(.pc-etitle) .pc-ccg{grid-template-columns:1fr}}
 /* 1105q: accordions on Goals & KPIs and CRM */
 .kg-grid.kg-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,520px),1fr));align-items:start}
 .kg-fold{display:flex;align-items:center;gap:8px;background:none;border:none;padding:0;cursor:pointer;font-family:inherit;color:var(--s-text);text-align:left;min-width:0}
@@ -651,7 +660,7 @@ div[style*="min-height: calc(100vh - 140px); background: var(--s-bg)"]{backgroun
   </div>
 </div>
 
-<div style="padding: clamp(14px, 3vw, 28px) clamp(12px, 3vw, 36px); min-height: calc(100vh - 140px); background: var(--s-bg);">
+<div class="sv-root" style="padding: clamp(14px, 3vw, 28px) clamp(12px, 3vw, 36px); min-height: calc(100vh - 140px); background: var(--s-bg);">
 
 <!-- ===== OVERVIEW TAB ===== -->
 <sc-if value="{{ isOverview }}" hint-placeholder-val="{{ true }}">
@@ -2196,33 +2205,31 @@ div[style*="min-height: calc(100vh - 140px); background: var(--s-bg)"]{backgroun
             </div>
           </sc-if>
           <sc-if value="{{ pc.editing }}" hint-placeholder-val="{{ false }}">
-            <div style="font-size: 20px; font-weight: 700; color: var(--s-text); margin-top: 16px;">Edit details</div>
+            <div class="pc-etitle" style="font-size: 20px; font-weight: 700; color: var(--s-text); margin-top: 16px;">Edit details</div>
             <div class="pc-g2 pc-f">
               <div><label>Name</label><input type="text" value="{{ pc.eName }}" onChange="{{ pc.onEName }}"></div>
               <div><label>Company</label><input type="text" value="{{ pc.eCompany }}" onChange="{{ pc.onECompany }}"></div>
               <div><label>Email</label><input type="text" value="{{ pc.eEmail }}" onChange="{{ pc.onEEmail }}"></div>
               <div><label>Phone</label><input type="text" value="{{ pc.ePhone }}" onChange="{{ pc.onEPhone }}"></div>
             </div>
-            <div class="pc-g3 pc-f">
+            <div class="pc-g3 pc-g4 pc-f">
               <div><label>Location</label><select value="{{ pc.eRid }}" onChange="{{ pc.onERid }}"><sc-for list="{{ pc.regionOptions }}" as="ro" hint-placeholder-count="3"><option value="{{ ro.id }}">{{ ro.name }}</option></sc-for></select></div>
               <div><label>Owner</label><div class="pc-seg"><sc-for list="{{ pc.eOwners }}" as="o" hint-placeholder-count="2"><button onClick="{{ o.pick }}" style="background: {{ o.bg }}; color: {{ o.color }};">{{ o.label }}</button></sc-for></div></div>
               <div><label>Booked via</label><div class="pc-seg"><sc-for list="{{ pc.eChans }}" as="o" hint-placeholder-count="2"><button onClick="{{ o.pick }}" style="background: {{ o.bg }}; color: {{ o.color }};">{{ o.label }}</button></sc-for></div></div>
+              <sc-if value="{{ pc.eValueOpen }}" hint-placeholder-val="{{ false }}"><div><label>Deal value ($)</label><input type="number" value="{{ pc.eValue }}" onChange="{{ pc.onEValue }}" style="color: var(--s-green); font-weight: 700;"></div></sc-if>
             </div>
-            <sc-if value="{{ pc.eValueOpen }}" hint-placeholder-val="{{ false }}">
-              <div class="pc-f" style="margin-top: 12px;"><label>Deal value ($)</label><input type="number" value="{{ pc.eValue }}" onChange="{{ pc.onEValue }}" style="color: var(--s-green); font-weight: 700;"></div>
-            </sc-if>
             <sc-if value="{{ pc.eIsClosed }}" hint-placeholder-val="{{ false }}">
               <div class="pc-f" style="margin-top: 12px;"><label>Close reason</label><input type="text" value="{{ pc.eCloseReason }}" onChange="{{ pc.onECloseReason }}" placeholder="Why won or lost..."></div>
             </sc-if>
             <div class="pc-box pc-f">
               <div class="h">Call booking</div>
-              <div style="margin-top: 10px;"><label>{{ pc.eBookedLabel }}</label><input type="date" value="{{ pc.eBooked }}" onChange="{{ pc.onEBooked }}"></div>
-              <sc-if value="{{ pc.eHasCall }}" hint-placeholder-val="{{ true }}">
-                <div class="pc-g2" style="margin-top: 10px;">
+              <div class="pc-g3" style="margin-top: 10px;">
+                <div><label>{{ pc.eBookedLabel }}</label><input type="date" value="{{ pc.eBooked }}" onChange="{{ pc.onEBooked }}"></div>
+                <sc-if value="{{ pc.eHasCall }}" hint-placeholder-val="{{ true }}">
                   <div><label>{{ pc.eCallLabel }}</label><input type="date" value="{{ pc.eDate }}" onChange="{{ pc.onEDate }}"></div>
                   <div><label>Call time</label><input type="time" value="{{ pc.eTime }}" onChange="{{ pc.onETime }}"></div>
-                </div>
-              </sc-if>
+                </sc-if>
+              </div>
             </div>
             <div class="pc-foot2">
               <button class="c" onClick="{{ pc.cancelEdit }}">Cancel</button>
@@ -2287,8 +2294,8 @@ div[style*="min-height: calc(100vh - 140px); background: var(--s-bg)"]{backgroun
         </div>
       </sc-if>
       <sc-if value="{{ cc.editing }}" hint-placeholder-val="{{ false }}">
-        <div style="font-size: 20px; font-weight: 700; color: var(--s-text); margin-top: 16px;">Edit details</div>
-        <div class="pc-g2 pc-f">
+        <div class="pc-etitle" style="font-size: 20px; font-weight: 700; color: var(--s-text); margin-top: 16px;">Edit details</div>
+        <div class="pc-g2 pc-ccg pc-f">
           <div><label>Name</label><input type="text" value="{{ cc.eName }}" onChange="{{ cc.onEName }}"></div>
           <div><label>Company</label><input type="text" value="{{ cc.eCompany }}" onChange="{{ cc.onECompany }}"></div>
           <div><label>Email</label><input type="text" value="{{ cc.eEmail }}" onChange="{{ cc.onEEmail }}"></div>
@@ -2329,7 +2336,7 @@ div[style*="min-height: calc(100vh - 140px); background: var(--s-bg)"]{backgroun
       <sc-for list="{{ kvChannels }}" as="ch" hint-placeholder-count="2">
         <div class="kg-card">
           <div class="kg-head">
-            <button class="kg-fold" onClick="{{ ch.toggle }}"><svg class="kg-chev" style="transform: {{ ch.chevT }};" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"></path></svg><span class="pc-dot" style="background: {{ ch.dot }}; width: 7px; height: 7px;"></span><span class="kg-name">{{ ch.name }}</span><span class="kg-sum">{{ ch.summary }}</span></button>
+            <div class="kg-fold" style="cursor: default;"><span class="pc-dot" style="background: {{ ch.dot }}; width: 7px; height: 7px;"></span><span class="kg-name">{{ ch.name }}</span></div>
             <div style="flex: 1;"></div>
             <sc-if value="{{ ch.open }}" hint-placeholder-val="{{ true }}">
             <span class="kg-lbl">Plan</span>
@@ -2343,7 +2350,7 @@ div[style*="min-height: calc(100vh - 140px); background: var(--s-bg)"]{backgroun
           <sc-for list="{{ ch.rows }}" as="r" hint-placeholder-count="7">
             <sc-if value="{{ r.hasStage }}" hint-placeholder-val="{{ false }}"><div class="kg-stage">{{ r.stage }}</div></sc-if>
             <div class="kg-row" title="{{ r.tip }}">
-              <div style="min-width: 0;"><div class="kg-t">{{ r.label }}</div><div class="kg-s">{{ r.sub }}</div></div>
+              <div style="min-width: 0;"><div class="kg-t">{{ r.label }}<sc-if value="{{ r.hasList }}" hint-placeholder-val="{{ false }}"><button class="kg-ls" onClick="{{ r.openList }}" title="See every call in the period and mark it showed, no-show or cancelled">☰</button></sc-if></div><div class="kg-s">{{ r.sub }}</div></div>
               <div class="kg-track"><i style="width: {{ r.barW }}; background: {{ r.barColor }};"></i><sc-if value="{{ r.hasTick }}" hint-placeholder-val="{{ true }}"><b></b></sc-if></div>
               <div class="kg-res" style="color: {{ r.resColor }};">
                 <sc-if value="{{ r.editing }}" hint-placeholder-val="{{ false }}"><input type="number" step="0.1" value="{{ r.editVal }}" onChange="{{ r.onEdit }}" placeholder="auto"></sc-if>
@@ -3171,7 +3178,7 @@ class Component extends DCLogic {
       const chBring = D.rows.reduce((v, r) => v * (r[5] ? 100 - kpiOf(p, r[0]) : kpiOf(p, r[0])) / 100, monthVol);
       bring += chBring;
       let onTarget = 0, measured = 0;
-      const open = isOpen(ch, true);
+      const open = true;
       const segOn = (on) => ({ bg: on ? 'var(--s-card3)' : 'transparent', color: on ? 'var(--s-text)' : 'var(--s-muted)' });
       const out = {
         name: D.name, dot: D.dot, unit: D.unit, volVal: p.vol,
@@ -3194,6 +3201,7 @@ class Component extends DCLogic {
           const extra = k === 'ins' && F.introUpcoming ? ' · ' + F.introUpcoming + ' upcoming' : k === 'pns' && F.propUpcoming ? ' · ' + F.propUpcoming + ' upcoming' : '';
           return {
             stage: STAGES[ri] || '', hasStage: !!STAGES[ri],
+            hasList: k === 'ins' || k === 'pns', openList: () => this.setState({ nsReview: { ch }, nsWeek: 'all', nsAsk: null }),
             label, sub: sub + ' · ' + (d > 0 ? n + ' of ' + d : 'no data yet') + extra,
             tip: label + ': ' + n + ' of ' + d + (has ? ' (typed over, auto ' + this._fmtP(auto) + ')' : ''),
             result: this._fmtP(res) + (has ? ' ✎' : ''),
@@ -6614,7 +6622,7 @@ class Component extends DCLogic {
           moveOptions: pipelineStages.filter(s2 => s2.col !== colOf(item)).map(s2 => ({
             label: s2.label,
             action: () => this._moveToCol(item._regionId, item._idx, s2)
-          })),
+          })).concat([{ label: 'Not a fit', action: () => this._notFit(item._regionId, item.id, 'pipeline') }]),
           isCancelled: st.key === 'Cancelled / Re-book',
           isClosed: st.key === 'Closed Won' || st.key === 'Closed Lost',
           discBookedValue: item.discBookedOn || '', onDiscBookedChange: (e) => this.crmUpdateLead(item._regionId, 'pipeline', item._idx, 'discBookedOn', e.target.value),
@@ -6862,6 +6870,52 @@ class Component extends DCLogic {
         cancelAdd: () => this.setState({ pipelineAddStage: null }),
       };
     });
+
+    // 1106d: Not a fit column after Closed Lost. Lists leads flagged not a fit (they live in
+    // Recycle). Dropping a pipeline card here opens the Not a fit pop-up; nothing moves until saved.
+    {
+      const nfCards = [];
+      (s.crmRegions || []).forEach(region => (((s.crmData || {})[region.id] || {}).recycle || []).forEach((l, idx) => {
+        if (!l.notFit || l.nurture) return;
+        const d = (l.notFitDate || l.lostAt || '').slice(0, 10);
+        if (pipeMonth !== 'all' && d && d.slice(0, 7) !== pipeMonth && !(_wk && d >= _wk.from && d <= _wk.to)) return;
+        nfCards.push({ l, idx, region });
+      }));
+      nfCards.sort((a, b) => (b.l.notFitDate || '').localeCompare(a.l.notFitDate || ''));
+      const NF = 'notfit';
+      pipelineCols.push({
+        label: 'Not a fit', color: 'var(--s-faint)', count: nfCards.length, totalValue: '', valueOpen: false,
+        showAddForm: false, hideAddForm: true,
+        items: nfCards.map(({ l, idx, region }) => ({
+          cardClass: 'pc-card nf', name: l.name || 'Unnamed', company: l.company || '', showValue: false, displayValue: '',
+          hasContact: false, email: '', phone: '',
+          metaLine: [this._chanOf(l) === 'email' ? 'Email' : 'Cold call', region.name, l.person].filter(Boolean).join(' · '),
+          fHasLabel: true, fDot: 'var(--s-faint)', fLabel: l.notFitReason || 'Not a fit', fLabelColor: 'var(--s-muted)',
+          fRight: l.notFitDate ? new Date(l.notFitDate.slice(0, 10) + 'T12:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : '',
+          fHasPips: false, fPips: [], fHasProg: false, fHot: false, dragOpacity: 1,
+          onDragStart: (e) => { if (e && e.preventDefault) e.preventDefault(); }, onDragEnd: () => {}, ctx: () => {},
+          openCard: () => this.setState({ crmLeadDetail: { regionId: region.id, group: 'recycle', leadIdx: idx }, crmNewNote: '' }),
+        })),
+        dropBg: s.dragOverStage === NF ? 'rgba(140,187,232,0.07)' : 'var(--pc-col)',
+        dropBorder: s.dragOverStage === NF ? 'var(--s-muted)' : 'var(--pc-line2)',
+        allowDrop: (e) => { e.preventDefault(); if (e.dataTransfer) e.dataTransfer.dropEffect = 'move'; if (this.state.dragOverStage !== NF) this.setState({ dragOverStage: NF }); },
+        onDragLeave: (e) => { if (e.currentTarget.contains(e.relatedTarget)) return; if (this.state.dragOverStage === NF) this.setState({ dragOverStage: null }); },
+        onDrop: (e) => {
+          e.preventDefault();
+          let src = this.state.dragCard || '';
+          if (!src && e.dataTransfer) { try { src = e.dataTransfer.getData('text/plain') || ''; } catch (err) {} }
+          const cut = src.lastIndexOf(':');
+          this._dragLead = null;
+          this.setState({ dragOverStage: null, dragCard: null });
+          if (cut > 0) {
+            const rid = src.substring(0, cut), i = parseInt(src.substring(cut + 1), 10);
+            const lead = (this.state.crmData?.[rid]?.pipeline || [])[i];
+            if (lead) this._notFit(rid, lead.id, 'pipeline');
+          }
+        },
+        addItem: () => {}, confirmAdd: () => {}, cancelAdd: () => {},
+      });
+    }
 
     // Call log - filter by month
     const clDate = new Date();

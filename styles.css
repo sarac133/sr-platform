@@ -1759,3 +1759,14 @@ body.sr-pdragging,body.sr-pdragging *{cursor:grabbing!important;-webkit-user-sel
 @media (max-width:860px){.rl,.rf,.rl-sp,.rf-bg{display:none}}
 @media (prefers-reduced-motion:reduce){.rf,.rl-sp{animation:none;transition:none}}
 .nsb.has-rail{flex-wrap:nowrap!important}.nsb.has-rail > .sr-main{flex:1 1 0!important;min-width:0}
+
+/* 1106d: rail is thinner and flush to the left edge, square corners, above page headers; theme toggle replaces the avatar */
+.rl-sp{flex-basis:60px;width:60px}.rl-sp.pinned{flex-basis:360px;width:360px}
+.rl,.rf{top:0;bottom:0;border-radius:0;border-width:0 1px 0 0;box-shadow:none}
+.rl{left:0;width:60px;padding:12px 0;gap:4px;z-index:75}
+.rl-logo{width:38px;height:38px;margin-bottom:8px}
+.rl-b{width:40px;height:40px;border-radius:10px}
+.rl-badge{top:2px;right:1px}
+.rf{left:60px;z-index:74;box-shadow:12px 0 40px rgba(0,0,0,.25)}
+.rf-bg{z-index:73}
+.rl [data-tip]:hover::after{left:calc(100% + 12px)}
