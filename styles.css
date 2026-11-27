@@ -2116,3 +2116,45 @@ html,body{background:var(--bg,#141415)}
 .nsb{background:linear-gradient(180deg,rgba(244,244,241,.86),rgba(244,244,241,.92)),url(bg-mountain.webp) center/cover no-repeat fixed,#F4F4F1!important}
 .nsb.nsbd{background:linear-gradient(180deg,rgba(15,15,17,.70),rgba(13,13,15,.80)),url(bg-mountain.webp) center/cover no-repeat fixed,#141415!important}
 html,body{background-color:var(--bg,#141415)}
+
+/* 1106m: mission cards on battlefront and client pages */
+.gl.gl-one{display:block;max-width:1180px}
+.mc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px;margin-top:6px}
+.mc{display:flex;flex-direction:column;gap:12px;text-align:left;width:100%;min-width:0;box-sizing:border-box;padding:16px;border-radius:16px;font-family:inherit;color:var(--text);cursor:pointer;background:var(--g-surf);border:1px solid var(--g-line);box-shadow:var(--g-hi),var(--g-sh);-webkit-backdrop-filter:var(--g-blur);backdrop-filter:var(--g-blur);transition:transform .4s var(--spring),border-color .2s var(--ease),background-color .2s var(--ease);animation:gOpen .35s var(--ease) backwards}
+.mc:hover{transform:translateY(-2px);border-color:var(--g-line2)}
+.mc:active{transform:scale(.985)}
+.mc:focus-visible{outline:2px solid var(--g-line2);outline-offset:2px}
+.mc-top{display:flex;align-items:center;gap:12px;min-width:0}
+.mc-hd{display:flex;flex-direction:column;gap:3px;min-width:0;flex:1}
+.mc-hd b{font-size:15px;font-weight:650;line-height:1.3;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.mc-hd small{font-size:12px;color:var(--muted)}
+.mc-st{font-style:normal;font-size:11px;font-weight:600;padding:3px 9px;border-radius:999px;white-space:nowrap;align-self:flex-start;background:var(--g-hover);color:var(--muted);border:1px solid var(--g-line)}
+.mc-st.run{color:var(--text)}
+.mc-st.ok{color:#4ade80;background:color-mix(in srgb,#4ade80 12%,transparent);border-color:color-mix(in srgb,#4ade80 35%,transparent)}
+.mc-st.bad{color:#F07A73;background:color-mix(in srgb,#E5534B 12%,transparent);border-color:color-mix(in srgb,#E5534B 35%,transparent)}
+.mc-why{font-size:13px;color:var(--muted);line-height:1.45;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.mc-tg{display:flex;flex-direction:column;gap:8px}
+.mc-t{display:grid;grid-template-columns:minmax(0,1fr) 70px auto;align-items:center;gap:10px;font-size:12.5px}
+.mc-tn{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text)}
+.mc-bar{height:5px;border-radius:3px;background:var(--g-field);overflow:hidden}
+.mc-bar i{display:block;height:100%;border-radius:3px;background:var(--mc);transition:width .6s var(--ease)}
+.mc-tv{font-variant-numeric:tabular-nums;color:var(--muted);white-space:nowrap}
+.mc-more{font-size:12px;color:var(--muted)}
+.mc-ft{display:flex;align-items:center;gap:10px;margin-top:auto;padding-top:11px;border-top:1px solid var(--g-line);font-size:12.5px;min-width:0}
+.mc-nx{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text)}
+.mc-nx em{font-style:normal;color:var(--muted);margin-right:6px}
+.mc-nx.idle{color:var(--muted)}
+.mc-hb{color:var(--muted);white-space:nowrap}
+.mc-new{align-items:center;justify-content:center;min-height:150px;border-style:dashed;background:transparent;box-shadow:none;color:var(--muted);gap:8px}
+.mc-new b{font-size:14px;font-weight:600}
+.mc-new:hover{color:var(--text)}
+.mc-new.on{cursor:default;transform:none;align-items:stretch}
+.mc-new.on small{font-size:12px;text-align:center}
+.mc-plus{font-size:22px;line-height:1;text-align:center}
+.mc-new .gl-in{width:100%;box-sizing:border-box}
+.mc-back{display:inline-flex;align-items:center;gap:6px;margin:0 0 16px;padding:6px 12px 6px 8px;border-radius:999px;border:1px solid var(--g-line);background:var(--g-surf);color:var(--muted);font:600 13px inherit;font-family:inherit;cursor:pointer;transition:color .15s,transform .35s var(--spring)}
+.mc-back:hover{color:var(--text)}.mc-back:active{transform:scale(.96)}
+.gl-one>.gl-right{animation:gOpen .3s var(--ease) backwards}
+.cl-ms{margin-top:18px}
+@media (max-width:860px){.mc-grid{grid-template-columns:1fr;gap:10px}.mc{padding:14px}.mc-t{grid-template-columns:minmax(0,1fr) 56px auto}}
+@media (prefers-reduced-motion:reduce){.mc,.gl-one>.gl-right{animation:none}.mc:hover{transform:none}}

@@ -1181,9 +1181,10 @@ window.SR = window.SR || {};
           ${missing.length ? html`<div class="pm0">Add a project</div>${missing.map(function (t) { var T = SR.TEMPLATES[t]; return html`<button key=${t} type="button" role="menuitem" style=${'--pc:' + (T.color || '#C9A84C')} onClick=${function () { setMenu(false); p.addProject(c.id, t); }}><i></i>${T.label}</button>`; })}` : html`<div class="pm0">All templates added</div>`}</div>` : null}
         </span>
         <span style="flex:1"></span>
+        <button type="button" class=${'ptab acct' + (tab === 'missions' ? ' on' : '')} style="--pc:var(--accent)" onClick=${function () { setTab('missions'); setMenu(false); }}>${SR.NavIcon ? SR.NavIcon('goals', 15) : null} Missions</button>
         <button type="button" class=${'ptab acct' + (tab === 'account' ? ' on' : '')} style="--pc:var(--accent)" onClick=${function () { setTab('account'); setMenu(false); }}>${SR.Icon('shield', 15)} Account</button>
       </div>
-      ${tab === 'account' ? account() : overview()}
+      ${tab === 'account' ? account() : tab === 'missions' ? html`<div class="cl-ms"><${SR.Goals} key=${'ms-' + c.id} front=${c} me=${p.me} clients=${p.clients || []} allTasks=${p.tasks} onToggle=${p.onToggle} onOpen=${p.onOpen} onPatch=${p.onPatch} /></div>` : overview()}
     </div>`;
   };
 
@@ -2161,12 +2162,14 @@ window.SR = window.SR || {};
     var F = p.front, me = p.me, rs = useState(0), re = function () { rs[1](rs[0] + 1); rs[0]++; };
     var sel = useState(function () { var v = SR._pickM || ''; SR._pickM = ''; return v; }), selId = sel[0], setSel = sel[1];
     var ad = useState(''), adding = ad[0], setAdding = ad[1];
+    var nwS = useState(false), nw = nwS[0], setNw = nwS[1];
     var kindsRef = React.useRef({ k: [] });
     React.useEffect(function () { var iv = setInterval(function () { SR.salesData(re, kindsRef.current.k); }, 20000); return function () { clearInterval(iv); }; }, []);
     var G = SR.uiprefs.goals = SR.uiprefs.goals || { missions: [] };
     var save = function () { SR.uiprefs.goals = Object.assign({}, G); re(); };
     var ms = (G.missions || []).filter(function (m) { return m.front === F.id; });
-    var M = ms.filter(function (m) { return m.id === selId; })[0] || ms[0];
+    /* 1106m: no mission open until one is picked; the cards grid shows first */
+    var M = ms.filter(function (m) { return m.id === selId; })[0] || null;
     var kinds = []; ms.forEach(function (m) { (m.targets || []).forEach(function (t) { if (SYNC[t.kind]) kinds.push(t.kind); }); });
     var sd = SR.salesData(re, kinds);
     kindsRef.current.k = kinds;
@@ -2195,11 +2198,22 @@ window.SR = window.SR || {};
     var color = F.color || '#6aa5ff';
     var lc = function (m) { var pc = prog(m), d = daysLeft(m); return (d != null && d < 0 && pc < 100) ? '#E5534B' : pc >= 100 ? '#4ade80' : color; };
 
-    var left = html`<div class="gl-left"><div class="gl-sec">MISSIONS</div>
-      ${ms.map(function (m) { var pc = prog(m), d = daysLeft(m); return html`<button type="button" key=${m.id} class=${'gl-mi' + (M && M.id === m.id ? ' on' : '')} onClick=${function () { setSel(m.id); }} onContextMenu=${function (e) { mMenu(e, m); }}><${Ring} size=${38} pct=${pc} color=${lc(m)} /><span class="gl-mt"><b>${m.name}</b><small>${m.due ? ('Due ' + m.due + (d != null && d < 0 ? ' · overdue' : '')) : 'No date'}</small></span></button>`; })}
-      ${adding !== '' || ms.length === 0 ? html`<input class="gl-in" autofocus placeholder="Name the mission, press Enter" value=${adding} onInput=${function (e) { setAdding(e.target.value); }} onKeyDown=${function (e) { if (e.key === 'Enter') addMission(e.target.value); if (e.key === 'Escape') setAdding(''); }} />` : html`<button type="button" class="gl-new" onClick=${function () { setAdding(' '); }}>+ New mission</button>`}
-    </div>`;
-
+    /* 1106m: missions as cards. Click opens the full mission (targets, habits, tasks) */
+    var dueTxt = function (m) { var d = daysLeft(m); if (d == null) return 'No due date'; if (d < 0) return 'Overdue by ' + Math.abs(d) + (Math.abs(d) === 1 ? ' day' : ' days'); if (d === 0) return 'Due today'; return 'Due ' + short(m.due) + ' · ' + d + (d === 1 ? ' day' : ' days') + ' left'; };
+    var nextTask = function (m) { return tasksOf(m).filter(function (x) { return !x.done; }).sort(function (x, y) { return String(x.date || '9999').localeCompare(String(y.date || '9999')); })[0] || null; };
+    var stTxt = function (m) { var pc = prog(m), d = daysLeft(m); if (pc >= 100) return ['Done', 'ok']; if (d != null && d < 0) return ['Overdue', 'bad']; if (!(m.targets || []).length && !(m.habits || []).length) return ['No targets yet', 'idle']; return ['In progress', 'run']; };
+    var card = function (m) {
+      var pc = prog(m), cxm = ctxFor(m), nt = nextTask(m), st = stTxt(m), tg = (m.targets || []).slice(0, 3), more = (m.targets || []).length - tg.length, hb = (m.habits || []).length;
+      return html`<button type="button" key=${m.id} class="mc" style=${'--mc:' + lc(m)} onClick=${function () { setSel(m.id); }} onContextMenu=${function (e) { mMenu(e, m); }}>
+        <span class="mc-top"><${Ring} size=${46} pct=${pc} color=${lc(m)} label=${true} /><span class="mc-hd"><b>${m.name}</b><small>${dueTxt(m)}</small></span><i class=${'mc-st ' + st[1]}>${st[0]}</i></span>
+        ${m.why ? html`<span class="mc-why">${m.why}</span>` : null}
+        ${tg.length ? html`<span class="mc-tg">${tg.map(function (x) { var v = tval(x, cxm), q = pct(v, x.goal); return html`<span key=${x.id} class="mc-t"><span class="mc-tn">${x.name}</span><span class="mc-bar"><i style=${'width:' + q + '%'}></i></span><span class="mc-tv">${(+v || 0).toLocaleString()}${(SYNC[x.kind] || {}).unit || ''} / ${(+x.goal || 0).toLocaleString()}</span></span>`; })}${more > 0 ? html`<span class="mc-more">+ ${more} more</span>` : null}</span>` : null}
+        <span class="mc-ft">${nt ? html`<span class="mc-nx"><em>Next</em>${nt.name}</span>` : html`<span class="mc-nx idle">No open tasks</span>`}${hb ? html`<span class="mc-hb">${hb} ${hb === 1 ? 'habit' : 'habits'}</span>` : null}</span>
+      </button>`;
+    };
+    var grid = html`<div class="mc-grid">${ms.map(card)}
+      ${nw || ms.length === 0 ? html`<div class="mc mc-new on"><span class="mc-plus">+</span><input class="gl-in" autofocus placeholder="Name the mission, press Enter" value=${adding} onInput=${function (e) { setAdding(e.target.value); }} onBlur=${function (e) { if (!e.target.value.trim()) { setAdding(''); setNw(false); } }} onKeyDown=${function (e) { if (e.key === 'Enter') { addMission(e.target.value); setNw(false); } if (e.key === 'Escape') { setAdding(''); setNw(false); } }} /><small>A mission is 1 goal with targets, habits and tasks.</small></div>`
+        : html`<button type="button" class="mc mc-new" onClick=${function () { setNw(true); }}><span class="mc-plus">+</span><b>New mission</b></button>`}</div>`;
     var detail = null;
     if (M) {
       var pc = prog(M), d = daysLeft(M), showT = !!(G.showTasks || {})[F.id], ts = tasksOf(M), open = ts.filter(function (t) { return !t.done; }), done = ts.filter(function (t) { return t.done && t.doneDay === SR.TODAY; });
@@ -2242,7 +2256,8 @@ window.SR = window.SR || {};
         ${showT && ts.length === 0 ? html`<div class="gl-empty">No tasks on this battlefront yet. Add one on the Tasks tab.</div>` : null}
       </div>`;
     }
-    return html`<div class="gl">${left}${detail || html`<div class="gl-right"><div class="gl-empty" style="padding:40px 0">Create your first mission on the left. A mission is one goal for this battlefront, with targets, habits and tasks under it.</div></div>`}</div>`;
+    if (detail) return html`<div class="gl gl-one"><button type="button" class="mc-back" onClick=${function () { setSel(''); }}><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>All missions</button>${detail}</div>`;
+    return html`<div class="gl gl-one">${grid}</div>`;
   };
 
   /* tabs on a battlefront page: Missions, Tasks */
