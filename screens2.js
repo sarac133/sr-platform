@@ -745,89 +745,84 @@ window.SR = window.SR || {};
     var pf = useState({ date: SR.TODAY, amount: A.retainer, note: '', paid: true }), form = pf[0], setForm = pf[1];
     var up = UPSELL[c.type] || UPSELL.gads;
     var UPS = ['idea', 'pitched', 'won', 'no'], UL = { idea: 'Idea', pitched: 'Pitched', won: 'Won', no: 'Not now' };
-    return html`<div style="display:flex;flex-direction:column;gap:18px;max-width:1000px">
-      <div class="acc-grid">
-        ${stat('coin', '#C9A84C', 'Pays us / month', html`<${SR.CountUp} value=${+A.retainer} fmt=${money} />`, (projs.length > 1 ? projs.length + ' projects · ' : '') + 'Set-up ' + money(A.setup), 0)}
-        ${stat('trend', '#4CC38A', 'Lifetime value so far', html`<${SR.CountUp} value=${ltv} fmt=${money} />`, months + ' payment' + (months === 1 ? '' : 's') + ' received', 1)}
-        ${stat('doc', '#3B6FD4', 'Contract value', html`<${SR.CountUp} value=${contractVal} fmt=${money} />`, termM + ' month minimum', 2)}
-        ${stat('calendar', '#BE185D', 'Contract ends', fmtLong(end).replace(/ \d{4}$/, ''), daysLeft > 0 ? daysLeft + ' days left' : 'Past the minimum term', 3)}
+    /* 1106s: stats line, Billing card and Client and contract card. Same data (SR.acct) as before */
+    var cS = useState(false), editC = cS[0], setEditC = cS[1];
+    var peS = useState(null), payEd = peS[0], setPayEd = peS[1];
+    var feS = useState(false), feeEd = feS[0], setFeeEd = feS[1];
+    var due = function (q) { var n = dayDiff(SR.TODAY, q.date); return eff(q) === 'paid' ? ['Paid', 'g'] : n < 0 ? ['Overdue ' + Math.abs(n) + 'd', 'r'] : n === 0 ? ['Due today', 'y'] : ['Due in ' + n + ' days', 'y']; };
+    var chipOf = function (q) { var e = eff(q); return e === 'paid' ? ['Paid', 'g'] : e === 'overdue' ? ['Overdue', 'r'] : q.date <= SR.addDays(SR.TODAY, 31) ? ['Due', 'y'] : ['Later', 'n']; };
+    var setF = function (k, v) { var o = Object.assign({}, form); o[k] = v; setForm(o); };
+    var payEdit = function (q, isNew) {
+      var v = isNew ? form : q, put = function (k, val) { if (isNew) setF(k, val); else { q[k] = val; force(); } };
+      return html`<div class="ac-pe" key=${isNew ? 'new' : 'e' + q.id}>
+        <${SR.DateField} value=${v.date || ''} label="Payment date" required=${true} onChange=${function (d) { put('date', d || v.date); }} />
+        <input class="ac-in" type="text" value=${v.note || ''} placeholder="e.g. Month 4" aria-label="Note" onChange=${function (e) { put('note', e.target.value); }} />
+        <${SR.NumField} cls="sm" pre="$" value=${v.amount} label="Amount" onChange=${function (n) { put('amount', n); }} />
+        <${SR.Select} value=${v.paid ? 'paid' : 'unpaid'} w=${150} label="Status" options=${[{ v: 'paid', l: 'Paid' }, { v: 'unpaid', l: 'Not paid yet' }]} onChange=${function (x) { put('paid', x === 'paid'); }} />
+        <span class="ac-pa">${isNew ? html`<button type="button" class="ac-btn" onClick=${function () { A.payments.push({ id: Date.now(), date: form.date, amount: +form.amount || 0, note: form.note || 'Payment', paid: form.paid }); setForm(Object.assign({}, form, { note: '' })); setPayEd(null); force(); }}>Add</button><button type="button" class="ac-link" onClick=${function () { setPayEd(null); }}>Cancel</button>`
+          : html`<button type="button" class="ac-btn" onClick=${function () { setPayEd(null); }}>Done</button><button type="button" class="ac-link r" onClick=${function () { SR.undoable('Payment deleted', function () { A.payments = A.payments.filter(function (z) { return z.id !== q.id; }); setPayEd(null); force(); }); }}>Delete</button>`}</span></div>`;
+    };
+    var opts = function (a) { return a.map(function (x) { return { v: x, l: x }; }); };
+    var crow = function (label, k, o) {
+      o = o || {}; var v = o.show != null ? o.show : A[k], ctl;
+      if (editC) ctl = o.type === 'select' ? html`<${SR.Select} value=${A[k]} w=${200} label=${label} options=${opts(o.options)} onChange=${set(k)} />` : o.type === 'date' ? html`<${SR.DateField} value=${A[k] || ''} label=${label} ph=${o.ph || 'Pick a date'} onChange=${set(k)} />` : html`<input class="ac-in" type="text" value=${A[k] || ''} placeholder=${o.ph || ''} aria-label=${label} onChange=${function (e) { A[k] = e.target.value; force(); }} />`;
+      else ctl = v ? html`<b>${o.fmt ? o.fmt(v) : v}</b>` : html`<button type="button" class="ac-add" onClick=${function () { setEditC(true); }}>Add</button>`;
+      return html`<div class="ac-cr" key=${k}><span>${label}</span>${ctl}</div>`;
+    };
+    var remTxt = A.remindOn ? (A.remindDays || 30) + ' days before · ' + fmtLong(remDate) : 'Off';
+    var nx = next ? due(next) : null;
+    return html`<div class="acx">
+      <div class="ac-top">
+        <div class="ac-s"><span>Pays us</span><b><${SR.CountUp} value=${+A.retainer} fmt=${money} /><small>/ month</small></b></div>
+        <div class="ac-s"><span>Next invoice</span><b>${next ? fmtLong(next.date) : 'All paid'}</b></div>
+        <div class="ac-s"><span>Contract ends</span><b>${fmtLong(end)}</b>${daysLeft <= 45 && A.remindOn ? html`<small class=${daysLeft < 0 ? 'r' : 'y'}>${daysLeft < 0 ? 'Past the minimum term' : daysLeft + ' days left'}</small>` : null}</div>
+        <div class="ac-s"><span>Account owner</span><b class="ac-own">${A.owner ? SR.Avatar(A.owner, 26) : null}${A.owner || 'Unassigned'}</b></div>
       </div>
-      <section class="acard"><h3>${SR.Icon('wallet', 18)} Projects and fees</h3>
-        <div class="pfrow pfhead"><span>Project</span><span>How we charge</span><span>Monthly fee</span><span>Set-up fee</span></div>
-        ${projs.map(function (t) { var T = SR.TEMPLATES[t], f = A.pf[t]; return html`<div class="pfrow" key=${t}>
-          <span class="pfn"><i style=${'background:' + (T.color || '#C9A84C')}></i>${T.label}</span>
-          <${SR.Editable} value=${f.mode} type="select" options=${['Main service', 'Upsell add-on', 'Charged separately', 'Included free']} onSave=${setPf(t, 'mode')} />
-          <${SR.Editable} value=${f.fee} type="number" prefix="$" onSave=${setPf(t, 'fee')} />
-          <${SR.Editable} value=${f.setup} type="number" prefix="$" onSave=${setPf(t, 'setup')} /></div>`; })}
-        <div class="pfrow pftot"><span>Total</span><span></span><span>${money(A.retainer)} / month</span><span>${money(A.setup)}</span></div>
-        <div style="font-size:12px;color:var(--muted);margin-top:8px">Set a project to $0 when it is an add-on we give free. Changing a fee also updates the unpaid "Month" payments below.</div>
-      </section>
-      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(360px,1fr));gap:18px">
-        <section class="acard"><h3>${SR.Icon('coin', 18)} Invoice status</h3>
-          ${next ? html`<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
-            <div><div class="lk" style="font-size:12px;color:var(--muted)">Next invoice</div><div style="font-size:26px;font-weight:700">${fmtLong(next.date)}</div><div style="font-size:14px;color:var(--muted)">${money(next.amount)} · ${next.note}</div></div>
-            <div style="text-align:right"><span style=${'display:inline-block;padding:5px 12px;border-radius:6px;font-size:12px;font-weight:700;border:1px solid ' + chipClr[eff(next)] + ';color:' + chipClr[eff(next)]}>${eff(next) === 'overdue' ? 'Overdue ' + Math.abs(dayDiff(SR.TODAY, next.date)) + ' days' : 'Due in ' + dayDiff(SR.TODAY, next.date) + ' days'}</span>
-              <div style="margin-top:10px"><button type="button" class="sr-open" onClick=${function () { next.paid = true; force(); }}>Mark paid</button></div></div></div>` : html`<div style="font-size:15px;color:var(--green);font-weight:600">All invoices paid.</div>`}
-          <div style="font-size:12px;color:var(--muted);margin-top:12px">${lastPaid ? 'Last payment ' + money(lastPaid.amount) + ' on ' + fmtLong(lastPaid.date) + '.' : 'No payment received yet.'}</div>
+      <div class="ac-two">
+        <section class="ac-card">
+          <div class="ac-ch">${SR.Icon('coin', 16)}<b>Billing</b></div>
+          ${next ? html`<div class="ac-next"><div class="ac-nl"><div class="ac-k">Next invoice</div><div class="ac-amt">${money(next.amount)}</div><div class="ac-sub">${fmtLong(next.date)} · ${next.note}</div>
+            <button type="button" class="ac-btn" onClick=${function () { next.paid = true; force(); if (SR.toast) SR.toast('Marked as paid'); }}>Mark as paid</button></div><span class=${'ac-chip ' + nx[1]}>${nx[0]}</span></div>`
+            : html`<div class="ac-next ok"><div class="ac-k">Next invoice</div><div class="ac-sub">All invoices are paid.</div></div>`}
+          <div class="ac-sec"><span>Payments</span><button type="button" class="ac-link" onClick=${function () { setPayEd(payEd === 'new' ? null : 'new'); }}>+ Log payment</button></div>
+          ${pays.map(function (q) { if (payEd === q.id) return payEdit(q); var ch = chipOf(q); return html`<div class="ac-pr" key=${q.id} role="button" tabindex="0" title="Click to edit" onClick=${function () { setPayEd(q.id); }} onKeyDown=${function (e) { if (e.key === 'Enter') setPayEd(q.id); }}><span>${fmtLong(q.date)}</span><span class="ac-pn">${q.note}</span><span class="ac-num">${money(q.amount)}</span><button type="button" class=${'ac-chip ' + ch[1]} title="Click to switch paid / not paid" onClick=${function (e) { e.stopPropagation(); q.paid = !q.paid; force(); }}>${ch[0]}</button></div>`; })}
+          ${payEd === 'new' ? payEdit(null, true) : null}
+          ${pays.length || payEd === 'new' ? null : html`<div class="ac-empty">No payments yet.</div>`}
+          <div class="ac-sec"><span>Fees</span><button type="button" class="ac-link" onClick=${function () { setFeeEd(!feeEd); }}>${feeEd ? 'Done' : 'Edit'}</button></div>
+          ${projs.map(function (t) { var T = SR.TEMPLATES[t] || { label: t }, f = A.pf[t];
+            return feeEd ? html`<div class="ac-fe" key=${t}><span class="ac-fn">${T.label}</span><${SR.Select} value=${f.mode} w=${190} label="How we charge" options=${opts(['Main service', 'Upsell add-on', 'Charged separately', 'Included free'])} onChange=${setPf(t, 'mode')} /><${SR.NumField} cls="sm" pre="$" suf="/ mo" value=${f.fee} label="Monthly fee" onChange=${setPf(t, 'fee')} /><${SR.NumField} cls="sm" pre="$" suf="set-up" value=${f.setup} label="Set-up fee" onChange=${setPf(t, 'setup')} /></div>`
+              : html`<div class="ac-fr" key=${t}><span>${T.label}</span><b>${money(f.fee)} a month, set-up ${money(f.setup)}${f.mode && f.mode !== 'Main service' ? html`<small> · ${f.mode}</small>` : null}</b></div>`; })}
+          ${projs.length > 1 && !feeEd ? html`<div class="ac-fr tot"><span>Total</span><b>${money(A.retainer)} a month, set-up ${money(A.setup)}</b></div>` : null}
+          ${feeEd ? html`<div class="ac-hint">Changing a fee also updates the unpaid "Month" payments.</div>` : null}
+          <div class="ac-foot"><span>Received so far <b>${money(ltv)}</b></span><span>Contract value <b>${money(contractVal)}</b></span></div>
         </section>
-        <section class="acard"><h3>${SR.Icon('clock', 18)} Renewal reminder</h3>
-          <div style="font-size:26px;font-weight:700">${fmtLong(end)}</div>
-          <div style=${'margin-top:8px;padding:10px 14px;border-radius:10px;font-size:14px;font-weight:600;border:1px solid ' + (A.remindOn && toRem <= 0 ? 'var(--gold)' : 'var(--line)') + ';background:' + (A.remindOn && toRem <= 0 ? 'var(--goldBg)' : 'var(--card2)') + ';color:' + (A.remindOn && toRem <= 0 ? 'var(--gold)' : 'var(--muted)')}>${!A.remindOn ? 'Reminder is off.' : toRem <= 0 ? 'Time to start the renewal talk. Send a results recap and the renewal offer.' : 'Reminder on ' + fmtLong(remDate) + ' (in ' + toRem + ' days).'}</div>
-          <div style="display:flex;gap:12px;align-items:center;margin-top:12px;flex-wrap:wrap;font-size:13px;color:var(--muted)">
-            <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" checked=${A.remindOn} onChange=${function (e) { A.remindOn = e.target.checked; force(); }} /> Remind me</label>
-            <label style="display:flex;gap:6px;align-items:center">Before the end<select class="sr-datein" style="min-height:30px" value=${A.remindDays} onChange=${function (e) { A.remindDays = +e.target.value; force(); }}>${[30, 45, 60, 90].map(function (x) { return html`<option key=${x} value=${x}>${x} days</option>`; })}</select></label></div>
-        </section>
-      </div>
-      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(360px,1fr));gap:18px">
-        <section class="acard"><h3>${SR.Icon('shield', 18)} Agreement and terms</h3>
-          ${row('doc', 'Retainer / month (all projects)', html`<span class="nat-ro">${money(A.retainer)}</span>`)}
-          ${row('wallet', 'Set-up fees (all projects)', html`<span class="nat-ro">${money(A.setup)}</span>`)}
-          ${row('repeat', 'Minimum term', ed('term', { type: 'select', options: ['1 month', '3 months', '6 months', '12 months', 'Rolling monthly'] }))}
-          ${row('calendar', 'Start date', ed('start', { type: 'date' }))}
-          ${row('calendar', 'Renews / ends (blank = start + term)', html`<${SR.Editable} value=${A.renewal} type="date" onSave=${set('renewal')} />`)}
-          ${row('clock', 'Notice period', ed('notice'))}
-          ${row('wallet', 'Billing', ed('billing'))}
-          ${row('check', 'Contract signed', ed('signed'))}
-        </section>
-        <section class="acard"><h3>${SR.Icon('users', 18)} Contact</h3>
-          ${row('users', 'Main contact', ed('contact'))}
-          ${row('pin', 'Website', ed('domain'))}
-          ${row('mail', 'Email', ed('email'))}
-          ${row('phone', 'Phone', ed('phone'))}
-          ${row('pin', 'Market', ed('region'))}
-          ${row('repeat', 'Client updates', ed('updates', { type: 'select', options: ['Weekly', 'Fortnightly', 'Monthly'] }))}
-          ${row('users', 'Account owner', ed('owner', { type: 'select', options: SR.TEAM.slice() }))}
+        <section class="ac-card">
+          <div class="ac-ch">${SR.Icon('users', 16)}<b>Client and contract</b><span style="flex:1"></span><button type="button" class=${'ac-ed' + (editC ? ' on' : '')} onClick=${function () { setEditC(!editC); }}>${editC ? 'Done' : 'Edit'}</button></div>
+          ${crow('Main contact', 'contact')}
+          ${crow('Email', 'email', { ph: 'name@company.com' })}
+          ${crow('Phone', 'phone')}
+          ${crow('Website', 'domain', { ph: 'example.com' })}
+          ${crow('Market', 'region')}
+          ${crow('Client updates', 'updates', { type: 'select', options: ['Weekly', 'Fortnightly', 'Monthly'] })}
+          ${crow('Account owner', 'owner', { type: 'select', options: SR.TEAM.slice() })}
+          ${crow('Minimum term', 'term', { type: 'select', options: ['1 month', '3 months', '6 months', '12 months', 'Rolling monthly'] })}
+          ${crow('Start date', 'start', { type: 'date', fmt: fmtLong })}
+          ${crow('Ends', 'renewal', { type: 'date', fmt: fmtLong, show: end, ph: 'Start + term' })}
+          ${crow('Notice period', 'notice', { ph: 'e.g. 30 days' })}
+          ${crow('Contract signed', 'signed', { ph: 'e.g. 8 Oct 2026' })}
+          ${A.billing || editC ? crow('Billing', 'billing', { ph: 'e.g. Invoice on the 8th' }) : null}
+          <div class="ac-cr"><span>Renewal reminder</span>${editC ? html`<${SR.Select} value=${A.remindOn ? String(A.remindDays || 30) : 'off'} w=${200} label="Renewal reminder" options=${[{ v: 'off', l: 'Off' }].concat([30, 45, 60, 90].map(function (x) { return { v: String(x), l: x + ' days before the end' }; }))} onChange=${function (x) { if (x === 'off') A.remindOn = false; else { A.remindOn = true; A.remindDays = +x; } force(); }} />` : html`<b class=${A.remindOn && toRem <= 0 ? 'ac-warn' : ''}>${A.remindOn && toRem <= 0 ? 'Time to talk renewal' : remTxt}</b>`}</div>
         </section>
       </div>
-      <section class="acard"><h3>${SR.Icon('coin', 18)} Payments</h3>
-        ${pays.map(function (q) {
-          return html`<div class="prow" key=${q.id}>
-            <${SR.Editable} value=${q.date} type="date" onSave=${function (v) { q.date = v || q.date; force(); }} />
-            <${SR.Editable} value=${q.note} onSave=${function (v) { q.note = v; force(); }} />
-            <${SR.Editable} value=${q.amount} type="number" prefix="$" onSave=${function (v) { q.amount = v; force(); }} />
-            <select class="sr-datein" style=${'min-height:32px;font-size:13px;color:' + chipClr[eff(q)]} value=${q.paid ? 'paid' : 'unpaid'} onChange=${function (e) { q.paid = e.target.value === 'paid'; force(); }}><option value="paid">Paid</option><option value="unpaid">${eff(q) === 'overdue' ? 'Overdue' : 'Scheduled'}</option></select>
-            <button type="button" class="sr-x" aria-label="Delete payment" onClick=${function () { A.payments = A.payments.filter(function (z) { return z.id !== q.id; }); force(); }}>${SR.Icon('close', 14)}</button></div>`;
-        })}
-        <div class="rform" style="margin-top:14px;align-items:end">
-          <label>Date<input type="date" value=${form.date} onChange=${function (e) { setForm(Object.assign({}, form, { date: e.target.value })); }} /></label>
-          <label>Amount ($)<input type="number" value=${form.amount} onChange=${function (e) { setForm(Object.assign({}, form, { amount: e.target.value })); }} /></label>
-          <label>Note<input type="text" value=${form.note} placeholder="e.g. Month 4" onChange=${function (e) { setForm(Object.assign({}, form, { note: e.target.value })); }} /></label>
-          <label>Status<select value=${form.paid ? 'paid' : 'unpaid'} onChange=${function (e) { setForm(Object.assign({}, form, { paid: e.target.value === 'paid' })); }}><option value="paid">Paid</option><option value="unpaid">Not paid yet</option></select></label>
-          <button type="button" class="logbtn" style="min-height:38px;font-size:14px" onClick=${function () { A.payments.push({ id: Date.now(), date: form.date, amount: +form.amount || 0, note: form.note || 'Payment', paid: form.paid }); setForm(Object.assign({}, form, { note: '' })); force(); }}>${SR.Icon('plus', 16)} Log payment</button>
-        </div>
-        <div style="font-size:12px;color:var(--muted);margin-top:10px">Edit any date, note or amount right in the row. Edits stay until you refresh the page; they are not saved anywhere yet.</div>
-      </section>
-      <section class="acard"><h3>${SR.Icon('spark', 18)} Upsell ideas</h3>
-        ${up.map(function (x) {
-          var cur = A.upsell[x[0]] || 'idea';
-          return html`<div class="arow" key=${x[0]}><span class="ai">${SR.Icon(cur === 'won' ? 'check' : 'spark', 16)}</span><span style="flex:1"><b style="font-size:14px">${x[1]}</b><span class="lk" style="margin-top:2px">${x[2]}</span></span>
-            <button type="button" class=${'badge' + (cur === 'won' ? ' on' : '')} style="cursor:pointer;background:none;font-family:inherit" onClick=${function () { A.upsell[x[0]] = UPS[(UPS.indexOf(cur) + 1) % UPS.length]; force(); }}>${UL[cur]}</button></div>`;
-        })}
-        <div style="font-size:12px;color:var(--muted);margin-top:10px">Click the tag to move an idea along: Idea, Pitched, Won, Not now.</div>
-      </section>
-      <section class="acard"><h3>${SR.Icon('key', 18)} Access we have</h3>
-        ${accessTasks.length ? html`<div class="mchips">${accessTasks.map(function (t) { return html`<div key=${t.id} class=${'mchip' + (t.done ? ' paid' : '')} style="flex-direction:row;padding:8px 12px">${SR.Icon(t.done ? 'check' : 'lock', 15)}<span>${t.name.replace(/^(Make sure( we have)?|Get) /, '')}</span></div>`; })}</div>` : html`<div style="font-size:14px;color:var(--muted)">Access tasks appear here for projects that have them.</div>`}
-      </section>
+      <div class="ac-two">
+        <section class="ac-card"><div class="ac-ch">${SR.Icon('spark', 16)}<b>Upsell ideas</b><span style="flex:1"></span><small class="ac-mut">Click a tag to move it along</small></div>
+          ${up.map(function (x) { var cur = A.upsell[x[0]] || 'idea';
+            return html`<div class="ac-up" key=${x[0]}><span><b>${x[1]}</b><small>${x[2]}</small></span><button type="button" class=${'ac-chip ' + (cur === 'won' ? 'g' : cur === 'pitched' ? 'y' : 'n')} onClick=${function () { A.upsell[x[0]] = UPS[(UPS.indexOf(cur) + 1) % UPS.length]; force(); }}>${UL[cur]}</button></div>`; })}
+        </section>
+        <section class="ac-card"><div class="ac-ch">${SR.Icon('key', 16)}<b>Access we have</b></div>
+          ${accessTasks.length ? html`<div class="ac-acc">${accessTasks.map(function (t) { return html`<span key=${t.id} class=${'ac-chip ' + (t.done ? 'g' : 'n')}>${SR.Icon(t.done ? 'check' : 'lock', 12)} ${t.name.replace(/^(Make sure( we have)?|Get) /, '')}</span>`; })}</div>` : html`<div class="ac-empty">Access tasks show here for projects that have them.</div>`}
+        </section>
+      </div>
     </div>`;
   };
 
@@ -863,13 +858,13 @@ window.SR = window.SR || {};
 
   /* ---------- Add your own tasks: one at a time or a pasted list, in any stage and in Ongoing ---------- */
   SR.ClientAdd = function (p) {
-    var st = useState(''), text = st[0], setText = st[1], rs = useState('Once'), rep = rs[0], setRep = rs[1], tr = React.useRef(''), rr = React.useRef('Once'); rr.current = rep;
+    var st = useState(''), text = st[0], setText = st[1], rs = useState(p.opts[0][0]), rep = rs[0], setRep = rs[1], tr = React.useRef(''), rr = React.useRef(rep); rr.current = rep;
     var go = function () {
       var names = SR.parseTaskLines(tr.current, [], []).filter(function (x) { return x.include !== false && !x.done; }).map(function (x) { return x.name; });
       if (!names.length) return; p.onAdd(names.map(function (nm) { return p.make(nm, rr.current); })); tr.current = ''; setText('');
     };
     return html`<div class="cadd"><${SR.QuickAdd} value=${text} clients=${[]} onChange=${function (v) { tr.current = v; setText(v); }} onAdd=${function () { go(); }} />
-      <label class="cadd-rep">Repeats <select class="nsel" value=${rep} onChange=${function (e) { setRep(e.target.value); }}>${p.opts.map(function (o) { return html`<option key=${o[0]} value=${o[0]}>${o[1]}</option>`; })}</select></label></div>`;
+      ${p.opts.length > 1 ? html`<span class="cadd-rep"><${SR.Select} value=${rep} w=${190} label=${p.label || 'Repeats'} options=${p.opts.map(function (o) { return { v: o[0], l: o[1] }; })} onChange=${setRep} /></span>` : null}</div>`;
   };
   SR.AddCustom = function (p) {
     var o = useState(false), open = o[0], setOpen = o[1];
@@ -909,6 +904,7 @@ window.SR = window.SR || {};
     var pt = p.proj && projs.indexOf(p.proj) > -1 ? p.proj : c.type, tp = SR.TEMPLATES[pt];
     var pk = pt === c.type ? c.id : c.id + ':' + pt;
     var addOpen = useState(false), menu = addOpen[0], setMenu = addOpen[1];
+    var dtS = useState(false), det = dtS[0], setDet = dtS[1], detRef = React.useRef(null);
     var tab = p.tab, setTab = function (t) { p.setTab(t); };
     var rm = p.rm, ac = p.ac;
     var tasks = p.tasks.filter(function (t) { return t.clientId === c.id && (t.proj || c.type) === pt; });
@@ -1001,7 +997,7 @@ window.SR = window.SR || {};
       var tot = 0, dn = 0;
       var steps = ph.steps.map(function (s) {
         var stl = p.settling || {}; var fin = function (t) { return t.done && !stl[t.id]; };
-        var ts = byStep(s[0]).slice(); if (!edit) ts.sort(function (a, b) { return (fin(a) ? 1 : 0) - (fin(b) ? 1 : 0); });
+        var ts = byStep(s[0]).slice();
         var sd = ts.length ? ts.every(function (t) { return t.done; }) : true;
         ts.forEach(function (t) { tot++; if (t.done) dn++; });
         var sc = secOf(s[0], s[3], ph.color); return { id: s[0], name: s[1], done: sd, tasks: ts, icon: sc[1], color: sc[0] };
@@ -1058,8 +1054,68 @@ window.SR = window.SR || {};
         </div>`;
       };
       var seoTasks = function () { return tasksBlock(1, tp.color); };
+    /* 1106s: Tasks (one-off + setup and launch, ticked tasks grey out in place) next to Routine (repeating checks and milestones) */
+    var workView = function () {
+      var just = p.just || {};
+      var row = function (t, num) { return html`<${SR.TaskRow} key=${t.id} task=${t} num=${num} selected=${!!(p.sel && p.sel[t.id])} active=${p.openId === t.id} just=${!!just[t.id]} onToggle=${p.onToggle} onOpen=${p.onOpen} onSelect=${p.onSelect} />`; };
+      var isRout = function (t) { return !!(t.repeat || t.milestone); };
+      var byDate = function (a, b) { return String(a.date || '9999').localeCompare(String(b.date || '9999')) || ((+a.id || 0) - (+b.id || 0)); };
+      var setK = function (k, v) { setColS(function (o) { var n = Object.assign({}, o); if (v) n[k] = v; else delete n[k]; try { localStorage.setItem('sr_secol', JSON.stringify(n)); } catch (e) {} return n; }); };
+      /* one-off tasks: every task for this client and project that is not setup and does not repeat, wherever it was added */
+      var oneOff = tasks.filter(function (t) { return !t.step && !isRout(t); });
+      var wkAgo = SR.addDays(SR.TODAY, -7), oldK = pk + '/olddone', showOld = !!colS[oldK];
+      var oldDone = oneOff.filter(function (t) { return t.done && (!t.doneDay || t.doneDay < wkAgo); });
+      var ooShown = oneOff.filter(function (t) { return showOld || oldDone.indexOf(t) < 0; }).sort(byDate);
+      var addTask = html`<${SR.ClientAdd} opts=${[['Once', 'Once']]} onAdd=${p.addCustom} make=${function (nm) { return { clientId: c.id, proj: pt, name: nm, custom: true, how: [] }; }} />`;
+      /* setup and launch */
+      var totT = 0, dnT = 0; groups.forEach(function (g) { totT += g.tot; dnT += g.dn; });
+      var allDone = groups.length && groups.every(function (g) { return g.complete || !g.tot; });
+      var firstInc = groups.filter(function (g) { return !g.complete && g.tot; })[0];
+      var setK0 = pk + '/setup', setOpen = colS[setK0] === 2 ? true : colS[setK0] === 1 ? false : !allDone;
+      var phOpen = function (g) { var v = colS[pk + '/ph/' + g.ph.id]; return v === 2 ? true : v === 1 ? false : g === firstInc; };
+      var phMenu = function (e) { SR.openMenu(e, [{ label: 'Edit checklist and process', fn: function () { setEditFor(pk); } }, { label: 'Open all phases', fn: function () { groups.forEach(function (g) { setK(pk + '/ph/' + g.ph.id, 2); }); } }, { label: 'Close all phases', fn: function () { groups.forEach(function (g) { setK(pk + '/ph/' + g.ph.id, 1); }); } }]); };
+      var setupHtml = groups.length ? html`<div class=${'pj-setup' + (setOpen ? ' open' : '')}>
+        <button type="button" class="pj-sh" aria-expanded=${setOpen} onClick=${function () { setK(setK0, setOpen ? 1 : 2); }} onContextMenu=${phMenu}><span class="pj-chev">›</span><b>Setup and launch</b><span class="pj-sbar"><i style=${'width:' + (totT ? Math.round(dnT / totT * 100) : 0) + '%'}></i></span><span class="pj-sn">${dnT} of ${totT}</span>${allDone ? html`<span class="pj-tag">${live ? 'Launched' : 'Ready to go live'}</span>` : null}</button>
+        ${setOpen ? html`<div class="pj-phs">${groups.map(function (g, gi) {
+          if (!g.tot && !g.steps.length) return null;
+          var op = phOpen(g), pc = g.tot ? Math.round(g.dn / g.tot * 100) : 0, flat = g.ph.id === 'research', k2 = 0;
+          return html`<div key=${g.ph.id} class=${'pj-ph' + (op ? ' open' : '') + (g.complete ? ' ok' : '')} style=${'--pc:' + g.ph.color}>
+            <button type="button" class="pj-phh" aria-expanded=${op} onClick=${function () { setK(pk + '/ph/' + g.ph.id, op ? 1 : 2); }} onContextMenu=${phMenu}><span class="pj-chev">›</span><span class="pj-pi">${SR.Icon(PIC[g.ph.id] || 'list', 14)}</span><span class="pj-pn">${gi + 1}. ${g.ph.name}</span><span class="pj-pbar"><i style=${'width:' + pc + '%'}></i></span><span class="pj-pc">${g.complete ? 'Done' : g.dn + '/' + g.tot}</span></button>
+            ${op ? html`<div class="pj-pb">
+              ${flat ? g.steps.map(function (st) { return st.tasks.map(function (t) { k2++; return row(t, (gi + 1) + '.' + k2); }); })
+                : g.steps.filter(function (st) { return st.tasks.length; }).map(function (st) { var d = st.tasks.filter(function (t) { return t.done; }).length; return html`<div key=${st.id} class=${'pj-st' + (st.done ? ' ok' : '')}><div class="pj-stl"><span>${st.name}</span><em>${d}/${st.tasks.length}</em></div>${st.tasks.map(function (t) { k2++; return row(t, (gi + 1) + '.' + k2); })}</div>`; })}
+              <${SR.AddCustom} label="Section" opts=${(flat ? g.steps.slice(-1) : g.steps).map(function (st) { return [st.id, st.name]; })} onAdd=${p.addCustom} make=${function (nm, step) { return { clientId: c.id, proj: pt, name: nm, ph: g.ph.id, step: step, custom: true, deadline: '', how: [] }; }} /></div>` : null}
+          </div>`;
+        })}</div>` : null}</div>` : null;
+      /* routine: daily, weekly ... every 90 days, milestones */
+      var rout = tasks.filter(isRout), customCad = [];
+      rout.forEach(function (t) { if (t.repeat && !t.milestone && SR.CADENCES.indexOf(t.repeat) < 0 && customCad.indexOf(t.repeat) < 0) customCad.push(t.repeat); });
+      var RC = ['#0E7490', '#3B6FD4', '#7C3AED', '#C77700', '#BE185D', '#0F766E'];
+      var rg = SR.CADENCES.concat(customCad, ['Milestones']).map(function (label) { return { label: label, tasks: rout.filter(function (t) { return label === 'Milestones' ? t.milestone : (!t.milestone && t.repeat === label); }).sort(byDate) }; }).filter(function (x) { return x.tasks.length; });
+      var due = rout.filter(function (t) { return !t.done && !t.milestone && t.date && t.date <= SR.TODAY; }).length;
+      var addRout = html`<${SR.ClientAdd} label="How often" opts=${SR.CADENCES.map(function (cd) { return [cd, cd]; }).concat([['Milestone', 'Milestone (once)']])} onAdd=${p.addCustom}
+        make=${function (nm, rep) { return rep === 'Milestone' ? { clientId: c.id, proj: pt, name: nm, milestone: true, maint: true, date: '', custom: true, how: [] } : { clientId: c.id, proj: pt, name: nm, repeat: rep, maint: true, custom: true, how: [] }; }} />`;
+      var openN = oneOff.filter(function (t) { return !t.done; }).length + (groups.length ? totT - dnT : 0);
+      return html`<div class="pj">
+        <section class="pj-col"><div class="pj-h"><h2>Tasks</h2><span>${openN} open</span></div>
+          <div class="pj-card">${addTask}
+            ${ooShown.length ? html`<div class="pj-oo">${ooShown.map(function (t) { return row(t); })}</div>` : null}
+            ${oldDone.length ? html`<button type="button" class="pj-more" onClick=${function () { setK(oldK, showOld ? 0 : 1); }}>${showOld ? 'Hide older done tasks' : 'Show ' + oldDone.length + ' older done task' + (oldDone.length > 1 ? 's' : '')}</button>` : null}
+            ${!ooShown.length && !groups.length ? html`<div class="pj-empty">Nothing here yet. Tasks you add for ${c.name} anywhere show up here.</div>` : null}
+            ${setupHtml}</div></section>
+        <section class="pj-col"><div class="pj-h"><h2>Routine</h2><span>${due ? due + ' due' : rout.length + ' checks'}</span></div>
+          <div class="pj-card">${addRout}
+            ${!live && groups.length ? html`<div class="pj-note">The template checklists (every 3 days, weekly, monthly, every 90 days) are added when Go live is ticked. Your own routines work now.</div>` : null}
+            ${rg.map(function (x) {
+              var isM = x.label === 'Milestones', dn = x.tasks.filter(function (t) { return t.done; }).length, ck = pk + '/ong/' + x.label;
+              return html`<div key=${x.label} class="pj-rg">${secHead(isM ? 'flag' : 'repeat', x.label, isM ? '#8A6D1F' : RC[Math.max(0, SR.CADENCES.indexOf(x.label)) % 6], dn, x.tasks.length, undefined, undefined, ck)}${isCol(ck) ? null : x.tasks.map(function (t) { return row(t); })}</div>`;
+            })}
+            ${rg.length ? null : html`<div class="pj-empty">No routine checks yet. Add a daily, weekly or every 90 days check above.</div>`}</div></section>
+      </div>`;
+    };
     var overview = function () {
       if (pt === 'seo') return html`<div style="display:flex;flex-direction:column;gap:18px"><${SR.SeoWorkspace} client=${c} /></div>`;
+      if (!edit) return workView();
             var promiseBlock = html`<${SR.GoalCard} key=${pk} client=${c} goal=${goalOf} gkey=${pk} label=${tp.label} color=${tp.color} latest=${latestOf()} supports=${supportsOf()} onGoal=${function (g) { p.setGoal(c.id, pt, g); }} goResults=${p.goResults} />`;
 
       var ask = null;
@@ -1166,34 +1222,35 @@ window.SR = window.SR || {};
     };
     var money0 = function (n) { return SR.money ? SR.money(n) : '$' + n; };
     var pill = pt === 'seo' ? null : html`<span style=${'font-size:12px;font-weight:700;padding:4px 10px;border-radius:7px;' + (live ? 'color:var(--green);background:var(--greenBg)' : 'color:var(--gold);background:var(--goldBg)')}>${live ? 'Maintenance' : (setupComplete ? 'Ready to go live' : 'Setup & launch · ' + doneSteps + ' of ' + allSteps)}</span>`;
-    /* 1106r: client header. Icon, name and chips in 1 row, details strip below */
-    var HH = SR.clientHealth(c, p.tasks || tasks), HA = HH.A, fee = HA ? (+HA.retainer || 0) : (c.retainer || 0), HL = SR.HLAB[HH.h];
-    var why = [HH.payOver ? HH.payOver + (HH.payOver === 1 ? ' payment' : ' payments') + ' overdue' : '', HH.over ? HH.over + (HH.over === 1 ? ' task' : ' tasks') + ' overdue' : '', HH.dl != null && HH.dl <= 45 && HH.dl >= -3 ? 'contract ends in ' + HH.dl + ' days' : ''].filter(Boolean).join(', ');
-    var stTxt = live ? 'Maintenance' : (setupComplete ? 'Ready to go live' : 'Setup ' + doneSteps + ' of ' + allSteps);
-    var meta = function (k, v, s) { return html`<div class="cp-m"><span>${k}</span><b>${v}</b>${s ? html`<small>${s}</small>` : null}</div>`; };
-    return html`<div class="cp" style="display:flex;flex-direction:column;gap:16px">
+    /* 1106s: client header. Icon, name, small subtitle; contact, owner, fee and contract sit in a Details popover */
+    var HH = SR.clientHealth(c, p.tasks || tasks), HA = HH.A, fee = HA ? (+HA.retainer || 0) : (c.retainer || 0);
+    var drow = function (k, v, s) { return html`<div class="cp-dr"><span>${k}</span><b>${v}</b>${s ? html`<small>${s}</small>` : null}</div>`; };
+    return html`<div class="cp" style="display:flex;flex-direction:column;gap:14px">
       <div class="cp-head" style=${'--cc:' + (c.color || '#8F99AA')}>
         <div class="cp-top">
-          ${SR.ClientMark ? SR.ClientMark(c, 48) : null}
+          ${SR.ClientMark ? SR.ClientMark(c, 44) : null}
           <div class="cp-id"><h1 onContextMenu=${function (e) { SR.clientMenu(e, c); }}>${c.name}</h1><div class="cp-sub">${[c.region, projs.map(function (x) { return (SR.TEMPLATES[x] || {}).label; }).filter(Boolean).join(' · ')].filter(Boolean).join(' · ')}</div></div>
-          <div class="cp-chips"><span class=${'cp-chip ' + HL[1]} title=${why || 'Nothing overdue'}><i></i>${HL[0]}</span>${tab === 'overview' && pt !== 'seo' ? html`<span class=${'cp-chip ' + (live ? 'g' : 'y')}><i></i>${stTxt}</span>` : null}</div>
-          <div class="cp-acts"><button type="button" class="cp-btn" onClick=${function () { SR.act.edit(c.id); }}>${SR.Icon('pen', 14)}<span>Edit</span></button><button type="button" class="cp-ib" aria-label="More client actions" title="More" onClick=${function (e) { SR.clientMenu(e, c); }}>⋯</button></div>
+          <div class="cp-acts">
+            <button type="button" ref=${detRef} class=${'cp-ib' + (det ? ' on' : '')} aria-label="Client details" aria-expanded=${det} title="Details" onClick=${function () { setDet(!det); }}><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5"/><circle cx="12" cy="7.8" r=".6" fill="currentColor"/></svg></button>
+            <button type="button" class="cp-ib" aria-label="More client actions" title="More" onClick=${function (e) { SR.clientMenu(e, c); }}>⋯</button>
+            <button type="button" class="cp-btn pri" onClick=${function () { SR.act.edit(c.id); }}>${SR.Icon('pen', 14)}<span>Edit client</span></button>
+          </div>
         </div>
-        <div class="cp-meta">
-          ${meta('Contact', c.contact || 'No contact', c.email || '')}
-          ${meta('Owner', html`<span class="cp-own">${c.owner ? SR.Avatar(c.owner, 18) : null}${c.owner || 'Unassigned'}</span>`)}
-          ${meta('Pays us', money0(fee), 'a month')}
-          ${meta('Contract ends', HH.end ? SR.fmtDay(HH.end) : 'No end date', HH.dl != null ? (HH.dl < 0 ? 'ended ' + Math.abs(HH.dl) + ' days ago' : HH.dl + ' days left') : '')}
-        </div>
+        ${det && detRef.current ? html`<${SR.Pop} anchor=${detRef.current} w=${280} onClose=${function () { setDet(false); }}><div class="cp-det">
+          ${drow('Contact', c.contact || 'No contact yet', c.email || '')}
+          ${drow('Owner', html`<span class="cp-own">${c.owner ? SR.Avatar(c.owner, 18) : null}${c.owner || 'Unassigned'}</span>`)}
+          ${drow('Pays us', money0(fee) + ' a month')}
+          ${drow('Contract ends', HH.end ? SR.fmtDay(HH.end) : 'No end date', HH.dl != null ? (HH.dl < 0 ? 'ended ' + Math.abs(HH.dl) + ' days ago' : HH.dl + ' days left') : '')}
+          <button type="button" class="cp-dl" onClick=${function () { setDet(false); setTab('account'); }}>Open account ›</button></div><//>` : null}
       </div>
       <div class="ptabs cp-tabs" role="tablist">
         ${projs.map(ptab)}
         <span class="padd">
-          <button type="button" class="ptab plus" aria-label="Add a project" aria-expanded=${menu ? 'true' : 'false'} onClick=${function () { setMenu(!menu); }}>${SR.Icon('plus', 16)}${missing.length ? '' : ''}</button>
+          <button type="button" class="ptab plus" aria-label="Add a project" aria-expanded=${menu ? 'true' : 'false'} onClick=${function () { setMenu(!menu); }}>${SR.Icon('plus', 16)}</button>
           ${menu ? html`<div class="pmenu" role="menu"><div class="pm0">New custom project</div><form class="pmnew" onSubmit=${function (e) { e.preventDefault(); var nm = String(e.currentTarget.elements.n.value || '').trim(); if (!nm) return; var cp = (SR.uiprefs.customProj = SR.uiprefs.customProj || {}), id = 'cp_' + Date.now().toString(36), n0 = Object.keys(cp).length; cp[id] = { label: nm, color: SR.CP_COLORS[n0 % SR.CP_COLORS.length] }; setMenu(false); p.addProject(c.id, id); }}><input name="n" class="cal-in" style="margin:0" placeholder="Name it, then Enter" aria-label="Custom project name" /></form>
           ${missing.length ? html`<div class="pm0">Add a project</div>${missing.map(function (t) { var T = SR.TEMPLATES[t]; return html`<button key=${t} type="button" role="menuitem" style=${'--pc:' + (T.color || '#C9A84C')} onClick=${function () { setMenu(false); p.addProject(c.id, t); }}><i></i>${T.label}</button>`; })}` : html`<div class="pm0">All templates added</div>`}</div>` : null}
         </span>
-        <span style="flex:1"></span>
+        <span class="cp-tsep" aria-hidden="true"></span>
         <button type="button" class=${'ptab acct' + (tab === 'missions' ? ' on' : '')} style="--pc:var(--accent)" onClick=${function () { setTab('missions'); setMenu(false); }}>${SR.NavIcon ? SR.NavIcon('goals', 15) : null} Target</button>
         <button type="button" class=${'ptab acct' + (tab === 'account' ? ' on' : '')} style="--pc:var(--accent)" onClick=${function () { setTab('account'); setMenu(false); }}>${SR.Icon('shield', 15)} Account</button>
       </div>
@@ -2252,8 +2309,12 @@ window.SR = window.SR || {};
     var cx = { sd: sd, M: pm, F: F, clients: p.clients, tasks: p.allTasks };
     var color = F.color || '#6aa5ff', people = SR.TEAM.slice(), groups = {};
     Object.keys(SYNC).forEach(function (k) { (groups[SYNC[k].g] = groups[SYNC[k].g] || []).push(k); });
-    var fmt = function (t, v) { v = +v || 0; var u = (SYNC[t.kind] || {}).unit || ''; if (MONEY[t.kind]) return v >= 10000 ? '$' + (Math.round(v / 100) / 10) + 'k' : SR.money(v); return v.toLocaleString() + u; };
-    var kindOpts = [{ v: 'manual', l: 'Manual number', d: 'You type the number' }].concat([].concat.apply([], Object.keys(groups).map(function (g) { return groups[g].map(function (k) { return { v: k, l: SYNC[k].l, g: g }; }); })));
+    /* 1106s: custom targets and KPIs (kind 'manual') carry their own unit: '$', '%', a word like 'leads', or none */
+    var isMon = function (t) { return !!(MONEY[t.kind] || (!SYNC[t.kind] && t.unit === '$')); };
+    var sufOf = function (t) { if (SYNC[t.kind]) return SYNC[t.kind].unit || ''; var u = t.unit || ''; return u === '$' ? '' : u === '%' ? '%' : u ? ' ' + u : ''; };
+    var UNITS = [{ v: '', l: 'Plain number' }, { v: '$', l: 'Money ($)' }, { v: '%', l: 'Percent (%)' }, { v: 'leads', l: 'Leads' }, { v: 'calls', l: 'Calls' }, { v: 'clients', l: 'Clients' }, { v: 'deals', l: 'Deals' }, { v: 'hours', l: 'Hours' }, { v: 'posts', l: 'Posts' }];
+    var fmt = function (t, v) { v = +v || 0; if (isMon(t)) return v >= 10000 ? '$' + (Math.round(v / 100) / 10) + 'k' : SR.money(v); return v.toLocaleString() + sufOf(t); };
+    var kindOpts = [{ v: 'manual', l: 'Custom', d: 'Your own name, unit and number' }].concat([].concat.apply([], Object.keys(groups).map(function (g) { return groups[g].map(function (k) { return { v: k, l: SYNC[k].l, g: g }; }); })));
     var kindSel = function (val, onPick, ph) { return html`<${SR.Select} value=${val || ''} options=${kindOpts} w=${280} ph=${ph} label=${ph} onChange=${onPick} />`; };
     var rmOpts = RM.map(function (o) { return { v: o[0], l: o[1] }; });
     var newT = function (k) { var nt = { id: 't' + Date.now().toString(36), name: k === 'manual' ? 'New number' : SYNC[k].l, kind: k, cur: 0, rm: 'month', rn: 30 }; nt.goal = defGoal(k, nt, cx); return nt; };
@@ -2269,7 +2330,7 @@ window.SR = window.SR || {};
     /* ---------- Target hero ---------- */
     var hero;
     if (!T) {
-      hero = html`<div class="ms-hero bf-empty"><div class="ms-k">Target</div><h2>Set the big goal for ${F.name}</h2><p>Pick the number this battlefront is fighting for, like $15k a month.</p><div>${kindSel('', function (k) { var nt = newT(k); nt.title = 'New target'; nt.start = SR.TODAY; nt.due = ''; B.target = nt; saveB(); }, 'Pick what to track')}</div></div>`;
+      hero = html`<div class="ms-hero bf-empty"><div class="ms-k">Target</div><h2>Set the big goal for ${F.name}</h2><p>Pick a number from the platform, or make your own, like $15k a month or 30 leads.</p><div><button type="button" class="bf-set" onClick=${function () { setAddSheet({ t: 'target', kind: '', goal: 0, rm: 'month', name: '', unit: '', due: '' }); }}>Set the target</button></div></div>`;
     } else {
       var v = tval(T, cx), pc = pct(v, T.goal), d = T.due ? Math.round((new Date(T.due + 'T12:00:00') - new Date(SR.TODAY + 'T12:00:00')) / 864e5) : null;
       var el = (T.start && T.due && T.due > T.start) ? Math.max(0, Math.min(100, Math.round((new Date(SR.TODAY + 'T12:00:00') - new Date(T.start + 'T12:00:00')) / (new Date(T.due + 'T12:00:00') - new Date(T.start + 'T12:00:00')) * 100))) : null;
@@ -2286,7 +2347,8 @@ window.SR = window.SR || {};
         <div class="ms-big2"><b>${pc}%</b><small>complete</small></div>
         <div class="ms-side bf-side">
           <div><span>Tracks</span>${kindSel(T.kind, function (k) { var nt = newT(k); T.kind = k; T.name = nt.name; T.goal = nt.goal; saveB(); }, 'Pick')}</div>
-          <div><span>Goal</span><${SR.NumField} value=${T.goal || 0} pre=${MONEY[T.kind] ? '$' : ''} suf=${(SYNC[T.kind] || {}).unit || ''} label="Goal" onChange=${function (n) { T.goal = n; saveB(); }} /></div>
+          ${SYNC[T.kind] ? null : html`<div><span>Unit</span><${SR.Select} value=${T.unit || ''} options=${UNITS} label="Unit" onChange=${function (u) { T.unit = u; saveB(); }} /></div>`}
+          <div><span>Goal</span><${SR.NumField} value=${T.goal || 0} pre=${isMon(T) ? '$' : ''} suf=${sufOf(T).trim()} label="Goal" onChange=${function (n) { T.goal = n; saveB(); }} /></div>
           ${SYNC[T.kind] ? null : html`<div><span>Now</span><${SR.NumField} value=${T.cur || 0} label="Current value" onChange=${function (n) { T.cur = n; saveB(); }} /></div>`}
           <div><span>Start</span><${SR.DateField} value=${T.start || ''} label="Start date" onChange=${function (s) { T.start = s; saveB(); }} /></div>
           <div><span>Due</span><${SR.DateField} value=${T.due || ''} label="Due date" ph="No due date" onChange=${function (s) { T.due = s; saveB(); }} /></div>
@@ -2302,34 +2364,41 @@ window.SR = window.SR || {};
     var mlRow = T ? html`<div class="ms-sec">Milestones</div><div class="bf-ml">${mls.map(function (m) {
         var ok = m.done || vNow >= +m.value, st = ok ? ['Reached', 'ok'] : m.id === nextId ? ['Next', 'next'] : ['Later', 'later'];
         return html`<div key=${m.id} class=${'bf-mc ' + st[1]}><div class="bf-mh"><span class="bf-ms">${st[0]}</span><button type="button" class=${'bf-tick' + (m.done ? ' on' : '')} title=${m.done ? 'Untick' : 'Mark reached by hand'} aria-label="Mark reached" onClick=${function () { m.done = !m.done; saveB(); }}>✓</button><button type="button" class="ms-rm" title="Remove milestone" aria-label="Remove milestone" onClick=${function () { SR.undoable('Milestone removed. Ctrl+Z to undo', function () { B.milestones = B.milestones.filter(function (x) { return x !== m; }); saveB(); }); }}>×</button></div>
-          <div class="bf-mv"><${SR.NumField} cls="big" value=${m.value || 0} pre=${MONEY[T.kind] ? '$' : ''} label="Milestone value" onChange=${function (n) { m.value = n; saveB(); }} /></div>
+          <div class="bf-mv"><${SR.NumField} cls="big" value=${m.value || 0} pre=${isMon(T) ? '$' : ''} label="Milestone value" onChange=${function (n) { m.value = n; saveB(); }} /></div>
           <div class="bf-md"><${SR.DateField} value=${m.due || ''} ph="Set a due date" label="Milestone due date" onChange=${function (s) { m.due = s; saveB(); }} /></div>
           ${st[1] === 'next' ? html`<div class="bf-mg">${fmt(T, Math.max(0, +m.value - vNow))} to go</div>` : null}</div>`; })}
         <button type="button" class="bf-mc bf-add" onClick=${addMs}><span class="mc-plus">+</span><b>Add milestone</b></button></div>` : null;
 
     /* ---------- KPI cards ---------- */
     var kcard = function (x) {
-      var kv = tval(x, cx), q = pct(kv, x.goal), u = (SYNC[x.kind] || {}).unit || '';
+      var kv = tval(x, cx), q = pct(kv, x.goal), u = sufOf(x).trim();
       return html`<div class="ms-tc kp" key=${x.id} style=${'--tc:' + (q >= 100 ? '#4ade80' : color)}>
         <div class="ms-tch"><input class="ms-tn" value=${x.name} aria-label="KPI name" onChange=${function (e) { x.name = e.target.value; saveB(); }} />${syncIc(x)}<button type="button" class="ms-rm" title="Remove KPI" aria-label="Remove KPI" onClick=${function () { SR.undoable('KPI removed. Ctrl+Z to undo', function () { B.kpis = B.kpis.filter(function (y) { return y !== x; }); saveB(); }); }}>×</button></div>
-        <div class="kp-v">${SYNC[x.kind] ? html`<b>${(+kv || 0).toLocaleString()}${u}</b>` : html`<input class="kp-in" type="number" value=${x.cur || 0} aria-label="Current value" onChange=${function (e) { x.cur = +e.target.value || 0; saveB(); }} />`}<span class="kp-of">of</span><${SR.NumField} cls="kp-goal" value=${x.goal || 0} suf=${u} label="Goal" onChange=${function (n) { x.goal = n; saveB(); }} /></div>
+        <div class="kp-v">${SYNC[x.kind] ? html`<b>${fmt(x, kv)}</b>` : html`<input class="kp-in" type="number" value=${x.cur || 0} aria-label="Current value" onChange=${function (e) { x.cur = +e.target.value || 0; saveB(); }} />`}<span class="kp-of">of</span><${SR.NumField} cls="kp-goal" value=${x.goal || 0} pre=${isMon(x) ? '$' : ''} suf=${u} label="Goal" onChange=${function (n) { x.goal = n; saveB(); }} /></div>
         <div class="ms-bar"><i style=${'width:' + q + '%'}></i></div>
-        <div class="kp-ft">${SYNC[x.kind] ? periodCtl(x, true) : html`<span class="kp-rng">Manual number</span>`}</div></div>`;
+        <div class="kp-ft">${SYNC[x.kind] ? periodCtl(x, true) : html`<span class="kp-rng">Custom · you update the number</span>`}</div></div>`;
     };
     var kpiRow = html`<div class="ms-sec">KPIs</div><div class="ms-tg">${(B.kpis || []).map(kcard)}<button type="button" class="ms-tc ms-add" onClick=${function () { setAddSheet({ t: 'kpi', kind: '', goal: 0, rm: 'month' }); }}><span class="mc-plus">+</span><b>Add KPI</b></button></div>`;
 
     /* ---------- Add KPI / Add milestone pop-ups ---------- */
     var sheet = null, S = addSheet, setS = function (o) { setAddSheet(Object.assign({}, S, o)); };
-    if (S && S.t === 'kpi') {
-      var sy2 = SYNC[S.kind];
-      sheet = html`<${SR.Sheet} pill="New KPI" title="Add a KPI" sub="A number to watch next to the target." cta="Add KPI" disabled=${!S.kind} onClose=${function () { setAddSheet(null); }} onSubmit=${function () { var nt = newT(S.kind); nt.goal = +S.goal || nt.goal; nt.rm = S.rm || 'month'; B.kpis = (B.kpis || []).concat([nt]); setAddSheet(null); saveB(); }}>
-        <div class="ob-box"><div class="h">What to track</div><div class="sp-tiles">${kindOpts.map(function (o) { return html`<button type="button" key=${o.v} class=${'sp-tile' + (S.kind === o.v ? ' on' : '')} onClick=${function () { var nt = newT(o.v); setS({ kind: o.v, goal: nt.goal }); }}><b>${o.l}</b><small>${o.g || o.d || ''}</small></button>`; })}</div></div>
-        ${S.kind ? html`<div class="ob-box"><div class="h">Goal</div><div class="ob-g2"><div class="ob-f"><label>Aim for</label><${SR.NumField} value=${S.goal} pre=${MONEY[S.kind] ? '$' : ''} suf=${(sy2 || {}).unit || ''} label="Goal" onChange=${function (n) { setS({ goal: n }); }} /></div>
-          ${sy2 && !sy2.now ? html`<div class="ob-f"><label>Counted over</label><${SR.Select} value=${S.rm} options=${rmOpts} label="Period" onChange=${function (v) { setS({ rm: v }); }} /></div>` : null}</div></div>` : null}
+    if (S && (S.t === 'kpi' || S.t === 'target')) {
+      var sy2 = SYNC[S.kind], isT = S.t === 'target', cus = S.kind === 'manual', sp = { kind: S.kind, unit: S.unit };
+      var okS = S.kind && (!cus || String(S.name || '').trim());
+      sheet = html`<${SR.Sheet} pill=${isT ? 'Target' : 'New KPI'} title=${isT ? 'Set the target' : 'Add a KPI'} sub=${isT ? 'The 1 big number this battlefront is fighting for.' : 'A number to watch next to the target.'} cta=${isT ? 'Set target' : 'Add KPI'} disabled=${!okS} onClose=${function () { setAddSheet(null); }}
+        onSubmit=${function () { var nt = newT(S.kind); nt.goal = +S.goal || nt.goal; nt.rm = S.rm || 'month'; if (cus) { nt.name = String(S.name).trim(); nt.unit = S.unit || ''; }
+          if (isT) { nt.title = cus ? nt.name : nt.name; nt.start = SR.TODAY; nt.due = S.due || ''; B.target = nt; } else B.kpis = (B.kpis || []).concat([nt]);
+          setAddSheet(null); saveB(); }}>
+        <div class="ob-box"><div class="h">What to track</div><div class="sp-tiles">${kindOpts.map(function (o) { return html`<button type="button" key=${o.v} class=${'sp-tile' + (S.kind === o.v ? ' on' : '') + (o.v === 'manual' ? ' cus' : '')} onClick=${function () { var nt = newT(o.v); setS({ kind: o.v, goal: nt.goal }); }}><b>${o.l}</b><small>${o.g || o.d || ''}</small></button>`; })}</div></div>
+        ${cus ? html`<div class="ob-box"><div class="h">Your own number</div><div class="ob-g2"><div class="ob-f"><label>Name</label><input type="text" value=${S.name || ''} placeholder=${isT ? 'e.g. Recurring revenue' : 'e.g. Leads from Google Ads'} onChange=${function (e) { setS({ name: e.target.value }); }} /></div>
+          <div class="ob-f"><label>Counted in</label><${SR.Select} value=${S.unit || ''} options=${UNITS} label="Unit" onChange=${function (u) { setS({ unit: u }); }} /></div></div></div>` : null}
+        ${S.kind ? html`<div class="ob-box"><div class="h">Goal</div><div class="ob-g2"><div class="ob-f"><label>Aim for</label><${SR.NumField} value=${S.goal} pre=${isMon(sp) ? '$' : ''} suf=${sufOf(sp).trim()} label="Goal" onChange=${function (n) { setS({ goal: n }); }} /></div>
+          ${isT ? html`<div class="ob-f"><label>By</label><${SR.DateField} value=${S.due || ''} ph="No due date" label="Due date" onChange=${function (d) { setS({ due: d }); }} /></div>` : sy2 && !sy2.now ? html`<div class="ob-f"><label>Counted over</label><${SR.Select} value=${S.rm} options=${rmOpts} label="Period" onChange=${function (v) { setS({ rm: v }); }} /></div>` : null}</div>
+          ${cus ? html`<div class="sp-hint">You type the current number on the card. It does not sync.</div>` : null}</div>` : null}
       <//>`;
     } else if (S && S.t === 'ms' && T) {
       sheet = html`<${SR.Sheet} pill="New milestone" title="Add a milestone" sub=${'A checkpoint on the way to ' + fmt(T, T.goal) + '. It is reached when the number gets there.'} cta="Add milestone" disabled=${!(+S.value > 0)} onClose=${function () { setAddSheet(null); }} onSubmit=${function () { B.milestones = (B.milestones || []).concat([{ id: 'ms' + Date.now().toString(36), value: +S.value, due: S.due || '' }]); setAddSheet(null); saveB(); }}>
-        <div class="ob-box"><div class="ob-g2"><div class="ob-f"><label>Reach</label><${SR.NumField} value=${S.value} pre=${MONEY[T.kind] ? '$' : ''} suf=${(SYNC[T.kind] || {}).unit || ''} label="Milestone value" onChange=${function (n) { setS({ value: n }); }} /></div>
+        <div class="ob-box"><div class="ob-g2"><div class="ob-f"><label>Reach</label><${SR.NumField} value=${S.value} pre=${isMon(T) ? '$' : ''} suf=${sufOf(T).trim()} label="Milestone value" onChange=${function (n) { setS({ value: n }); }} /></div>
           <div class="ob-f"><label>By</label><${SR.DateField} value=${S.due} ph="Pick a date" label="Milestone due date" onChange=${function (s) { setS({ due: s }); }} /></div></div>
           <div class="sp-hint">Now ${fmt(T, vNow)} · target ${fmt(T, T.goal)}</div></div>
       <//>`;

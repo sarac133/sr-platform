@@ -1097,33 +1097,35 @@ window.SR = window.SR || {};
       var rd = new FileReader(); rd.onload = function () { var im = new Image(); im.onload = function () { var S = 128, k = Math.min(1, S / Math.max(im.width, im.height)), cv = document.createElement('canvas'); cv.width = Math.max(1, Math.round(im.width * k)); cv.height = Math.max(1, Math.round(im.height * k)); cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height); var url = cv.toDataURL('image/png'); setD(function (o) { return Object.assign({}, o, { logo: url }); }); }; im.src = rd.result; }; rd.readAsDataURL(f);
     };
     var ms = R.useState(Object.assign({}, M)), m = ms[0], setM = ms[1];
-    R.useEffect(function () { var kd = function (e) { if (e.key === 'Escape') p.onClose(); }; document.addEventListener('keydown', kd); return function () { document.removeEventListener('keydown', kd); }; }, []);
+    R.useEffect(function () { var kd = function (e) { if (e.key === 'Escape' && !document.querySelector('.sp-pop')) p.onClose(); }; document.addEventListener('keydown', kd); return function () { document.removeEventListener('keydown', kd); }; }, []);
     var set = function (k) { return function (e) { var v = e.target.value; setD(function (o) { var n = Object.assign({}, o); n[k] = v; return n; }); }; };
     var setm = function (k) { return function (e) { var v = e.target.value; setM(function (o) { var n = Object.assign({}, o); n[k] = v; return n; }); }; };
-    var inp = function (k, lbl, type, ph) { return html`<label key=${k}>${lbl}<input type=${type || 'text'} step="any" value=${d[k]} placeholder=${ph || ''} onChange=${set(k)} /></label>`; };
-    var minp = function (k, lbl, ph) { return html`<label key=${k}>${lbl}<input type="number" step="any" value=${m[k] == null ? '' : m[k]} placeholder=${ph || ''} onChange=${setm(k)} /></label>`; };
+    /* 1106s: compact pop-up in the Onboard / pipeline style (.ob-*), solid enough to read */
+    var setV = function (k, v) { setD(function (o) { var n = Object.assign({}, o); n[k] = v; return n; }); };
+    var inp = function (k, lbl, type, ph, span) { return html`<div class=${'ob-f' + (span ? ' span2' : '')} key=${k}><label>${lbl}</label><input type=${type || 'text'} step="any" value=${d[k]} placeholder=${ph || ''} onChange=${set(k)} /></div>`; };
+    var minp = function (k, lbl, ph) { return html`<div class="ob-f" key=${k}><label>${lbl}</label><input type="number" step="any" value=${m[k] == null ? '' : m[k]} placeholder=${ph || ''} onChange=${setm(k)} /></div>`; };
+    var seg = function (k, opts) { return html`<div class="ob-seg">${opts.map(function (o) { return html`<button type="button" key=${o} class=${d[k] === o ? 'on' : ''} onClick=${function () { setV(k, o); }}>${o}</button>`; })}</div>`; };
     var COLORS = ['#4F86C6', '#2FA79C', '#5B86C5', '#3FA56A', '#D08A2E', '#C9774F', '#9B7FD6', '#D0607A', '#6C6FD0', '#C9A84C'];
-    var mathFields = tpl.kind === 'ads' ? [minp('leads', 'Leads a month'), minp('cvr', 'Conversion rate (%)'), c.type === 'meta' ? minp('cpm', 'CPM ($)') : minp('cpc', 'CPC ($)'), minp('ctr', 'CTR (%)'), minp('volume', 'Market volume'), minp('close', 'Close rate (%)'), minp('deal', 'Value of a customer ($)'), minp('margin', 'Profit margin (%)'), minp('comm', 'Your commission (%)')] : (M.vis != null ? [minp('vis', 'AI visibility goal (%)'), html`<label key="by">By date<input type="date" value=${m.by || ''} onChange=${setm('by')} /></label>`, minp('prompts', 'Prompts tracked'), minp('articles', 'Articles a week')] : []);
-    return html`<div class="mdl-bg" onMouseDown=${function (e) { if (e.target === e.currentTarget) p.onClose(); }}>
-      <div class="mdl" role="dialog" aria-modal="true" aria-label="Edit client">
-        <div class="mdl-top"><h2>Edit client</h2><button type="button" class="sr-x" onClick=${p.onClose} aria-label="Close">${SR.Icon('close', 20)}</button></div>
-        <div class="mdl-body">
-          <h3>Client</h3>
-          <div class="rform">${inp('name', 'Client name')}${inp('contact', 'Contact')}${inp('email', 'Email', 'email')}${inp('region', 'Region')}${inp('domain', 'Website')}
-            <label>Owner<select value=${d.owner} onChange=${set('owner')}>${SR.TEAM.map(function (n) { return html`<option key=${n}>${n}</option>`; })}</select></label></div>
-          <div class="mdl-lab">Logo or image <span style="font-weight:400;opacity:.7">(uses the website icon until you upload one)</span></div>
-          <div class="mdl-logo">${(d.logo || (function () { var dm = String(d.domain || '').replace(/^https?:\/\//, '').replace(/\/.*$/, '').trim(); return dm.indexOf('.') > 0 ? 'https://www.google.com/s2/favicons?sz=128&domain=' + encodeURIComponent(dm) : ''; })()) ? html`<img src=${d.logo || (function () { var dm = String(d.domain || '').replace(/^https?:\/\//, '').replace(/\/.*$/, '').trim(); return dm.indexOf('.') > 0 ? 'https://www.google.com/s2/favicons?sz=128&domain=' + encodeURIComponent(dm) : ''; })()} alt="Logo" />` : html`<span style=${'background:' + d.color}>${String(d.name || '?').charAt(0).toUpperCase()}</span>`}
-            <label class="mdl-b" style="cursor:pointer">${d.logo ? 'Change image' : 'Upload image'}<input type="file" accept="image/*" style="display:none" onChange=${pickLogo} /></label>${d.logo ? html`<button type="button" class="mdl-b" onClick=${function () { setD(function (o) { return Object.assign({}, o, { logo: '' }); }); }}>Remove</button>` : null}</div>
-          <div class="mdl-lab">Colour</div>
-          <div class="mdl-colors">${COLORS.map(function (k) { return html`<button key=${k} type="button" class=${'mdl-sw' + (d.color === k ? ' on' : '')} style=${'background:' + k} aria-label=${'Colour ' + k} aria-pressed=${d.color === k ? 'true' : 'false'} onClick=${function () { setD(function (o) { return Object.assign({}, o, { color: k }); }); }}></button>`; })}<input type="color" value=${d.color} onChange=${set('color')} aria-label="Custom colour" /></div>
-          <h3>Contract</h3>
-          <div class="rform">${inp('retainer', 'Monthly retainer ($)', 'number')}${inp('setup', 'Set-up fee ($)', 'number')}${inp('term', 'Term')}${inp('start', 'Start date', 'date')}
-            <label>Client updates<select value=${d.updates} onChange=${set('updates')}><option>Weekly</option><option>Fortnightly</option><option>Monthly</option></select></label>${inp('nextUpdate', 'Next update')}</div>
-          <h3>${(tpl.label || 'Main project') + ' goal and project maths'}</h3>
-          <div class="rform"><label style="grid-column:1/-1">The promise<input type="text" value=${d.promise} onChange=${set('promise')} /></label>${mathFields}</div>
-        </div>
-        <div class="mdl-foot"><button type="button" class="mdl-b" onClick=${p.onClose}>Cancel</button><button type="button" class="mdl-b pri" onClick=${function () { p.onSave(c.id, d, m); }}>Save changes</button></div>
-      </div></div>`;
+    var mathFields = tpl.kind === 'ads' ? [minp('leads', 'Leads a month'), minp('cvr', 'Conversion rate (%)'), c.type === 'meta' ? minp('cpm', 'CPM ($)') : minp('cpc', 'CPC ($)'), minp('ctr', 'CTR (%)'), minp('volume', 'Market volume'), minp('close', 'Close rate (%)'), minp('deal', 'Value of a customer ($)'), minp('margin', 'Profit margin (%)'), minp('comm', 'Your commission (%)')] : (M.vis != null ? [minp('vis', 'AI visibility goal (%)'), html`<div class="ob-f" key="by"><label>By date</label>${SR.DateField ? html`<${SR.DateField} value=${m.by || ''} label="By date" onChange=${function (v) { setM(function (o) { return Object.assign({}, o, { by: v }); }); }} />` : html`<input type="date" value=${m.by || ''} onChange=${setm('by')} />`}</div>`, minp('prompts', 'Prompts tracked'), minp('articles', 'Articles a week')] : []);
+    var dm = String(d.domain || '').replace(/^https?:\/\//, '').replace(/\/.*$/, '').trim();
+    var logoSrc = d.logo || (dm.indexOf('.') > 0 ? 'https://www.google.com/s2/favicons?sz=128&domain=' + encodeURIComponent(dm) : '');
+    var host = document.querySelector('.nsb') || document.body;
+    return ReactDOM.createPortal(html`<div class="ob-ov" onMouseDown=${function (e) { if (e.target === e.currentTarget) p.onClose(); }}>
+      <form class="ob-modal ec-modal" role="dialog" aria-modal="true" aria-label="Edit client" onSubmit=${function (e) { e.preventDefault(); p.onSave(c.id, d, m); }}>
+        <div class="ob-mh"><span class="ec-mark">${logoSrc ? html`<img src=${logoSrc} alt="" />` : html`<span style=${'background:' + d.color}>${String(d.name || '?').charAt(0).toUpperCase()}</span>`}</span><div class="ec-t"><b>Edit client</b><small>${c.name}</small></div><span style="flex:1"></span><button type="button" class="ob-ib" aria-label="Close" onClick=${p.onClose}>✕</button></div>
+        <div class="ob-box"><div class="h">Client</div>
+          <div class="ob-g3">${inp('name', 'Client name')}${inp('contact', 'Contact')}${inp('email', 'Email', 'email')}${inp('region', 'Market')}${inp('domain', 'Website', 'text', 'example.com')}<div class="ob-f"><label>Owner</label>${seg('owner', SR.TEAM)}</div></div></div>
+        <div class="ob-box ec-look"><div class="h">Look</div>
+          <div class="ec-lrow"><label class="ec-up">${d.logo ? 'Change image' : 'Upload logo'}<input type="file" accept="image/*" style="display:none" onChange=${pickLogo} /></label>${d.logo ? html`<button type="button" class="ec-up" onClick=${function () { setV('logo', ''); }}>Remove</button>` : null}
+            <span class="ec-cols">${COLORS.map(function (k) { return html`<button key=${k} type="button" class=${'ec-sw' + (d.color === k ? ' on' : '')} style=${'background:' + k} aria-label=${'Colour ' + k} aria-pressed=${d.color === k ? 'true' : 'false'} onClick=${function () { setV('color', k); }}></button>`; })}<label class="ec-sw ec-cus" title="Custom colour"><input type="color" value=${d.color} onChange=${set('color')} aria-label="Custom colour" /></label></span></div></div>
+        <div class="ob-box"><div class="h">Contract</div>
+          <div class="ob-g3">${inp('retainer', 'Monthly retainer ($)', 'number')}${inp('setup', 'Set-up fee ($)', 'number')}${inp('term', 'Term', 'text', '3 months')}
+            <div class="ob-f"><label>Start date</label>${SR.DateField ? html`<${SR.DateField} value=${d.start || ''} label="Start date" onChange=${function (v) { setV('start', v); }} />` : html`<input type="date" value=${d.start} onChange=${set('start')} />`}</div>
+            <div class="ob-f"><label>Client updates</label>${seg('updates', ['Weekly', 'Fortnightly', 'Monthly'])}</div>${inp('nextUpdate', 'Next update', 'text', 'e.g. Friday')}</div></div>
+        <div class="ob-box"><div class="h">${(tpl.label || 'Main project') + ' goal and maths'}</div>
+          <div class="ob-g3">${inp('promise', 'The promise', 'text', 'e.g. 30 leads a month', true)}${mathFields}</div></div>
+        <div class="ob-foot"><button type="button" class="c" onClick=${p.onClose}>Cancel</button><button type="submit" class="ob-main">Save changes</button></div>
+      </form></div>`, host);
   };
 
   /* ---------- search and command bar (Ctrl/Cmd+K) ---------- */
