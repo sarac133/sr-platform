@@ -145,6 +145,19 @@ html.embed{background:transparent!important}
 /* 1106f: no Sales title; the tab bar is see-through and centred. In Eclipse the right side keeps room for the floating search */
 .sv-nav{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center}
 .sv-pills{background:none!important;border:0!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;box-shadow:none!important}
+/* 1106h: spring motion and press feedback, Apple style */
+:root{--spring:linear(0,.009,.035 2.1%,.141 4.4%,.281 6.7%,.723 12.9%,.938 16.7%,1.017 19.4%,1.03 22%,1.024 25.4%,1.007 31.5%,.998 38.6%,1);--ease:cubic-bezier(.25,.9,.3,1)}
+@supports not (transition-timing-function:linear(0,1)){:root{--spring:cubic-bezier(.2,.9,.25,1)}}
+.sv-pills{position:relative;isolation:isolate}
+.sv-pills::before{content:"";position:absolute;z-index:-1;top:4px;bottom:4px;left:0;width:var(--seg-w,0);transform:translateX(var(--seg-x,0));border-radius:10px;background:rgba(255,255,255,.1);box-shadow:inset 0 1px 0 rgba(255,255,255,.07);opacity:var(--seg-o,0);transition:transform .5s var(--spring),width .5s var(--spring),opacity .2s}
+:root[data-theme="light"] .sv-pills::before{background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.1)}
+.sv-pills.seg-nt::before{transition:none}
+.sv-pills.seg-live .sv-pill.on{background:none;box-shadow:none}
+.sv-pill,.sv-btn,.ov-per button,.pc-card,.cb-card,.em-seq,.kg-ls{transition:background-color .18s var(--ease),color .18s var(--ease),border-color .18s var(--ease),box-shadow .2s var(--ease),opacity .2s var(--ease),transform .4s var(--spring)}
+.sv-pill:active,.sv-btn:active,.ov-per button:active,.kg-ls:active{transform:scale(.95);transition-duration:.1s}
+.pc-card:active,.cb-card:active{transform:scale(.985);transition-duration:.1s}
+.pc-modal,.cb-sheet{animation-timing-function:var(--spring)!important}
+@media (prefers-reduced-motion:reduce){.sv-pills::before,.sv-pill,.pc-card,.cb-card{transition:none!important}.sv-pill:active,.pc-card:active,.cb-card:active{transform:none}}
 .sv-left{min-width:0}.sv-right{min-width:0;overflow:hidden}.sv-btn{padding:7px 12px}
 .sv-right{justify-content:flex-end}
 @media (min-width:861px){.embed .sv-root{padding-top:4px!important}}
@@ -5657,7 +5670,19 @@ class Component extends DCLogic {
     }
   }
 
+  // 1106h: one pill under the tab bar that springs to the chosen tab; first placement jumps.
+  _segInd() {
+    const el = document.querySelector('.sv-pills'); if (!el) return;
+    const b = el.querySelector('.sv-pill.on'); if (!b) { el.style.setProperty('--seg-o', '0'); return; }
+    const x = b.offsetLeft + 'px', w = b.offsetWidth + 'px';
+    if (el.style.getPropertyValue('--seg-x') === x && el.style.getPropertyValue('--seg-w') === w) return;
+    const first = !el.classList.contains('seg-live');
+    if (first) el.classList.add('seg-nt');
+    el.style.setProperty('--seg-x', x); el.style.setProperty('--seg-w', w); el.style.setProperty('--seg-o', '1');
+    if (first) { el.classList.add('seg-live'); requestAnimationFrame(() => requestAnimationFrame(() => el.classList.remove('seg-nt'))); }
+  }
   componentDidMount() {
+    setTimeout(() => { try { this._segInd(); } catch (e) {} }, 0);
     this._clock = setInterval(() => this.forceUpdate(), 30000);
     this._onResize = () => { clearTimeout(this._rz); this._rz = setTimeout(() => this.forceUpdate(), 150); };
     window.addEventListener('resize', this._onResize);
@@ -6184,6 +6209,7 @@ class Component extends DCLogic {
   }
 
   componentDidUpdate(_, prevStateIn) {
+    try { this._segInd(); } catch (e) {} // 1106h: tab pill slides to the chosen tab (screen only)
     // The runtime doesn't always pass the previous state, so keep our own copy.
     // Without this the save step crashed and nothing was written.
     const prevState = prevStateIn || this._prevSnap || {};

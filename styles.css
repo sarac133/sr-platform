@@ -1893,3 +1893,52 @@ body.sr-pdragging,body.sr-pdragging *{cursor:grabbing!important;-webkit-user-sel
 .rl.wide .rl-badge{height:16px;line-height:16px;min-width:16px;font-size:10px}
 /* 1106g: main buttons use the same navy fill as Sales instead of bright blue (a chosen accent in Settings still wins) */
 .nt,.nt.ntd{--primary:var(--uacc,#142C49);--goldFill:var(--uacc,#142C49);--onPrimary:#E6EEF8;--onGold:#E6EEF8}
+
+/* 1106h: motion and feedback, Apple style.
+   --spring: a soft spring (tiny overshoot, no bounce) as a linear() curve; --ease: quick settle for small things.
+   Everything stays interruptible (plain CSS transitions), short, and is switched off for reduced motion. */
+:root{--spring:linear(0,.009,.035 2.1%,.141 4.4%,.281 6.7%,.723 12.9%,.938 16.7%,1.017 19.4%,1.03 22%,1.024 25.4%,1.007 31.5%,.998 38.6%,1);--spring-d:.5s;--ease:cubic-bezier(.25,.9,.3,1)}
+@supports not (transition-timing-function:linear(0,1)){:root{--spring:cubic-bezier(.2,.9,.25,1)}}
+
+/* icon layers: the soft fill tints in on hover and stays when selected */
+.ni .ni-s{fill:currentColor;stroke:none;opacity:0;transition:opacity .25s var(--ease)}
+.ni .ni-p{transition:transform .35s var(--spring);transform-origin:12px 12px}
+.rl-b:hover .ni-s,.tb-search:hover .ni-s{opacity:.12}
+.rl-b.on .ni-s{opacity:.26}
+.rl-b:hover .ni-p{transform:scale(1.04)}
+.rl-b:active .ni-p{transform:scale(.9);transition-duration:.12s}
+/* theme toggle: the new symbol turns in when it swaps */
+.rl-b[aria-label$="mode"] .ni{animation:niSwap .55s var(--spring)}
+@keyframes niSwap{from{opacity:0;transform:rotate(-80deg) scale(.55)}to{opacity:1;transform:none}}
+.rl-hide:active .ni{transform:scale(.88)}
+.rl-hide .ni{transition:transform .3s var(--spring)}
+
+/* press feedback: every control answers the touch at once and springs back */
+.rl-b,.rl-si,.rl-hide,.tb-search,.tb-av,.hm-seg button,.nchip,.rf-it,.rf-ic,.rf-add,.sr-btn,button.btn,.gl-tabs button{transition:background-color .18s var(--ease),color .18s var(--ease),box-shadow .2s var(--ease),transform .4s var(--spring)}
+.rl-si:active,.rl-b:active,.tb-search:active,.tb-av:active,.hm-seg button:active,.nchip:active,.rf-it:active,.rf-ic:active,.rf-add:active,.gl-tabs button:active{transform:scale(.96);transition-duration:.1s}
+.rl-si:active{transform:scale(.98)}
+
+/* menu: width, chevron and lists move on the spring */
+.rl{transition:width var(--spring-d) var(--spring)}
+.rl-sp{transition:flex-basis var(--spring-d) var(--spring),width var(--spring-d) var(--spring)}
+.rl-chev svg{transition:transform .4s var(--spring)}
+.rl-sub{animation:rlSub .35s var(--spring)}
+.rl-l,.rl-name,.rl-gl{animation:rlFade .28s var(--ease)}
+@keyframes rlFade{from{opacity:0;transform:translateX(-4px)}to{opacity:1;transform:none}}
+.rf{animation:rfIn .45s var(--spring)}
+
+/* page change: new content settles in without blocking clicks */
+.pg-in{animation:pgIn .32s var(--ease)}
+@keyframes pgIn{from{opacity:0}to{opacity:1}}
+
+/* segmented controls: one pill that slides to the chosen segment */
+.hm-seg{position:relative;isolation:isolate}
+.hm-seg::before{content:"";position:absolute;z-index:-1;top:3px;bottom:3px;left:0;width:var(--seg-w,0);transform:translateX(var(--seg-x,0));border-radius:8px;background:rgba(255,255,255,.14);box-shadow:inset 0 .5px 0 rgba(255,255,255,.18),0 1px 3px rgba(0,0,0,.25);opacity:var(--seg-o,0);transition:transform .5s var(--spring),width .5s var(--spring),opacity .2s}
+.hm-seg.seg-live button.on{background:none;box-shadow:none}
+.nsb:not(.nsbd) .hm-seg::before{background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.12),0 0 0 .5px rgba(0,0,0,.04)}
+
+@media (prefers-reduced-motion:reduce){
+  .ni .ni-p,.rl,.rl-sp,.rl-chev svg,.rl-sub,.rl-l,.rl-name,.rl-gl,.rf,.pg-in,.hm-seg::before,.rl-b[aria-label$="mode"] .ni{animation:none!important;transition:none!important}
+  .rl-b:active,.rl-si:active,.tb-search:active,.hm-seg button:active{transform:none}
+}
+.hm-seg.seg-nt::before{transition:none}

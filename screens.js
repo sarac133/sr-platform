@@ -37,6 +37,7 @@ window.SR = window.SR || {};
     var vws = useState(function () { try { var v = localStorage.getItem('sr_view') || 'date'; return v === 'people' ? 'date' : v; } catch (e) { return 'date'; } }), view = vws[0], setViewS = vws[1];
     var setView = function (v) { setViewS(v); try { localStorage.setItem('sr_view', v); } catch (e) {} };
     var dys = useState('all'), day = dys[0], setDay = dys[1];
+    React.useLayoutEffect(function () { SR.segInd(hr.current); });
     var cf = '', q = ''; /* 1106e: client filter and task search removed from Home */
     var dps = useState(''), dpick = dps[0], setDpick = dps[1];
     var lts = useState(false), later = lts[0], setLater = lts[1];

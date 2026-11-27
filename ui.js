@@ -575,24 +575,51 @@ window.SR = window.SR || {};
     var z = size || 20;
     return html`<span class="sr-cmark sr-fmark" style=${'width:' + z + 'px;height:' + z + 'px;border-radius:' + Math.round(z / 3.4) + 'px'} aria-hidden="true">${SR.Icon(SR.frontIcon(f), Math.round(z * 0.62))}</span>`;
   };
-  /* 1106e: menu icons. One even 1.6 stroke on a 24 grid with soft corners, drawn to sit together like system symbols. */
+  /* 1106h: menu icons, original, drawn in the SF Symbols manner: 24 grid, 1.7 rounded stroke, and a second
+     "hierarchical" layer (s) that tints in on hover and when the item is selected. */
   var NAV_ICONS = {
-    home: '<path d="M4.2 10.4L12 4.2l7.8 6.2V18.6a1.9 1.9 0 01-1.9 1.9h-3.2v-4.9a1.2 1.2 0 00-1.2-1.2h-3a1.2 1.2 0 00-1.2 1.2v4.9H6.1a1.9 1.9 0 01-1.9-1.9z"/>',
-    goals: '<circle cx="12" cy="12" r="8.4"/><circle cx="12" cy="12" r="4.6"/><circle cx="12" cy="12" r="1.1" fill="currentColor" stroke="none"/>',
-    sales: '<rect x="3.6" y="3.6" width="16.8" height="16.8" rx="4.4"/><path d="M7.6 15.2l2.9-3.1 2.5 2.1 3.4-4.6"/><path d="M14.2 9.6h2.2v2.2"/>',
-    clients: '<circle cx="9.2" cy="8.6" r="3.3"/><path d="M3.6 19.4c.5-3.1 2.8-5 5.6-5s5.1 1.9 5.6 5"/><path d="M15.4 5.5a3.2 3.2 0 010 6.2"/><path d="M17.4 14.7c1.6.6 2.7 2.2 3 4.7"/>',
-    finance: '<rect x="2.9" y="5.4" width="18.2" height="13.2" rx="3"/><path d="M2.9 9.9h18.2"/><path d="M6.6 14.9h3.6"/>',
-    drive: '<path d="M3.4 7.3a2.3 2.3 0 012.3-2.3h3.4c.6 0 1.1.2 1.5.6l1.3 1.4h6.4a2.3 2.3 0 012.3 2.3v7.4a2.3 2.3 0 01-2.3 2.3H5.7a2.3 2.3 0 01-2.3-2.3z"/><path d="M3.4 10.2h17.2"/>',
-    settings: '<path d="M12.22 2h-.44a2 2 0 00-2 2v.18a2 2 0 01-1 1.73l-.43.25a2 2 0 01-2 0l-.15-.08a2 2 0 00-2.73.73l-.22.38a2 2 0 00.73 2.73l.15.1a2 2 0 011 1.72v.51a2 2 0 01-1 1.74l-.15.09a2 2 0 00-.73 2.73l.22.38a2 2 0 002.73.73l.15-.08a2 2 0 012 0l.43.25a2 2 0 011 1.73V20a2 2 0 002 2h.44a2 2 0 002-2v-.18a2 2 0 011-1.73l.43-.25a2 2 0 012 0l.15.08a2 2 0 002.73-.73l.22-.39a2 2 0 00-.73-2.73l-.15-.08a2 2 0 01-1-1.74v-.5a2 2 0 011-1.74l.15-.09a2 2 0 00.73-2.73l-.22-.38a2 2 0 00-2.73-.73l-.15.08a2 2 0 01-2 0l-.43-.25a2 2 0 01-1-1.73V4a2 2 0 00-2-2z" transform="translate(12 12) scale(.88) translate(-12 -12)"/><circle cx="12" cy="12" r="2.8"/>',
-    sun: '<circle cx="12" cy="12" r="3.9"/><path d="M12 2.9v1.6M12 19.5v1.6M5.6 5.6l1.1 1.1M17.3 17.3l1.1 1.1M2.9 12h1.6M19.5 12h1.6M5.6 18.4l1.1-1.1M17.3 6.7l1.1-1.1"/>',
-    moon: '<path d="M19.6 14.6A7.9 7.9 0 019.4 4.4a7.9 7.9 0 1010.2 10.2z"/>',
-    sidebar: '<rect x="3.2" y="4.6" width="17.6" height="14.8" rx="3.4"/><path d="M9.4 4.6v14.8"/><path d="M5.7 8.3h1.4M5.7 11h1.4"/>',
-    chev: '<path d="M9.6 6.4L15.2 12l-5.6 5.6"/>'
+    home: { s: '<path d="M5.8 9.4L12 4.2l6.2 5.2v9.1a1.8 1.8 0 01-1.8 1.8H7.6a1.8 1.8 0 01-1.8-1.8z"/>',
+      p: '<path d="M3.8 10.8l7.1-6a1.7 1.7 0 012.2 0l7.1 6"/><path d="M5.8 9.4v9.1a1.8 1.8 0 001.8 1.8h8.8a1.8 1.8 0 001.8-1.8V9.4"/><path d="M10 20.3v-4.4a1 1 0 011-1h2a1 1 0 011 1v4.4"/>' },
+    goals: { s: '<circle cx="12" cy="12" r="8.6"/>',
+      p: '<circle cx="12" cy="12" r="8.6"/><circle cx="12" cy="12" r="4.7"/><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/>' },
+    sales: { s: '<path d="M8 15.2l3.2-3.6 2.7 2.5L19.3 8v11.2H8z"/>',
+      p: '<path d="M4 4.2v14a1.8 1.8 0 001.8 1.8H20"/><path d="M8 15.2l3.2-3.6 2.7 2.5L19.3 8"/><path d="M15.7 8h3.6v3.6"/>' },
+    clients: { s: '<circle cx="9" cy="8.2" r="3.3"/><path d="M3.6 19.1c0-3.1 2.4-5.3 5.4-5.3s5.4 2.2 5.4 5.3a.9.9 0 01-.9.9H4.5a.9.9 0 01-.9-.9z"/>',
+      p: '<circle cx="9" cy="8.2" r="3.3"/><path d="M3.6 19.1c0-3.1 2.4-5.3 5.4-5.3s5.4 2.2 5.4 5.3a.9.9 0 01-.9.9H4.5a.9.9 0 01-.9-.9z"/><path d="M15.3 5.1a3.2 3.2 0 010 6.2"/><path d="M16.9 14.1c2.1.5 3.6 2.4 3.6 4.9a1 1 0 01-1 1h-2"/>' },
+    finance: { s: '<rect x="3" y="5.6" width="18" height="12.8" rx="2.7"/>',
+      p: '<rect x="3" y="5.6" width="18" height="12.8" rx="2.7"/><path d="M3 9.9h18"/><path d="M6.6 14.8h3.4"/><path d="M14.6 14.8h2.6"/>' },
+    drive: { s: '<path d="M3.5 7.5a2 2 0 012-2h3.6c.5 0 .9.2 1.2.5l1.5 1.6h6.7a2 2 0 012 2v8.1a2 2 0 01-2 2h-13a2 2 0 01-2-2z"/>',
+      p: '<path d="M3.5 7.5a2 2 0 012-2h3.6c.5 0 .9.2 1.2.5l1.5 1.6h6.7a2 2 0 012 2v8.1a2 2 0 01-2 2h-13a2 2 0 01-2-2z"/><path d="M3.5 10.4h17"/>' },
+    settings: { s: '<circle cx="12" cy="12" r="7.4"/>',
+      p: '<path d="M10.6 3.3h2.8l.5 2.2c.6.2 1.2.5 1.7.9l2.2-.7 1.4 2.4-1.7 1.6c.1.6.1 1.2 0 1.8l1.7 1.6-1.4 2.4-2.2-.7c-.5.4-1.1.7-1.7.9l-.5 2.2h-2.8l-.5-2.2c-.6-.2-1.2-.5-1.7-.9l-2.2.7-1.4-2.4 1.7-1.6a5.4 5.4 0 010-1.8L4.8 8.1l1.4-2.4 2.2.7c.5-.4 1.1-.7 1.7-.9z" transform="translate(0 0.9) scale(1 .925)"/><circle cx="12" cy="12" r="2.6"/>' },
+    sun: { s: '<circle cx="12" cy="12" r="4"/>',
+      p: '<circle cx="12" cy="12" r="4"/><path d="M12 2.8v1.7M12 19.5v1.7M5.5 5.5l1.2 1.2M17.3 17.3l1.2 1.2M2.8 12h1.7M19.5 12h1.7M5.5 18.5l1.2-1.2M17.3 6.7l1.2-1.2"/>' },
+    moon: { s: '<path d="M19.4 14.7A7.8 7.8 0 019.3 4.6a7.8 7.8 0 1010.1 10.1z"/>',
+      p: '<path d="M19.4 14.7A7.8 7.8 0 019.3 4.6a7.8 7.8 0 1010.1 10.1z"/><path d="M16.6 3.6v2.6M15.3 4.9h2.6" stroke-width="1.4"/>' },
+    sidebar: { s: '<path d="M9.4 4.6H6.2a3 3 0 00-3 3v8.8a3 3 0 003 3h3.2z"/>',
+      p: '<rect x="3.2" y="4.6" width="17.6" height="14.8" rx="3"/><path d="M9.4 4.6v14.8"/><path d="M5.6 8.2h1.5M5.6 10.9h1.5"/>' },
+    search: { s: '<circle cx="10.6" cy="10.6" r="6.2"/>',
+      p: '<circle cx="10.6" cy="10.6" r="6.2"/><path d="M15.2 15.2l4.9 4.9"/>' },
+    chev: { s: '', p: '<path d="M9.6 6.4L15.2 12l-5.6 5.6"/>' }
   };
   SR.NavIcon = function (name, size) {
-    var z = size || 18;
-    return html`<svg viewBox="0 0 24 24" width=${z} height=${z} fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none" dangerouslySetInnerHTML=${{ __html: NAV_ICONS[name] || ICONS[name] || ICONS.list }}></svg>`;
+    var z = size || 18, I = NAV_ICONS[name], body = I ? '<g class="ni-s">' + I.s + '</g><g class="ni-p">' + I.p + '</g>' : (ICONS[name] || ICONS.list);
+    return html`<svg key=${'ni-' + name} class=${'ni ni-' + name} viewBox="0 0 24 24" width=${z} height=${z} fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none" dangerouslySetInnerHTML=${{ __html: body }}></svg>`;
   };
+  /* 1106h: slide the segmented-control pill under the chosen button. The first placement jumps, later ones spring. */
+  SR.segInd = function (root) {
+    (root || document).querySelectorAll('.hm-seg').forEach(function (el) {
+      var b = el.querySelector('button.on');
+      if (!b) { el.style.setProperty('--seg-o', '0'); return; }
+      var first = !el.classList.contains('seg-live');
+      if (first) el.classList.add('seg-nt');
+      el.style.setProperty('--seg-x', b.offsetLeft + 'px');
+      el.style.setProperty('--seg-w', b.offsetWidth + 'px');
+      el.style.setProperty('--seg-o', '1');
+      if (first) { el.classList.add('seg-live'); requestAnimationFrame(function () { requestAnimationFrame(function () { el.classList.remove('seg-nt'); }); }); }
+    });
+  };
+  if (!SR._segRs) { SR._segRs = 1; window.addEventListener('resize', function () { SR.segInd(); }); }
   SR.Icon = function (name, size) {
     var z = size || 16;
     return html`<svg viewBox="0 0 24 24" width=${z} height=${z} fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none" dangerouslySetInnerHTML=${{ __html: ICONS[name] || ICONS.list }}></svg>`;
