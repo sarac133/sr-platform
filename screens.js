@@ -504,6 +504,36 @@ window.SR = window.SR || {};
     </div>`;
   };
 
+  /* ---------- 1106k: ONBOARD CLIENT POP-UP (one screen, same look as the Sales pipeline card pop-up) ----------
+     Collects the client and the deal. Project numbers start from the usual defaults and are edited later on the client page. */
+  SR.OnboardModal = function (p) {
+    var f = p.draft, set = function (k) { return function (e) { p.setField(k, e.target.value); }; };
+    var seg = function (k, opts) { return html`<div class="ob-seg">${opts.map(function (o) { var v = Array.isArray(o) ? o[0] : o, lb = Array.isArray(o) ? o[1] : o; return html`<button key=${v} type="button" class=${f[k] === v ? 'on' : ''} aria-pressed=${f[k] === v} onClick=${function () { p.setField(k, v); }}>${lb}</button>`; })}</div>`; };
+    var fld = function (k, label, type, ph, extra) { return html`<div class=${'ob-f' + (extra ? ' ' + extra : '')}><label for=${'ob-' + k}>${label}</label><input id=${'ob-' + k} type=${type || 'text'} value=${f[k] || ''} placeholder=${ph || ''} onInput=${set(k)} /></div>`; };
+    var ok = String(f.name || '').trim().length > 0;
+    var esc = function (e) { if (e.key === 'Escape') p.onClose(); };
+    React.useEffect(function () { window.addEventListener('keydown', esc); return function () { window.removeEventListener('keydown', esc); }; }, []);
+    var submit = function (e) { if (e) e.preventDefault(); if (ok) p.onCreate(); };
+    return html`<div class="ob-ov" onMouseDown=${function (e) { if (e.target === e.currentTarget) p.onClose(); }}>
+      <form class="ob-modal" role="dialog" aria-modal="true" aria-label="Onboard client" onSubmit=${submit}>
+        <div class="ob-mh"><span class="ob-pill">New client</span><span style="flex:1"></span><button type="button" class="ob-ib" aria-label="Close" onClick=${p.onClose}>✕</button></div>
+        <div class="ob-title">Onboard client</div>
+        <div class="ob-sub">The basics and the deal. Targets and numbers can be set later on the client page.</div>
+        <div class="ob-box"><div class="h">Client</div>
+          <div class="ob-g2">${fld('name', 'Client name', 'text', 'Company name', 'span2')}${fld('contact', 'Main contact', 'text', 'Full name')}${fld('email', 'Email', 'email', 'name@company.com')}${fld('region', 'Market', 'text', 'e.g. Marbella')}<div class="ob-f"><label>Account owner</label>${seg('owner', SR.TEAM.slice())}</div></div>
+        </div>
+        <div class="ob-box"><div class="h">Project</div>
+          <div class="ob-seg ob-proj">${['gads', 'meta', 'seo'].map(function (k) { var T = SR.TEMPLATES[k] || {}; return html`<button key=${k} type="button" class=${p.proj === k ? 'on' : ''} aria-pressed=${p.proj === k} onClick=${function () { p.setProj(k); }}><b>${T.label || k}</b><small>${T.kind === 'ads' ? 'Paid ads · leads' : 'Organic · visibility'}</small></button>`; })}</div>
+          ${p.proj === 'seo' ? html`<div class="ob-g2" style="margin-top:12px">${fld('domain', 'Website', 'text', 'company.com', 'span2')}</div>` : null}
+        </div>
+        <div class="ob-box"><div class="h">Deal</div>
+          <div class="ob-g3">${fld('retainer', 'Retainer ($ / month)', 'number', '0')}${fld('setup', 'Set-up fee ($)', 'number', '0')}${fld('start', 'Kick-off', 'date')}</div>
+          <div class="ob-g2"><div class="ob-f"><label>Minimum term</label>${seg('term', ['3 months', '6 months', '12 months'])}</div><div class="ob-f"><label>Client updates</label>${seg('updates', ['Weekly', 'Fortnightly', 'Monthly'])}</div></div>
+        </div>
+        <div class="ob-foot"><button type="button" class="c" onClick=${p.onClose}>Cancel</button><button type="submit" class="ob-main" disabled=${!ok}>Onboard client</button></div>
+      </form></div>`;
+  };
+
   /* ---------- ONBOARDING (A — stepper) ---------- */
   var FIELDS = {
     client: [['name', 'Client', 'text'], ['contact', 'Main contact', 'text'], ['email', 'Email', 'text'], ['region', 'Market', 'text'], ['owner', 'Account owner', 'choice', function () { return SR.TEAM.slice(); }]],
