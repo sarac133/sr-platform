@@ -1166,14 +1166,27 @@ window.SR = window.SR || {};
     };
     var money0 = function (n) { return SR.money ? SR.money(n) : '$' + n; };
     var pill = pt === 'seo' ? null : html`<span style=${'font-size:12px;font-weight:700;padding:4px 10px;border-radius:7px;' + (live ? 'color:var(--green);background:var(--greenBg)' : 'color:var(--gold);background:var(--goldBg)')}>${live ? 'Maintenance' : (setupComplete ? 'Ready to go live' : 'Setup & launch · ' + doneSteps + ' of ' + allSteps)}</span>`;
-    return html`<div style="display:flex;flex-direction:column;gap:18px">
-      <div>
-        <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap"><span class="nav" style=${'width:44px;height:44px;border-radius:10px;font-size:16px;background:' + c.color}>${c.name.split(/\s+/).map(function (w) { return w[0]; }).join('').slice(0, 2).toUpperCase()}</span><h1 style="margin:0" onContextMenu=${function (e) { SR.clientMenu(e, c); }}>${c.name}</h1><button type="button" class="edbtn" onClick=${function () { SR.act.edit(c.id); }}>${SR.Icon('pen', 14)} Edit client</button></div>
-        ${(function () { var H = SR.clientHealth(c, p.tasks || tasks), A = H.A, fee = A ? (+A.retainer || 0) : (c.retainer || 0), L = SR.HLAB[H.h];
-          var row = function (k, v) { return html`<div class="nprop"><span>${k}</span><span>${v}</span></div>`; };
-          return html`<div class="nprops" style="margin-top:14px">${row('Contact', (c.contact || 'No contact') + (c.region ? ', ' + c.region : ''))}${row('Owner', html`<span class="ntag b">${c.owner || 'Unassigned'}</span>`)}${row('Health', html`<span class=${'ntag ' + L[1]}>${L[0]}</span>`)}${row('Pays us', money0(fee) + ' a month' + (H.end ? ', ends ' + SR.fmtDay(H.end) : ''))}${tab === 'overview' && pt !== 'seo' ? row('Status', html`<span class=${'ntag ' + (live ? 'g' : 'y')}>${live ? 'Maintenance' : (setupComplete ? 'Ready to go live' : 'Setup and launch, ' + doneSteps + ' of ' + allSteps)}</span>`) : null}</div>`; })()}
+    /* 1106r: client header. Icon, name and chips in 1 row, details strip below */
+    var HH = SR.clientHealth(c, p.tasks || tasks), HA = HH.A, fee = HA ? (+HA.retainer || 0) : (c.retainer || 0), HL = SR.HLAB[HH.h];
+    var why = [HH.payOver ? HH.payOver + (HH.payOver === 1 ? ' payment' : ' payments') + ' overdue' : '', HH.over ? HH.over + (HH.over === 1 ? ' task' : ' tasks') + ' overdue' : '', HH.dl != null && HH.dl <= 45 && HH.dl >= -3 ? 'contract ends in ' + HH.dl + ' days' : ''].filter(Boolean).join(', ');
+    var stTxt = live ? 'Maintenance' : (setupComplete ? 'Ready to go live' : 'Setup ' + doneSteps + ' of ' + allSteps);
+    var meta = function (k, v, s) { return html`<div class="cp-m"><span>${k}</span><b>${v}</b>${s ? html`<small>${s}</small>` : null}</div>`; };
+    return html`<div class="cp" style="display:flex;flex-direction:column;gap:16px">
+      <div class="cp-head" style=${'--cc:' + (c.color || '#8F99AA')}>
+        <div class="cp-top">
+          ${SR.ClientMark ? SR.ClientMark(c, 48) : null}
+          <div class="cp-id"><h1 onContextMenu=${function (e) { SR.clientMenu(e, c); }}>${c.name}</h1><div class="cp-sub">${[c.region, projs.map(function (x) { return (SR.TEMPLATES[x] || {}).label; }).filter(Boolean).join(' · ')].filter(Boolean).join(' · ')}</div></div>
+          <div class="cp-chips"><span class=${'cp-chip ' + HL[1]} title=${why || 'Nothing overdue'}><i></i>${HL[0]}</span>${tab === 'overview' && pt !== 'seo' ? html`<span class=${'cp-chip ' + (live ? 'g' : 'y')}><i></i>${stTxt}</span>` : null}</div>
+          <div class="cp-acts"><button type="button" class="cp-btn" onClick=${function () { SR.act.edit(c.id); }}>${SR.Icon('pen', 14)}<span>Edit</span></button><button type="button" class="cp-ib" aria-label="More client actions" title="More" onClick=${function (e) { SR.clientMenu(e, c); }}>⋯</button></div>
+        </div>
+        <div class="cp-meta">
+          ${meta('Contact', c.contact || 'No contact', c.email || '')}
+          ${meta('Owner', html`<span class="cp-own">${c.owner ? SR.Avatar(c.owner, 18) : null}${c.owner || 'Unassigned'}</span>`)}
+          ${meta('Pays us', money0(fee), 'a month')}
+          ${meta('Contract ends', HH.end ? SR.fmtDay(HH.end) : 'No end date', HH.dl != null ? (HH.dl < 0 ? 'ended ' + Math.abs(HH.dl) + ' days ago' : HH.dl + ' days left') : '')}
+        </div>
       </div>
-      <div class="ptabs" role="tablist">
+      <div class="ptabs cp-tabs" role="tablist">
         ${projs.map(ptab)}
         <span class="padd">
           <button type="button" class="ptab plus" aria-label="Add a project" aria-expanded=${menu ? 'true' : 'false'} onClick=${function () { setMenu(!menu); }}>${SR.Icon('plus', 16)}${missing.length ? '' : ''}</button>
