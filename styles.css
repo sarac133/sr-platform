@@ -2249,3 +2249,26 @@ html,body{background-color:var(--bg,#141415)}
 @media (max-width:860px){.ms-hero{grid-template-columns:1fr;padding:18px;gap:16px}.ms-big2{align-items:flex-start;flex-direction:row;align-items:baseline;gap:8px;padding:0}.ms-big2 b{font-size:40px}.ms-two{grid-template-columns:1fr}.ms-tg{grid-template-columns:1fr 1fr}.ms-hr{grid-template-columns:auto minmax(0,1fr) 22px}.ms-hb{grid-column:2/4;grid-row:2}.ms-rm{opacity:1}}
 @media (max-width:480px){.ms-tg{grid-template-columns:1fr}}
 .ms .ms-hname{width:auto;field-sizing:content;max-width:100%;min-width:4ch}
+
+/* 1106o: habits as a week checklist (Mon to Sun) */
+.hw{display:flex;flex-direction:column}
+.hw-r{display:grid;grid-template-columns:minmax(0,1fr) repeat(7,30px) 22px;align-items:center;gap:4px;padding:8px 0;border-top:1px solid var(--g-line)}
+.hw-h{border-top:0;padding:2px 0 6px}
+.hw-d{text-align:center;font-size:11px;font-weight:600;color:var(--muted)}
+.hw-d.today{color:var(--text)}
+.ms .hw-n{min-width:0;width:100%;background:none!important;border:0!important;box-shadow:none!important;padding:0 8px 0 0;font:inherit;font-size:14px;font-weight:500;color:var(--text);outline:none;text-overflow:ellipsis}
+.hw-c{display:flex;align-items:center;justify-content:center;width:30px;height:30px;padding:0;border:0;background:none;font:inherit}
+.hw-c i{display:block;width:22px;height:22px;border-radius:50%;box-sizing:border-box;border:1.5px solid var(--g-line2);transition:background-color .2s var(--ease),transform .35s var(--spring),border-color .2s}
+.hw-c.got i{border-color:transparent}
+.hw-c.full i{background:#4ade80}
+.hw-c.fut i{opacity:.45}
+.hw-c.rest i{width:5px;height:5px;border:0;background:var(--g-line2)}
+.hw-c.today i{width:26px;height:26px;border:2px solid var(--text)}
+.hw-c.today.got i{border-color:#4ade80}
+button.hw-c{cursor:pointer}
+button.hw-c:hover i{transform:scale(1.08)}
+button.hw-c:active i{transform:scale(.88)}
+button.hw-c.full i::after{content:"✓";display:flex;align-items:center;justify-content:center;height:100%;color:#0c1a12;font-size:12px;font-weight:800}
+.hw-r .ms-rm{justify-self:end}
+.hw-r:hover .ms-rm{opacity:1}
+@media (max-width:860px){.hw-r{grid-template-columns:minmax(0,1fr) repeat(7,26px) 22px;gap:2px}.hw-c{width:26px;height:26px}.hw-c i{width:19px;height:19px}.hw-c.today i{width:22px;height:22px}}

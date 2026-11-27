@@ -2175,10 +2175,12 @@ window.SR = window.SR || {};
     kindsRef.current.k = kinds;
     var ctxFor = function (m) { return { sd: sd, M: m, F: F, clients: p.clients, tasks: p.allTasks }; };
     /* tasks on this battlefront show up on their own. A task can be pinned to one mission, otherwise it counts for all. */
-    var tasksOf = function (m) { return (p.allTasks || []).filter(function (t) { return t.clientId === F.id && (!t.mission || t.mission === m.id) && (!t.done || t.doneDay === SR.TODAY || (t.doneDay && t.doneDay >= (m.start || ''))); }); };
+    /* 1106o: only tasks added to this mission count toward it */
+    var tasksOf = function (m) { return (p.allTasks || []).filter(function (t) { return t.clientId === F.id && t.mission === m.id; }); };
+    var looseOf = function () { return (p.allTasks || []).filter(function (t) { return t.clientId === F.id && !t.done && !t.mission; }); };
     var prog = function (m) {
       var parts = []; (m.targets || []).forEach(function (t) { parts.push(pct(tval(t, ctxFor(m)), t.goal)); });
-      var ts = (G.showTasks || {})[F.id] ? tasksOf(m) : []; if (ts.length) parts.push(pct(ts.filter(function (t) { return t.done; }).length, ts.length));
+      var ts = tasksOf(m); if (ts.length) parts.push(pct(ts.filter(function (t) { return t.done; }).length, ts.length));
       return parts.length ? Math.round(parts.reduce(function (a, b) { return a + b; }, 0) / parts.length) : 0;
     };
     var upd = function (m, patch) { Object.assign(m, patch); save(); };
@@ -2216,7 +2218,7 @@ window.SR = window.SR || {};
         : html`<button type="button" class="mc mc-new" onClick=${function () { setNw(true); }}><span class="mc-plus">+</span><b>New mission</b></button>`}</div>`;
     var detail = null;
     if (M) {
-      var pc = prog(M), d = daysLeft(M), showT = !!(G.showTasks || {})[F.id], ts = tasksOf(M), open = ts.filter(function (t) { return !t.done; }), done = ts.filter(function (t) { return t.done && t.doneDay === SR.TODAY; });
+      var pc = prog(M), d = daysLeft(M), ts = tasksOf(M), showT = ts.length > 0, open = ts.filter(function (t) { return !t.done; }), done = ts.filter(function (t) { return t.done; }), loose = looseOf();
       var people = SR.TEAM.slice(), cx = ctxFor(M), groups = {};
       Object.keys(SYNC).forEach(function (k) { (groups[SYNC[k].g] = groups[SYNC[k].g] || []).push(k); });
       /* 1106n: mission page. Hero, target cards, habits with streak bars, tasks beside them */
@@ -2241,15 +2243,25 @@ window.SR = window.SR || {};
         </div>`;
       };
       var addT = html`<label class="ms-tc ms-add"><span class="mc-plus">+</span><b>Add target</b><select value="" aria-label="Add target" onChange=${function (e) { var k = e.target.value; if (!k) return; var nm = k === 'manual' ? 'New target' : SYNC[k].l, nt = { id: 't' + Date.now().toString(36), name: nm, kind: k, cur: 0, rm: 'month', rn: 30 }; nt.goal = defGoal(k, nt, cx); M.targets = (M.targets || []).concat([nt]); save(); }}><option value="">Pick what to track</option><option value="manual">Manual number</option>${Object.keys(groups).map(function (g) { return html`<optgroup label=${'Synced: ' + g}>${groups[g].map(function (k) { return html`<option value=${k}>${SYNC[k].l}</option>`; })}</optgroup>`; })}</select></label>`;
+      /* 1106o: habits as a week checklist. Mon to Sun circles, tap today's circle to tick your own */
+      var wk = wkDays(), DL = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+      var tickMe = function (h) { var g = SR.gt(me); g[h.id] = Object.assign({}, g[h.id] || {}); if (g[h.id][SR.TODAY]) delete g[h.id][SR.TODAY]; else g[h.id][SR.TODAY] = 1; re(); };
+      var hcell = function (h, dy, i) {
+        var P2 = who(h), on = sched(h, dy), isT = dy === SR.TODAY, fut = dy > SR.TODAY, got = P2.filter(function (x) { return ticked(x, h.id, dy); }), n = P2.length || 1;
+        if (!on) return html`<span key=${dy} class="hw-c rest" title=${short(dy) + ' · rest day'}><i></i></span>`;
+        var bg = got.length === 0 ? '' : got.length === n ? '#4ade80' : 'conic-gradient(' + P2.map(function (x, k) { return (ticked(x, h.id, dy) ? '#4ade80' : 'transparent') + ' ' + (k * 360 / n) + 'deg ' + ((k + 1) * 360 / n) + 'deg'; }).join(',') + ')';
+        var tip = short(dy) + ' · ' + P2.map(function (x) { return x + (ticked(x, h.id, dy) ? ' done' : ' not yet'); }).join(', ');
+        var mine = isT && P2.indexOf(me) > -1, cls = 'hw-c' + (isT ? ' today' : '') + (fut ? ' fut' : '') + (got.length ? ' got' : '') + (got.length === n ? ' full' : '');
+        return mine ? html`<button type="button" key=${dy} class=${cls} title=${tip + ' · tap to ' + (ticked(me, h.id, dy) ? 'untick' : 'tick')} aria-label=${'Tick ' + h.name + ' today'} aria-pressed=${ticked(me, h.id, dy)} onClick=${function () { tickMe(h); }}><i style=${bg ? 'background:' + bg : ''}></i></button>`
+          : html`<span key=${dy} class=${cls} title=${tip}><i style=${bg ? 'background:' + bg : ''}></i></span>`;
+      };
       var hrow = function (h) {
-        var P2 = who(h), best = Math.max.apply(null, P2.map(function (n) { return SR.streak(n, h); }).concat([0]));
-        return html`<div class="ms-hr" key=${h.id}>
-          <div class="ms-hk">${P2.map(function (n) { return html`<${Tick} key=${n} n=${n} h=${h} me=${me} re=${re} />`; })}</div>
-          <div class="ms-hn"><div class="ms-hl"><input class="ms-hname" value=${h.name} aria-label="Habit name" onChange=${function (e) { h.name = e.target.value; save(); }} /><span class="ms-chip">${schedTxt(h)}</span></div>
-            <small class=${best ? 'on' : ''}>${best ? best + ' day streak' : 'No streak yet'}${h.mode === 'owned' ? ' · ' + h.owner : P2.length > 1 ? ' · everyone · team ' + SR.teamStreak(h) : ''}</small></div>
-          <div class="ms-hb" aria-label="Last 14 days">${days14.map(function (dy) { var on = sched(h, dy), n = P2.filter(function (x) { return ticked(x, h.id, dy); }).length; return html`<i key=${dy} title=${dy + (on ? ' · ' + n + ' of ' + P2.length : ' · rest day')} class=${(!on ? 'off' : n === P2.length ? 'full' : n ? 'part' : '') + (dy === SR.TODAY ? ' today' : '')}></i>`; })}</div>
+        return html`<div class="hw-r" key=${h.id}>
+          <input class="hw-n" value=${h.name} aria-label="Habit name" onChange=${function (e) { h.name = e.target.value; save(); }} />
+          ${wk.map(function (dy, i) { return hcell(h, dy, i); })}
           <button type="button" class="ms-rm" title="Remove habit" aria-label="Remove habit" onClick=${function () { SR.undoable('Habit "' + h.name + '" removed. Ctrl+Z to undo', function () { M.habits = M.habits.filter(function (x) { return x !== h; }); save(); }); }}>×</button></div>`;
       };
+      var hhead = html`<div class="hw-r hw-h"><span></span>${wk.map(function (dy, i) { return html`<span key=${dy} class=${'hw-d' + (dy === SR.TODAY ? ' today' : '')}>${DL[i]}</span>`; })}<span></span></div>`;
       detail = html`<div class="gl-right ms" key=${M.id} style=${'--mcol:' + color}>
         <div class="ms-hero">
           <div class="ms-hm"><div class="ms-k">Mission${pace ? html`<span class=${'ms-pace ' + pace[1]}><i></i>${pace[0]}</span>` : null}</div>
@@ -2271,14 +2283,14 @@ window.SR = window.SR || {};
 
         <div class="ms-two">
           <div class="ms-pan"><div class="ms-ph"><b>Habits</b><small>recurring work</small><span class="ms-sp"></span><small>${todayH.length ? todayD + ' of ' + todayH.length + ' done today' : 'Each person ticks their own'}</small></div>
-            ${habs.length ? habs.map(hrow) : html`<div class="ms-empty">No habits yet. Add the small things that move this mission every day.</div>`}
+            ${habs.length ? html`<div class="hw">${hhead}${habs.map(hrow)}</div>` : html`<div class="ms-empty">No habits yet. Add the small things that move this mission every day.</div>`}
             <div class="ms-pf"><select class="ms-sel" value="" aria-label="Add habit" onChange=${function (e) { var k = e.target.value; if (!k) return; var o = k === 'shared' ? '' : k.slice(2); M.habits = (M.habits || []).concat([{ id: 'h' + Date.now().toString(36), name: 'New habit', mode: o ? 'owned' : 'shared', owner: o, days: [1, 2, 3, 4, 5] }]); save(); }}><option value="">+ Add habit</option><option value="shared">Shared, everyone ticks</option>${people.map(function (n) { return html`<option value=${'o:' + n}>Owned by ${n}</option>`; })}</select></div></div>
 
-          <div class="ms-pan"><div class="ms-ph"><b>Tasks</b><small>${showT ? 'from this battlefront' : 'hidden'}</small><span class="ms-sp"></span><button type="button" class="ms-tg2" onClick=${function () { var hh = Object.assign({}, G.showTasks || {}); hh[F.id] = !showT; G.showTasks = hh; save(); }}>${showT ? 'Hide tasks' : 'Show tasks'}</button></div>
-            ${showT ? open.concat(done).map(function (x) { return html`<div class="ms-tk" key=${x.id}><button type="button" class=${'gl-cb' + (x.done ? ' d' : '')} aria-label="Tick task" onClick=${function () { p.onToggle(x.id); setTimeout(re, 50); }}>${x.done ? '✓' : ''}</button><span class=${'ms-tkn' + (x.done ? ' dn' : '')} onClick=${function () { p.onOpen(x.id); }}>${x.name}</span>
-              ${ms.length > 1 ? html`<select class="ms-sel ms-ms" value=${x.mission || ''} title="Which mission this task counts for" onChange=${function (e) { p.onPatch(x.id, { mission: e.target.value }); setTimeout(re, 50); }}><option value="">All missions</option>${ms.map(function (y) { return html`<option value=${y.id}>${y.name}</option>`; })}</select>` : null}
-              <span class="ms-dt2">${x.date ? short(x.date) : ''}</span>${x.owner ? SR.Avatar(x.owner, 20) : null}</div>`; }) : html`<div class="ms-empty">Show tasks to count them in this mission's progress.</div>`}
-            ${showT && ts.length === 0 ? html`<div class="ms-empty">No tasks here yet. Add one on the Tasks tab.</div>` : null}</div>
+          <div class="ms-pan"><div class="ms-ph"><b>Tasks</b><small>${ts.length ? tDone + ' of ' + ts.length + ' done · count toward progress' : 'only tasks you add here count'}</small></div>
+            ${open.concat(done).map(function (x) { return html`<div class="ms-tk" key=${x.id}><button type="button" class=${'gl-cb' + (x.done ? ' d' : '')} aria-label="Tick task" onClick=${function () { p.onToggle(x.id); setTimeout(re, 50); }}>${x.done ? '✓' : ''}</button><span class=${'ms-tkn' + (x.done ? ' dn' : '')} onClick=${function () { p.onOpen(x.id); }}>${x.name}</span>
+              <span class="ms-dt2">${x.date ? short(x.date) : ''}</span>${x.owner ? SR.Avatar(x.owner, 20) : null}<button type="button" class="ms-rm" title="Take out of this mission" aria-label="Take out of this mission" onClick=${function () { p.onPatch(x.id, { mission: '' }); setTimeout(re, 50); }}>×</button></div>`; })}
+            ${ts.length ? null : html`<div class="ms-empty">No tasks in this mission. Add the ones that move it forward.</div>`}
+            <div class="ms-pf">${loose.length ? html`<select class="ms-sel" value="" aria-label="Add a task to this mission" onChange=${function (e) { var id = e.target.value; if (!id) return; p.onPatch(id, { mission: M.id }); setTimeout(re, 50); }}><option value="">+ Add a task from this battlefront</option>${loose.map(function (x) { return html`<option key=${x.id} value=${x.id}>${x.name}</option>`; })}</select>` : html`<small class="ms-empty">New tasks go on the Tasks tab, then add them here.</small>`}</div></div>
         </div>
       </div>`;
     }
@@ -2298,10 +2310,8 @@ window.SR = window.SR || {};
   SR.missionProg = function (m, F, ctx) {
     var G = SR.uiprefs.goals || {}, c = { sd: ctx.sd, M: m, F: F, clients: ctx.clients, tasks: ctx.tasks }, parts = [];
     (m.targets || []).forEach(function (t) { parts.push(pct(tval(t, c), t.goal)); });
-    if ((G.showTasks || {})[F.id]) {
-      var ts = (ctx.tasks || []).filter(function (t) { return t.clientId === F.id && (!t.mission || t.mission === m.id) && (!t.done || t.doneDay === SR.TODAY || (t.doneDay && t.doneDay >= (m.start || ''))); });
-      if (ts.length) parts.push(pct(ts.filter(function (t) { return t.done; }).length, ts.length));
-    }
+    var ts = (ctx.tasks || []).filter(function (t) { return t.clientId === F.id && t.mission === m.id; });
+    if (ts.length) parts.push(pct(ts.filter(function (t) { return t.done; }).length, ts.length));
     return parts.length ? Math.round(parts.reduce(function (a, b) { return a + b; }, 0) / parts.length) : 0;
   };
   var hexRgb = function (h) { var m = /^#([0-9a-f]{6})$/i.exec(h || ''); return m ? [parseInt(m[1].slice(0, 2), 16), parseInt(m[1].slice(2, 4), 16), parseInt(m[1].slice(4, 6), 16)] : [154, 163, 181]; };
