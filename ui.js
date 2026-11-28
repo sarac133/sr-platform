@@ -841,75 +841,38 @@ window.SR = window.SR || {};
     var freqHelp = t.repeat ? (SR.parseCad(t.repeat) ? 'Next one after you tick it: ' + SR.nextDue(t.repeat, SR.TODAY) + '.' : 'Comes back ' + t.repeat.toLowerCase() + ' once you tick it.') : 'Happens once.';
     return html`<div>
       <aside aria-label="Task details" class="sr-panel"><div class="sr-pgrip" title="Drag to resize, double-click to reset" onDoubleClick=${function () { document.documentElement.style.removeProperty("--panelw"); try { localStorage.removeItem("sr_panelw"); } catch (x) {} }} onMouseDown=${function (e) { e.preventDefault(); var x0 = e.clientX, w0 = e.currentTarget.parentNode.getBoundingClientRect().width; var mv = function (ev) { var w = Math.max(340, Math.min(window.innerWidth - 80, w0 + (x0 - ev.clientX))); document.documentElement.style.setProperty("--panelw", Math.round(w) + "px"); window.dispatchEvent(new Event("resize")); }; var up = function () { document.removeEventListener("mousemove", mv); document.removeEventListener("mouseup", up); try { localStorage.setItem("sr_panelw", document.documentElement.style.getPropertyValue("--panelw")); } catch (x) {} }; document.addEventListener("mousemove", mv); document.addEventListener("mouseup", up); }}></div>
-        <div class="sr-phead"><span class="sr-plabel0">TASK</span>
-          <div class="sr-hbtns">
-            <button type="button" class="sr-del" onClick=${function () { if (confirmDel) { p.onDelete(t.id); } else { setConfirmDel(true); setTimeout(function () { setConfirmDel(false); }, 3000); } }}>${confirmDel ? 'Sure? Click again' : 'Delete'}</button>
-            <button type="button" class="sr-x" onClick=${p.onClose} aria-label="Close">${SR.Icon('close', 20)}</button>
-          </div>
+        <div class="sr-phead tp-head">
+          <span class="tp-cl">${SR.Select ? html`<${SR.Select} value=${t.clientId || ''} w=${260} label="Client" ph="Choose a battlefront" options=${SR.fronts(p.clients).map(function (cl) { return { v: cl.id, l: cl.name }; })} onChange=${function (v) { p.onPatch(t.id, { clientId: v }); }} />` : c.name}${p.where ? html`<small>${p.where}</small>` : null}</span>
+          <span class="tp-st">${SR.Select ? html`<${SR.Select} value=${status} w=${160} label="Status" options=${[{ v: 'planned', l: 'Planned' }, { v: 'doing', l: 'In progress' }, { v: 'done', l: 'Done' }]} onChange=${function (v) { if (v === 'done') p.onPatch(t.id, { done: true }); else p.onPatch(t.id, { done: false, status: v }); }} />` : null}</span>
+          <button type="button" class="sr-del" onClick=${function () { if (confirmDel) { p.onDelete(t.id); } else { setConfirmDel(true); setTimeout(function () { setConfirmDel(false); }, 3000); } }}>${confirmDel ? 'Sure?' : 'Delete'}</button>
+          <button type="button" class="sr-x" onClick=${p.onClose} aria-label="Close">${SR.Icon('close', 18)}</button>
         </div>
         <div class="sr-pbody">
-          <div class="sr-top">
-            <span class="sr-where"><i></i><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${c.name}${p.where ? ' · ' + p.where : ''}</span></span>
-            <select class="sr-status" value=${status} onChange=${function (e) { var v = e.target.value; if (v === 'done') p.onPatch(t.id, { done: true }); else p.onPatch(t.id, { done: false, status: v }); }} aria-label="Status"><option value="planned">Planned</option><option value="doing">In progress</option><option value="done">Done</option></select>
+          <textarea rows=${Math.max(1, Math.ceil(t.name.length / 30))} value=${t.name} onChange=${function (e) { p.onPatch(t.id, { name: e.target.value }); }} aria-label="Task name" class="sr-ptitle"></textarea>
+
+          <div class="tp-props">
+            <div class="tp-r"><span class="tp-k">Assigned</span><div class="sr-owners">${SR.TEAM.map(function (o) { return html`<button key=${o} type="button" title="Click again to unassign" class=${'sr-owner' + (t.owner === o ? ' on' : '')} onClick=${function () { p.onPatch(t.id, { owner: t.owner === o ? '' : o }); }}>${SR.Avatar ? SR.Avatar(o, 16) : null}${o}</button>`; })}</div></div>
+            <div class="tp-r"><span class="tp-k">Do on</span>${SR.DateField ? html`<${SR.DateField} value=${t.date || ''} ph="Unscheduled" label="Do on" onChange=${function (v) { p.onPatch(t.id, { date: v }); }} />` : html`<input type="date" class="sr-datein" value=${t.date || ''} onChange=${function (e) { p.onPatch(t.id, { date: e.target.value }); }} />`}${t.date ? html`<a class="tp-gc" href=${SR.gcalLink(t, c.name)} target="_blank" rel="noopener" title="Add to Google Calendar">Calendar ↗</a>` : null}</div>
+            <div class=${'tp-r' + (t.deadline && t.deadline < SR.TODAY && !t.done ? ' late' : '')}><span class="tp-k">Deadline</span>${SR.DateField ? html`<${SR.DateField} value=${t.deadline || ''} ph="No deadline" label="Deadline" onChange=${function (v) { p.onPatch(t.id, { deadline: v }); }} />` : html`<input type="date" class="sr-datein" value=${t.deadline || ''} onChange=${function (e) { p.onPatch(t.id, { deadline: e.target.value }); }} />`}</div>
+            ${t.milestone ? null : html`<div class="tp-r top"><span class="tp-k">Repeats</span><div class="tp-v"><${SR.CadPick} value=${t.repeat || ''} onChange=${function (v) { var pt = { repeat: v }; if (SR.parseCad(v)) { var f = SR.cadFirst(v, t.date && t.date > SR.TODAY ? t.date : SR.TODAY); if (!t.date || t.date < SR.TODAY || f !== t.date) pt.date = f; } p.onPatch(t.id, pt); }} />${t.repeat ? html`<small>${freqHelp}</small>` : null}</div></div>`}
+            <div class="tp-r top"><span class="tp-k">Blocked by</span><div class="tp-v">
+              ${(t.blockedBy || []).map(function (b) { var bt = (p.allTasks || []).filter(function (x) { return x.id === b; })[0]; if (!bt) return null; return html`<div key=${b} class="sr-blk"><span class=${bt.done ? 'ok' : ''}>${bt.done ? '✓ ' : ''}${bt.name}</span><button type="button" aria-label="Remove" onClick=${function () { p.onPatch(t.id, { blockedBy: (t.blockedBy || []).filter(function (x) { return x !== b; }) }); }}>×</button></div>`; })}
+              ${(function () { var cand = (p.allTasks || []).filter(function (x) { return x.id !== t.id && !x.done && x.clientId === t.clientId && (t.blockedBy || []).indexOf(x.id) < 0 && (x.blockedBy || []).indexOf(t.id) < 0; }).slice(0, 150); if (!cand.length && (t.blockedBy || []).length) return null; return SR.Select ? html`<${SR.Select} value="" ph="Nothing. Add a task" w=${300} label="Add a blocking task" options=${cand.map(function (x) { return { v: String(x.id), l: x.name }; })} onChange=${function (v) { if (+v) p.onPatch(t.id, { blockedBy: (t.blockedBy || []).concat([+v]) }); }} />` : null; })()}</div></div>
           </div>
-          <textarea rows=${Math.max(1, Math.ceil(t.name.length / 26))} style=${'height:' + (Math.max(1, Math.ceil(t.name.length / 26)) * 26.25 + 6) + 'px'} value=${t.name} onChange=${function (e) { p.onPatch(t.id, { name: e.target.value }); }} aria-label="Task name" class="sr-ptitle"></textarea>
 
-          ${(t.how && t.how.length) || links.length ? html`<div class="sr-section">${t.how && t.how.length ? html`<div class="sr-lab">How</div><ol class="sr-steps">${t.how.map(function (h, i) { return html`<li key=${i}>${h}</li>`; })}</ol>` : null}
-            ${links.length ? html`<div class="sr-lab" style="margin-top:6px">Quick links</div><div class="links">${links.map(function (l) { return html`<a key=${l[1]} href=${l[1]} target="_blank" rel="noopener"><span>${l[0]}</span><span aria-hidden="true">↗</span></a>`; })}</div>` : null}</div>` : null}
+          ${(t.how && t.how.length) || links.length ? html`<div class="sr-section tp-how">${t.how && t.how.length ? html`<div class="sr-lab">How</div><ol class="sr-steps">${t.how.map(function (h, i) { return html`<li key=${i}>${h}</li>`; })}</ol>` : null}
+            ${links.length ? html`<div class="links">${links.map(function (l) { return html`<a key=${l[1]} href=${l[1]} target="_blank" rel="noopener"><span>${l[0]}</span><span aria-hidden="true">↗</span></a>`; })}</div>` : null}</div>` : null}
 
-          <div class="sr-section">${lab('Client')}
-            <select value=${t.clientId} onChange=${function (e) { p.onPatch(t.id, { clientId: e.target.value }); }} class="sr-field" aria-label="Client">${t.clientId ? null : html`<option value="">Choose a battlefront…</option>`}${SR.fronts(p.clients).map(function (cl) { return html`<option key=${cl.id} value=${cl.id}>${cl.name}</option>`; })}</select></div>
-
-          <div class="sr-section">${lab('Assigned to')}
-            <div class="sr-owners">${SR.TEAM.map(function (o) { return html`<button key=${o} type="button" class=${'sr-owner' + (t.owner === o ? ' on' : '')} onClick=${function () { p.onPatch(t.id, { owner: t.owner === o ? '' : o }); }}>${o}</button>`; })}</div>
-            <div class="sr-sub">Click again to unassign.</div></div>
-
-          ${t.milestone ? null : html`<div class="sr-section">${lab('Frequency')}
-            <${SR.CadPick} value=${t.repeat || ''} onChange=${function (v) { var pt = { repeat: v }; if (SR.parseCad(v)) { var f = SR.cadFirst(v, t.date && t.date > SR.TODAY ? t.date : SR.TODAY); if (!t.date || t.date < SR.TODAY || f !== t.date) pt.date = f; } p.onPatch(t.id, pt); }} />
-            <div class="sr-sub">${freqHelp}</div></div>`}
-
-          <div class="sr-section">${lab('Attack date', 'When you plan to work on this.')}
-            <div class="sr-chips">${chip('Today', t.date === SR.TODAY, function () { p.onPatch(t.id, { date: SR.TODAY }); })}${chip('Unscheduled', !t.date, function () { p.onPatch(t.id, { date: '' }); })}
-              <input type="date" class="sr-datein" value=${t.date || ''} onChange=${function (e) { p.onPatch(t.id, { date: e.target.value }); }} /></div>
-            ${t.date ? html`<div class="sr-gold">${fmtLong(t.date)}</div>` : null}</div>
-
-          <div class="sr-deadline"><div class="sr-lab">⚑ Deadline (optional)</div>
-            <input type="date" class="sr-field" value=${t.deadline || ''} onChange=${function (e) { p.onPatch(t.id, { deadline: e.target.value }); }} />
-            <div class="sr-sub">Hard cutoff the work must be finished by.</div></div>
-
-          <div class="sr-section">${lab('Attack time')}
-            <input type="time" class="sr-field" value=${t.time || ''} onChange=${function (e) { p.onPatch(t.id, { time: e.target.value }); }} />
-            <div class="sr-sub">Exact time you plan to start, e.g. 09:00 or 14:30.</div></div>
-
-          <div class="sr-section">${lab('Time', 'Duration, what is already done, and whether to split it into chunks.')}
-            <div class="sr-chips">${[15, 30, 60, 120, 240].map(function (m) { return chip(SR.dur(m), SR.estOf(t) === m && !!t.est, function () { p.onPatch(t.id, { est: t.est === m ? 0 : m }); }); })}
-              <input type="number" min="5" step="5" class="sr-datein" style="width:96px" placeholder="minutes" value=${t.est || ''} onChange=${function (e) { p.onPatch(t.id, { est: Math.max(0, +e.target.value || 0) }); }} aria-label="Duration in minutes" /></div>
-            <div class="tt-bar" aria-label="Completed time"><i style=${'width:' + SR.pct(t) + '%'}></i></div>
-            <div class="sr-sub"><b>${SR.dur(t.spent || 0)}</b> done of ${SR.dur(SR.estOf(t))}${SR.remaining(t) && (t.spent || 0) ? ', ' + SR.dur(SR.remaining(t)) + ' left' : ''}${t.timer ? html` <span class="tt-run">● running ${SR.dur(Math.max(1, Math.round((Date.now() - new Date(t.timer).getTime()) / 60000)))}</span>` : null}</div>
-            <div class="tt-row">${[15, 30, 60].map(function (m) { return html`<button key=${m} type="button" class="sr-chip" onClick=${function () { p.onLog(t.id, m); }}>+${SR.dur(m)}</button>`; })}
-              <button type="button" class="sr-chip" onClick=${function () { p.onLog(t.id, -15); }} disabled=${!t.spent}>-15m</button>
-              <button type="button" class=${'sr-chip' + (t.timer ? ' on' : '')} onClick=${function () { p.onTimer(t.id, !t.timer); }}>${t.timer ? 'Stop timer' : 'Start timer'}</button></div>
-            <div class="sr-lab" style="margin-top:12px">Split into chunks</div>
-            <select class="sr-field" value=${t.chunkMin || 0} onChange=${function (e) { p.onPatch(t.id, { chunkMin: +e.target.value, slots: [] }); }} aria-label="Chunk size"><option value="0">Do not split</option><option value="30">Chunks of 30m</option><option value="60">Chunks of 1h</option><option value="90">Chunks of 1h 30m</option><option value="120">Chunks of 2h</option><option value="240">Chunks of 4h</option></select>
-            ${(t.slots || []).map(function (s, i) { return html`<div key=${i} class=${'tt-chunk' + (s.done ? ' dn' : '')}><span>Part ${i + 1}/${t.slots.length}: ${SR.fmtDeadline(s.date)} ${s.time}, ${SR.dur(s.min)}</span>${s.done ? html`<em style="font-style:normal;color:#3FA46A">Done</em>` : html`<button type="button" class="sr-chip" onClick=${function () { p.onLog(t.id, s.min); }}>Mark done</button>`}</div>`; })}
-            ${t.owner ? html`<button type="button" class="sr-chip" style="margin-top:8px" onClick=${function () { p.onSchedule([t.id], 'Scheduled'); }}>${(t.slots && t.slots.length) || (t.date && t.time) ? 'Reschedule' : 'Schedule it for me'}</button>` : html`<div class="sr-sub" style="margin-top:6px">Assign it to someone to schedule it.</div>`}</div>
-
-          <div class="sr-section">${lab('Blocked by', 'This task cannot be ticked until these are done.')}
-            ${(t.blockedBy || []).map(function (b) { var bt = (p.allTasks || []).filter(function (x) { return x.id === b; })[0]; if (!bt) return null; return html`<div key=${b} class="sr-blk"><span class=${bt.done ? 'ok' : ''}>${bt.done ? '✓ ' : '⏳ '}${bt.name}</span><button type="button" aria-label="Remove" onClick=${function () { p.onPatch(t.id, { blockedBy: (t.blockedBy || []).filter(function (x) { return x !== b; }) }); }}>×</button></div>`; })}
-            <select class="sr-field" value="" onChange=${function (e) { var v = +e.target.value; if (v) p.onPatch(t.id, { blockedBy: (t.blockedBy || []).concat([v]) }); }} aria-label="Add a blocker"><option value="">+ Add a blocking task</option>${(p.allTasks || []).filter(function (x) { return x.id !== t.id && !x.done && x.clientId === t.clientId && (t.blockedBy || []).indexOf(x.id) < 0 && (x.blockedBy || []).indexOf(t.id) < 0; }).slice(0, 150).map(function (x) { return html`<option key=${x.id} value=${x.id}>${x.name}</option>`; })}</select></div>
-
-          ${t.date ? html`<div class="sr-section"><a class="sr-gcal" href=${SR.gcalLink(t, c.name)} target="_blank" rel="noopener">Add to Google Calendar ↗</a></div>` : null}
-
-          <div class="sr-section"><div style="display:flex;gap:14px;align-items:baseline"><div class="sr-lab">Subitems</div><div class="sr-sub">${subs.length ? subsDone + ' of ' + subs.length + ' done' : 'None yet'}</div></div>
+          <div class="sr-section"><div class="tp-sh"><span class="sr-lab">Subitems</span><span class="sr-sub">${subs.length ? subsDone + ' of ' + subs.length + ' done' : ''}</span></div>
             ${subs.map(function (s, i) {
               return html`<div key=${i} class=${'sr-subrow' + (s.done ? ' done' : '')}><button type="button" class=${'cb sm' + (s.done ? ' done' : '')} onClick=${function () { if (!s.done) SR.playTick(); p.onToggleSub(t.id, i); }} aria-label=${s.name}><span>${s.done ? '✓' : ''}</span></button><span>${s.name}</span></div>`;
             })}
             <input type="text" class="sr-addsub" placeholder="+ Add subitem, press Enter" value=${p.subDraft} onChange=${function (e) { p.onSubDraft(e.target.value); }} onKeyDown=${function (e) { if (e.key === 'Enter') { e.preventDefault(); p.onAddSub(t.id); } }} /></div>
 
-          <div class="sr-section">${lab('Notes')}
-            <textarea rows="3" value=${t.note || ''} onChange=${function (e) { p.onPatch(t.id, { note: e.target.value }); }} class="sr-field" style="padding:12px 16px;font-size:15px;resize:vertical"></textarea></div>
+          <div class="sr-section"><span class="sr-lab">Notes</span>
+            <textarea rows="2" placeholder="Add a note" value=${t.note || ''} onChange=${function (e) { p.onPatch(t.id, { note: e.target.value }); }} class="sr-field tp-note"></textarea></div>
 
-          <div class="sr-section">${lab('Comments')}
+          <div class="sr-section"><span class="sr-lab">Comments</span>
             ${(t.comments || []).map(function (c2) { return html`<div key=${c2.id} class="sr-cmt"><div class="sr-ch">${SR.Avatar(c2.who, 22)}<b>${c2.who}</b><span>${SR.fmtStamp(c2.ts)}</span></div><div class="sr-ct">${c2.text.split(/(@\w+)/g).map(function (x, i) { return /^@/.test(x) ? html`<mark key=${i}>${x}</mark>` : x; })}</div></div>`; })}
             <${SR.CommentBox} onSend=${function (txt) { p.onComment(t.id, txt); }} me=${p.me} /></div>
         </div>

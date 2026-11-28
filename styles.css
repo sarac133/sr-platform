@@ -2642,3 +2642,43 @@ button.ac-chip{cursor:pointer}
 .sr-panel .sr-pbody .sr-top{position:static!important;z-index:auto!important;background:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;min-height:0!important;padding:0!important;border:0!important;margin:0!important}
 .sr-panel .sr-pbody>*{flex-shrink:0}
 .ob-modal .ob-f label.sp-num{display:flex;align-items:center;margin-bottom:0;font-size:14px;font-weight:600;color:var(--text)}
+
+/* 1106t: task panel regrouped: client + status in the header, a property list, then how, subitems, notes, comments */
+.sr-panel .tp-head{gap:6px;padding:10px 10px 10px 12px}
+.tp-cl{flex:1;min-width:0;display:flex;align-items:center;gap:8px}
+.tp-cl small{font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tp-cl .sp-sel{min-width:0;max-width:62%}
+.tp-head .sp-btn{height:30px;padding:0 10px;border-radius:999px;font-size:12.5px;font-weight:600}
+.tp-head .sp-btn .sp-v{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sr-panel .sr-ptitle{padding:2px 2px}
+.tp-props{display:flex;flex-direction:column;border-radius:14px;background:var(--g-field);border:1px solid var(--g-line);padding:4px 10px}
+.tp-r{display:grid;grid-template-columns:84px minmax(0,1fr) auto;align-items:center;gap:8px;min-height:40px;border-top:1px solid var(--g-line)}
+.tp-r:first-child{border-top:0}
+.tp-r.top{align-items:start;padding:7px 0}.tp-r.top .tp-k{padding-top:7px}
+.tp-k{font-size:12px;color:var(--muted)}
+.tp-r.late .tp-k,.tp-r.late .sp-v{color:#F07A73}
+.tp-v{grid-column:2/4;min-width:0;display:flex;flex-direction:column;gap:6px}
+.tp-v small{font-size:11.5px;color:var(--muted)}
+.tp-r .sp-btn{height:30px;padding:0 10px;border-radius:9px;background:transparent;border-color:transparent;font-size:12.5px}
+.tp-r .sp-btn:hover,.tp-r .sp-btn.on{background:var(--g-hover);border-color:var(--g-line)}
+.tp-r .sp-btn.ph .sp-v{color:var(--muted)}
+.tp-r>.sp-sel,.tp-v>.sp-sel,.cadp .sp-sel{justify-self:start;align-self:flex-start}
+.tp-gc{font-size:11.5px;font-weight:600;color:var(--muted);text-decoration:none;padding:4px 6px;border-radius:7px}
+.tp-gc:hover{color:var(--text);background:var(--g-hover)}
+.sr-panel .tp-r .sr-owners{grid-column:2/4;justify-self:start;padding:2px}
+.sr-panel .tp-r .sr-owner{display:inline-flex;align-items:center;gap:6px;padding:0 12px;min-height:26px}
+.sr-panel .tp-r .sr-blk{margin:0;padding:5px 8px;border-radius:8px;border-color:var(--g-line);font-size:12.5px}
+.sr-panel .tp-r .sr-blk button{border:0;background:none;color:var(--muted);cursor:pointer}
+.sr-panel .sr-section{padding-top:0;border-top:0}
+.tp-sh{display:flex;align-items:baseline;gap:10px}
+.tp-how .links{display:flex;flex-wrap:wrap;gap:6px}
+.tp-how .links a{display:inline-flex;gap:6px;padding:5px 10px;border-radius:999px;background:var(--g-field);border:1px solid var(--g-line);font-size:12px;color:var(--text);text-decoration:none}
+.sr-panel .tp-note{min-height:0;resize:vertical}
+.cadp button[aria-pressed]{border-radius:8px!important}
+
+/* 1106t: every remaining native dropdown and date field gets the frosted look (custom chevron, dark pickers in dark mode) */
+.nsb.nsbd{color-scheme:dark}
+.nsb select:not([multiple]):not([size]){-webkit-appearance:none;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238E8E93' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 10l5 5 5-5'/%3E%3C/svg%3E")!important;background-repeat:no-repeat!important;background-position:right 9px center!important;background-size:13px!important;padding-right:30px!important;border-radius:10px;cursor:pointer}
+.nsb input[type=date],.nsb input[type=time]{border-radius:10px}
+.nsb input[type=date]::-webkit-calendar-picker-indicator,.nsb input[type=time]::-webkit-calendar-picker-indicator{opacity:.55;cursor:pointer;border-radius:5px;padding:2px}
+.nsb input[type=date]::-webkit-calendar-picker-indicator:hover,.nsb input[type=time]::-webkit-calendar-picker-indicator:hover{opacity:1;background:var(--g-hover)}
