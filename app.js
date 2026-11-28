@@ -25,14 +25,14 @@
     var navRef = React.useRef(null); SR.useFlip(navRef, '.sr-navrow[data-fk]', 'data-fk');
     var setClientsOpen = function (v) { setClientsOpenS(v); try { localStorage.setItem('sr_navclients', v ? '1' : '0'); } catch (e) {} };
     var fo = useState(function () { try { return localStorage.getItem('sr_navfronts') === '1'; } catch (e) { return false; } }); var frontsOpen = fo[0], setFrontsOpenS = fo[1];
-    // 1106y: glass icon rail with flyouts (desktop)
+    // 1106z: glass icon rail with flyouts (desktop)
     var flS = useState(null), fly = flS[0], setFly = flS[1];
     var fpS = useState(function () { try { return localStorage.getItem('sr_railpin') || ''; } catch (e) { return ''; } }), flyPin = fpS[0], setFlyPinS = fpS[1];
     var setFlyPin = function (v) { setFlyPinS(v); try { if (v) localStorage.setItem('sr_railpin', v); else localStorage.removeItem('sr_railpin'); } catch (e) {} };
     var fqS = useState(''), flyQ = fqS[0], setFlyQ = fqS[1];
     var sbS = useState(function () { try { return +localStorage.getItem('sr_salesbadge') || 0; } catch (e) { return 0; } }), salesBadge = sbS[0], setSalesBadge = sbS[1];
     useEffect(function () { var on = function (e) { if (e.data && e.data.sr === 'badge' && typeof e.data.n === 'number') { setSalesBadge(e.data.n); try { localStorage.setItem('sr_salesbadge', String(e.data.n)); } catch (x) {} } }; window.addEventListener('message', on); return function () { window.removeEventListener('message', on); }; }, []);
-    // 1106y: the desktop menu opens wide (labels, groups, inline lists) or folds to the icon rail. Cmd/Ctrl + \\ toggles it.
+    // 1106z: the desktop menu opens wide (labels, groups, inline lists) or folds to the icon rail. Cmd/Ctrl + \\ toggles it.
     var nmS = useState(function () { try { return localStorage.getItem('sr_navmini') === '1'; } catch (e) { return false; } }), navMini = nmS[0], setNavMiniS = nmS[1];
     var setNavMini = function (v) { setNavMiniS(v); setFly(null); try { localStorage.setItem('sr_navmini', v ? '1' : '0'); } catch (e) {} };
     var nxS = useState(function () { try { return JSON.parse(localStorage.getItem('sr_navx') || '{"fronts":1,"clients":0}'); } catch (e) { return { fronts: 1, clients: 0 }; } }), navX = nxS[0], setNavXS = nxS[1];
@@ -233,7 +233,7 @@
       setTasks(function (ts) { return ts.map(function (t) { if (t.id !== id) return t; var o = typeof obj === 'function' ? obj(t) : obj; var n = Object.assign({}, t, o); if (o && o.done === true && !t.done) n.doneDay = SR.TODAY; else if (o && o.done === false) n.doneDay = ''; return n; }); }); };
     var toast = function (m, undo) { setToastMsg(m); setToastUndo(undo ? { fn: undo } : null); clearTimeout(SR._tt); SR._tt = setTimeout(function () { setToastMsg(''); setToastUndo(null); }, undo ? 8000 : 3500); };
     /* undo: snapshot before a delete, put it back from the toast or with Ctrl/Cmd+Z */
-    var UIK = ['fronts', 'frontEdits', 'frontsHidden', 'goals'];
+    var UIK = ['fronts', 'frontEdits', 'frontsHidden', 'goals', 'customProj'];
     var snapshot = function () { return { clients: clients, tasks: tasks, seq: seq, projSel: projSel, ui: JSON.stringify(UIK.reduce(function (o, k) { if (SR.uiprefs && SR.uiprefs[k] !== undefined) o[k] = SR.uiprefs[k]; return o; }, {})), res: JSON.stringify({ p: SR.periods || {}, o: SR.orgP || {}, t: SR.orgT || {}, m: SR.metaReal || {}, a: SR.acct || {} }) }; };
     var restore = function (snap) {
       setClients(snap.clients); setTasks(snap.tasks); setSeq(snap.seq); setProjSel(snap.projSel);
@@ -243,12 +243,55 @@
       toast('Restored');
     };
     var undoable = function (msg, fn) {
-      var snap = snapshot(); fn(); var st = SR._undoStack = SR._undoStack || [];
-      var u = function () { restore(snap); }; st.push(u); if (st.length > 30) st.shift();
+      var snap = snapshot(); fn(); var st = SR._undoStack = SR._undoStack || []; histR.current.skipUntil = Date.now() + 900;
+      var u = function () { histR.current.skipUntil = Date.now() + 900; restore(snap); }; u.t = Date.now(); st.push(u); if (st.length > 50) st.shift();
       toast(msg, function () { var i = st.indexOf(u); if (i >= 0) st.splice(i, 1); u(); });
     };
-    SR.pushUndo = function (msg, fn) { var st = SR._undoStack = SR._undoStack || []; var u = function () { fn(); toast('Restored'); }; st.push(u); if (st.length > 30) st.shift(); toast(msg, function () { var i = st.indexOf(u); if (i >= 0) st.splice(i, 1); u(); }); };
+    SR.pushUndo = function (msg, fn) { var st = SR._undoStack = SR._undoStack || []; var u = function () { fn(); toast('Restored'); }; u.t = Date.now(); st.push(u); if (st.length > 30) st.shift(); toast(msg, function () { var i = st.indexOf(u); if (i >= 0) st.splice(i, 1); u(); }); };
     SR.undoable = undoable; SR.toast = toast;
+    /* 1106z: Ctrl/Cmd+Z undoes the latest change anywhere. After each settled change (0.5s) the app keeps a before/after pair;
+       undo puts back only what that change touched (tasks and clients by id, account, results and goals by key), so live edits from other devices stay. */
+    var histR = React.useRef({ last: null, tm: 0, skipUntil: 0 }), snapR = React.useRef(null); snapR.current = snapshot;
+    var commitHist = function () {
+      var H = histR.current, s2 = snapR.current();
+      if (!H.last || Date.now() < (H.skipUntil || 0)) { H.last = s2; return; }
+      var L = H.last;
+      if (L.clients === s2.clients && L.tasks === s2.tasks && L.ui === s2.ui && L.res === s2.res) return; /* switching project tabs is not a change */
+      H.last = s2;
+      var u = function () { H.skipUntil = Date.now() + 900; undoPair(L, s2); }; u.t = Date.now(); u.auto = true; u.pair = [L, s2];
+      var st = SR._undoStack = SR._undoStack || []; st.push(u); if (st.length > 50) st.shift();
+    };
+    var undoPair = function (b, a) {
+      var back = function (cur, bb, aa) {
+        var mb = {}, ma = {}, ch = {}, seen = {}, out = [];
+        bb.forEach(function (x) { mb[x.id] = x; }); aa.forEach(function (x) { ma[x.id] = x; });
+        Object.keys(mb).concat(Object.keys(ma)).forEach(function (id) { if (mb[id] !== ma[id]) ch[id] = 1; });
+        if (!Object.keys(ch).length) return cur;
+        cur.forEach(function (x) { if (!ch[x.id]) { out.push(x); return; } seen[x.id] = 1; if (mb[x.id]) out.push(mb[x.id]); });
+        bb.forEach(function (x, i) { if (ch[x.id] && !seen[x.id]) out.splice(Math.min(i, out.length), 0, x); });
+        return out;
+      };
+      if (b.tasks !== a.tasks) setTasks(function (cur) { return back(cur, b.tasks, a.tasks); });
+      if (b.clients !== a.clients) setClients(function (cur) { return back(cur, b.clients, a.clients); });
+      if (b.res !== a.res) { var rb = JSON.parse(b.res), ra = JSON.parse(a.res);
+        [['periods', 'p'], ['orgP', 'o'], ['orgT', 't'], ['metaReal', 'm'], ['acct', 'a']].forEach(function (k) { var B0 = rb[k[1]] || {}, A0 = ra[k[1]] || {}, tgt = SR[k[0]] = SR[k[0]] || {};
+          Object.keys(B0).concat(Object.keys(A0)).forEach(function (id) { if (JSON.stringify(B0[id]) !== JSON.stringify(A0[id])) { if (B0[id] === undefined) delete tgt[id]; else tgt[id] = B0[id]; } }); }); }
+      if (b.ui !== a.ui) { var ub = JSON.parse(b.ui), ua = JSON.parse(a.ui);
+        UIK.forEach(function (k) { if (JSON.stringify(ub[k]) !== JSON.stringify(ua[k])) { if (ub[k] === undefined) delete SR.uiprefs[k]; else SR.uiprefs[k] = ub[k]; } }); SR.applyFrontEdits(); }
+      setClk(function (c) { return c + 1; }); toast('Undone');
+    };
+    useEffect(function () { var H = histR.current; clearTimeout(H.tm); H.tm = setTimeout(commitHist, 500); }, [clients, tasks]);
+    useEffect(function () { var iv = setInterval(function () { commitHist(); }, 1500); return function () { clearInterval(iv); }; }, []);
+    /* changes that arrive from other devices are never undo steps */
+    ['coll', 'kv'].forEach(function (k) { var f0 = SR.remote[k]; if (f0 && !f0._h) { SR.remote[k] = function () { commitHist(); histR.current.skipUntil = Date.now() + 900; return f0.apply(this, arguments); }; SR.remote[k]._h = 1; } });
+    /* one undo for Eclipse and the SEO frame: the newest change wins */
+    SR.globalUndo = function () {
+      commitHist();
+      var us = SR._undoStack || [], top = us[us.length - 1], ft = SR._frameTop;
+      if (ft && ft.t && ft.win && (!top || (top.t || 0) < ft.t)) { try { ft.win.postMessage({ sr: 'undo' }, '*'); } catch (x) {} return true; }
+      if (top) { us.pop()(); return true; }
+      return false;
+    };
     var openBlockers = function (t) { return (t.blockedBy || []).map(function (b) { for (var i = 0; i < tasks.length; i++) if (tasks[i].id === b) return tasks[i]; return null; }).filter(function (x) { return x && !x.done; }); };
     SR.blockers = openBlockers;
     var runRules = function (cur) {
@@ -384,7 +427,7 @@
     var setField = function (k, v) { setDraft(function (d) { var n = Object.assign({}, d); n[k] = v; return n; }); };
     var createClient = function () {
       var id = (draft.name || 'client').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 24) || ('client' + seq);
-      // 1106y: never reuse an existing client id
+      // 1106z: never reuse an existing client id
       var base = id, k2 = 2; while (clients.some(function (x) { return x.id === id; })) { id = base + '-' + k2++; }
       var tp = SR.TEMPLATES[proj];
       var math = proj === 'seo' ? {} : proj === 'aeo' ? { vis: parseFloat(draft.vis) || 0, by: draft.by, prompts: parseFloat(draft.prompts) || 0, articles: parseFloat(draft.articles) || 0 }
@@ -420,7 +463,7 @@
     var onbNext = function () { if (step < 4) setStep(step + 1); else createClient(); };
     var onbBack = function () { if (step > 0) setStep(step - 1); };
     var onbReset = function () { setStep(0); setProj('gads'); setDraft(BLANK_DRAFT()); setDoneClient(null); };
-    // 1106y: onboarding is a pop-up over the current page
+    // 1106z: onboarding is a pop-up over the current page
     var obS = useState(false), onbOpen = obS[0], setOnbOpen = obS[1];
     var startOnboard = function () { onbReset(); setOnbOpen(true); };
     useEffect(function () { if (screen === 'onboard') { setScreen('clients'); setOnbOpen(true); } }, [screen]);
@@ -636,7 +679,7 @@
         if ((e.metaKey || e.ctrlKey) && k === 'k') { e.preventDefault(); setPalOpen(function (o) { return !o; }); }
         else if ((e.metaKey || e.ctrlKey) && k === 'z' && !e.shiftKey) {
           var tg = e.target, typing = tg && (/^(INPUT|TEXTAREA|SELECT)$/.test(tg.tagName) || tg.isContentEditable);
-          var us = SR._undoStack || []; if (!typing && us.length) { e.preventDefault(); us.pop()(); }
+          if (!typing && SR.globalUndo()) e.preventDefault();
         }
       };
       document.addEventListener('keydown', kd); return function () { document.removeEventListener('keydown', kd); };
@@ -843,7 +886,7 @@
     else if (screen === 'mytasks') body = html`<${SR.Home} ...${taskProps} who=${who} setWho=${setWho} openClient=${openClient} me=${me} />`;
     else if (screen === 'clients') body = html`<${SR.Clients} tasks=${tasks} clients=${clients} openClient=${openClient} go=${startOnboard} />`;
     else if (screen === 'onboard') body = html`<${SR.Onboarding} draft=${draft} step=${step} proj=${proj} setProj=${setProj} setField=${setField} next=${onbNext} back=${onbBack} reset=${onbReset} doneClient=${doneClient} openClient=${openClient} />`;
-    else if (screen === 'sales') body = html`<iframe class="sales-frame" title="Sales dashboard" src=${'./sales/index.html?v=' + (SR.BUILD || '1106y')}></iframe>`;
+    else if (screen === 'sales') body = html`<iframe class="sales-frame" title="Sales dashboard" src=${'./sales/index.html?v=' + (SR.BUILD || '1106z')}></iframe>`;
     else if (screen === 'finance') body = html`<${SR.Finance} clients=${clients} />`;
     else if (screen === 'drive') body = html`<${SR.Drive} />`;
     else if (screen === 'results') body = html`<${SR.Results} clients=${clients} resPick=${resPick} setResPick=${setResPick} period=${period} setPeriod=${setPeriod} imported=${imported} doImport=${function (id) { setImported(function (o) { var n = Object.assign({}, o); n[id] = true; return n; }); }} />`;

@@ -689,6 +689,36 @@ window.SR = window.SR || {};
     document.addEventListener('mouseout', function (e) { var b = isHow(e); if (b && !hpPin) { clearTimeout(hpT); hpT = setTimeout(hpClose, 250); } }, true);
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape') hpClose(); }, true);
     window.addEventListener('scroll', function () { if (hp && !hpPin) hpClose(); }, true);
+    /* 1106z: undo. Every tick, task edit or checklist edit is grouped (0.5s) into 1 step; Ctrl/Cmd+Z asks the page around the frame, which undoes the newest step (here or in Eclipse) */
+    var UH = [], uSet = null, uTm = 0, uApplying = false;
+    var uClone = function () { return JSON.parse(JSON.stringify({ marks: (S.client && S.client.marks) || {}, meta: (S.client && S.client.meta) || {} })); };
+    var uTell = function () { try { parent.postMessage({ sr: 'chg', t: UH.length ? UH[UH.length - 1].t : 0 }, '*'); } catch (x) {} };
+    var uCommit = function () { uTm = 0; if (!uSet) return; var now = uClone(); if (JSON.stringify(now) === JSON.stringify(uSet)) return; UH.push({ snap: uSet, t: Date.now() }); if (UH.length > 50) UH.shift(); uSet = now; uTell(); };
+    var _api0 = api;
+    api = function (path, method, body) {
+      if (!uApplying && S.client && method === 'POST' && /\/(mark|meta)$/.test(String(path))) { if (!uSet) uSet = uClone(); clearTimeout(uTm); uTm = setTimeout(uCommit, 500); }
+      return _api0.apply(this, arguments);
+    };
+    var uUndo = function () {
+      if (uTm) { clearTimeout(uTm); uCommit(); }
+      var e = UH.pop(); if (!e || !S.client) { uTell(); return; }
+      var cur = uClone(), tg = e.snap, id = S.client.id, ks = {};
+      uApplying = true;
+      Object.keys(cur.marks).concat(Object.keys(tg.marks)).forEach(function (k) { ks[k] = 1; });
+      Object.keys(ks).forEach(function (k) { if (JSON.stringify(cur.marks[k]) !== JSON.stringify(tg.marks[k])) _api0('/clients/' + id + '/mark', 'POST', { key: k, status: tg.marks[k] ? tg.marks[k].s : null }).catch(function () {}); });
+      ks = {}; Object.keys(cur.meta).concat(Object.keys(tg.meta)).forEach(function (k) { ks[k] = 1; });
+      Object.keys(ks).forEach(function (k) { if (JSON.stringify(cur.meta[k]) === JSON.stringify(tg.meta[k])) return; var pb = Object.assign({}, tg.meta[k] || {}); Object.keys(cur.meta[k] || {}).forEach(function (f) { if (!(f in pb)) pb[f] = null; }); _api0('/clients/' + id + '/meta', 'POST', { key: k, patch: pb }).catch(function () {}); });
+      S.client.marks = JSON.parse(JSON.stringify(tg.marks)); S.client.meta = JSON.parse(JSON.stringify(tg.meta));
+      uSet = uClone(); uApplying = false; S.just = null; render(); toast('Undone'); uTell();
+    };
+    window.addEventListener('message', function (e) { if (e.source === parent && e.data && e.data.sr === 'undo') uUndo(); });
+    setTimeout(function () {
+      document.addEventListener('keydown', function (e) {
+        if (!(e.metaKey || e.ctrlKey) || e.shiftKey || (e.key !== 'z' && e.key !== 'Z') || e.defaultPrevented) return;
+        var tg = e.target; if (tg && (/^(INPUT|TEXTAREA|SELECT)$/.test(tg.tagName) || tg.isContentEditable)) return;
+        e.preventDefault(); parent.postMessage({ sr: 'undoReq' }, '*');
+      });
+    }, 0);
     /* 1106x: opening a task shows the Eclipse task panel (SR.TaskDrawer) in the page around this frame, over the tools */
     var tSig = '';
     var sendT = function () {
@@ -700,7 +730,7 @@ window.SR = window.SR || {};
       var T = { id: id, name: full.text, how: (full.how || []).map(function (h) { return typeof h === 'string' ? h : (h && h.text) || ''; }), links: ln, done: st === 'done', na: st === 'na', owner: m.owner || '', date: m.date || '', deadline: m.deadline || '', repeat: cadOf(full), subs: m.subs || [], custom: !!full.custom, where: ph.name || '', showHow: !!S.howOpen };
       var sig = JSON.stringify(T); if (sig === tSig) return; tSig = sig; parent.postMessage({ sr: 'task', task: T }, '*');
     };
-    var _rT = render; render = function () { _rT(); try { sendT(); } catch (x) {} };
+    var _rT = render; render = function () { if (!uSet && S.client && S.client.marks) uSet = uClone(); _rT(); try { sendT(); } catch (x) {} };
     window.addEventListener('message', function (e) {
       var d = e.data; if (e.source !== parent || !d || !d.sr || !S.client) return;
       var id = d.id, m = id ? meta(id) : {};
@@ -729,7 +759,7 @@ window.SR = window.SR || {};
   /* 1106y: simpler sheets. Shorter column names; Baseline hides Where, How often and Next due (where shows on hover, next due as a dot by the name); dates read 27 Oct 2026 */
   var seoSheetLayer = function () {
     var SP = window.__SPECS || {};
-    var REN = { baseline: { label: ['Metric', 200], last: ['Logged', 100], v0: ['Start', 80], m1: ['Month 1', 76], m2: ['Month 2', 76], m3: ['Month 3', 76], m6: ['Month 6', 76], target: ['Target', 76], latest: ['Latest', 76], change: ['Change', 76], progress: ['Progress', 90], notes: ['Notes', 220] },
+    var REN = { baseline: { label: ['Metric', 200], last: ['Logged', 128], v0: ['Start', 80], m1: ['Month 1', 76], m2: ['Month 2', 76], m3: ['Month 3', 76], m6: ['Month 6', 76], target: ['Target', 76], latest: ['Latest', 76], change: ['Change', 76], progress: ['Progress', 90], notes: ['Notes', 220] },
       keywords: { keyword: ['Keyword', 240], vol: ['Volume', 80], url: ['Target page', 200], exists: ['Page?', 70], pos: ['Position', 80], band: ['Band', 100], gmb: ['GMB rank', 84], notes: ['Notes', 220] },
       pages: { kw: ['Keyword', 160], exists: ['Exists', 70], title: ['Title', 220], tlen: ['Length', 64], tchk: ['Title ok', 84], h1: ['H1', 180], h1n: ['H1s', 56], hchk: ['H1 ok', 76], meta: ['Meta', 220], mlen: ['Length', 64], mchk: ['Meta ok', 84], wc: ['Words', 70], cchk: ['Content ok', 90], alt: ['No alt', 70], inc: ['Links in', 76], lchk: ['Links ok', 80], idx: ['Indexed', 76], issues: ['Issues', 200], action: ['Action', 90] } };
     Object.keys(REN).forEach(function (t) { ((SP[t] || {}).cols || []).forEach(function (c) { var r = REN[t][c.k]; if (r) { c.label = r[0]; c.w = r[1]; } }); });
@@ -742,6 +772,10 @@ window.SR = window.SR || {};
         document.querySelectorAll('table.sheet').forEach(function (tb) {
           var tab = tb.getAttribute('data-tab'), cols = (SP[tab] || {}).cols || [], defs = {};
           if (tab === 'baseline' && typeof S !== 'undefined' && S.baselineDef) S.baselineDef.forEach(function (m) { if (m.id) defs[m.id] = m; });
+          var si = -1, PAL = typeof PC !== 'undefined' ? PC : ['#4F46E5', '#0891B2', '#059669', '#65A30D', '#D97706', '#EA580C', '#DC2626', '#DB2777', '#7C3AED', '#475569'];
+          tb.querySelectorAll('tbody tr').forEach(function (tr) {
+            if (tab === 'baseline') { if (tr.classList.contains('sec')) si++; var scol = PAL[(si < 0 ? 0 : si) % PAL.length]; if (tr.style.getPropertyValue('--sc') !== scol) tr.style.setProperty('--sc', scol); }
+          });
           tb.querySelectorAll('tr').forEach(function (tr) {
             var cells = tr.children; if (cells.length < cols.length + 1) return;
             for (var i = 0; i < cols.length; i++) { var cl = 'c-' + cols[i].k; if (!cells[i + 1].classList.contains(cl)) cells[i + 1].classList.add(cl); }
@@ -762,22 +796,55 @@ window.SR = window.SR || {};
       } catch (x) {}
       busy = false;
     };
+    /* Logged date: a calendar in the Eclipse style instead of typing */
+    var dp = null, dpClose = function () { if (dp) { dp.remove(); dp = null; } };
+    var isoOf = function (d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+    var setVal = function (inp, v) { inp.value = v; inp.dispatchEvent(new Event('input', { bubbles: true })); tag(); };
+    var dpOpen = function (td, inp, ym) {
+      dpClose();
+      var cur = /^\d{4}-\d{2}-\d{2}$/.test(inp.value) ? inp.value : '', base = ym || (cur ? new Date(cur + 'T12:00:00') : new Date());
+      var y = base.getFullYear(), m = base.getMonth(), first = new Date(y, m, 1), off = (first.getDay() + 6) % 7, days = new Date(y, m + 1, 0).getDate(), today = isoOf(new Date());
+      var cells = ''; for (var i = 0; i < off; i++) cells += '<span></span>';
+      for (var d = 1; d <= days; d++) { var iso = isoOf(new Date(y, m, d)); cells += '<button type="button" data-d="' + iso + '" class="' + (iso === cur ? 'on' : '') + (iso === today ? ' td' : '') + '">' + d + '</button>'; }
+      dp = document.createElement('div'); dp.className = 'sdp';
+      dp.innerHTML = '<div class="sdp-h"><button type="button" data-m="-1" aria-label="Previous month">‹</button><b>' + MO[m] + ' ' + y + '</b><button type="button" data-m="1" aria-label="Next month">›</button></div><div class="sdp-w"><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span><span>S</span></div><div class="sdp-g">' + cells + '</div><div class="sdp-f"><button type="button" data-t="1">Today</button><button type="button" data-c="1">Clear</button></div>';
+      document.body.appendChild(dp);
+      var r = td.getBoundingClientRect(), top = r.bottom + window.scrollY + 6, left = Math.min(r.left + window.scrollX, document.documentElement.clientWidth - 260);
+      dp.style.top = top + 'px'; dp.style.left = Math.max(8, left) + 'px';
+      dp.addEventListener('mousedown', function (e) { e.preventDefault(); });
+      dp.addEventListener('click', function (e) {
+        var b = e.target.closest('button'); if (!b) return;
+        if (b.dataset.m) { dpOpen(td, inp, new Date(y, m + (+b.dataset.m), 1)); return; }
+        if (b.dataset.d) { setVal(inp, b.dataset.d); dpClose(); return; }
+        if (b.dataset.t) { setVal(inp, isoOf(new Date())); dpClose(); return; }
+        if (b.dataset.c) { setVal(inp, ''); dpClose(); }
+      });
+    };
+    document.addEventListener('mousedown', function (e) {
+      var t = e.target; if (dp && dp.contains(t)) return;
+      var td = t.closest && t.closest('table.sheet td.c-last'), inp = td && td.querySelector('input.cell');
+      if (!inp) { dpClose(); return; }
+      e.preventDefault(); e.stopPropagation(); if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+      if (dp && dp._td === td) { dpClose(); return; } dpOpen(td, inp); if (dp) dp._td = td;
+    }, true);
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') dpClose(); });
+    window.addEventListener('scroll', dpClose, true);
     var q = 0, mo = new MutationObserver(function () { if (busy || q) return; q = requestAnimationFrame(function () { q = 0; tag(); }); });
     mo.observe(document.getElementById('app'), { childList: true, subtree: true });
     document.addEventListener('input', function (e) { if (e.target && e.target.closest && e.target.closest('.c-last')) tag(); }, true);
     document.addEventListener('focusout', function (e) { if (e.target && e.target.closest && e.target.closest('table.sheet')) setTimeout(tag, 30); }, true);
   };
   SEO_JS += '\n;(' + seoSheetLayer.toString() + ')();\n';
-  SEO_CSS += 'html{--sheet:color-mix(in srgb,var(--ink) 4%,var(--bg))}.sh-main .gridbar .fxrow,.sh-main .sheet .gl{display:none!important}.sh-main .gridbar{justify-content:flex-end;margin:-40px 0 12px}.sh-main .gbtn{background:transparent!important;border:0!important;box-shadow:none!important;color:var(--muted)!important;font-weight:500;min-height:28px}.sh-main .gbtn:hover:not(:disabled){background:var(--g-hover)!important;color:var(--ink)!important}.sh-main .sheetbar{min-height:32px}'
+  SEO_CSS += 'html{--sheet:var(--g-surf)}.sh-main .gridbar .fxrow,.sh-main .sheet .gl{display:none!important}.sh-main .gridbar{justify-content:flex-end;margin:-40px 0 12px}.sh-main .gbtn{background:transparent!important;border:0!important;box-shadow:none!important;color:var(--muted)!important;font-weight:500;min-height:28px}.sh-main .gbtn:hover:not(:disabled){background:var(--g-hover)!important;color:var(--ink)!important}.sh-main .sheetbar{min-height:32px}'
     + '.sh-main .sheetwrap{background:var(--sheet)!important;border:1px solid var(--g-line)!important;border-radius:16px;max-height:none!important;box-shadow:var(--g-hi),var(--g-sh);padding:2px 0 4px}.sh-main table.sheet{font-size:13px;font-variant-numeric:tabular-nums}'
-    + '.sh-main .sheet th{background:var(--sheet)!important;color:var(--muted);font-size:11.5px;font-weight:500;letter-spacing:0;padding:11px 12px 8px;border:0!important;border-bottom:1px solid var(--g-line)!important;white-space:nowrap;vertical-align:bottom}.sh-main .sheet .rn{display:none!important}.sh-main .sheet [style*="left:38px"],.sh-main .sheet .stick{left:0!important}'
+    + '.sh-main .sheet th{color:var(--muted);font-size:11.5px;font-weight:500;letter-spacing:0;padding:11px 12px 8px;border:0!important;border-bottom:1px solid var(--g-line)!important;white-space:nowrap;vertical-align:bottom}.sh-main .sheet .rn{display:none!important}.sh-main .sheet [style*="left:38px"],.sh-main .sheet .stick{left:0!important}'
     + '.sh-main .sheet td{height:36px;background:var(--sheet)!important;border:0!important;border-bottom:1px solid color-mix(in srgb,var(--g-line) 70%,transparent)!important}.sh-main .sheet tr:last-child td{border-bottom:0!important}.sh-main .sheet tbody tr:not(.sec):hover td{background:color-mix(in srgb,var(--ink) 3%,var(--sheet))!important}.sh-main .sheet tr>:nth-child(2){padding-left:16px}.sh-main .sheet tr>td:nth-child(2) .cell{padding-left:0}'
-    + '.sh-main .sheet td.fix{color:var(--muted);font-size:13px;padding:0 12px}.sh-main .sheet td.c-label{color:var(--ink)!important;font-weight:500!important;cursor:help;white-space:nowrap}.sh-main .sheet[data-tab=baseline] .c-where,.sh-main .sheet[data-tab=baseline] .c-freq,.sh-main .sheet[data-tab=baseline] .c-due{display:none!important}'
+    + '.sh-main .sheet td.fix{color:var(--muted);font-size:13px;padding:0 12px}.sh-main .sheet td.c-label{color:var(--ink)!important;font-weight:500!important;cursor:default;white-space:nowrap}.sh-main .sheet[data-tab=baseline] .c-where,.sh-main .sheet[data-tab=baseline] .c-freq,.sh-main .sheet[data-tab=baseline] .c-due{display:none!important}'
     + '.sh-main .sheet tr.sec td{padding:18px 16px 7px!important;font-size:11px!important;font-weight:600!important;letter-spacing:.07em!important;text-transform:uppercase;color:var(--muted)!important;border-bottom:1px solid var(--g-line)!important}'
-    + '.sh-main .sheet td.calc{background:var(--sheet)!important;color:var(--muted);font-weight:500;padding:0 12px}.sh-main .sheet td.calc.ok{color:#3FA46A}.sh-main .sheet td.calc.bad{color:#E5484D}.sh-main .sheet td.bad,.sh-main .sheet td.warn{background:var(--sheet)!important}.sh-main .sheet td.bad:not(.calc) .cell,.sh-main .sheet td.calc.bad{color:#E5484D}.sh-main .sheet td.warn:not(.calc) .cell,.sh-main .sheet td.calc.warn{color:#D9A441}'
+    + '.sh-main .sheet td.calc{color:var(--muted);font-weight:500;padding:0 12px}.sh-main .sheet td.calc.ok{color:#3FA46A}.sh-main .sheet td.calc.bad{color:#E5484D}.sh-main .sheet td.bad:not(.calc) .cell,.sh-main .sheet td.calc.bad{color:#E5484D}.sh-main .sheet td.warn:not(.calc) .cell,.sh-main .sheet td.calc.warn{color:#D9A441}'
     + '.sh-main .cell{height:30px;margin:3px 0;padding:0 10px;border-radius:8px!important;background:transparent!important;color:var(--ink)}.sh-main .cell:hover{background:color-mix(in srgb,var(--ink) 6%,transparent)!important}.sh-main .cell:focus{outline:none!important;background:var(--bg)!important;box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--ink) 35%,transparent)!important}.sh-main .cell::placeholder{color:var(--muted)}'
     + '.sh-main td.c-last{position:relative}.sh-main .c-last .dfmt{position:absolute;inset:0;display:flex;align-items:center;padding:0 12px;pointer-events:none;color:var(--ink);font-size:13px;white-space:nowrap}.sh-main .c-last input:not(:focus){color:transparent!important}.sh-main .c-last:focus-within .dfmt{display:none}'
-    + '.sh-main table.sheet td.stick,.sh-main table.sheet td.rn{background:var(--sheet)!important}.sh-main table.sheet tbody tr:not(.sec):hover td.stick{background:color-mix(in srgb,var(--ink) 3%,var(--sheet))!important}.sh-main .sheet td.calc{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:180px}.sh-main .card[style*="max-width:720px"]{max-width:none!important}.ddot{display:inline-block;width:7px;height:7px;border-radius:50%;margin:0 8px 1px 0;vertical-align:middle;background:#D9A441}.ddot.bad{background:#E5484D}.sh-main .delx{opacity:0;transition:opacity .15s}.sh-main tr:hover .delx,.sh-main .delx:focus{opacity:.6}';
+    + '.sh-main table.sheet td.stick,.sh-main table.sheet td.rn{background:color-mix(in srgb,var(--bg) 72%,transparent)!important;-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}.sh-main .sheetwrap{-webkit-backdrop-filter:blur(18px) saturate(1.3);backdrop-filter:blur(18px) saturate(1.3)}.sh-main .sheet td{background:transparent!important}.sh-main .sheet th{background:transparent!important}.sh-main .sheet tbody tr:not(.sec):hover td{background:color-mix(in srgb,var(--ink) 4%,transparent)!important}.sh-main .sheet[data-tab=baseline] tr[data-row] td{background:color-mix(in srgb,var(--sc) 6%,transparent)!important}.sh-main .sheet[data-tab=baseline] tr[data-row]:hover td{background:color-mix(in srgb,var(--sc) 12%,transparent)!important}.sh-main .sheet[data-tab=baseline] tr[data-row] td.c-label{box-shadow:inset 3px 0 0 var(--sc)!important;background:color-mix(in srgb,var(--sc) 9%,color-mix(in srgb,var(--bg) 72%,transparent))!important}.sh-main .sheet[data-tab=baseline] tr.sec td{color:var(--sc)!important}.sh-main .sheet[data-tab=baseline] tr.sec td:before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--sc);margin:0 8px 1px 0;vertical-align:middle}.sh-main .c-last,.sh-main .c-last .cell{cursor:pointer}.sh-main .c-last .dfmt:after{content:"";width:6px;height:6px;margin-left:auto;border-right:1.5px solid var(--muted);border-bottom:1.5px solid var(--muted);transform:rotate(45deg) translateY(-2px);opacity:.7}.sdp{position:absolute;z-index:9999;width:248px;padding:10px;border-radius:14px;background:var(--g-pop);border:1px solid var(--g-line2);box-shadow:var(--g-shpop);-webkit-backdrop-filter:blur(24px) saturate(1.5);backdrop-filter:blur(24px) saturate(1.5);font-size:12.5px;color:var(--ink);animation:sdpIn .18s cubic-bezier(.2,.8,.25,1) both}@keyframes sdpIn{from{opacity:0;transform:translateY(-4px) scale(.98)}to{opacity:1;transform:none}}.sdp button{all:unset;cursor:pointer;box-sizing:border-box}.sdp-h{display:flex;align-items:center;justify-content:space-between;margin:0 2px 6px}.sdp-h b{font-size:13px}.sdp-h button{width:26px;height:26px;border-radius:8px;display:grid;place-items:center;font-size:16px;color:var(--muted)}.sdp-h button:hover{background:var(--g-hover);color:var(--ink)}.sdp-w,.sdp-g{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center}.sdp-w span{font-size:10.5px;color:var(--muted);padding:2px 0 4px}.sdp-g button{height:30px;border-radius:8px;display:grid;place-items:center}.sdp-g button:hover{background:var(--g-hover)}.sdp-g button.td{box-shadow:inset 0 0 0 1px var(--g-line2);font-weight:600}.sdp-g button.on{background:var(--ink);color:var(--bg);font-weight:600}.sdp-f{display:flex;justify-content:space-between;margin-top:8px;padding-top:8px;border-top:1px solid var(--g-line)}.sdp-f button{padding:4px 10px;border-radius:8px;color:var(--muted);font-weight:500}.sdp-f button:hover{background:var(--g-hover);color:var(--ink)}.sh-main .sheet td.calc{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:180px}.sh-main .card[style*="max-width:720px"]{max-width:none!important}.ddot{display:inline-block;width:7px;height:7px;border-radius:50%;margin:0 8px 1px 0;vertical-align:middle;background:#D9A441}.ddot.bad{background:#E5484D}.sh-main .delx{opacity:0;transition:opacity .15s}.sh-main tr:hover .delx,.sh-main .delx:focus{opacity:.6}';
   SR.seoEdit = function () {
     var f = document.querySelector('iframe[title="SEO / AEO workspace"]');
     if (f && f.contentWindow) f.contentWindow.postMessage({ sr: 'edit' }, '*'); else SR._seoEditPending = true;
@@ -802,10 +869,10 @@ window.SR = window.SR || {};
     React.useEffect(function () {
       var f = fr.current;
       var sendV = function () { if (!f || !f.contentWindow) return; var r = f.getBoundingClientRect(); f.contentWindow.postMessage({ sr: 'v', t: Math.max(0, -r.top), h: window.innerHeight - Math.max(0, r.top) }, '*'); };
-      var onMsg = function (e) { if (!f || e.source !== f.contentWindow || !e.data) return; if (e.data.sr === 'ready' && SR._seoEditPending) { SR._seoEditPending = false; f.contentWindow.postMessage({ sr: 'edit' }, '*'); } if (e.data.sr === 'seo' && e.data.key) { try { SR.store.saveKV('seo:' + e.data.key, e.data.value); } catch (x) {} return; } if (e.data.sr === 'task') { setTk(e.data.task); return; } if (e.data.sr === 'h') setHt(Math.max(420, e.data.h)); if (e.data.sr === 'h' || e.data.sr === 'ready') sendV(); };
+      var onMsg = function (e) { if (!f || e.source !== f.contentWindow || !e.data) return; if (e.data.sr === 'ready' && SR._seoEditPending) { SR._seoEditPending = false; f.contentWindow.postMessage({ sr: 'edit' }, '*'); } if (e.data.sr === 'seo' && e.data.key) { try { SR.store.saveKV('seo:' + e.data.key, e.data.value); } catch (x) {} return; } if (e.data.sr === 'task') { setTk(e.data.task); return; } if (e.data.sr === 'chg') { SR._frameTop = { t: e.data.t, win: f.contentWindow }; return; } if (e.data.sr === 'undoReq') { if (SR.globalUndo) SR.globalUndo(); return; } if (e.data.sr === 'h') setHt(Math.max(420, e.data.h)); if (e.data.sr === 'h' || e.data.sr === 'ready') sendV(); };
       window.addEventListener('message', onMsg); window.addEventListener('scroll', sendV, true); window.addEventListener('resize', sendV);
       var iv = setInterval(sendV, 600);
-      return function () { window.removeEventListener('message', onMsg); window.removeEventListener('scroll', sendV, true); window.removeEventListener('resize', sendV); clearInterval(iv); };
+      return function () { SR._frameTop = null; window.removeEventListener('message', onMsg); window.removeEventListener('scroll', sendV, true); window.removeEventListener('resize', sendV); clearInterval(iv); };
     }, [doc]);
     /* 1106x: the frame's task opens in the normal Eclipse task panel */
     var own = function (o) { if (!o) return ''; if (SR.TEAM.indexOf(o) > -1) return o; var m = SR.TEAM.filter(function (n) { return n.charAt(0).toUpperCase() === o.charAt(0).toUpperCase(); })[0]; return m || o; };
