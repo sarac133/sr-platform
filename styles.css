@@ -2759,3 +2759,27 @@ button.ac-chip{cursor:pointer}
 /* 1106v: client metric units */
 .bf-side .ac-in{width:100%;max-width:200px}
 @media (max-width:1180px){.ac-pr{grid-template-columns:84px minmax(48px,1fr) auto auto;gap:8px}}
+
+/* ===== 1106w: Target per project, SEO numbers on the Target tab ===== */
+.tg-bar{display:flex;align-items:center;gap:10px;margin:0 0 14px;flex-wrap:wrap}
+.tg-bar>span{font-size:12.5px;color:var(--muted);font-weight:600}
+.tg-seg{display:inline-flex;gap:2px;padding:3px;border-radius:12px;background:var(--g-field);border:1px solid var(--g-line);box-shadow:var(--g-hi)}
+.tg-seg button{display:inline-flex;align-items:center;gap:7px;border:0;background:transparent;color:var(--muted);font:inherit;font-size:13px;font-weight:600;padding:6px 12px;border-radius:9px;cursor:pointer;transition:background .15s,color .15s,transform .12s}
+.tg-seg button i{width:7px;height:7px;border-radius:50%;background:var(--pc);opacity:.85}
+.tg-seg button:hover{color:var(--text)}
+.tg-seg button:active{transform:scale(.97)}
+.tg-seg button.on{background:var(--g-surf);color:var(--text);box-shadow:var(--g-hi),0 1px 3px rgba(0,0,0,.12)}
+.sn-card{margin:0 0 16px;padding:14px 16px 12px;border-radius:16px;background:var(--g-surf);border:1px solid var(--g-line);box-shadow:var(--g-hi),var(--g-sh);-webkit-backdrop-filter:var(--g-blur);backdrop-filter:var(--g-blur)}
+.sn-h{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.sn-h b{font-size:15px}
+.sn-h span{font-size:12.5px;color:var(--muted)}
+.sn-h em{margin-left:auto;font-style:normal;font-size:12px;font-weight:600;color:var(--gold);background:var(--goldBg);padding:2px 9px;border-radius:999px}
+.sn-h em.bad{color:var(--red);background:color-mix(in srgb,var(--red) 14%,transparent)}
+.sn-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.sn-t{display:flex;flex-direction:column;gap:2px;padding:10px 12px;border-radius:12px;background:var(--g-field);border:1px solid var(--g-line);min-width:0}
+.sn-t span{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sn-t b{font-size:20px;font-weight:700;letter-spacing:-.3px}
+.sn-d{font-size:11.5px;color:var(--muted)}
+.sn-d.up{color:var(--green)}
+.sn-d.down{color:var(--red)}
+.sn-f{font-size:12px;color:var(--muted);margin-top:10px}
