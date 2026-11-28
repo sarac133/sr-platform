@@ -10,6 +10,7 @@ window.SR = window.SR || {};
   /* Notion helpers: contract end, health, simple icons */
   SR.contractEnd = function (c) {
     var A = SR.acct && SR.acct[c.id]; if (A && A.renewal) return A.renewal;
+    if (c.renewTo) return c.renewTo;
     var st = (A && A.start) || c.start || ''; if (!st) return '';
     var d = new Date(st + 'T00:00:00Z'); d.setUTCMonth(d.getUTCMonth() + (parseInt((A && A.term) || c.term) || 3)); return d.toISOString().slice(0, 10);
   };
@@ -443,6 +444,42 @@ window.SR = window.SR || {};
     }
     return { v: 0, src: 'setup' };
   };
+
+  /* ---------- 1107f: client lifecycle. Active > Renewal due > In talks > Ended (with a reason). Only adds fields on the client: life, ended, renewTo ---------- */
+  SR.END_REASONS = [['ended', 'Contract ended'], ['fired', 'Fired us'], ['let', 'We let them go'], ['paused', 'Paused']];
+  SR.endReason = function (k) { for (var i = 0; i < SR.END_REASONS.length; i++) if (SR.END_REASONS[i][0] === k) return SR.END_REASONS[i][1]; return 'Ended'; };
+  SR.lifeOf = function (c) {
+    if (c.ended) return 'ended';
+    if (c.life && c.life.stage === 'talks') return 'talks';
+    var dl = SR.daysTo(SR.contractEnd(c));
+    return dl != null && dl <= 60 ? 'due' : 'active';
+  };
+  SR.clientFee = function (c) { var A = SR.acct && SR.acct[c.id]; return A ? (+A.retainer || 0) : (+c.retainer || 0); };
+  SR.addMonths = function (d, n) { var x = new Date(d + 'T12:00:00Z'); x.setUTCMonth(x.getUTCMonth() + n); return x.toISOString().slice(0, 10); };
+  SR.EndClientModal = function (p) {
+    var c = p.client, fs = useState({ reason: 'ended', date: SR.TODAY, note: '', wb: '' }), f = fs[0], setF = fs[1];
+    var set = function (k, v) { setF(function (o) { var n = Object.assign({}, o); n[k] = v; return n; }); };
+    React.useEffect(function () { var esc = function (e) { if (e.key === 'Escape' && !document.querySelector('.sp-pop')) p.onClose(); }; window.addEventListener('keydown', esc); return function () { window.removeEventListener('keydown', esc); }; }, []);
+    var wbOpts = [['', 'No'], [SR.addMonths(f.date || SR.TODAY, 3), 'In 3 months'], [SR.addMonths(f.date || SR.TODAY, 6), 'In 6 months']];
+    var own = f.wb && !wbOpts.some(function (o) { return o[0] === f.wb; });
+    return html`<div class="ob-ov" onMouseDown=${function (e) { if (e.target === e.currentTarget) p.onClose(); }}>
+      <form class="ob-modal ec-modal lc-modal" role="dialog" aria-modal="true" aria-label=${'End ' + c.name} onSubmit=${function (e) { e.preventDefault(); p.onSave(f); }}>
+        <div class="ob-mh"><span class="ob-pill">End client</span><span style="flex:1"></span><button type="button" class="ob-ib" aria-label="Close" onClick=${p.onClose}>✕</button></div>
+        <div class="ob-title">${c.name}</div>
+        <div class="ob-sub">The client moves to Ended. Tasks, results and payments stay saved, and you can make them active again any time.</div>
+        <div class="ob-box"><div class="h">Why</div>
+          <div class="ob-seg lc-why">${SR.END_REASONS.map(function (r) { return html`<button key=${r[0]} type="button" class=${f.reason === r[0] ? 'on' : ''} aria-pressed=${f.reason === r[0]} onClick=${function () { set('reason', r[0]); }}>${r[1]}</button>`; })}</div>
+          <div class="ob-f" style="margin-top:12px"><label for="lc-note">Note</label><input id="lc-note" type="text" value=${f.note} placeholder=${f.reason === 'fired' ? 'What they said, what we learned' : 'Anything to remember'} onInput=${function (e) { set('note', e.target.value); }} /></div>
+        </div>
+        <div class="ob-box"><div class="h">When</div>
+          <div class="ob-g2"><div class="ob-f"><label>Last day</label><${SR.DateField} cls="lc-df" required=${true} value=${f.date} onChange=${function (v) { set('date', v || SR.TODAY); }} /></div>
+          <div class="ob-f"><label>Reach out to win them back</label><div class="ob-seg">${wbOpts.map(function (o) { return html`<button key=${o[1]} type="button" class=${f.wb === o[0] ? 'on' : ''} onClick=${function () { set('wb', o[0]); }}>${o[1]}</button>`; })}</div>
+            <div style="margin-top:8px"><${SR.DateField} cls="lc-df" ph="Or pick a date" value=${own ? f.wb : ''} onChange=${function (v) { set('wb', v); }} /></div></div></div>
+        </div>
+        <div class="ob-foot"><button type="button" class="c" onClick=${p.onClose}>Cancel</button><button type="submit" class="ob-main lc-end">End client</button></div>
+      </form></div>`;
+  };
+
   SR.Clients = function (p) {
     var tasks = p.tasks || [];
     var vs = useState(function () { try { return localStorage.getItem('sr_cview') || 'table'; } catch (e) { return 'table'; } }), view = vs[0], setViewS = vs[1];
@@ -452,14 +489,15 @@ window.SR = window.SR || {};
     var ss = useState('attn'), sort = ss[0], setSort = ss[1];
     var clRef = React.useRef(null);
     React.useLayoutEffect(function () { if (SR.segInd) SR.segInd(clRef.current); });
-    var rows = p.clients.map(function (c) {
+    var allRows = p.clients.map(function (c) {
       var projs = (c.projects || [c.type]).map(function (t) { var T = SR.TEMPLATES[t] || {}; return { t: t, label: T.label || t, color: T.color || '#C9A84C', pct: SR.projPct(c, t, tasks) }; });
       var H = SR.clientHealth(c, tasks), A = H.A;
       var nextPay = A ? A.payments.filter(function (x) { return !x.paid; }).sort(function (x, y) { return x.date.localeCompare(y.date); })[0] : null;
       var mrr = A ? (+A.retainer || 0) : (c.retainer || 0);
       var why = H.payOver ? H.payOver + ' payment overdue' : H.over ? H.over + ' task' + (H.over > 1 ? 's' : '') + ' overdue' : (H.dl != null && H.dl <= 45 && H.dl >= -3) ? 'Contract ends in ' + H.dl + ' days' : '';
-      return { c: c, projs: projs, H: H, h: H.h, nextPay: nextPay, nxt: H.next, mrr: mrr, why: why, over: H.over };
+      return { c: c, projs: projs, H: H, h: H.h, nextPay: nextPay, nxt: H.next, mrr: mrr, why: why, over: H.over, life: SR.lifeOf(c) };
     });
+    var rows = allRows.filter(function (r) { return r.life !== 'ended'; });
     var total = rows.reduce(function (t, r) { return t + r.mrr; }, 0), attn = rows.filter(function (r) { return r.h !== 'ok'; }).length;
     var cnt = function (k) { return rows.filter(function (r) { return k === 'all' || r.h === k; }).length; };
     var vis = rows.filter(function (r) { return (fil === 'all' || r.h === fil) && (!q || (r.c.name + ' ' + (r.c.region || '') + ' ' + (r.c.contact || '')).toLowerCase().indexOf(q.toLowerCase()) > -1); });
@@ -488,18 +526,49 @@ window.SR = window.SR || {};
           <span style="display:flex;flex-wrap:wrap;gap:4px">${r.projs.map(function (x) { return html`<span key=${x.t} class="ntag n">${x.label}</span>`; })}</span>
           ${r.why ? html`<span style="font-size:13px;color:var(--muted)">${r.why}</span>` : null}</button>`; })}
         ${cs.length ? null : html`<div style="font-size:13px;color:var(--muted);padding:4px">Nobody here</div>`}</div>`; })}</div>`;
-    var renewals = html`<div role="table" aria-label="Renewals">${vis.slice().sort(function (x, y) { return (x.H.end || '9').localeCompare(y.H.end || '9'); }).map(function (r) { var c = r.c;
-      return html`<div key=${c.id} class="nrow" style="grid-template-columns:minmax(0,2.2fr) minmax(0,1fr) minmax(0,1fr) minmax(0,1fr)" tabindex="0" onClick=${function () { open(c); }} onKeyDown=${function (e) { if (e.key === 'Enter') open(c); }}><span style="display:flex;align-items:center;gap:10px">${dot(c)}<b style="font-weight:600">${c.name}</b></span><span>${r.H.end ? SR.fmtDay(r.H.end) : '—'}</span><span class="m">${r.H.dl == null ? '' : r.H.dl < 0 ? 'ended' : r.H.dl + ' days left'}</span><span style="font-variant-numeric:tabular-nums">${SR.money(r.mrr)}</span></div>`; })}</div>`;
+    /* 1107f: lifecycle board and numbers */
+    var yr = SR.TODAY.slice(0, 4), money = SR.money;
+    var startOf = function (c) { var A = SR.acct && SR.acct[c.id]; return (A && A.start) || c.start || ''; };
+    var monthsOf = function (c) { var st = startOf(c); if (!st) return null; var en = c.ended ? c.ended.date : SR.TODAY; return Math.max(0, (new Date(en) - new Date(st)) / (864e5 * 30.44)); };
+    var lens = allRows.map(function (r) { return monthsOf(r.c); }).filter(function (x) { return x != null; });
+    var due60 = rows.filter(function (r) { return r.life === 'due' || r.life === 'talks'; });
+    var lost = allRows.filter(function (r) { return r.c.ended && String(r.c.ended.date || '').slice(0, 4) === yr; });
+    var stats = html`<div class="lc-stats">
+      <div class="lc-st"><span>Live fees</span><b>${money(total)}</b><em>${rows.length} client${rows.length === 1 ? '' : 's'}</em></div>
+      <div class="lc-st"><span>Renewals in 60 days</span><b>${due60.length}</b><em>${money(due60.reduce(function (a, r) { return a + r.mrr; }, 0))} a month</em></div>
+      <div class="lc-st"><span>Lost this year</span><b class=${lost.length ? 'neg' : ''}>${money(lost.reduce(function (a, r) { return a + (+(r.c.ended.mrr) || 0); }, 0))}</b><em>${lost.length} client${lost.length === 1 ? '' : 's'} a month</em></div>
+      <div class="lc-st"><span>Avg client length</span><b>${lens.length ? (lens.reduce(function (a, x) { return a + x; }, 0) / lens.length).toFixed(1) : '0'} mo</b><em>start to end or today</em></div></div>`;
+    var A0 = SR.act || {};
+    var stop = function (fn) { return function (e) { e.stopPropagation(); fn(); }; };
+    var lcard = function (r) { var c = r.c, H = r.H, E = c.ended;
+      var sub = E ? SR.endReason(E.reason) + ' · ' + SR.fmtDay(E.date) : (r.projs.map(function (x) { return x.label; }).join(' · ') + (H.end ? ' · ends ' + SR.fmtDay(H.end) : ''));
+      var chip = null, acts = null;
+      if (r.life === 'due') { chip = html`<span class=${'lc-chip ' + (H.dl < 21 ? 'r' : 'y')}>${H.dl < 0 ? 'Ran out ' + Math.abs(H.dl) + ' days ago' : H.dl + ' days left'}${H.dl < 21 ? ' · not asked' : ''}</span>`;
+        acts = html`<button type="button" onClick=${stop(function () { A0.life(c.id, { life: { stage: 'talks', since: SR.TODAY } }); })}>Start renewal talk</button>`; }
+      else if (r.life === 'talks') { chip = html`<span class="lc-chip n">Talking since ${SR.fmtDay(c.life.since)}</span>`;
+        acts = html`<button type="button" class="ok" onClick=${stop(function () { A0.renew(c.id); })}>Renewed</button><button type="button" onClick=${stop(function () { A0.endClient(c.id); })}>Leaving</button>`; }
+      else if (r.life === 'ended') { chip = E.wb ? html`<span class=${'lc-chip ' + (E.wb <= SR.TODAY ? 'y' : 'n')}>Win back ${SR.fmtDay(E.wb)}</span>` : null;
+        acts = html`<button type="button" onClick=${stop(function () { A0.reopen(c.id); })}>Make active again</button>`; }
+      else if (H.end) { var st = startOf(c), tot = st ? (new Date(H.end) - new Date(st)) : 0, pc = tot > 0 ? Math.max(0, Math.min(100, (new Date(SR.TODAY) - new Date(st)) / tot * 100)) : 0; chip = html`<span class="lc-bar" title=${Math.round(pc) + '% of the contract done'}><i style=${'width:' + pc + '%'}></i></span>`; }
+      return html`<div key=${c.id} class=${'lc-card' + (E ? ' end' : '')} role="button" tabindex="0" onContextMenu=${function (e) { SR.clientMenu(e, c); }} onClick=${function () { open(c); }} onKeyDown=${function (e) { if (e.key === 'Enter' && e.target === e.currentTarget) open(c); }}>
+        <div class="lc-top">${SR.ClientMark ? SR.ClientMark(c, 26) : dot(c)}<b>${c.name}</b><span class="lc-fee">${money(E ? (+E.mrr || 0) : r.mrr)}</span></div>
+        <div class="lc-sub">${sub}</div>${E && E.note ? html`<div class="lc-note">${E.note}</div>` : null}
+        ${chip}${acts ? html`<div class="lc-acts">${acts}</div>` : null}</div>`; };
+    var lq = function (r) { return !q || (r.c.name + ' ' + (r.c.region || '')).toLowerCase().indexOf(q.toLowerCase()) > -1; };
+    var lifeBoard = html`<div class="lc-board">${[['active', 'Active'], ['due', 'Renewal due'], ['talks', 'In talks'], ['ended', 'Ended']].map(function (col) {
+      var cs = allRows.filter(function (r) { return r.life === col[0] && lq(r); }).sort(function (x, y) { return col[0] === 'ended' ? String(y.c.ended.date).localeCompare(String(x.c.ended.date)) : (x.H.end || '9').localeCompare(y.H.end || '9'); });
+      return html`<div key=${col[0]} class=${'lc-col ' + col[0]}><div class="lc-ch"><b>${col[1]}</b><span>${cs.length}</span></div>${cs.map(lcard)}${cs.length ? null : html`<div class="lc-none">${{ active: 'No active clients', due: 'No contracts end in the next 60 days', talks: 'No renewal talks open', ended: 'Nobody has left' }[col[0]]}</div>`}</div>`; })}</div>`;
     return html`<div ref=${clRef} class="cl-page">
       <div class="cl-head"><div style="min-width:0"><${SR.Ed} tag="h1" id="clients.title" def="Clients" style="margin:0" ph="Add a title" /><${SR.Ed} tag="p" id="clients.desc" def="" ph="Add a description" style="margin:4px 0 0;font-size:14px;color:var(--muted)" /></div>
         <button type="button" class="cl-primary" onClick=${function () { p.go('onboard'); }}><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5.5v13M5.5 12h13"/></svg>Onboard client</button></div>
       <div class="cl-bar" role="toolbar" aria-label="View, search, filter and sort">
-        <div class="hm-seg" role="tablist" aria-label="View">${[['table', 'Table'], ['board', 'Board'], ['renew', 'Renewals']].map(function (v) { return html`<button key=${v[0]} type="button" role="tab" aria-selected=${view === v[0]} class=${view === v[0] ? 'on' : ''} onClick=${function () { setView(v[0]); }}>${v[1]}</button>`; })}</div>
+        <div class="hm-seg" role="tablist" aria-label="View">${[['table', 'Table'], ['board', 'Board'], ['life', 'Lifecycle']].map(function (v) { return html`<button key=${v[0]} type="button" role="tab" aria-selected=${view === v[0]} class=${view === v[0] ? 'on' : ''} onClick=${function () { setView(v[0]); }}>${v[1]}</button>`; })}</div>
         <label class="cl-search">${SR.NavIcon ? SR.NavIcon('search', 15) : null}<input type="search" placeholder="Search clients" aria-label="Search clients" value=${q} onInput=${function (e) { setQ(e.target.value); }} />${q ? html`<button type="button" class="cl-x" aria-label="Clear search" onClick=${function () { setQ(''); }}>×</button>` : null}</label>
-        <div class="hm-seg cl-fil" role="group" aria-label="Filter by health">${[['all', 'All'], ['ok', 'On track'], ['watch', 'Watch'], ['risk', 'At risk']].map(function (f) { return html`<button key=${f[0]} type="button" class=${fil === f[0] ? 'on' : ''} aria-pressed=${fil === f[0]} onClick=${function () { setFil(f[0]); }}>${f[0] === 'all' ? null : html`<i class=${'cl-dot ' + f[0]}></i>`}${f[1]}<span class="cl-n">${cnt(f[0])}</span></button>`; })}</div>
-        <label class="cl-sort"><span>Sort</span><select value=${sort} onChange=${function (e) { setSort(e.target.value); }}><option value="attn">Needs attention</option><option value="mrr">Fee, high to low</option><option value="end">Contract end</option><option value="name">Name</option></select><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 10l5 5 5-5"/></svg></label>
+        ${view === 'life' ? null : html`<div class="hm-seg cl-fil" role="group" aria-label="Filter by health">${[['all', 'All'], ['ok', 'On track'], ['watch', 'Watch'], ['risk', 'At risk']].map(function (f) { return html`<button key=${f[0]} type="button" class=${fil === f[0] ? 'on' : ''} aria-pressed=${fil === f[0]} onClick=${function () { setFil(f[0]); }}>${f[0] === 'all' ? null : html`<i class=${'cl-dot ' + f[0]}></i>`}${f[1]}<span class="cl-n">${cnt(f[0])}</span></button>`; })}</div>
+        <label class="cl-sort"><span>Sort</span><select value=${sort} onChange=${function (e) { setSort(e.target.value); }}><option value="attn">Needs attention</option><option value="mrr">Fee, high to low</option><option value="end">Contract end</option><option value="name">Name</option></select><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 10l5 5 5-5"/></svg></label>`}
       </div>
-      ${vis.length ? (view === 'board' ? board : html`<div class="cl-card">${view === 'renew' ? renewals : table}</div>`) : html`<div class="cl-empty">No clients match.</div>`}
+      ${stats}
+      ${view === 'life' || view === 'renew' ? lifeBoard : vis.length ? (view === 'board' ? board : html`<div class="cl-card">${table}</div>`) : html`<div class="cl-empty">No clients match.</div>`}
       <${SR.Blocks} id="clients" />
     </div>`;
   };
