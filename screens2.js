@@ -726,6 +726,58 @@ window.SR = window.SR || {};
   SEO_JS += '\n;(' + seoTasksLayer.toString() + ')();\n';
   if (SR.colResizer) SEO_JS += '\n;(' + SR.colResizer.toString() + ')(document);\n';
   if (SR.seoGrid) SEO_JS += '\n;(' + SR.seoGrid.toString() + ')();\n';
+  /* 1106y: simpler sheets. Shorter column names; Baseline hides Where, How often and Next due (where shows on hover, next due as a dot by the name); dates read 27 Oct 2026 */
+  var seoSheetLayer = function () {
+    var SP = window.__SPECS || {};
+    var REN = { baseline: { label: ['Metric', 200], last: ['Logged', 100], v0: ['Start', 80], m1: ['Month 1', 76], m2: ['Month 2', 76], m3: ['Month 3', 76], m6: ['Month 6', 76], target: ['Target', 76], latest: ['Latest', 76], change: ['Change', 76], progress: ['Progress', 90], notes: ['Notes', 220] },
+      keywords: { keyword: ['Keyword', 240], vol: ['Volume', 80], url: ['Target page', 200], exists: ['Page?', 70], pos: ['Position', 80], band: ['Band', 100], gmb: ['GMB rank', 84], notes: ['Notes', 220] },
+      pages: { kw: ['Keyword', 160], exists: ['Exists', 70], title: ['Title', 220], tlen: ['Length', 64], tchk: ['Title ok', 84], h1: ['H1', 180], h1n: ['H1s', 56], hchk: ['H1 ok', 76], meta: ['Meta', 220], mlen: ['Length', 64], mchk: ['Meta ok', 84], wc: ['Words', 70], cchk: ['Content ok', 90], alt: ['No alt', 70], inc: ['Links in', 76], lchk: ['Links ok', 80], idx: ['Indexed', 76], issues: ['Issues', 200], action: ['Action', 90] } };
+    Object.keys(REN).forEach(function (t) { ((SP[t] || {}).cols || []).forEach(function (c) { var r = REN[t][c.k]; if (r) { c.label = r[0]; c.w = r[1]; } }); });
+    var MO = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    var nice = function (v) { var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(v || '').trim()); return m ? (+m[3]) + ' ' + MO[+m[2] - 1] + ' ' + m[1] : v; };
+    var busy = false;
+    var tag = function () {
+      busy = true;
+      try {
+        document.querySelectorAll('table.sheet').forEach(function (tb) {
+          var tab = tb.getAttribute('data-tab'), cols = (SP[tab] || {}).cols || [], defs = {};
+          if (tab === 'baseline' && typeof S !== 'undefined' && S.baselineDef) S.baselineDef.forEach(function (m) { if (m.id) defs[m.id] = m; });
+          tb.querySelectorAll('tr').forEach(function (tr) {
+            var cells = tr.children; if (cells.length < cols.length + 1) return;
+            for (var i = 0; i < cols.length; i++) { var cl = 'c-' + cols[i].k; if (!cells[i + 1].classList.contains(cl)) cells[i + 1].classList.add(cl); }
+            if (tab !== 'baseline' || !tr.hasAttribute('data-row')) return;
+            var id = tr.getAttribute('data-row'), nm = tr.querySelector('.c-label'), due = tr.querySelector('.c-due'), d = defs[id];
+            if (nm) {
+              var tip = [d && d.where ? 'Where: ' + d.where : '', d && d.freq ? 'How often: ' + d.freq : '', due && due.textContent ? 'Next due: ' + nice(due.textContent) : ''].filter(Boolean).join('\n');
+              if (nm.title !== tip) nm.title = tip;
+              var dc = due ? (due.classList.contains('bad') ? 'bad' : due.classList.contains('warn') ? 'warn' : /overdue/i.test(due.textContent) ? 'bad' : /log now|due/i.test(due.textContent) ? 'warn' : '') : '';
+              var dot = nm.querySelector('.ddot');
+              if (dc) { if (!dot) { dot = document.createElement('i'); nm.insertBefore(dot, nm.firstChild); } var want = 'ddot ' + dc; if (dot.className !== want) dot.className = want; }
+              else if (dot) dot.remove();
+            }
+            var lt = tr.querySelector('.c-last'), inp = lt && lt.querySelector('input');
+            if (inp) { var sp = lt.querySelector('.dfmt'); if (!sp) { sp = document.createElement('span'); sp.className = 'dfmt'; lt.appendChild(sp); } var tx = nice(inp.value); if (sp.textContent !== tx) sp.textContent = tx; }
+          });
+        });
+      } catch (x) {}
+      busy = false;
+    };
+    var q = 0, mo = new MutationObserver(function () { if (busy || q) return; q = requestAnimationFrame(function () { q = 0; tag(); }); });
+    mo.observe(document.getElementById('app'), { childList: true, subtree: true });
+    document.addEventListener('input', function (e) { if (e.target && e.target.closest && e.target.closest('.c-last')) tag(); }, true);
+    document.addEventListener('focusout', function (e) { if (e.target && e.target.closest && e.target.closest('table.sheet')) setTimeout(tag, 30); }, true);
+  };
+  SEO_JS += '\n;(' + seoSheetLayer.toString() + ')();\n';
+  SEO_CSS += 'html{--sheet:color-mix(in srgb,var(--ink) 4%,var(--bg))}.sh-main .gridbar .fxrow,.sh-main .sheet .gl{display:none!important}.sh-main .gridbar{justify-content:flex-end;margin:-40px 0 12px}.sh-main .gbtn{background:transparent!important;border:0!important;box-shadow:none!important;color:var(--muted)!important;font-weight:500;min-height:28px}.sh-main .gbtn:hover:not(:disabled){background:var(--g-hover)!important;color:var(--ink)!important}.sh-main .sheetbar{min-height:32px}'
+    + '.sh-main .sheetwrap{background:var(--sheet)!important;border:1px solid var(--g-line)!important;border-radius:16px;max-height:none!important;box-shadow:var(--g-hi),var(--g-sh);padding:2px 0 4px}.sh-main table.sheet{font-size:13px;font-variant-numeric:tabular-nums}'
+    + '.sh-main .sheet th{background:var(--sheet)!important;color:var(--muted);font-size:11.5px;font-weight:500;letter-spacing:0;padding:11px 12px 8px;border:0!important;border-bottom:1px solid var(--g-line)!important;white-space:nowrap;vertical-align:bottom}.sh-main .sheet .rn{display:none!important}.sh-main .sheet [style*="left:38px"],.sh-main .sheet .stick{left:0!important}'
+    + '.sh-main .sheet td{height:36px;background:var(--sheet)!important;border:0!important;border-bottom:1px solid color-mix(in srgb,var(--g-line) 70%,transparent)!important}.sh-main .sheet tr:last-child td{border-bottom:0!important}.sh-main .sheet tbody tr:not(.sec):hover td{background:color-mix(in srgb,var(--ink) 3%,var(--sheet))!important}.sh-main .sheet tr>:nth-child(2){padding-left:16px}.sh-main .sheet tr>td:nth-child(2) .cell{padding-left:0}'
+    + '.sh-main .sheet td.fix{color:var(--muted);font-size:13px;padding:0 12px}.sh-main .sheet td.c-label{color:var(--ink)!important;font-weight:500!important;cursor:help;white-space:nowrap}.sh-main .sheet[data-tab=baseline] .c-where,.sh-main .sheet[data-tab=baseline] .c-freq,.sh-main .sheet[data-tab=baseline] .c-due{display:none!important}'
+    + '.sh-main .sheet tr.sec td{padding:18px 16px 7px!important;font-size:11px!important;font-weight:600!important;letter-spacing:.07em!important;text-transform:uppercase;color:var(--muted)!important;border-bottom:1px solid var(--g-line)!important}'
+    + '.sh-main .sheet td.calc{background:var(--sheet)!important;color:var(--muted);font-weight:500;padding:0 12px}.sh-main .sheet td.calc.ok{color:#3FA46A}.sh-main .sheet td.calc.bad{color:#E5484D}.sh-main .sheet td.bad,.sh-main .sheet td.warn{background:var(--sheet)!important}.sh-main .sheet td.bad:not(.calc) .cell,.sh-main .sheet td.calc.bad{color:#E5484D}.sh-main .sheet td.warn:not(.calc) .cell,.sh-main .sheet td.calc.warn{color:#D9A441}'
+    + '.sh-main .cell{height:30px;margin:3px 0;padding:0 10px;border-radius:8px!important;background:transparent!important;color:var(--ink)}.sh-main .cell:hover{background:color-mix(in srgb,var(--ink) 6%,transparent)!important}.sh-main .cell:focus{outline:none!important;background:var(--bg)!important;box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--ink) 35%,transparent)!important}.sh-main .cell::placeholder{color:var(--muted)}'
+    + '.sh-main td.c-last{position:relative}.sh-main .c-last .dfmt{position:absolute;inset:0;display:flex;align-items:center;padding:0 12px;pointer-events:none;color:var(--ink);font-size:13px;white-space:nowrap}.sh-main .c-last input:not(:focus){color:transparent!important}.sh-main .c-last:focus-within .dfmt{display:none}'
+    + '.sh-main table.sheet td.stick,.sh-main table.sheet td.rn{background:var(--sheet)!important}.sh-main table.sheet tbody tr:not(.sec):hover td.stick{background:color-mix(in srgb,var(--ink) 3%,var(--sheet))!important}.sh-main .sheet td.calc{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:180px}.sh-main .card[style*="max-width:720px"]{max-width:none!important}.ddot{display:inline-block;width:7px;height:7px;border-radius:50%;margin:0 8px 1px 0;vertical-align:middle;background:#D9A441}.ddot.bad{background:#E5484D}.sh-main .delx{opacity:0;transition:opacity .15s}.sh-main tr:hover .delx,.sh-main .delx:focus{opacity:.6}';
   SR.seoEdit = function () {
     var f = document.querySelector('iframe[title="SEO / AEO workspace"]');
     if (f && f.contentWindow) f.contentWindow.postMessage({ sr: 'edit' }, '*'); else SR._seoEditPending = true;
@@ -761,7 +813,7 @@ window.SR = window.SR || {};
     var patchT = function (tid, pt) { setTk(function (o) { if (!o || o.id !== tid) return o; var n = Object.assign({}, o); Object.keys(pt).forEach(function (k) { if (k !== 'repeat') n[k] = pt[k]; }); return n; }); toF({ sr: 'tp', id: tid, patch: pt }); };
     return html`<section style="display:flex;flex-direction:column;gap:8px">
       <iframe ref=${fr} key=${id + dark} title="SEO / AEO workspace" scrolling="no" srcDoc=${doc} style=${'width:100%;height:' + ht + 'px;border:0;background:transparent;display:block'}></iframe>
-      ${vt ? html`<${SR.TaskDrawer} key=${vt.id} task=${vt} clients=${[c]} showHow=${tk.showHow} links=${tk.links} fixedClient=${c.name + (tk.where ? ' · ' + tk.where.replace(/ \(hidden\)$/, '') : '')} noDelete=${!tk.custom} readOnlyName=${!tk.custom} noBlocked=${true} allTasks=${[]}
+      ${vt ? ReactDOM.createPortal(html`<${SR.TaskDrawer} key=${vt.id} task=${vt} clients=${[c]} showHow=${tk.showHow} links=${tk.links} fixedClient=${c.name + (tk.where ? ' · ' + tk.where.replace(/ \(hidden\)$/, '') : '')} noDelete=${!tk.custom} readOnlyName=${!tk.custom} noBlocked=${true} allTasks=${[]}
         subDraft=${subDraft} onSubDraft=${setSubDraft}
         onClose=${function () { setTk(null); toF({ sr: 'tclose' }); }}
         onPatch=${patchT}
@@ -769,7 +821,7 @@ window.SR = window.SR || {};
         onToggleSub=${function (tid, i) { toF({ sr: 'tsub', id: tid, i: i }); }}
         onAddSub=${function (tid) { toF({ sr: 'taddsub', id: tid, name: subDraft }); setSubDraft(''); }}
         onDelete=${function (tid) { toF({ sr: 'tdel', id: tid }); }}
-        footExtra=${html`<button type="button" class=${'tp-na' + (tk.na ? ' on' : '')} onClick=${function () { toF({ sr: 'tna', id: tk.id }); }}>${tk.na ? 'Undo not needed' : 'Not needed'}</button>`} />` : null}
+        footExtra=${html`<button type="button" class=${'tp-na' + (tk.na ? ' on' : '')} onClick=${function () { toF({ sr: 'tna', id: tk.id }); }}>${tk.na ? 'Undo not needed' : 'Not needed'}</button>`} />`, document.querySelector('.nsb') || document.body) : null}
     </section>`;
   };
 
