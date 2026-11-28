@@ -602,6 +602,17 @@ button.ls-nm:hover b{text-decoration:underline;text-underline-offset:3px}
 .cb-save:active{transform:scale(.96);transition-duration:.08s}
 .cb-save.off{opacity:.35;cursor:not-allowed}
 .cb-foot .sv-ghost{border-radius:11px;padding:9px 16px}
+/* 1107c: outcomes after the first pick are tiles like the first step, no sub text */
+.cb-opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.cb-opt{display:flex!important;flex-direction:column;align-items:flex-start;gap:10px;padding:14px!important;border-radius:14px!important;border:1px solid color-mix(in srgb,var(--c) 30%,transparent)!important;background:color-mix(in srgb,var(--c) 8%,transparent)!important;font-family:inherit;text-align:left;cursor:pointer;transition:background-color .18s var(--ease),border-color .18s var(--ease),transform .4s var(--spring)}
+.cb-opt:hover{background:color-mix(in srgb,var(--c) 15%,transparent)!important;border-color:color-mix(in srgb,var(--c) 55%,transparent)!important}
+.cb-opt:active{transform:scale(.97);transition-duration:.1s}
+.cb-opt .oi{width:36px;height:36px;border-radius:11px;background:color-mix(in srgb,var(--c) 16%,transparent)}
+.cb-opt .oi svg{width:18px;height:18px}
+.cb-opt .lb{font-size:14px;font-weight:700;color:var(--s-text);line-height:1.3}
+.cb-opt.on{border-color:var(--c)!important;background:color-mix(in srgb,var(--c) 18%,transparent)!important;box-shadow:0 0 0 1px var(--c)}
+.cb-opt.on .oi{background:var(--c);color:#fff}
+.cb-opt .ef,.cb-choice small{display:none}
 </style>
 <script>
 (function(){function t(){var v=null;try{v=localStorage.getItem('sr_theme')}catch(e){}if(v!=='dark'&&v!=='light')v=(window.matchMedia&&matchMedia('(prefers-color-scheme: light)').matches)?'light':'dark';document.documentElement.setAttribute('data-theme',v)}t();window.addEventListener('storage',t);if(window.matchMedia)matchMedia('(prefers-color-scheme: dark)').addEventListener('change',t)})();
@@ -1165,7 +1176,7 @@ button.ls-nm:hover b{text-decoration:underline;text-underline-offset:3px}
             <sc-if value="{{ cbS.stepPick }}" hint-placeholder-val="{{ false }}">
               <div class="cb-q">Who did you reach?</div>
               <div class="cb-choice">
-                <sc-for list="{{ cbS.pickCols }}" as="c" hint-placeholder-count="3"><button class="{{ c.cls }}" onClick="{{ c.pick }}"><span class="ic"><sc-if value="{{ c.k_none }}" hint-placeholder-val="{{ false }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/><path d="M16 3l5 5M21 3l-5 5"/></svg></sc-if><sc-if value="{{ c.k_other }}" hint-placeholder-val="{{ false }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M17 8h5M19.5 5.5 22 8l-2.5 2.5"/></svg></sc-if><sc-if value="{{ c.k_owner }}" hint-placeholder-val="{{ false }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="8" r="3.5"/><path d="M3.5 20a6.5 6.5 0 0 1 11.5-4.2"/><path d="M15.5 18l2.2 2.2 4.3-4.7"/></svg></sc-if></span><b>{{ c.title }}</b><small>{{ c.sub }}</small></button></sc-for>
+                <sc-for list="{{ cbS.pickCols }}" as="c" hint-placeholder-count="3"><button class="{{ c.cls }}" onClick="{{ c.pick }}"><span class="ic"><sc-if value="{{ c.k_none }}" hint-placeholder-val="{{ false }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/><path d="M16 3l5 5M21 3l-5 5"/></svg></sc-if><sc-if value="{{ c.k_other }}" hint-placeholder-val="{{ false }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M17 8h5M19.5 5.5 22 8l-2.5 2.5"/></svg></sc-if><sc-if value="{{ c.k_owner }}" hint-placeholder-val="{{ false }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="8" r="3.5"/><path d="M3.5 20a6.5 6.5 0 0 1 11.5-4.2"/><path d="M15.5 18l2.2 2.2 4.3-4.7"/></svg></sc-if></span><b>{{ c.title }}</b></button></sc-for>
               </div>
             </sc-if>
             <sc-if value="{{ cbS.stepOpts }}" hint-placeholder-val="{{ false }}">
@@ -1175,11 +1186,10 @@ button.ls-nm:hover b{text-decoration:underline;text-underline-offset:3px}
               </div>
               <div class="cb-opts">
                 <sc-for list="{{ cbS.opts }}" as="o" hint-placeholder-count="3">
-                  <div class="{{ o.cls }}" onClick="{{ o.pick }}">
+                  <button class="{{ o.cls }}" onClick="{{ o.pick }}" title="{{ o.effect }}">
                     <span class="oi"><sc-if value="{{ o.k_good }}" hint-placeholder-val="{{ false }}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7"/></svg></sc-if><sc-if value="{{ o.k_bad }}" hint-placeholder-val="{{ false }}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></sc-if><sc-if value="{{ o.k_later }}" hint-placeholder-val="{{ false }}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg></sc-if><sc-if value="{{ o.k_flag }}" hint-placeholder-val="{{ false }}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></svg></sc-if></span>
                     <span class="lb">{{ o.label }}</span>
-                    <span class="ef">{{ o.effect }}</span>
-                  </div>
+                  </button>
                 </sc-for>
               </div>
               <sc-if value="{{ cbS.showMeeting }}" hint-placeholder-val="{{ false }}">

@@ -873,13 +873,28 @@ window.SR = window.SR || {};
       var sel = t.closest && t.closest('table.sheet td select.cell');
       if (!sel) { ddClose(); return; }
       e.preventDefault(); if (dd && dd._s === sel) { ddClose(); return; } ddClose();
-      var opts = [].slice.call(sel.options);
+      /* list = the column's options, plus own values typed in other rows, plus "Add your own" */
+      var td0 = sel.closest('td'), ck = ([].slice.call(td0.classList).filter(function (c) { return c.indexOf('c-') === 0; })[0]) || '', tb0 = sel.closest('table');
+      var seen = {}, vals = [];
+      [].slice.call(sel.options).forEach(function (o) { if (!seen[o.value]) { seen[o.value] = 1; vals.push(o.value); } });
+      if (ck && tb0) tb0.querySelectorAll('td.' + ck + ' select.cell').forEach(function (s2) { var v2 = s2.value; if (v2 && !seen[v2]) { seen[v2] = 1; vals.push(v2); } });
+      var esc2 = function (x) { return String(x).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+      var pick = function (v) {
+        if (sel.value !== v) {
+          if (![].slice.call(sel.options).some(function (o) { return o.value === v; })) { var no = document.createElement('option'); no.value = v; no.textContent = v; sel.appendChild(no); }
+          sel.value = v; sel.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+        ddClose(); setTimeout(tag, 30);
+      };
       dd = document.createElement('div'); dd.className = 'sdp sdd'; dd._s = sel;
-      dd.innerHTML = opts.map(function (o, i) { return '<button type="button" data-i="' + i + '" class="' + (o.value === sel.value && o.value !== '' ? 'on' : '') + (o.value === '' ? ' none' : '') + '">' + (o.value === '' ? 'None' : o.textContent.replace(/[<&]/g, '')) + '</button>'; }).join('');
+      dd.innerHTML = vals.map(function (v, i) { return '<button type="button" data-i="' + i + '" class="' + (v === sel.value && v !== '' ? 'on' : '') + (v === '' ? ' none' : '') + '">' + (v === '' ? 'None' : esc2(v)) + '</button>'; }).join('') + '<div class="sdd-own"><input type="text" placeholder="Add your own" aria-label="Add your own value"><button type="button" data-own="1">Add</button></div>';
       document.body.appendChild(dd);
-      var r = sel.getBoundingClientRect(); dd.style.top = (r.bottom + window.scrollY + 6) + 'px'; dd.style.left = Math.max(8, Math.min(r.left + window.scrollX, document.documentElement.clientWidth - 200)) + 'px';
-      dd.addEventListener('mousedown', function (ev) { ev.preventDefault(); });
-      dd.addEventListener('click', function (ev) { var b = ev.target.closest('button'); if (!b) return; var o = opts[+b.dataset.i]; if (o && sel.value !== o.value) { sel.value = o.value; sel.dispatchEvent(new Event('change', { bubbles: true })); } ddClose(); setTimeout(tag, 30); });
+      var r = sel.getBoundingClientRect(); dd.style.top = (r.bottom + window.scrollY + 6) + 'px'; dd.style.left = Math.max(8, Math.min(r.left + window.scrollX, document.documentElement.clientWidth - 220)) + 'px';
+      var own = dd.querySelector('.sdd-own input');
+      var addOwn = function () { var v = String(own.value || '').trim(); if (v) pick(v); };
+      dd.addEventListener('mousedown', function (ev) { if (ev.target !== own) ev.preventDefault(); });
+      own.addEventListener('keydown', function (ev) { ev.stopPropagation(); if (ev.key === 'Enter') { ev.preventDefault(); addOwn(); } if (ev.key === 'Escape') ddClose(); });
+      dd.addEventListener('click', function (ev) { var b = ev.target.closest('button'); if (!b) return; if (b.dataset.own) { addOwn(); return; } pick(vals[+b.dataset.i]); });
     }, true);
     var q = 0, mo = new MutationObserver(function () { if (busy || q) return; q = requestAnimationFrame(function () { q = 0; tag(); }); });
     mo.observe(document.getElementById('app'), { childList: true, subtree: true });
@@ -904,7 +919,7 @@ window.SR = window.SR || {};
     + '.sh-main .sheet[data-tab=pages] .c-tlen,.sh-main .sheet[data-tab=pages] .c-mlen{display:none!important}.sh-main .sheet [data-tip]{cursor:default}'
     + '.sh-main .sheet select.cell{-webkit-appearance:none;appearance:none;cursor:pointer;background-image:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2710%27 height=%2710%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27%23888%27 stroke-width=%273%27 stroke-linecap=%27round%27%3E%3Cpath d=%27M6 9l6 6 6-6%27/%3E%3C/svg%3E")!important;background-repeat:no-repeat!important;background-position:right 9px center!important;padding-right:24px!important}'
     + '.sh-main .sheet td.ok select.cell,.sh-main .sheet td.calc.ok{color:#3FA46A!important;font-weight:600}.sh-main .sheet td.warn select.cell{color:#D9A441!important;font-weight:600}.sh-main .sheet td.bad select.cell{color:#E5484D!important;font-weight:600}'
-    + '.sdd{width:auto;min-width:170px;max-height:300px;overflow:auto;padding:5px;display:flex;flex-direction:column;gap:1px}.sdd button{padding:7px 10px;border-radius:8px;font-size:13px;color:var(--ink)}.sdd button:hover{background:var(--g-hover)}.sdd button.on{background:var(--ink);color:var(--bg);font-weight:600}.sdd button.none{color:var(--muted)}'
+    + '.sdd{width:auto;min-width:170px;max-height:300px;overflow:auto;padding:5px;display:flex;flex-direction:column;gap:1px}.sdd button{padding:7px 10px;border-radius:8px;font-size:13px;color:var(--ink)}.sdd button:hover{background:var(--g-hover)}.sdd button.on{background:var(--ink);color:var(--bg);font-weight:600}.sdd button.none{color:var(--muted)}.sdd{max-height:380px}.sdd-own{display:flex;gap:4px;margin-top:4px;padding:6px 0 0;border-top:1px solid var(--g-line);position:sticky;bottom:-5px;background:var(--bg);padding-bottom:5px}.sdd-own input{flex:1;min-width:0;width:110px;font:inherit;font-size:12.5px;color:var(--ink);background:var(--g-field);border:1px solid var(--g-line);border-radius:8px;padding:6px 8px;outline:none}.sdd-own input:focus{border-color:var(--g-line2)}.sdd .sdd-own button{padding:6px 10px;color:var(--ink);font-weight:600}'
     + '.stip{position:absolute;z-index:9999;max-width:290px;padding:9px 12px;border-radius:12px;background:var(--g-pop);border:1px solid var(--g-line2);box-shadow:var(--g-shpop);-webkit-backdrop-filter:blur(24px) saturate(1.5);backdrop-filter:blur(24px) saturate(1.5);font-size:12.5px;line-height:1.5;color:var(--ink);pointer-events:none;opacity:0;transform:translateY(-3px);transition:opacity .15s,transform .2s cubic-bezier(.2,.8,.25,1)}.stip.on{opacity:1;transform:none}.stip span{color:var(--muted);margin-right:6px}'
     + '.gmenu{background:#232326!important;border-color:rgba(255,255,255,.1)!important;border-radius:12px!important;box-shadow:0 12px 36px rgba(0,0,0,.45)!important;padding:5px!important;-webkit-backdrop-filter:none;backdrop-filter:none}html:not([data-theme=dark]) .gmenu{background:#fff!important;border-color:rgba(0,0,0,.1)!important;box-shadow:0 12px 36px rgba(0,0,0,.16)!important}.gmenu button{border-radius:8px!important;padding:7px 10px!important}.gmenu button:hover{background:rgba(127,127,127,.14)!important}.sdp,.stip{background:color-mix(in srgb,var(--bg) 94%,transparent)!important}'
     // 1107a: clicking or selecting cells keeps the sheet look (no accent fill, no dark field, no coloured text)
@@ -2242,20 +2257,20 @@ window.SR = window.SR || {};
           <div class="fin-main">
             <div class="fin-card" style="overflow:hidden">
               <div class="fin-ch"><b><${SR.Ed} id="finance.h1" def="Spend and tools" /></b><div class="fin-seg sm">${[['all', 'All'], ['rec', 'Recurring'], ['one', 'One-off']].map(function (t) { return html`<button key=${t[0]} type="button" class=${tab === t[0] ? 'on' : ''} onClick=${function () { setTab(t[0]); }}>${t[1]}</button>`; })}</div></div>
-              <div style="overflow-x:auto"><div class="fin-tbl">
-                <div class="fin-tr h"><span>Name</span><span>Repeats</span><span>Next charge</span><span>Pot</span><span style="text-align:right">Amount</span></div>
+              <div class="fsp">
                 ${shown.map(function (s) {
-                  var c = catOf(s.cat), nx = nextCharge(s, today), pt = null; F.pots.forEach(function (x) { if (x.id === s.pot) pt = x; });
-                  return html`<button key=${s.id} type="button" class="fin-tr" onClick=${function () { openSpend(s); }}>
-                    <span class="fin-nm">${ic(c[1], c[2])}<span><b>${s.name}</b><em>${s.cat}${s.note ? ' · ' + s.note : ''}</em></span></span>
-                    <span><span class=${'fin-chip' + (s.kind === 'one' ? ' one' : '')}>${s.kind === 'one' ? 'One-off' : s.every === 'year' ? 'Yearly' : s.every === 'week' ? 'Weekly' : 'Monthly'}</span></span>
-                    <span>${s.kind === 'one' ? (nx ? dlabel(nx) : 'Paid ' + dlabel(s.start)) : nx ? dlabel(nx) : 'Ended'}</span>
-                    <span>${pt ? html`<span class="fin-tag">${pt.name}</span>` : html`<span style="color:var(--muted)">None</span>`}</span>
-                    <span style="text-align:right;font-weight:700">${fm(s.amt)}</span></button>`;
+                  var c = catOf(s.cat), nx = nextCharge(s, today);
+                  var rep = s.kind === 'one' ? 'One-off' : s.every === 'year' ? 'Yearly' : s.every === 'week' ? 'Weekly' : 'Monthly';
+                  var when = s.kind === 'one' ? (nx ? 'Due ' + dlabel(nx) : 'Paid ' + dlabel(s.start)) : nx ? 'Next ' + dlabel(nx) : 'Ended';
+                  return html`<button key=${s.id} type="button" class="fsp-r" onClick=${function () { openSpend(s); }}>
+                    ${ic(c[1], c[2])}
+                    <span class="fsp-n"><b>${s.name}</b><em>${s.cat}</em></span>
+                    <span class="fsp-w"><span class=${'fsp-rep' + (s.kind === 'one' ? ' one' : '')}>${rep}</span><em>${when}</em></span>
+                    <b class="fsp-a">${fm(s.amt)}</b></button>`;
                 })}
                 ${!shown.length ? html`<div style="padding:20px 18px;color:var(--muted);font-size:14px">${F.spends.length ? 'Nothing in this view.' : 'No spend yet.'} <button type="button" class="fin-link" onClick=${function () { openSpend(); }}>+ Add spend</button></div>` : null}
-                ${recs.length ? html`<div class="fin-tr tot"><span>Monthly cost of subscriptions</span><span></span><span></span><span></span><span style="text-align:right">${fm(subTot)}</span></div>` : null}
-              </div></div>
+                ${recs.length ? html`<div class="fsp-tot"><span>Subscriptions per month</span><b>${fm(subTot)}</b></div>` : null}
+              </div>
             </div>
             <div class="fin-card" style="overflow:hidden;margin-top:16px">
               <div class="fin-ch"><b><${SR.Ed} id="finance.h2" def="Money in" />, ${mlabel(mo)}</b><button type="button" class="fin-link" onClick=${function () { openIncome(); }}>+ Add payment</button></div>
@@ -2277,15 +2292,16 @@ window.SR = window.SR || {};
               ${F.pots.map(function (pt) {
                 var pc = pt.goal > 0 ? Math.min(100, (pt.bal || 0) / pt.goal * 100) : 0, ru = pt.rt === 'pct' ? pt.rv + '% of money in' : pt.rt === 'fix' ? fm(pt.rv) + ' each month' : 'No rule yet';
                 var paid = F.spends.filter(function (s) { return s.pot === pt.id && s.kind !== 'one'; }).length;
-                return html`<div key=${pt.id} class="fin-pot" style=${'--pc:' + SPLITC[F.pots.indexOf(pt) % 6]}>${ic(pt.icon || 'coin', '')}<div style="flex:1;min-width:0">
-                  <div style="display:flex;justify-content:space-between;gap:8px"><button type="button" class="fin-pn" onClick=${function () { openPot(pt); }}>${pt.name}</button><b>${fm(pt.bal)}</b></div>
-                  ${pt.goal > 0 ? html`<div class="fin-bar"><i style=${'width:' + pc + '%'}></i></div>` : null}
-                  <div style="display:flex;justify-content:space-between;gap:8px;font-size:12px;color:var(--muted);margin-top:4px"><span>${ru}${setAside(pt, moneyIn) > 0 ? ', ' + fm(setAside(pt, moneyIn)) + ' this month' : ''}${pt.goal > 0 ? '. Goal ' + fm(pt.goal) : ''}${paid ? '. Pays ' + paid + ' subscription' + (paid === 1 ? '' : 's') : ''}</span><button type="button" class="fin-link" onClick=${function () { setMd({ t: 'move', pot: pt, amt: '' }); }}>Adjust</button></div></div></div>`;
+                return html`<div key=${pt.id} class="fpot" style=${'--pc:' + SPLITC[F.pots.indexOf(pt) % 6]}>
+                  <div class="fpot-h">
+                    <span class="fpot-ic">${SR.Icon(pt.icon || 'coin', 17)}</span>
+                    <button type="button" class="fpot-n" onClick=${function () { openPot(pt); }}><b>${pt.name}</b><em>${ru}${setAside(pt, moneyIn) > 0 ? ' · ' + fm(setAside(pt, moneyIn)) + ' this month' : ''}${paid ? ' · pays ' + paid + ' subscription' + (paid === 1 ? '' : 's') : ''}</em></button>
+                    <b class="fpot-v">${fm(pt.bal)}</b>
+                  </div>
+                  ${pt.goal > 0 ? html`<div class="fpot-g"><div class="fpot-bar"><i style=${'width:' + pc + '%'}></i></div><span>${Math.round(pc)}% of ${fm(pt.goal)}</span></div>` : null}
+                  <div class="fpot-f"><button type="button" onClick=${function () { setMd({ t: 'move', pot: pt, amt: '' }); }}>Add or take out</button><button type="button" onClick=${function () { openPot(pt); }}>Edit</button></div>
+                </div>`;
               })}
-            </div>
-            <div class="fin-card" style="padding:18px;margin-top:16px">
-              <div class="fin-ch" style="padding:0 0 6px"><b><${SR.Ed} id="finance.h5" def="Money in by client" /></b></div>
-              ${clientRows.length ? clientRows.map(function (r) { return (function () { var cc = null; clients.forEach(function (c) { if (c.id === r.k) cc = c; }); var top = clientRows[0] ? clientRows[0].v : 1; return html`<div key=${r.k} class="fin-cl">${cc ? SR.ClientMark(cc, 28) : html`<span class="fin-av">${r.n.slice(0, 2).toUpperCase()}</span>`}<div style="flex:1;min-width:0"><div class="fin-clr"><span>${r.n}</span><b>${fm(r.v)}</b></div><div class="fin-clb"><i style=${'width:' + Math.max(4, r.v / top * 100) + '%'}></i></div></div></div>`; })(); }) : html`<div style="font-size:14px;color:var(--muted)">Nothing yet this month.</div>`}
             </div>
           </div>
         </div>
