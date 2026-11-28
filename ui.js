@@ -842,8 +842,7 @@ window.SR = window.SR || {};
     return html`<div>
       <aside aria-label="Task details" class="sr-panel"><div class="sr-pgrip" title="Drag to resize, double-click to reset" onDoubleClick=${function () { document.documentElement.style.removeProperty("--panelw"); try { localStorage.removeItem("sr_panelw"); } catch (x) {} }} onMouseDown=${function (e) { e.preventDefault(); var x0 = e.clientX, w0 = e.currentTarget.parentNode.getBoundingClientRect().width; var mv = function (ev) { var w = Math.max(340, Math.min(window.innerWidth - 80, w0 + (x0 - ev.clientX))); document.documentElement.style.setProperty("--panelw", Math.round(w) + "px"); window.dispatchEvent(new Event("resize")); }; var up = function () { document.removeEventListener("mousemove", mv); document.removeEventListener("mouseup", up); try { localStorage.setItem("sr_panelw", document.documentElement.style.getPropertyValue("--panelw")); } catch (x) {} }; document.addEventListener("mousemove", mv); document.addEventListener("mouseup", up); }}></div>
         <div class="sr-phead tp-head">
-          <span class="tp-cl">${SR.Select ? html`<${SR.Select} value=${t.clientId || ''} w=${260} label="Client" ph="Choose a battlefront" options=${SR.fronts(p.clients).map(function (cl) { return { v: cl.id, l: cl.name }; })} onChange=${function (v) { p.onPatch(t.id, { clientId: v }); }} />` : c.name}${p.where ? html`<small>${p.where}</small>` : null}</span>
-          <span class="tp-st">${SR.Select ? html`<${SR.Select} value=${status} w=${160} label="Status" options=${[{ v: 'planned', l: 'Planned' }, { v: 'doing', l: 'In progress' }, { v: 'done', l: 'Done' }]} onChange=${function (v) { if (v === 'done') p.onPatch(t.id, { done: true }); else p.onPatch(t.id, { done: false, status: v }); }} />` : null}</span>
+          <span class="tp-cl">${SR.Select ? html`<${SR.Select} value=${t.clientId || ''} w=${260} label="Client" ph="Choose a battlefront" options=${SR.fronts(p.clients).map(function (cl) { return { v: cl.id, l: cl.name }; })} onChange=${function (v) { p.onPatch(t.id, { clientId: v }); }} />` : c.name}${p.onOpenClient && t.clientId ? html`<button type="button" class="tp-oc" title="Open in client" aria-label="Open in client" onClick=${function () { p.onOpenClient(t.clientId); }}>↗</button>` : null}</span>
           <button type="button" class="sr-del" onClick=${function () { if (confirmDel) { p.onDelete(t.id); } else { setConfirmDel(true); setTimeout(function () { setConfirmDel(false); }, 3000); } }}>${confirmDel ? 'Sure?' : 'Delete'}</button>
           <button type="button" class="sr-x" onClick=${p.onClose} aria-label="Close">${SR.Icon('close', 18)}</button>
         </div>
@@ -860,25 +859,18 @@ window.SR = window.SR || {};
               ${(function () { var cand = (p.allTasks || []).filter(function (x) { return x.id !== t.id && !x.done && x.clientId === t.clientId && (t.blockedBy || []).indexOf(x.id) < 0 && (x.blockedBy || []).indexOf(t.id) < 0; }).slice(0, 150); if (!cand.length && (t.blockedBy || []).length) return null; return SR.Select ? html`<${SR.Select} value="" ph="Nothing. Add a task" w=${300} label="Add a blocking task" options=${cand.map(function (x) { return { v: String(x.id), l: x.name }; })} onChange=${function (v) { if (+v) p.onPatch(t.id, { blockedBy: (t.blockedBy || []).concat([+v]) }); }} />` : null; })()}</div></div>
           </div>
 
-          ${(t.how && t.how.length) || links.length ? html`<div class="sr-section tp-how">${t.how && t.how.length ? html`<div class="sr-lab">How</div><ol class="sr-steps">${t.how.map(function (h, i) { return html`<li key=${i}>${h}</li>`; })}</ol>` : null}
+          ${p.showHow && ((t.how && t.how.length) || links.length) ? html`<div class="sr-section tp-how">${t.how && t.how.length ? html`<div class="sr-lab">How</div><ol class="sr-steps">${t.how.map(function (h, i) { return html`<li key=${i}>${h}</li>`; })}</ol>` : null}
             ${links.length ? html`<div class="links">${links.map(function (l) { return html`<a key=${l[1]} href=${l[1]} target="_blank" rel="noopener"><span>${l[0]}</span><span aria-hidden="true">↗</span></a>`; })}</div>` : null}</div>` : null}
 
           <div class="sr-section"><div class="tp-sh"><span class="sr-lab">Subitems</span><span class="sr-sub">${subs.length ? subsDone + ' of ' + subs.length + ' done' : ''}</span></div>
+            <div class="tp-subs">
             ${subs.map(function (s, i) {
-              return html`<div key=${i} class=${'sr-subrow' + (s.done ? ' done' : '')}><button type="button" class=${'cb sm' + (s.done ? ' done' : '')} onClick=${function () { if (!s.done) SR.playTick(); p.onToggleSub(t.id, i); }} aria-label=${s.name}><span>${s.done ? '✓' : ''}</span></button><span>${s.name}</span></div>`;
+              return html`<div key=${i} class=${'sr-subrow' + (s.done ? ' done' : '')}><button type="button" class=${'cb sm' + (s.done ? ' done' : '')} onClick=${function () { if (!s.done) SR.playTick(); p.onToggleSub(t.id, i); }} aria-label=${s.name}><span>${s.done ? '✓' : ''}</span></button><span class="tp-sn">${s.name}</span><button type="button" class="tp-sx" title="Delete subitem" aria-label=${'Delete subitem ' + s.name} onClick=${function () { p.onPatch(t.id, { subs: subs.filter(function (z, j) { return j !== i; }) }); }}>×</button></div>`;
             })}
-            <input type="text" class="sr-addsub" placeholder="+ Add subitem, press Enter" value=${p.subDraft} onChange=${function (e) { p.onSubDraft(e.target.value); }} onKeyDown=${function (e) { if (e.key === 'Enter') { e.preventDefault(); p.onAddSub(t.id); } }} /></div>
-
-          <div class="sr-section"><span class="sr-lab">Notes</span>
-            <textarea rows="2" placeholder="Add a note" value=${t.note || ''} onChange=${function (e) { p.onPatch(t.id, { note: e.target.value }); }} class="sr-field tp-note"></textarea></div>
-
-          <div class="sr-section"><span class="sr-lab">Comments</span>
-            ${(t.comments || []).map(function (c2) { return html`<div key=${c2.id} class="sr-cmt"><div class="sr-ch">${SR.Avatar(c2.who, 22)}<b>${c2.who}</b><span>${SR.fmtStamp(c2.ts)}</span></div><div class="sr-ct">${c2.text.split(/(@\w+)/g).map(function (x, i) { return /^@/.test(x) ? html`<mark key=${i}>${x}</mark>` : x; })}</div></div>`; })}
-            <${SR.CommentBox} onSend=${function (txt) { p.onComment(t.id, txt); }} me=${p.me} /></div>
+            <label class="tp-add"><span>+</span><input type="text" placeholder="Add a subitem" value=${p.subDraft} onChange=${function (e) { p.onSubDraft(e.target.value); }} onKeyDown=${function (e) { if (e.key === 'Enter') { e.preventDefault(); p.onAddSub(t.id); } }} /></label></div></div>
         </div>
-        <div class="sr-foot">
-          ${p.onOpenClient ? html`<button type="button" class="sr-open" onClick=${function () { p.onOpenClient(t.clientId); }}>Open in client</button>` : html`<span></span>`}
-          <button type="button" class=${'sr-complete' + (t.done ? ' on' : '')} onClick=${function () { p.onToggle(t.id); }}>${t.done ? 'Done. Mark as not done' : (t.repeat && !t.milestone ? 'Mark done for this round' : 'Mark complete')}</button>
+        <div class="sr-foot tp-foot">
+          <button type="button" class=${'tp-done' + (t.done ? ' on' : '')} onClick=${function () { p.onToggle(t.id); }}>${t.done ? 'Undo, not done yet' : html`<span aria-hidden="true">✓</span> Mark as done`}</button>
         </div>
       </aside>
     </div>`;

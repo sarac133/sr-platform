@@ -278,12 +278,20 @@ window.SR = window.SR || {};
     var sel = custom ? (rule ? '__days' : '__every') : '';
     /* 1106t: frosted dropdowns (SR.Select) when available */
     var pick = function (val, opts, fn, label, w) { if (SR.Select) return html`<${SR.Select} value=${val} label=${label} w=${w || 240} options=${opts.map(function (o) { return { v: o[0], l: o[1] }; })} onChange=${fn} />`; return html`<select value=${val} class=${p.cls || 'sr-field'} aria-label=${label} onChange=${function (e) { fn(e.target.value); }}>${opts.map(function (o) { return html`<option key=${o[0]} value=${o[0]}>${o[1]}</option>`; })}</select>`; };
-    return html`<div class="cadp" style="display:flex;flex-direction:column;gap:6px">
-      ${pick(custom ? '__custom' : v, [['', 'Does not repeat']].concat(SR.CADENCES.map(function (x) { return [x, x]; }), [['__wd', 'Every weekday (Mon to Fri)'], ['__custom', 'Custom…']]), function (x) { if (x === '__custom') set(2, 'week'); else if (x === '__wd') p.onChange('On Mon, Tue, Wed, Thu, Fri'); else p.onChange(x); }, 'Frequency')}
-      ${custom ? pick(sel, [['__every', 'Every N days, weeks or months'], ['__days', 'On specific days of the week']], function (x) { if (x === '__days') p.onChange('On Mon'); else set(2, 'week'); }, 'Repeat by', 260) : null}
-      ${custom && !rule ? html`<div style="display:flex;gap:6px;align-items:center"><span style="font-size:13px;color:var(--muted)">Every</span><input type="number" min="1" max="365" value=${m[1]} aria-label="Number" class=${p.cls || 'sr-field'} style="width:72px" onChange=${function (e) { set(e.target.value, m[2].toLowerCase()); }} />${pick(m[2].toLowerCase(), [['day', 'days'], ['week', 'weeks'], ['month', 'months']], function (x) { set(m[1], x); }, 'Unit', 140)}</div>` : null}
-      ${rule ? html`<div style="display:flex;flex-direction:column;gap:8px"><div role="group" aria-label="Days of the week" style="display:flex;gap:4px">${SR.WD.map(function (n, i) { var on = rule.days.indexOf(i) >= 0; return html`<button key=${n} type="button" aria-pressed=${on ? 'true' : 'false'} title=${n} onClick=${function () { toggle(i); }} style=${'width:34px;height:30px;border-radius:6px;border:1px solid ' + (on ? 'var(--accent)' : 'var(--border)') + ';background:' + (on ? 'var(--accent)' : 'transparent') + ';color:' + (on ? 'var(--accentInk,#fff)' : 'var(--text)') + ';font-size:12px;font-weight:600;cursor:pointer'}>${n.slice(0, 2)}</button>`; })}</div>
-        ${pick(wkMode, WEEKS, function (x) { p.onChange(SR.makeCad(rule.days, x)); }, 'Which weeks', 260)}</div>` : null}
+    /* 1106u: short main list (Bi-weekly = Fortnightly), clean inline Custom editor */
+    var WD5 = 'On Mon, Tue, Wed, Thu, Fri', isWd = v === WD5, cusOn = custom && !isWd;
+    var MAIN = [['', 'Does not repeat'], ['Daily', 'Daily'], ['Weekly', 'Weekly'], ['Fortnightly', 'Bi-weekly'], ['Monthly', 'Monthly'], ['Every 90 days', 'Every 90 days'], ['__wd', 'Every weekday'], ['__custom', 'Custom…']];
+    var mainV = isWd ? '__wd' : cusOn ? '__custom' : v;
+    if (!cusOn && MAIN.every(function (o) { return o[0] !== mainV; })) MAIN.splice(MAIN.length - 1, 0, [v, v]);
+    var segB = function (on, lbl, fn) { return html`<button type="button" class=${on ? 'on' : ''} onClick=${fn}>${lbl}</button>`; };
+    return html`<div class="cadp">
+      ${pick(mainV, MAIN, function (x) { if (x === '__custom') set(2, 'week'); else if (x === '__wd') p.onChange(WD5); else p.onChange(x); }, 'Frequency', 220)}
+      ${cusOn ? html`<div class="cadp-c">
+        <div class="cadp-seg">${segB(!rule, 'Every few', function () { if (rule) set(2, 'week'); })}${segB(!!rule, 'On set days', function () { if (!rule) p.onChange('On Mon'); })}</div>
+        ${!rule ? html`<div class="cadp-row"><span>Every</span><input type="number" min="1" max="365" value=${m[1]} aria-label="Number" class="cadp-n" onChange=${function (e) { set(e.target.value, m[2].toLowerCase()); }} /><div class="cadp-seg sm">${['day', 'week', 'month'].map(function (u) { return segB(m[2].toLowerCase() === u, u + 's', function () { set(m[1], u); }); })}</div></div>`
+          : html`<div class="cadp-days" role="group" aria-label="Days of the week">${SR.WD.map(function (n, i) { var on = rule.days.indexOf(i) >= 0; return html`<button key=${n} type="button" class=${on ? 'on' : ''} aria-pressed=${on ? 'true' : 'false'} title=${n} onClick=${function () { toggle(i); }}>${n.slice(0, 2)}</button>`; })}</div>
+            <div class="cadp-row"><span>Weeks</span>${pick(wkMode, WEEKS, function (x) { p.onChange(SR.makeCad(rule.days, x)); }, 'Which weeks', 240)}</div>`}
+      </div>` : null}
     </div>`;
   };
   /* when a milestone becomes due: "After month N" = start + 30N days, "in N days" = start + N. Conditional ones (goal hit, CPA target) have no date. */
