@@ -2040,7 +2040,14 @@ window.SR = window.SR || {};
     var mlabel = function (mo) { return MN[+mo.slice(5, 7) - 1] + ' ' + mo.slice(0, 4); };
     var dlabel = function (d) { return d ? MS[+d.slice(5, 7) - 1] + ' ' + (+d.slice(8, 10)) : ''; };
     var shift = function (mo, n) { var y = +mo.slice(0, 4), m = +mo.slice(5, 7) - 1 + n; y += Math.floor(m / 12); m = ((m % 12) + 12) % 12; return y + '-' + pad(m + 1); };
-    var CATS = [['Sales tools', 'target', ''], ['Outreach', 'mail', 'b'], ['Calling', 'phone', 'o'], ['Website', 'globe', 'n'], ['Equipment', 'layers', 'n'], ['Other', 'coin', 'n']];
+    var CATS = [['Sales tools', 'target', ''], ['Outreach', 'mail', 'b'], ['Calling', 'phone', 'o'], ['Website', 'web', 'n'], ['Equipment', 'laptop', 'n'], ['Other', 'coins', 'n']];
+    /* 1107d: own duotone icon set for Finance (stroke plus a soft fill layer) */
+    var FI = {target:'<circle fill="currentColor" stroke="none" opacity=".22" cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><path d="M12 12l6.5-6.5M16 5.5h2.5V8"/>',mail:'<rect fill="currentColor" stroke="none" opacity=".22" x="3" y="5.5" width="18" height="13" rx="2.5"/><rect x="3" y="5.5" width="18" height="13" rx="2.5"/><path d="m3.5 7 8.5 6 8.5-6"/>',phone:'<path fill="currentColor" stroke="none" opacity=".22" d="M6.2 3.5h2.6l1.6 4.2-2 1.3a10.5 10.5 0 0 0 5.6 5.6l1.3-2 4.2 1.6v2.6a2 2 0 0 1-2 2A15.4 15.4 0 0 1 4.2 5.5a2 2 0 0 1 2-2Z"/><path d="M6.2 3.5h2.6l1.6 4.2-2 1.3a10.5 10.5 0 0 0 5.6 5.6l1.3-2 4.2 1.6v2.6a2 2 0 0 1-2 2A15.4 15.4 0 0 1 4.2 5.5a2 2 0 0 1 2-2Z"/><path d="M15 3.5a5.5 5.5 0 0 1 5.5 5.5M15 7a2 2 0 0 1 2 2"/>',web:'<rect fill="currentColor" stroke="none" opacity=".22" x="3" y="4.5" width="18" height="15" rx="2.5"/><rect x="3" y="4.5" width="18" height="15" rx="2.5"/><path d="M3 9h18M6 6.8h.01M8.5 6.8h.01M7 13h5M7 16h8"/>',laptop:'<rect fill="currentColor" stroke="none" opacity=".22" x="5" y="5" width="14" height="10" rx="1.8"/><rect x="5" y="5" width="14" height="10" rx="1.8"/><path d="M2.5 18.5h19"/>',coins:'<ellipse fill="currentColor" stroke="none" opacity=".22" cx="10" cy="7" rx="6" ry="2.5"/><ellipse cx="10" cy="7" rx="6" ry="2.5"/><path d="M4 7v4c0 1.4 2.7 2.5 6 2.5s6-1.1 6-2.5V7M4 11v4c0 1.4 2.7 2.5 6 2.5 1 0 2-.1 2.8-.3"/><circle cx="17.5" cy="16.5" r="3.5"/>',receipt:'<path fill="currentColor" stroke="none" opacity=".22" d="M6 3h12v18l-2-1.4-2 1.4-2-1.4-2 1.4-2-1.4L6 21Z"/><path d="M6 3h12v18l-2-1.4-2 1.4-2-1.4-2 1.4-2-1.4L6 21Z"/><path d="M9 8h6M9 12h6M9 16h3"/>',shield:'<path fill="currentColor" stroke="none" opacity=".22" d="M12 3 5 6v5.5c0 4.3 2.9 7.8 7 9.5 4.1-1.7 7-5.2 7-9.5V6Z"/><path d="M12 3 5 6v5.5c0 4.3 2.9 7.8 7 9.5 4.1-1.7 7-5.2 7-9.5V6Z"/><path d="m9 12 2.2 2.2L15.2 10"/>',stack:'<path fill="currentColor" stroke="none" opacity=".22" d="m12 3.5 9 4.5-9 4.5L3 8Z"/><path d="m12 3.5 9 4.5-9 4.5L3 8Z"/><path d="m3 12 9 4.5 9-4.5M3 16l9 4.5 9-4.5"/>',wallet:'<path fill="currentColor" stroke="none" opacity=".22" d="M4 7.5h15.5A1.5 1.5 0 0 1 21 9v9.5a1.5 1.5 0 0 1-1.5 1.5h-14A1.5 1.5 0 0 1 4 18.5Z"/><path d="M4 7.5h15.5A1.5 1.5 0 0 1 21 9v9.5a1.5 1.5 0 0 1-1.5 1.5h-14A1.5 1.5 0 0 1 4 18.5V6a2 2 0 0 1 2-2h11"/><path d="M16.5 13.8h.01"/>',piggy:'<path fill="currentColor" stroke="none" opacity=".22" d="M5 11.5a7 6 0 0 1 12.6-3.4L20 7.5v4l1 .5v3l-2 .5a7 6 0 0 1-2.5 2.6V20h-3v-1.2a8 8 0 0 1-3 0V20h-3v-2a6 6 0 0 1-2.5-6.5Z"/><path d="M5 11.5a7 6 0 0 1 12.6-3.4L20 7.5v4l1 .5v3l-2 .5a7 6 0 0 1-2.5 2.6V20h-3v-1.2a8 8 0 0 1-3 0V20h-3v-2a6 6 0 0 1-2.5-6.5Z"/><path d="M10 7.2h3.5M16 11h.01"/>',mega:'<path fill="currentColor" stroke="none" opacity=".22" d="M4 10v4h3l8 4.5V5.5L7 10Z"/><path d="M4 10v4h3l8 4.5V5.5L7 10Z"/><path d="M7 14l1.2 5H10M18.5 9.5a3 3 0 0 1 0 5"/>',plane:'<path fill="currentColor" stroke="none" opacity=".22" d="M21 4 3 11l7 2.5L12.5 21Z"/><path d="M21 4 3 11l7 2.5L12.5 21Z"/><path d="M10 13.5 21 4"/>',in:'<path fill="currentColor" stroke="none" opacity=".22" d="M4 14h4l1.5 2.5h5L16 14h4v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2Z"/><path d="M4 14h4l1.5 2.5h5L16 14h4M4 14v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4M12 3.5v8M8.5 8l3.5 3.5L15.5 8"/>',out:'<rect fill="currentColor" stroke="none" opacity=".22" x="3" y="5.5" width="18" height="13" rx="2.5"/><rect x="3" y="5.5" width="18" height="13" rx="2.5"/><path d="M3 10h18M7 15h3"/>',pro:'<path fill="currentColor" stroke="none" opacity=".22" d="M3.5 20V17.5L9 12l3.5 3.5 8-8V20Z"/><path d="M3.5 17.5 9 12l3.5 3.5 8-8"/><path d="M15 7.5h5.5V13"/>'};
+    var fiSvg = function (k, sz) { return html`<svg width=${sz || 18} height=${sz || 18} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" dangerouslySetInnerHTML=${{ __html: FI[k] || FI.coins }}></svg>`; };
+    var potIc = function (pt) { var n = String(pt.name || '').toLowerCase();
+      if (/tax|vat|mva|invoice/.test(n)) return 'receipt'; if (/buffer|emergenc|safety|reserve/.test(n)) return 'shield'; if (/tool|software|saas|app/.test(n)) return 'stack';
+      if (/salar|wage|pay|owner/.test(n)) return 'wallet'; if (/sav|goal|fund/.test(n)) return 'piggy'; if (/market|ads|advert/.test(n)) return 'mega'; if (/travel|trip/.test(n)) return 'plane';
+      return ({ doc: 'receipt', shield: 'shield', layers: 'stack' })[pt.icon] || 'coins'; };
     var catOf = function (n) { for (var i = 0; i < CATS.length; i++) if (CATS[i][0] === n) return CATS[i]; return CATS[5]; };
     var SPLITC = ['#3B6FD4', '#6FBF3B', '#C77700', '#8B5CF6', '#0891B2', '#9AA3B2'];
 
@@ -2140,7 +2147,7 @@ window.SR = window.SR || {};
       if (where.length > 5) { var rest = where.slice(5).reduce(function (a, x) { return a + x.v; }, 0); where = where.slice(0, 5); where.push({ n: 'Other', v: rest }); }
       var whereTot = where.reduce(function (a, x) { return a + x.v; }, 0);
 
-      var ic = function (name, cls) { return html`<span class=${'fin-ic' + (cls ? ' ' + cls : '')}>${SR.Icon(name, 18)}</span>`; };
+      var ic = function (name, cls) { return html`<span class=${'fin-ic' + (cls ? ' ' + cls : '')}>${FI[name] ? fiSvg(name, 18) : SR.Icon(name, 18)}</span>`; };
       var btn = function (label, fn, primary) { return html`<button type="button" class=${'fin-btn' + (primary ? ' pri' : '')} onClick=${fn}>${label}</button>`; };
 
       /* ---- modals ---- */
@@ -2226,12 +2233,7 @@ window.SR = window.SR || {};
 
       /* ---- page ---- */
       /* 1107b: each number has its own colour and drawn icon */
-      var KI = {
-        in: html`<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v11"/><path d="M7.5 9.5 12 14l4.5-4.5"/><path d="M4 14v3.5A2.5 2.5 0 0 0 6.5 20h11a2.5 2.5 0 0 0 2.5-2.5V14"/></svg>`,
-        out: html`<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5.5" width="18" height="13" rx="2.5"/><path d="M3 10h18"/><path d="M7 15h3"/></svg>`,
-        pot: html`<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="4" width="17" height="15" rx="3"/><circle cx="12" cy="11.5" r="3.5"/><path d="M12 8v1M12 14v1M15.5 11.5h-1M9.5 11.5h-1"/><path d="M7 19v1.5M17 19v1.5"/></svg>`,
-        pro: html`<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 17.5 9 12l3.5 3.5 8-8"/><path d="M15 7.5h5.5V13"/></svg>`
-      };
+      var KI = { in: fiSvg('in', 22), out: fiSvg('out', 22), pot: fiSvg('coins', 22), pro: fiSvg('pro', 22) };
       var kpi = function (k, color, label, val, neg) { return html`<div class=${'fin-card fin-kpi fk-' + k} style=${'--fk:' + color}><span class="fk-ic">${KI[k]}</span><div style="min-width:0"><span class="fin-lb"><${SR.Ed} id=${"finance.k." + label} def=${label} /></span><b class=${neg ? 'neg' : ''}>${val}</b></div></div>`; };
       var openSpend = function (s) { setMd({ t: 'spend', f: s ? Object.assign({}, s) : { kind: 'rec', every: 'month', start: today, cat: 'Sales tools', pot: F.pots[2] ? F.pots[2].id : '' } }); };
       var openIncome = function (x) { setMd({ t: 'income', f: x ? Object.assign({}, x) : { date: mo === today.slice(0, 7) ? today : mo + '-01', client: '' } }); };
@@ -2294,7 +2296,7 @@ window.SR = window.SR || {};
                 var paid = F.spends.filter(function (s) { return s.pot === pt.id && s.kind !== 'one'; }).length;
                 return html`<div key=${pt.id} class="fpot" style=${'--pc:' + SPLITC[F.pots.indexOf(pt) % 6]}>
                   <div class="fpot-h">
-                    <span class="fpot-ic">${SR.Icon(pt.icon || 'coin', 17)}</span>
+                    <span class="fpot-ic">${fiSvg(potIc(pt), 18)}</span>
                     <button type="button" class="fpot-n" onClick=${function () { openPot(pt); }}><b>${pt.name}</b><em>${ru}${setAside(pt, moneyIn) > 0 ? ' · ' + fm(setAside(pt, moneyIn)) + ' this month' : ''}${paid ? ' · pays ' + paid + ' subscription' + (paid === 1 ? '' : 's') : ''}</em></button>
                     <b class="fpot-v">${fm(pt.bal)}</b>
                   </div>
