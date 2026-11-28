@@ -2792,3 +2792,42 @@ button.ac-chip{cursor:pointer}
 .tp-na:active,.tp-done:active{transform:scale(.97)}
 .tp-na.on{color:var(--muted)}
 .sr-ptitle[readonly]{cursor:default}
+
+/* ===== 1107b: Finance in the glass look. Each number has its own colour and icon ===== */
+.fin-kpi{position:relative;overflow:hidden;padding:18px 20px;gap:14px}
+.fin-kpi::before{content:"";position:absolute;inset:0;background:radial-gradient(120% 90% at 0% 0%,color-mix(in srgb,var(--fk) 16%,transparent),transparent 60%);pointer-events:none}
+.fin-kpi > *{position:relative}
+.fk-ic{width:44px;height:44px;border-radius:13px;display:inline-flex;align-items:center;justify-content:center;flex:none;color:var(--fk);background:color-mix(in srgb,var(--fk) 15%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--fk) 28%,transparent)}
+.fin-kpi .fin-lb{font-size:12px;font-weight:600;letter-spacing:0;text-transform:none;color:var(--muted)}
+.fin-kpi b{font-size:27px;margin-top:2px;color:var(--text)}
+.fin-kpi.fk-in b{color:#3FB07A}.fin-kpi b.neg{color:#E5534B}
+.fin-ch{padding:16px 18px 12px}.fin-ch b{font-size:15px;font-weight:700}
+.fin-seg{background:var(--g-field);border:1px solid var(--g-line)}
+.fin-seg button.on{background:var(--g-raise,rgba(255,255,255,.1));box-shadow:var(--g-hi)}
+.fin-tr{border-top:1px solid var(--g-line);padding:11px 18px;transition:background-color .15s var(--ease)}
+.fin-tr.h{background:transparent;font-size:11.5px;font-weight:500;letter-spacing:0;text-transform:none;color:var(--muted);padding:6px 18px 8px;border-top:0;border-bottom:1px solid var(--g-line)}
+.fin-tr.h + .fin-tr{border-top:0}
+button.fin-tr:hover,.fin-pay:hover{background:var(--g-hover)}
+.fin-tr.tot{background:transparent;border-top:1px solid var(--g-line2);color:var(--muted);font-weight:600}.fin-tr.tot span:last-child{color:var(--text)}
+.fin-nm .fin-ic{width:34px;height:34px;border-radius:10px;background:var(--g-field);color:var(--muted);box-shadow:inset 0 0 0 1px var(--g-line)}
+.fin-chip{background:color-mix(in srgb,#3FB07A 14%,transparent);color:#3FB07A}.fin-chip.one{background:var(--g-field);color:var(--muted)}
+.fin-tag{background:var(--g-field);border:1px solid var(--g-line)}
+.fin-pay{border-top:1px solid var(--g-line);padding:10px 18px;gap:12px;transition:background-color .15s var(--ease)}
+.fin-pay .sr-cmark,.fin-cl .sr-cmark{flex:none}
+.fin-pay b{font-weight:600}
+.fin-amt{color:#3FB07A;font-weight:700!important}
+.fin-av{background:var(--g-field);box-shadow:inset 0 0 0 1px var(--g-line);border-radius:10px}
+.fin-split{height:14px;border-radius:8px;gap:3px;background:var(--g-field)}.fin-split i{border-radius:4px}
+.fin-lg{gap:10px;padding:7px 0;border-top:1px solid var(--g-line)}.fin-lg:first-child{border-top:0}
+.fin-lg > span:first-child{flex:1;display:flex;align-items:center;min-width:0}
+.fin-pc{font-size:12px;color:var(--muted);min-width:36px;text-align:right}
+.fin-lg b{min-width:64px;text-align:right;font-weight:600}
+.fin-dot{width:10px;height:10px;border-radius:3px}
+.fin-pot{gap:12px;padding:12px;margin-top:8px;border:1px solid var(--g-line);border-radius:14px;background:var(--g-field);align-items:center}
+.fin-pot .fin-ic{width:38px;height:38px;border-radius:11px;color:var(--pc);background:color-mix(in srgb,var(--pc) 15%,transparent)}
+.fin-pot b{font-size:15px}
+.fin-bar{height:6px;background:color-mix(in srgb,var(--pc,#3FB07A) 14%,transparent)}.fin-bar i{background:var(--pc,#3FB07A)}
+.fin-cl{border-top:0;padding:7px 0;gap:12px}
+.fin-clr{display:flex;justify-content:space-between;gap:8px;font-size:13.5px}.fin-clr b{font-weight:600}
+.fin-clb{height:4px;border-radius:3px;background:var(--g-field);margin-top:6px;overflow:hidden}.fin-clb i{display:block;height:100%;border-radius:3px;background:#3FB07A;opacity:.8}
+.fin-link{color:var(--text);opacity:.75}.fin-link:hover{opacity:1;text-decoration:none}

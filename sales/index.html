@@ -530,6 +530,78 @@ html.embed{background:transparent!important}
 .cb-opt.on .oi{background:var(--c);color:#fff}
 @media (max-width:760px){.cb-sheet{top:auto;bottom:0!important;left:0;transform:none;width:100%;max-height:86vh;grid-template-columns:1fr;border-radius:20px 20px 0 0!important;animation:none}.cb-choice{grid-template-columns:1fr}.cb-sr{padding-right:0}}
 @media (prefers-reduced-motion:reduce){.cb-sheet,.cb-ov{animation:none!important}}
+#sr-undone{position:fixed;left:50%;bottom:24px;transform:translate(-50%,12px);padding:9px 16px;border-radius:12px;background:var(--g-pop);border:1px solid var(--g-line2);box-shadow:var(--g-shpop);-webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px);color:var(--s-text);font-size:13px;font-weight:600;opacity:0;pointer-events:none;z-index:4000;transition:opacity .2s var(--ease),transform .35s var(--spring)}
+#sr-undone.on{opacity:1;transform:translate(-50%,0)}
+/* 1107b: list pop-ups (Overview Booked / Intro held / Proposal held, Goals no-show review) in the Add lead style */
+.ls-btn{display:inline-flex;align-items:center;gap:5px;margin-left:8px;padding:2px 9px 2px 7px;border-radius:999px;border:1px solid var(--g-line2);background:var(--g-field);color:var(--s-text2);font-family:inherit;font-size:11px;font-weight:600;cursor:pointer;vertical-align:1px;transition:background-color .15s var(--ease),color .15s var(--ease),transform .4s var(--spring)}
+.ls-btn:hover{background:var(--g-hover);color:var(--s-text)}
+.ls-btn:active{transform:scale(.94);transition-duration:.08s}
+.ls-btn svg{opacity:.8}
+.ls-modal{width:820px}
+.ls-title{font-size:18px;font-weight:700;color:var(--s-text)}
+.ls-chip{font-size:11px;font-weight:600;color:var(--s-muted);padding:4px 10px;border-radius:999px;background:var(--pc-field);border:1px solid var(--pc-line2);margin-left:4px;white-space:nowrap}
+.ls-n{font-size:13px;font-weight:700;color:var(--s-text2);margin-left:2px;white-space:nowrap}
+.ls-weeks{margin-top:14px;overflow-x:auto;scrollbar-width:none}
+.ls-weeks button{background:transparent;color:var(--s-muted);white-space:nowrap}
+.ls-weeks button.on{background:var(--pc-btn);color:var(--pc-btnt)}
+.ls-row{display:grid;grid-template-columns:minmax(0,1.5fr) 96px 96px minmax(0,1.1fr) minmax(0,1fr);gap:12px;align-items:center;padding:8px 10px;border-radius:10px}
+.ls-row.ls-ns{grid-template-columns:minmax(0,1.5fr) 110px minmax(0,1.6fr) minmax(0,1fr)}
+.ls-th{margin-top:14px;font-size:11px;font-weight:600;color:var(--s-faint);padding-top:0;padding-bottom:6px;border-bottom:1px solid var(--pc-line2);border-radius:0}
+.ls-list{display:flex;flex-direction:column;gap:2px;margin-top:6px;max-height:min(56vh,520px);overflow-y:auto;overflow-x:hidden}
+.ls-list .ls-row:hover{background:var(--pc-field)}
+.ls-nm{all:unset;display:flex;flex-direction:column;min-width:0;cursor:pointer}
+div.ls-nm{cursor:default}
+.ls-nm b{font-size:13px;font-weight:600;color:var(--s-text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ls-nm small{font-size:11px;color:var(--s-faint);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+button.ls-nm:hover b{text-decoration:underline;text-underline-offset:3px}
+.ls-d{font-size:12px;color:var(--s-text2);white-space:nowrap}
+.ls-res{justify-self:start;display:inline-flex;align-items:center;gap:7px;padding:5px 11px;border-radius:999px;border:1px solid color-mix(in srgb,currentColor 35%,transparent);background:color-mix(in srgb,currentColor 10%,transparent);font-family:inherit;font-size:12px;font-weight:700;white-space:nowrap;transition:background-color .15s var(--ease),transform .4s var(--spring)}
+.ls-res:hover{background:color-mix(in srgb,currentColor 18%,transparent)}
+.ls-res:active{transform:scale(.95);transition-duration:.08s}
+.ls-res i{width:6px;height:6px;border-radius:50%}
+.ls-stage{justify-self:start;font-size:11px;font-weight:700;padding:3px 9px;border-radius:999px;background:color-mix(in srgb,currentColor 12%,transparent);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.ls-note{font-size:11px;color:var(--s-faint);text-align:right}
+.ls-ask{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:2px 10px 8px;padding:10px 12px;border-radius:12px;background:rgba(232,147,90,.07);border:1px solid rgba(232,147,90,.3)}
+.ls-ask span{font-size:12px;font-weight:700;color:var(--s-orange)}
+.ls-ask input{background:var(--pc-field);border:1px solid var(--pc-line);color:var(--s-text);padding:6px 9px;border-radius:9px;font-family:inherit;font-size:12px;color-scheme:dark}
+:root[data-theme="light"] .ls-ask input{color-scheme:light}
+.ls-ask button{font-family:inherit;font-size:12px;font-weight:600;padding:6px 12px;border-radius:9px;border:1px solid var(--pc-line);background:var(--pc-field);color:var(--s-text2);cursor:pointer}
+.ls-ask .ls-ok{background:var(--pc-btn);color:var(--pc-btnt);border-color:transparent;font-weight:700}
+.ls-empty{padding:28px;text-align:center;font-size:13px;color:var(--s-faint)}
+.ls-foot{margin-top:12px;padding-top:12px;border-top:1px solid var(--pc-line2);font-size:11px;color:var(--s-faint)}
+@media (max-width:700px){.ls-row{grid-template-columns:minmax(0,1fr) auto}.ls-row > :nth-child(2),.ls-row > :nth-child(3),.ls-row > :nth-child(5){display:none}.ls-row.ls-ns > :nth-child(3){display:inline-flex}.ls-row.ls-ns > :nth-child(4){display:none}.ls-row.ls-ns{grid-template-columns:minmax(0,1fr) auto}}
+/* 1107b: Call Out Box step 2 and the fields after it, same look as step 1 */
+.cb-crumb{--c:var(--s-muted);display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.cb-crumb.cbc-none{--c:var(--s-faint)}.cb-crumb.cbc-other{--c:var(--s-gold)}.cb-crumb.cbc-owner{--c:var(--s-green)}
+.cb-crumb .ic{width:32px;height:32px;border-radius:10px;display:flex;align-items:center;justify-content:center;color:var(--c);background:color-mix(in srgb,var(--c) 16%,transparent)}
+.cb-crumb .ic svg{width:18px;height:18px}
+.cb-crumb b{font-size:15px;font-weight:700;color:var(--s-text)}
+.cb-qs{font-size:13px;color:var(--s-muted)}
+.cb-bk{width:30px;height:30px;border-radius:50%;border:1px solid var(--g-line);background:var(--g-field);color:var(--s-muted);cursor:pointer;display:flex;align-items:center;justify-content:center;transition:background-color .15s var(--ease),color .15s var(--ease)}
+.cb-bk:hover{background:var(--g-hover);color:var(--s-text)}
+.cb-opt .ef{font-size:11px}
+.cb-fld{margin-top:14px;gap:7px}
+.cb-fld > span{font-size:12px;font-weight:600;color:var(--s-muted)}
+.cb-fld input,.cb-chips input{background:var(--g-field);border:1px solid var(--g-line);border-radius:10px;padding:9px 12px;transition:border-color .15s var(--ease),box-shadow .2s var(--ease)}
+.cb-fld input:focus,.cb-chips input:focus{outline:none;border-color:var(--g-line2);box-shadow:0 0 0 3px rgba(255,255,255,.06)}
+.cb-chips{gap:6px}
+.cb-chips .cbk{background:var(--g-field)!important;border:1px solid var(--g-line)!important;border-radius:11px;padding:7px 12px;transition:background-color .15s var(--ease),transform .4s var(--spring)}
+.cb-chips .cbk:hover{background:var(--g-hover)!important}
+.cb-chips .cbk:active{transform:scale(.95);transition-duration:.08s}
+.cb-chips .cbk.on{background:var(--pc-btn)!important;border-color:transparent!important}
+.cb-chips .cbk.on b,.cb-chips .cbk.on small{color:var(--pc-btnt)}
+.cb-tick{gap:10px;margin-top:14px;user-select:none}
+.cb-tick .sw{width:34px;height:20px;border-radius:999px;background:var(--g-field);border:1px solid var(--g-line2);position:relative;flex:none;transition:background-color .2s var(--ease)}
+.cb-tick .sw i{position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:var(--s-muted);transition:transform .35s var(--spring),background-color .2s var(--ease)}
+.cb-tick.on .sw{background:var(--s-green);border-color:transparent}
+.cb-tick.on .sw i{transform:translateX(14px);background:#fff}
+.cb-foot{margin-top:18px;padding-top:14px;border-top:1px solid var(--g-line)}
+.cb-note{font-size:11px;color:var(--s-faint)}
+.cb-save{background:var(--pc-btn);color:var(--pc-btnt);padding:9px 22px;border-radius:11px;transition:opacity .15s var(--ease),transform .4s var(--spring)}
+.cb-save:hover{opacity:.92}
+.cb-save:active{transform:scale(.96);transition-duration:.08s}
+.cb-save.off{opacity:.35;cursor:not-allowed}
+.cb-foot .sv-ghost{border-radius:11px;padding:9px 16px}
 </style>
 <script>
 (function(){function t(){var v=null;try{v=localStorage.getItem('sr_theme')}catch(e){}if(v!=='dark'&&v!=='light')v=(window.matchMedia&&matchMedia('(prefers-color-scheme: light)').matches)?'light':'dark';document.documentElement.setAttribute('data-theme',v)}t();window.addEventListener('storage',t);if(window.matchMedia)matchMedia('(prefers-color-scheme: dark)').addEventListener('change',t)})();
@@ -595,93 +667,63 @@ html.embed{background:transparent!important}
 </sc-if>
 
 <sc-if value="{{ nsOpen }}" hint-placeholder-val="{{ false }}">
-  <div style="position: fixed; inset: 0; background: rgba(5,8,11,0.72); z-index: 2900; display: flex; align-items: center; justify-content: center; padding: 16px;" onClick="{{ nsClose }}">
-    <div style="width: 100%; max-width: 820px; max-height: 88vh; overflow-y: auto; background: var(--s-bg); border: 1px solid var(--s-border); border-radius: 14px; box-shadow: 0 20px 60px rgba(0,0,0,0.5);" onClick="{{ stopPropagation }}">
-      <div style="padding: 18px 20px; border-bottom: 1px solid var(--s-card3); display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap;">
-        <div>
-          <div style="font-size: 17px; font-weight: 700; color: var(--s-text);">{{ nsTitle }}</div>
-          <div style="font-size: 12px; color: var(--s-muted); margin-top: 3px;">Click a box to change the result. It saves to the person's card.</div>
-        </div>
-        <div style="display: flex; align-items: flex-start; gap: 14px;">
-          <div style="display: flex; flex-direction: column; align-items: flex-end; gap: 2px;">
-            <span style="font-size: 26px; font-weight: 800; color: var(--s-red);">{{ nsRate }}</span>
-            <span style="font-size: 12px; color: var(--s-muted);">{{ nsRateNote }}</span>
-          </div>
-          <button onClick="{{ nsClose }}" style="background: none; border: none; color: var(--s-muted); cursor: pointer; font-size: 20px; font-family: inherit;" style-hover="color: var(--s-text);">✕</button>
-        </div>
+  <div class="pc-ov" onClick="{{ nsClose }}" style="z-index: 2900;">
+    <div class="pc-modal pc-compact ls-modal" onClick="{{ stopPropagation }}">
+      <div class="pc-mh">
+        <div class="ls-title">{{ nsTitle }}</div>
+        <span class="ls-chip">{{ nsPeriod }}</span><span class="ls-n" style="color: var(--s-red);">{{ nsRate }}</span>
+        <div style="flex: 1;"></div>
+        <button class="pc-ib" title="Close" onClick="{{ nsClose }}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6 6 18"></path></svg></button>
       </div>
-      <div style="display: flex; gap: 4px; padding: 12px 20px; border-bottom: 1px solid var(--s-card2); flex-wrap: wrap;">
-        <sc-for list="{{ nsWeeks }}" as="w" hint-placeholder-count="5">
-          <button onClick="{{ w.pick }}" style="flex: 1 1 120px; text-align: left; font-family: inherit; cursor: pointer; padding: 8px 10px; border-radius: 8px; background: {{ w.bg }}; border: 1px solid {{ w.border }}; display: flex; flex-direction: column; gap: 2px;">
-            <span style="font-size: 11px; font-weight: 700; color: {{ w.color }};">{{ w.label }}</span>
-            <span style="font-size: 10px; color: var(--s-faint);">{{ w.dates }}</span>
-            <span style="font-size: 12px; font-weight: 700; color: {{ w.statColor }};">{{ w.stat }}</span>
-          </button>
-        </sc-for>
+      <div class="pc-seg ls-weeks">
+        <sc-for list="{{ nsWeeks }}" as="w" hint-placeholder-count="5"><button onClick="{{ w.pick }}" class="{{ w.cls }}" title="{{ w.stat }}">{{ w.label }}</button></sc-for>
       </div>
+      <div class="ls-row ls-th ls-ns"><span>Person</span><span>Call</span><span>Result</span><span></span></div>
+      <div class="ls-list">
       <sc-for list="{{ nsRows }}" as="r" hint-placeholder-count="4">
-        <div style="border-top: 1px solid var(--s-card2);">
-          <div style="display: grid; grid-template-columns: 34px minmax(0,1.3fr) 100px minmax(0,1.2fr) minmax(0,0.9fr); gap: 12px; align-items: center; padding: 10px 20px; opacity: {{ r.opacity }};">
-            <button onClick="{{ r.cycle }}" title="{{ r.tip }}" style="width: 28px; height: 28px; border-radius: 7px; font-family: inherit; font-size: 14px; font-weight: 800; display: flex; align-items: center; justify-content: center; cursor: {{ r.cursor }}; background: {{ r.boxBg }}; border: 1.5px solid {{ r.boxBorder }}; color: {{ r.boxColor }}; padding: 0;">{{ r.mark }}</button>
-            <div style="min-width: 0;">
-              <div style="font-size: 13px; font-weight: 600; color: var(--s-text);">{{ r.name }}</div>
-              <div style="font-size: 11px; color: var(--s-faint);">{{ r.company }}</div>
-            </div>
-            <span style="font-size: 12px; color: var(--s-text2);">{{ r.date }}</span>
-            <span style="font-size: 12px; font-weight: 700; color: {{ r.resColor }};">{{ r.result }}</span>
-            <span style="font-size: 11px; color: var(--s-faint); text-align: right;">{{ r.note }}</span>
-          </div>
-          <sc-if value="{{ r.asking }}" hint-placeholder-val="{{ false }}">
-            <div style="margin: 0 20px 12px 66px; padding: 10px 12px; background: rgba(224,138,90,0.07); border: 1px solid rgba(224,138,90,0.35); border-radius: 8px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
-              <span style="font-size: 12px; color: var(--s-orange); font-weight: 700;">New call time:</span>
-              <input type="date" value="{{ r.askDate }}" onChange="{{ r.onAskDate }}" style="background: var(--s-card2); border: 1px solid var(--s-border); color: var(--s-text); padding: 6px 8px; border-radius: 6px; font-family: inherit; font-size: 12px;">
-              <input type="time" value="{{ r.askTime }}" onChange="{{ r.onAskTime }}" style="background: var(--s-card2); border: 1px solid var(--s-border); color: var(--s-text); padding: 6px 8px; border-radius: 6px; font-family: inherit; font-size: 12px;">
-              <button onClick="{{ r.saveTime }}" style="font-family: inherit; font-size: 12px; font-weight: 700; background: var(--s-orange); color: var(--s-bg); border: none; border-radius: 6px; padding: 6px 12px; cursor: pointer;">Save time</button>
-              <button onClick="{{ r.noTime }}" style="font-family: inherit; font-size: 12px; font-weight: 600; background: transparent; color: var(--s-orange); border: 1px solid rgba(224,138,90,0.5); border-radius: 6px; padding: 6px 12px; cursor: pointer;">No new time booked yet</button>
-              <sc-if value="{{ r.canRecycle }}" hint-placeholder-val="{{ false }}"><button onClick="{{ r.notInterested }}" title="Moves the card to Closed Lost and a copy to Recycle" style="font-family: inherit; font-size: 12px; font-weight: 600; background: transparent; color: var(--s-red); border: 1px solid rgba(245,118,109,0.5); border-radius: 6px; padding: 6px 12px; cursor: pointer;">Not interested · Recycle</button></sc-if>
-            </div>
-          </sc-if>
+        <div class="ls-row ls-ns" style="opacity: {{ r.opacity }};">
+          <div class="ls-nm"><b>{{ r.name }}</b><small>{{ r.company }}</small></div>
+          <span class="ls-d">{{ r.date }}</span>
+          <button class="ls-res" onClick="{{ r.cycle }}" title="{{ r.tip }}" style="color: {{ r.resColor }}; cursor: {{ r.cursor }};"><i style="background: {{ r.resColor }};"></i>{{ r.result }}</button>
+          <span class="ls-note">{{ r.note }}</span>
         </div>
+        <sc-if value="{{ r.asking }}" hint-placeholder-val="{{ false }}">
+          <div class="ls-ask"><span>New call time</span><input type="date" value="{{ r.askDate }}" onChange="{{ r.onAskDate }}"><input type="time" value="{{ r.askTime }}" onChange="{{ r.onAskTime }}"><button class="ls-ok" onClick="{{ r.saveTime }}">Save time</button><button onClick="{{ r.noTime }}">No new time yet</button><sc-if value="{{ r.canRecycle }}" hint-placeholder-val="{{ false }}"><button onClick="{{ r.notInterested }}" title="Moves the card to Closed Lost and a copy to Recycle">Not interested</button></sc-if></div>
+        </sc-if>
       </sc-for>
-      <sc-if value="{{ nsEmpty }}" hint-placeholder-val="{{ false }}"><div style="padding: 30px; text-align: center; font-size: 13px; color: var(--s-faint);">No calls booked this month for this channel.</div></sc-if>
-      <div style="padding: 12px 20px; border-top: 1px solid var(--s-card3); display: flex; gap: 16px; flex-wrap: wrap; font-size: 11px; color: var(--s-muted); align-items: center;">
-        <span style="display: flex; align-items: center; gap: 6px;"><span style="width: 18px; height: 18px; border-radius: 5px; background: var(--s-red); color: var(--s-bg); font-size: 10px; font-weight: 800; display: flex; align-items: center; justify-content: center;">✕</span>No-show · counts</span>
-        <span style="display: flex; align-items: center; gap: 6px;"><span style="width: 18px; height: 18px; border-radius: 5px; background: var(--s-orange); color: var(--s-bg); font-size: 10px; font-weight: 800; display: flex; align-items: center; justify-content: center;">⊘</span>Cancelled · not counted</span>
-        <span style="display: flex; align-items: center; gap: 6px;"><span style="width: 18px; height: 18px; border-radius: 5px; background: var(--s-green); color: var(--s-bg); font-size: 10px; font-weight: 800; display: flex; align-items: center; justify-content: center;">✓</span>Showed</span>
-        <span style="display: flex; align-items: center; gap: 6px;"><span style="width: 18px; height: 18px; border-radius: 5px; border: 1.5px dashed var(--s-border); color: var(--s-faint); font-size: 10px; font-weight: 800; display: flex; align-items: center; justify-content: center;">🔒</span>Upcoming · locked</span>
       </div>
+      <sc-if value="{{ nsEmpty }}" hint-placeholder-val="{{ false }}"><div class="ls-empty">No calls booked this month for this channel.</div></sc-if>
+      <div class="ls-foot">Click a result to change it. It saves to the person's card.</div>
     </div>
   </div>
 </sc-if>
 
 <sc-if value="{{ bkOpen }}" hint-placeholder-val="{{ false }}">
-  <div style="position: fixed; inset: 0; background: rgba(5,8,11,0.72); z-index: 2900; display: flex; align-items: center; justify-content: center; padding: 16px;" onClick="{{ bkClose }}">
-    <div style="width: 100%; max-width: 820px; max-height: 88vh; overflow-y: auto; background: var(--s-bg); border: 1px solid var(--s-border); border-radius: 14px; box-shadow: 0 20px 60px rgba(0,0,0,0.5);" onClick="{{ stopPropagation }}">
-      <div style="padding: 18px 20px; border-bottom: 1px solid var(--s-card3); display: flex; justify-content: space-between; align-items: flex-start; gap: 12px;">
-        <div>
-          <div style="font-size: 17px; font-weight: 700; color: var(--s-text);">{{ bkTitle }}</div>
-          <div style="font-size: 12px; color: var(--s-muted); margin-top: 3px;">{{ bkSub }}</div>
-          <div style="font-size: 12px; font-weight: 700; color: var(--s-text2); margin-top: 8px;">{{ bkSummary }}</div>
-        </div>
-        <button onClick="{{ bkClose }}" style="background: none; border: none; color: var(--s-muted); cursor: pointer; font-size: 20px; font-family: inherit;" style-hover="color: var(--s-text);">✕</button>
+  <div class="pc-ov" onClick="{{ bkClose }}" style="z-index: 2900;">
+    <div class="pc-modal pc-compact ls-modal" onClick="{{ stopPropagation }}">
+      <div class="pc-mh">
+        <div class="ls-title">{{ bkTitle }}</div>
+        <span class="ls-chip">{{ bkPeriod }}</span><span class="ls-n">{{ bkCount }}</span>
+        <div style="flex: 1;"></div>
+        <button class="pc-ib" title="Close" onClick="{{ bkClose }}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6 6 18"></path></svg></button>
       </div>
-      <div style="display: grid; grid-template-columns: minmax(0,1.4fr) 100px 100px minmax(0,1fr) minmax(0,1fr); gap: 12px; padding: 8px 20px; font-size: 10px; color: var(--s-faint); text-transform: uppercase; letter-spacing: 0.9px; background: var(--s-bg);">
-        <span>Person</span><span>Booked on</span><span>Disc call</span><span>Result</span><span>Stage now</span>
-      </div>
+      <div class="ls-row ls-th"><span>Person</span><span>Booked on</span><span>{{ bkCallLabel }}</span><span>Result</span><span>Stage now</span></div>
+      <div class="ls-list">
       <sc-for list="{{ bkRows }}" as="r" hint-placeholder-count="5">
-        <div onClick="{{ r.open }}" style="display: grid; grid-template-columns: minmax(0,1.4fr) 100px 100px minmax(0,1fr) minmax(0,1fr); gap: 12px; align-items: center; padding: 10px 20px; border-top: 1px solid var(--s-card2); cursor: pointer;" style-hover="background: var(--s-card);">
-          <div style="min-width: 0;">
-            <div style="font-size: 13px; font-weight: 600; color: var(--s-text);">{{ r.name }}</div>
-            <div style="font-size: 11px; color: var(--s-faint);">{{ r.company }}</div>
-          </div>
-          <span style="font-size: 12px; color: var(--s-muted);">{{ r.bookedOn }}</span>
-          <span style="font-size: 12px; color: var(--s-text2);">{{ r.call }}</span>
-          <span style="font-size: 12px; font-weight: 700; color: {{ r.resColor }};">{{ r.result }}</span>
-          <span style="justify-self: start; font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 10px; color: {{ r.stageColor }}; background: color-mix(in srgb, {{ r.stageColor }} 14%, transparent);">{{ r.stage }}</span>
+        <div class="ls-row">
+          <button class="ls-nm" onClick="{{ r.open }}" title="Open their card"><b>{{ r.name }}</b><small>{{ r.company }}</small></button>
+          <span class="ls-d">{{ r.bookedOn }}</span>
+          <span class="ls-d">{{ r.call }}</span>
+          <button class="ls-res" onClick="{{ r.cycle }}" title="{{ r.tip }}" style="color: {{ r.resColor }}; cursor: {{ r.cursor }};"><i style="background: {{ r.resColor }};"></i>{{ r.result }}</button>
+          <span class="ls-stage" style="color: {{ r.stageColor }};">{{ r.stage }}</span>
         </div>
+        <sc-if value="{{ r.asking }}" hint-placeholder-val="{{ false }}">
+          <div class="ls-ask"><span>New call time</span><input type="date" value="{{ r.askDate }}" onChange="{{ r.onAskDate }}"><input type="time" value="{{ r.askTime }}" onChange="{{ r.onAskTime }}"><button class="ls-ok" onClick="{{ r.saveTime }}">Save time</button><button onClick="{{ r.noTime }}">No new time yet</button></div>
+        </sc-if>
       </sc-for>
-      <sc-if value="{{ bkEmpty }}" hint-placeholder-val="{{ false }}"><div style="padding: 30px; text-align: center; font-size: 13px; color: var(--s-faint);">Nobody in this period.</div></sc-if>
-      <div style="padding: 10px 20px; border-top: 1px solid var(--s-card3); font-size: 11px; color: var(--s-faint);">Click a person to open their card.</div>
+      </div>
+      <sc-if value="{{ bkEmpty }}" hint-placeholder-val="{{ false }}"><div class="ls-empty">Nobody in this period.</div></sc-if>
+      <div class="ls-foot">{{ bkFoot }}</div>
     </div>
   </div>
 </sc-if>
@@ -803,7 +845,7 @@ html.embed{background:transparent!important}
                   <span class="d" style="background: {{ c.segColor }};"></span>
                   <span class="l">{{ c.label }}</span>
                   <sc-if value="{{ c.note }}" hint-placeholder-val="{{ false }}"><span class="nt">{{ c.note }}</span></sc-if>
-                  <sc-if value="{{ c.hasList }}" hint-placeholder-val="{{ false }}"><button class="ov-list" onClick="{{ c.openList }}" title="See who was booked">☰</button></sc-if>
+                  <sc-if value="{{ c.hasList }}" hint-placeholder-val="{{ false }}"><button class="ls-btn" onClick="{{ c.openList }}" title="See the people and fix a result"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>View</button></sc-if>
                   <span class="v">{{ c.value }}</span>
                   <span class="t">{{ c.of }}</span>
                 </div>
@@ -1127,7 +1169,10 @@ html.embed{background:transparent!important}
               </div>
             </sc-if>
             <sc-if value="{{ cbS.stepOpts }}" hint-placeholder-val="{{ false }}">
-              <div class="cb-q">{{ cbS.colTitle }}</div>
+              <div class="cb-crumb {{ cbS.colCls }}">
+                <button class="cb-bk" onClick="{{ cbS.back }}" title="Back"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
+                <span class="ic"><sc-if value="{{ cbS.ck_none }}" hint-placeholder-val="{{ false }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/><path d="M16 3l5 5M21 3l-5 5"/></svg></sc-if><sc-if value="{{ cbS.ck_other }}" hint-placeholder-val="{{ false }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M17 8h5M19.5 5.5 22 8l-2.5 2.5"/></svg></sc-if><sc-if value="{{ cbS.ck_owner }}" hint-placeholder-val="{{ false }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="8" r="3.5"/><path d="M3.5 20a6.5 6.5 0 0 1 11.5-4.2"/><path d="M15.5 18l2.2 2.2 4.3-4.7"/></svg></sc-if></span><b>{{ cbS.colTitle }}</b><span class="cb-qs">{{ cbS.stepQ }}</span>
+              </div>
               <div class="cb-opts">
                 <sc-for list="{{ cbS.opts }}" as="o" hint-placeholder-count="3">
                   <div class="{{ o.cls }}" onClick="{{ o.pick }}">
@@ -1143,7 +1188,7 @@ html.embed{background:transparent!important}
               <sc-if value="{{ cbS.showNext }}" hint-placeholder-val="{{ false }}">
                 <div class="cb-fld"><span>{{ cbS.nextLabel }}</span>
                   <div class="cb-chips">
-                    <sc-for list="{{ cbS.chips }}" as="c" hint-placeholder-count="5"><button onClick="{{ c.pick }}" style="background: {{ c.bg }}; border-color: {{ c.border }};"><b>{{ c.label }}</b><small>{{ c.sub }}</small></button></sc-for>
+                    <sc-for list="{{ cbS.chips }}" as="c" hint-placeholder-count="5"><button class="{{ c.cls }}" onClick="{{ c.pick }}"><b>{{ c.label }}</b><small>{{ c.sub }}</small></button></sc-for>
                     <input type="date" value="{{ cbS.nextVal }}" onChange="{{ cbS.onNext }}">
                   </div>
                 </div>
@@ -1158,12 +1203,12 @@ html.embed{background:transparent!important}
                 <div class="cb-fld"><span>Correct number (optional). If you add one, they stay on the list for the next working day.</span><input type="text" value="{{ cbS.phoneVal }}" onChange="{{ cbS.onPhone }}" style="max-width: 260px;"></div>
               </sc-if>
               <sc-if value="{{ cbS.showEmail }}" hint-placeholder-val="{{ false }}">
-                <div onClick="{{ cbS.toggleEmail }}" class="cb-tick"><span style="border-color: {{ cbS.emailBorder }}; background: {{ cbS.emailBg }};">{{ cbS.emailMark }}</span>Email sent too</div>
+                <div onClick="{{ cbS.toggleEmail }}" class="{{ cbS.emailCls }}"><span class="sw"><i></i></span>Email sent too</div>
               </sc-if>
               <div class="cb-foot">
-                <button class="sv-ghost" onClick="{{ cbS.back }}">← Back</button>
-                <span class="cb-note" style="margin-left: auto;">{{ cbS.trackerLine }}</span>
-                <button class="cb-save" onClick="{{ cbS.save }}" style="opacity: {{ cbS.saveOpacity }};">Save call</button>
+                <span class="cb-note">{{ cbS.trackerLine }}</span>
+                <button class="sv-ghost" onClick="{{ cbS.back }}" style="margin-left: auto;">Back</button>
+                <button class="{{ cbS.saveCls }}" onClick="{{ cbS.save }}" title="{{ cbS.saveTip }}">Save call</button>
               </div>
             </sc-if>
           </div>
@@ -2430,7 +2475,7 @@ html.embed{background:transparent!important}
           <sc-for list="{{ ch.rows }}" as="r" hint-placeholder-count="7">
             <sc-if value="{{ r.hasStage }}" hint-placeholder-val="{{ false }}"><div class="kg-stage">{{ r.stage }}</div></sc-if>
             <div class="kg-row" title="{{ r.tip }}">
-              <div style="min-width: 0;"><div class="kg-t">{{ r.label }}<sc-if value="{{ r.hasList }}" hint-placeholder-val="{{ false }}"><button class="kg-ls" onClick="{{ r.openList }}" title="See every call in the period and mark it showed, no-show or cancelled">☰</button></sc-if></div><div class="kg-s">{{ r.sub }}</div></div>
+              <div style="min-width: 0;"><div class="kg-t">{{ r.label }}<sc-if value="{{ r.hasList }}" hint-placeholder-val="{{ false }}"><button class="ls-btn" onClick="{{ r.openList }}" title="See every call and fix a result"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>View</button></sc-if></div></div>
               <div class="kg-track"><i style="width: {{ r.barW }}; background: {{ r.barColor }};"></i><sc-if value="{{ r.hasTick }}" hint-placeholder-val="{{ true }}"><b></b></sc-if></div>
               <div class="kg-res" style="color: {{ r.resColor }};">
                 <sc-if value="{{ r.editing }}" hint-placeholder-val="{{ false }}"><input type="number" step="0.1" value="{{ r.editVal }}" onChange="{{ r.onEdit }}" placeholder="auto"></sc-if>
@@ -3481,7 +3526,8 @@ class Component extends DCLogic {
       const seen = new Set(), rows = [];
       const nk = (l) => String(l.name || '').replace(/[\u200e\s]+/g, ' ').trim().toLowerCase();
       const fdt = (ds) => ds ? new Date(ds.slice(0, 10) + 'T12:00:00').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }) : '—';
-      const RES = { upcoming: ['Upcoming', 'var(--s-blue)'], noShow: ['No-show', 'var(--s-red)'], held: ['Showed', 'var(--s-green)'], pending: ['Cancelled / no result', 'var(--s-orange)'] };
+      const VT = { up: ['Upcoming', 'var(--s-blue)'], ns: ['No-show', 'var(--s-red)'], held: ['Showed', 'var(--s-green)'], cx: ['Cancelled', 'var(--s-orange)'], pend: ['Needs a result', 'var(--s-muted)'] };
+      const NEXT = { pend: 'held', held: 'ns', ns: 'cx', cx: 'held', up: 'up' };
       const STC = { 'Disc Call Booked': 'var(--s-gold)', 'Cancelled / Re-book': 'var(--s-orange)', 'Sales Call Being Booked': 'var(--s-muted)', 'Sales Call Booked': '#5A93C9', 'In Negotiation': '#7FB0E0', 'Closed Lost': 'var(--s-red)', 'Closed Won': 'var(--s-green)' };
       Object.entries(s.crmData || {}).forEach(([rid, rd]) => ['pipeline', 'recycle'].forEach(g => (rd[g] || []).forEach((l, idx) => {
         if (g === 'recycle' && !l.recycledFrom && !l.pipelineDate) return;
@@ -3491,19 +3537,36 @@ class Component extends DCLogic {
         const booked = bOn ? inP(bOn) : (rng ? inP(mDate) : this._discMonth(l) === ovKey);
         const callIn = rng ? inP(mDate) : this._discMonth(l) === ovKey;
         if (B.k === 'booked' ? !booked : !callIn) return;
-        const r = this._callResult(l, today), t = RES[r] || RES.pending;
-        if (B.k === 'held' && r !== 'held') return;
+        const r = this._callResult(l, today);
+        if ((B.k === 'held' || B.k === 'pheld') && r !== 'held') return;
+        const v = r === 'upcoming' ? 'up' : r === 'noShow' ? 'ns' : r === 'held' ? 'held' : (l.callOutcome === 'cancelled' || (l.pipelineStage === 'Cancelled / Re-book' && !l.callOutcome)) ? 'cx' : 'pend';
+        let t = VT[v];
+        if (B.k === 'pheld') {
+          const stp = l.pipelineStage || l.dealStage || '', lost = l.lostStage || '', att = this._leadAttendance(l);
+          const pHeld = stp === 'In Negotiation' || stp === 'Closed Won' || lost === 'In Negotiation' || att.some(e => e.stage === 'sales' && e.outcome === 'held') || (l.callOutcome === 'held' && l.outcomeStage === 'Sales Call Booked');
+          if (!pHeld) return;
+          t = ['Proposal held', 'var(--s-green)'];
+        }
+        const locked = v === 'up' || B.k === 'pheld';
         const st = g === 'recycle' ? (l.pipelineStage || 'Closed Lost') : (l.pipelineStage || l.dealStage || '');
+        const nv = NEXT[v];
         rows.push({ sort: mDate, name: l.name || '(no name)', company: l.company || '', bookedOn: bOn ? fdt(bOn) : '—', call: fdt(mDate), result: t[0], resColor: t[1], stage: Component.stageName(st), stageColor: STC[st] || 'var(--s-muted)',
-          open: () => this.setState({ bkList: null, crmLeadDetail: { regionId: rid, group: g, leadIdx: idx }, crmNewNote: '' }) });
+          cursor: locked ? 'default' : 'pointer', tip: B.k === 'pheld' ? 'Open the card to change the proposal call' : v === 'up' ? 'This call has not happened yet' : 'Click to change to ' + VT[nv][0],
+          cycle: () => { if (locked) return; this._nsSet(rid, g, l.id, nv); this.setState({ nsAsk: nv === 'cx' ? l.id : null, nsAskDate: '', nsAskTime: '' }); },
+          asking: s.nsAsk === l.id, askDate: s.nsAskDate || '', askTime: s.nsAskTime || '',
+          onAskDate: (e) => this.setState({ nsAskDate: e.target.value }), onAskTime: (e) => this.setState({ nsAskTime: e.target.value }),
+          saveTime: () => { if (!s.nsAskDate) return; this._nsSet(rid, g, l.id, null, { rebookDate: s.nsAskDate, rebookTime: s.nsAskTime || '', rebookNeedsCall: false }); this.setState({ nsAsk: null, nsAskDate: '', nsAskTime: '' }); },
+          noTime: () => { this._nsSet(rid, g, l.id, null, { rebookDate: '', rebookTime: '', rebookNeedsCall: true }); this.setState({ nsAsk: null }); },
+          open: () => this.setState({ bkList: null, nsAsk: null, crmLeadDetail: { regionId: rid, group: g, leadIdx: idx }, crmNewNote: '' }) });
       })));
       rows.sort((a, b) => a.sort.localeCompare(b.sort));
       const per = ovWeek ? fd(wStart) + ' – ' + fd(wEnd) : new Date(ovKey + '-01T12:00:00').toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
       const cnt = (x) => rows.filter(r => r.result === x).length;
       return {
-        bkOpen: true, bkTitle: (B.ch === 'email' ? '✉ Email' : '☎ Cold call') + (B.k === 'booked' ? ' · booked' : ' · held') + ' · ' + per,
-        bkSub: B.k === 'booked' ? 'Counted on the day they were booked. Cards without a booking day count by their call month.' : 'Calls in this period where the person showed up.',
-        bkSummary: rows.length + ' ' + (B.k === 'booked' ? 'booked' : 'held') + ' · ' + cnt('Showed') + ' showed · ' + cnt('No-show') + ' no-show · ' + cnt('Upcoming') + ' upcoming',
+        bkOpen: true, bkTitle: B.k === 'booked' ? 'Booked' : B.k === 'pheld' ? 'Proposal held' : 'Intro held',
+        bkPeriod: (B.ch === 'email' ? 'Email' : 'Cold calls') + ' · ' + per, bkCount: String(rows.length), bkCallLabel: 'Intro call',
+        bkFoot: B.k === 'pheld' ? 'Click a name to open the card.' : 'Click a result to change it. It saves to the person\'s card. Click a name to open the card.',
+        bkSummary: cnt('Showed') + ' showed · ' + cnt('No-show') + ' no-show · ' + cnt('Upcoming') + ' upcoming',
         bkRows: rows, bkEmpty: rows.length === 0,
         bkClose: () => this.setState({ bkList: null }),
       };
@@ -3541,7 +3604,7 @@ class Component extends DCLogic {
           statusDot: frac === 0 || target <= 0 ? 'var(--s-border)' : val >= exp - 0.01 ? 'var(--s-green)' : 'var(--s-red)',
           targetColor: frac === 0 ? 'var(--s-faint)' : val >= exp - 0.01 ? 'var(--s-green)' : 'var(--s-red)',
           note: k === 'introHeld' && o.act.upcoming ? '+' + o.act.upcoming + ' upcoming' : '',
-          hasList: k === 'booked' || k === 'introHeld', openList: () => this.setState({ bkList: { ch, k: k === 'introHeld' ? 'held' : k } }),
+          hasList: k === 'booked' || k === 'introHeld' || k === 'propHeld', openList: () => this.setState({ bkList: { ch, k: k === 'introHeld' ? 'held' : k === 'propHeld' ? 'pheld' : k }, nsAsk: null }),
           border: i >= 3 ? 'rgba(62,207,135,0.35)' : 'var(--s-border)',
           rateLine: r ? this._fmtP(r.actual) + ' ' + d.arrows[i - 1] + (r.overridden ? ' ✎' : '') : '',
           rateColor: !r || r.good === null ? 'var(--s-faint)' : r.good ? 'var(--s-green)' : 'var(--s-red)',
@@ -3842,7 +3905,7 @@ class Component extends DCLogic {
     const all = stat(rows);
     const nsWeeks = [['all', 'All month', fd(key + '-01', { month: 'long' })], ...wkKeys.map((w, i) => { const e = new Date(w + 'T12:00:00'); e.setDate(e.getDate() + 6); return [w, 'Week of ' + fd(w), fd(w) + ' – ' + fd(iso(e))]; })].map(([k, label, dates]) => {
       const st = stat(k === 'all' ? rows : rows.filter(x => x.wk === k)); const on = W === k;
-      return { label, dates, stat: (st.due ? st.ns + ' / ' + st.due + ' no-show' : 'none due') + (st.up ? ' · ' + st.up + ' upcoming' : ''), statColor: st.ns ? 'var(--s-red)' : 'var(--s-faint)', bg: on ? 'rgba(140,187,232,0.12)' : 'var(--s-card)', border: on ? 'var(--s-blue)' : 'var(--s-border)', color: on ? 'var(--s-text)' : 'var(--s-text2)', pick: () => this.setState({ nsWeek: k, nsAsk: null }) };
+      return { cls: on ? 'on' : '', label: k === 'all' ? 'All month' : fd(k), dates, stat: (st.due ? st.ns + ' / ' + st.due + ' no-show' : 'none due') + (st.up ? ' · ' + st.up + ' upcoming' : ''), statColor: st.ns ? 'var(--s-red)' : 'var(--s-faint)', bg: on ? 'rgba(140,187,232,0.12)' : 'var(--s-card)', border: on ? 'var(--s-blue)' : 'var(--s-border)', color: on ? 'var(--s-text)' : 'var(--s-text2)', pick: () => this.setState({ nsWeek: k, nsAsk: null }) };
     });
     const ask = s.nsAsk;
     const nsRows = rows.filter(x => W === 'all' || x.wk === W).map(x => {
@@ -3850,7 +3913,7 @@ class Component extends DCLogic {
       const att = this._leadAttendance(l).filter(e => e.stage !== 'sales' && e.outcome === 'noShow').length;
       return {
         name: l.name || '(no name)', company: l.company || '', date: x.d ? fd(x.d, { weekday: 'short', day: 'numeric', month: 'short' }) : 'No date',
-        mark: t[0], result: t[2] + (x.v === 'cx' && /not interested/i.test(l.closeReason || '') ? ' · not interested' : x.v === 'cx' ? (l.rebookDate ? ' · new time ' + fd(l.rebookDate) + (l.rebookTime ? ' ' + l.rebookTime : '') : ' · no new time yet') : ''),
+        mark: t[0], result: (x.v === 'up' ? 'Upcoming' : t[2]) + (x.v === 'cx' && /not interested/i.test(l.closeReason || '') ? ' · not interested' : x.v === 'cx' ? (l.rebookDate ? ' · new time ' + fd(l.rebookDate) + (l.rebookTime ? ' ' + l.rebookTime : '') : ' · no new time yet') : ''),
         resColor: locked ? 'var(--s-faint)' : t[1],
         boxBg: locked || x.v === 'pend' ? 'transparent' : t[1], boxBorder: locked ? 'var(--s-border)' : t[1], boxColor: locked || x.v === 'pend' ? 'var(--s-muted)' : 'var(--s-bg)',
         cursor: locked ? 'not-allowed' : 'pointer', opacity: locked ? 0.55 : 1,
@@ -3870,8 +3933,8 @@ class Component extends DCLogic {
       };
     });
     return {
-      nsOpen: true, nsTitle: (R.ch === 'email' ? '✉ Email' : '☎ Cold call') + ' no-shows · ' + fd(key + '-01', { month: 'long', year: 'numeric' }),
-      nsRate: all.ns + ' / ' + all.due, nsRateNote: (all.due ? Math.round(all.ns / all.due * 100) + '%' : '—') + ' no-show' + (all.up ? ' · ' + all.up + ' upcoming' : ''),
+      nsOpen: true, nsTitle: 'Intro calls', nsPeriod: (R.ch === 'email' ? 'Email' : 'Cold calls') + ' · ' + fd(key + '-01', { month: 'long', year: 'numeric' }),
+      nsRate: all.ns + ' / ' + all.due + ' no-show', nsRateNote: (all.due ? Math.round(all.ns / all.due * 100) + '%' : '—') + ' no-show' + (all.up ? ' · ' + all.up + ' upcoming' : ''),
       nsWeeks, nsRows, nsHasRows: nsRows.length > 0, nsEmpty: nsRows.length === 0,
       nsClose: () => this.setState({ nsReview: null, nsAsk: null, nsWeek: 'all' }),
     };
@@ -6281,6 +6344,62 @@ class Component extends DCLogic {
     return obj;
   }
 
+  // 1107b: undo. Every saved change (not view settings, not live updates from other devices) is a step.
+  // Undo puts back only the rows that step changed, so newer edits from other devices stay.
+  _uTrack(keys) {
+    const cur = {}; keys.forEach(k => { cur[k] = this.state[k]; });
+    const last = this._uLast; this._uLast = cur;
+    if (!this._uKeyOn) {
+      this._uKeyOn = true;
+      document.addEventListener('keydown', (e) => {
+        if (!(e.metaKey || e.ctrlKey) || e.shiftKey || (e.key !== 'z' && e.key !== 'Z') || e.defaultPrevented) return;
+        const t = e.target, tg = t && t.tagName;
+        if (tg === 'INPUT' || tg === 'TEXTAREA' || tg === 'SELECT' || (t && t.isContentEditable)) return;
+        e.preventDefault();
+        if (!this._undo() && window.top !== window) { try { window.parent.postMessage({ sr: 'undoReq' }, location.origin); } catch (x) {} }
+      });
+      window.addEventListener('message', (e) => { if (e.source === window.parent && e.data && e.data.sr === 'undo') this._undo(); });
+    }
+    if (!last || !this._fbLoaded) { this._uReady = 0; return; }
+    if (!this._uReady) { this._uReady = Date.now() + 2500; return; }
+    if (Date.now() < this._uReady || this._ignoreRemote || this._undoing) return;
+    const changed = Object.keys(Object.assign({}, cur, last)).filter(k => cur[k] !== last[k]);
+    if (!changed.length) return;
+    const S = this._uStack = this._uStack || [], now = Date.now(), top = S[S.length - 1];
+    let e = top && now - top.at < 600 ? top : null;
+    if (!e) { e = { b: {}, a: {}, at: now, t: now }; S.push(e); if (S.length > 50) S.shift(); }
+    changed.forEach(k => { if (!(k in e.b)) e.b[k] = last[k]; e.a[k] = cur[k]; });
+    e.at = now; this._uPost();
+  }
+  _uPost() { const S = this._uStack || [], top = S[S.length - 1]; if (window.top !== window) { try { window.parent.postMessage({ sr: 'chg', t: top ? top.t : 0 }, location.origin); } catch (x) {} } }
+  _undo() {
+    const S = this._uStack || [], e = S.pop(); if (!e) return false;
+    const st = this._st && this._st.rowsOf ? this._st : null, P = this._localRows || {};
+    this._undoing = true;
+    this.setState(s => {
+      const out = {};
+      Object.keys(e.b).forEach(k => {
+        if (!st) { out[k] = e.b[k]; return; }
+        try {
+          const rb = st.rowsOf({ [k]: e.b[k] }, P), ra = st.rowsOf({ [k]: e.a[k] }, P), cur = st.rowsOf({ [k]: s[k] }, P);
+          let any = false;
+          Object.keys(Object.assign({}, rb, ra)).forEach(r => { if ((rb[r] ?? null) !== (ra[r] ?? null)) { any = true; if (rb[r] == null) delete cur[r]; else cur[r] = rb[r]; } });
+          if (any) out[k] = st.stateOf(cur)[k];
+        } catch (x) { out[k] = e.b[k]; }
+      });
+      return out;
+    }, () => { this._undoing = false; this._uPost(); this._uToast(); });
+    return true;
+  }
+  _uToast() {
+    try {
+      let el = document.getElementById('sr-undone');
+      if (!el) { el = document.createElement('div'); el.id = 'sr-undone'; el.textContent = 'Undone'; document.body.appendChild(el); }
+      el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
+      clearTimeout(this._uToastT); this._uToastT = setTimeout(() => el.classList.remove('on'), 1400);
+    } catch (x) {}
+  }
+
   componentDidUpdate(_, prevStateIn) {
     try { this._segInd(); } catch (e) {} // 1106h: tab pill slides to the chosen tab (screen only)
     // The runtime doesn't always pass the previous state, so keep our own copy.
@@ -6388,6 +6507,7 @@ class Component extends DCLogic {
         this._queueSave(clean, jsonStr);
       };
       this._writeTimer = setTimeout(() => { this._writeTimer = null; if (this._pendingSave) this._pendingSave(); }, 250);
+      try { this._uTrack(Object.keys(toSave)); } catch (e) {}
       // localStorage is only a cache for instant paint; unsaved rows live in sr_pending_rows
       if (this._fbLoaded) { try { localStorage.setItem('sr_dashboard_v2', jsonStr); } catch (e) {} }
     }
@@ -8861,7 +8981,7 @@ class Component extends DCLogic {
         cancel: () => this.setState({ cbLog: null, cbExpanded: null }),
         stepPick: logging && L.col == null, stepOpts: logging && L.col != null,
         pickCols: cols.map((c, ci) => ({ title: c.title, sub: c.sub, cls: 'cbc-' + ['none', 'other', 'owner'][ci], k_none: ci === 0, k_other: ci === 1, k_owner: ci === 2, pick: () => setL({ col: ci, opt: null, next: '', meeting: '', reason: '', email: false, value: '', phone: '' }) })),
-        colTitle: col ? col.title : '',
+        colTitle: col ? col.title : '', colCls: col ? 'cbc-' + ['none', 'other', 'owner'][L.col] : '', ck_none: !!col && L.col === 0, ck_other: !!col && L.col === 1, ck_owner: !!col && L.col === 2, stepQ: opt ? '' : 'What happened?',
         opts: (col ? col.opts : []).map((x, oi) => {
           const on = logging && L.opt === oi;
           const bad = /lost|Not interested/i.test(x.label);
@@ -8873,16 +8993,16 @@ class Component extends DCLogic {
         }),
         showMeeting: f.includes('m'), meetingVal: (logging && L.meeting) || '', onMeeting: (ev) => setL({ meeting: ev.target.value }),
         showNext: f.includes('n'), nextLabel: opt && opt.act === 'stay' ? 'Next call' : opt && opt.act === 'toCancelled' ? 'Call back to re-book on' : 'Re-engage date', nextVal: (logging && L.next) || '', onNext: (ev) => setL({ next: ev.target.value }),
-        chips: chipDefs.map(([label, d]) => { const iso = this._cbIso(d); const on = logging && L.next === iso; return { label, sub: this._cbFmt(iso), bg: on ? 'rgba(90,147,201,0.14)' : 'var(--s-card)', border: on ? '#5A93C9' : 'var(--s-border)', pick: () => setL({ next: iso }) }; }),
+        chips: chipDefs.map(([label, d]) => { const iso = this._cbIso(d); const on = logging && L.next === iso; return { label, sub: this._cbFmt(iso), cls: 'cbk' + (on ? ' on' : ''), bg: on ? 'rgba(90,147,201,0.14)' : 'var(--s-card)', border: on ? '#5A93C9' : 'var(--s-border)', pick: () => setL({ next: iso }) }; }),
         showReason: f.includes('r'), reasonLabel: (opt && opt.rl) || 'Reason', reasonPh: (opt && opt.ph) || '', reasonVal: (logging && L.reason) || '', onReason: (ev) => setL({ reason: ev.target.value }),
         showValue: f.includes('v'), valueVal: (logging && L.value) || '', onValue: (ev) => setL({ value: ev.target.value }),
         showPhone: f.includes('p'), phoneVal: (logging && L.phone) || '', onPhone: (ev) => setL({ phone: ev.target.value }),
         showEmail: f.includes('e'), emailMark: logging && L.email ? '✓' : '', emailBg: logging && L.email ? 'var(--s-green)' : 'transparent', emailBorder: logging && L.email ? 'var(--s-green)' : 'var(--s-faint)',
-        toggleEmail: () => setL({ email: !(L && L.email) }),
+        emailCls: 'cb-tick' + (logging && L.email ? ' on' : ''), toggleEmail: () => setL({ email: !(L && L.email) }),
         back: () => setL(L && L.opt != null ? { opt: null } : { col: null }),
         trackerLine: opt ? 'Logged as a follow-up · cold-call numbers unchanged' : '',
         ...this._chanTag(lead),
-        saveOpacity: ready ? 1 : 0.4,
+        saveOpacity: ready ? 1 : 0.4, saveCls: 'cb-save' + (ready ? '' : ' off'), saveTip: ready ? 'Save the call' : !opt ? 'Pick what happened first' : 'Fill in the date first',
         save: () => { if (ready) this._cbSave(e, opt, L); },
       };
     };

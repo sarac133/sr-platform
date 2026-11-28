@@ -766,7 +766,26 @@ window.SR = window.SR || {};
     Object.keys(REN).forEach(function (t) { ((SP[t] || {}).cols || []).forEach(function (c) { var r = REN[t][c.k]; if (r) { c.label = r[0]; c.w = r[1]; } }); });
     var MO = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
     var nice = function (v) { var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(v || '').trim()); return m ? (+m[3]) + ' ' + MO[+m[2] - 1] + ' ' + m[1] : v; };
-    var busy = false;
+    var busy = false, HAD = {};
+    var TONE = { ok: '#3FA46A', warn: '#D9A441', bad: '#E5484D', blue: '#5A93C9' };
+    var setTip = function (el, t) { if (!el) return; if (t) { if (el.getAttribute('data-tip') !== t) el.setAttribute('data-tip', t); } else if (el.hasAttribute('data-tip')) el.removeAttribute('data-tip'); };
+    var valOf = function (tr, k) { var c = tr.querySelector('.c-' + k); if (!c) return ''; var f = c.querySelector('input,select'); return String(f ? f.value : c.textContent).trim(); };
+    /* 1107b: keywords and page audit get the baseline treatment: row colour, quiet extra columns moved into a hover tip */
+    var extra = function (tab, tr) {
+      var sc = '';
+      if (tab === 'keywords') {
+        var b = valOf(tr, 'band'); sc = b === 'Top 3' ? TONE.ok : b === 'Page 1' ? TONE.blue : b === 'Quick win' ? TONE.warn : b === 'Weak' ? TONE.bad : '';
+        var u = valOf(tr, 'url'), n = valOf(tr, 'notes'), v = valOf(tr, 'vol');
+        setTip(tr.querySelector('.c-keyword'), [v ? 'Volume: ' + v + ' a month' : '', u ? 'Target page: ' + u : '', b ? 'Band: ' + b : ''].filter(Boolean).join('\n'));
+      } else {
+        var a = valOf(tr, 'action'); sc = a === 'Fix' ? TONE.bad : a === 'Create' ? TONE.warn : a === 'Keep' ? TONE.ok : '';
+        var tl = valOf(tr, 'tlen'), ml = valOf(tr, 'mlen'), tc = valOf(tr, 'tchk'), mc = valOf(tr, 'mchk'), is = valOf(tr, 'issues');
+        setTip(tr.querySelector('.c-title'), tl ? tl + ' characters · ' + (tc || '') + '\nGood: 30 to 65' : '');
+        setTip(tr.querySelector('.c-meta'), ml ? ml + ' characters · ' + (mc || '') + '\nGood: 120 to 160' : '');
+        setTip(tr.querySelector('.c-url'), [a ? 'Action: ' + a : '', is ? 'Issues: ' + is : ''].filter(Boolean).join('\n'));
+      }
+      if (tr.style.getPropertyValue('--sc') !== sc) { if (sc) tr.style.setProperty('--sc', sc); else tr.style.removeProperty('--sc'); }
+    };
     var tag = function () {
       busy = true;
       try {
@@ -780,16 +799,21 @@ window.SR = window.SR || {};
           tb.querySelectorAll('tr').forEach(function (tr) {
             var cells = tr.children; if (cells.length < cols.length + 1) return;
             for (var i = 0; i < cols.length; i++) { var cl = 'c-' + cols[i].k; if (!cells[i + 1].classList.contains(cl)) cells[i + 1].classList.add(cl); }
+            if ((tab === 'keywords' || tab === 'pages') && tr.hasAttribute('data-row')) { extra(tab, tr); return; }
             if (tab !== 'baseline' || !tr.hasAttribute('data-row')) return;
             var id = tr.getAttribute('data-row'), nm = tr.querySelector('.c-label'), due = tr.querySelector('.c-due'), d = defs[id];
             if (nm) {
               var tip = [d && d.where ? 'Where: ' + d.where : '', d && d.freq ? 'How often: ' + d.freq : '', due && due.textContent ? 'Next due: ' + nice(due.textContent) : ''].filter(Boolean).join('\n');
-              if (nm.title !== tip) nm.title = tip;
+              if (nm.getAttribute('data-tip') !== tip) nm.setAttribute('data-tip', tip); if (nm.title) nm.removeAttribute('title');
               var dc = due ? (due.classList.contains('bad') ? 'bad' : due.classList.contains('warn') ? 'warn' : /overdue/i.test(due.textContent) ? 'bad' : /log now|due/i.test(due.textContent) ? 'warn' : '') : '';
               var dot = nm.querySelector('.ddot');
               if (dc) { if (!dot) { dot = document.createElement('i'); nm.insertBefore(dot, nm.firstChild); } var want = 'ddot ' + dc; if (dot.className !== want) dot.className = want; }
               else if (dot) dot.remove();
             }
+            var VK = ['v0', 'm1', 'm2', 'm3', 'm6'], has = VK.some(function (k) { var x = tr.querySelector('.c-' + k + ' input'); return x && String(x.value).trim() !== ''; });
+            var hk = ((typeof S !== 'undefined' && S.client && S.client.id) || '') + ':' + id, li = tr.querySelector('.c-last input');
+            if (HAD[hk] === true && !has && li && li.value) setTimeout(function () { setVal(li, ''); }, 0);
+            HAD[hk] = has;
             var lt = tr.querySelector('.c-last'), inp = lt && lt.querySelector('input');
             if (inp) { var sp = lt.querySelector('.dfmt'); if (!sp) { sp = document.createElement('span'); sp.className = 'dfmt'; lt.appendChild(sp); } var tx = nice(inp.value); if (sp.textContent !== tx) sp.textContent = tx; }
           });
@@ -828,11 +852,40 @@ window.SR = window.SR || {};
       e.preventDefault(); e.stopPropagation(); if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
       if (dp && dp._td === td) { dpClose(); return; } dpOpen(td, inp); if (dp) dp._td = td;
     }, true);
-    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') dpClose(); });
-    window.addEventListener('scroll', dpClose, true);
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { dpClose(); ddClose(); } });
+    window.addEventListener('scroll', function () { dpClose(); ddClose(); tipHide(); }, true);
+    /* hover tip in the Eclipse style (native titles do not show inside the app) */
+    var tipEl = null, tipT = 0, tipFor = null;
+    var tipHide = function () { clearTimeout(tipT); tipFor = null; if (tipEl) tipEl.classList.remove('on'); };
+    document.addEventListener('mouseover', function (e) {
+      var el = e.target.closest && e.target.closest('table.sheet [data-tip]');
+      if (el === tipFor) return; tipHide(); if (!el || !el.getAttribute('data-tip')) return; tipFor = el;
+      tipT = setTimeout(function () {
+        if (!tipEl) { tipEl = document.createElement('div'); tipEl.className = 'stip'; document.body.appendChild(tipEl); }
+        tipEl.innerHTML = el.getAttribute('data-tip').split('\n').map(function (l) { var i = l.indexOf(': '); return '<div>' + (i > 0 ? '<span>' + l.slice(0, i).replace(/[<&]/g, '') + '</span>' + l.slice(i + 2).replace(/[<&]/g, '') : l.replace(/[<&]/g, '')) + '</div>'; }).join('');
+        var r = el.getBoundingClientRect(); tipEl.style.left = Math.max(8, Math.min(r.left + window.scrollX, document.documentElement.clientWidth - 300)) + 'px'; tipEl.style.top = (r.bottom + window.scrollY + 6) + 'px'; tipEl.classList.add('on');
+      }, 220);
+    });
+    /* dropdown cells open a frosted list instead of the system menu */
+    var dd = null, ddClose = function () { if (dd) { dd.remove(); dd = null; } };
+    document.addEventListener('mousedown', function (e) {
+      var t = e.target; if (dd && dd.contains(t)) return;
+      var sel = t.closest && t.closest('table.sheet td select.cell');
+      if (!sel) { ddClose(); return; }
+      e.preventDefault(); if (dd && dd._s === sel) { ddClose(); return; } ddClose();
+      var opts = [].slice.call(sel.options);
+      dd = document.createElement('div'); dd.className = 'sdp sdd'; dd._s = sel;
+      dd.innerHTML = opts.map(function (o, i) { return '<button type="button" data-i="' + i + '" class="' + (o.value === sel.value && o.value !== '' ? 'on' : '') + (o.value === '' ? ' none' : '') + '">' + (o.value === '' ? 'None' : o.textContent.replace(/[<&]/g, '')) + '</button>'; }).join('');
+      document.body.appendChild(dd);
+      var r = sel.getBoundingClientRect(); dd.style.top = (r.bottom + window.scrollY + 6) + 'px'; dd.style.left = Math.max(8, Math.min(r.left + window.scrollX, document.documentElement.clientWidth - 200)) + 'px';
+      dd.addEventListener('mousedown', function (ev) { ev.preventDefault(); });
+      dd.addEventListener('click', function (ev) { var b = ev.target.closest('button'); if (!b) return; var o = opts[+b.dataset.i]; if (o && sel.value !== o.value) { sel.value = o.value; sel.dispatchEvent(new Event('change', { bubbles: true })); } ddClose(); setTimeout(tag, 30); });
+    }, true);
     var q = 0, mo = new MutationObserver(function () { if (busy || q) return; q = requestAnimationFrame(function () { q = 0; tag(); }); });
     mo.observe(document.getElementById('app'), { childList: true, subtree: true });
-    document.addEventListener('input', function (e) { if (e.target && e.target.closest && e.target.closest('.c-last')) tag(); }, true);
+    document.addEventListener('input', function (e) { if (e.target && e.target.closest && e.target.closest('table.sheet')) setTimeout(tag, 0); }, true);
+    document.addEventListener('change', function (e) { if (e.target && e.target.closest && e.target.closest('table.sheet')) setTimeout(tag, 30); }, true);
+    ['keyup', 'paste', 'cut'].forEach(function (ev) { document.addEventListener(ev, function (e) { if (e.target && e.target.closest && (e.target.closest('table.sheet') || e.target.closest('.sheetwrap'))) setTimeout(tag, 60); }, true); });
     document.addEventListener('focusout', function (e) { if (e.target && e.target.closest && e.target.closest('table.sheet')) setTimeout(tag, 30); }, true);
   };
   SEO_JS += '\n;(' + seoSheetLayer.toString() + ')();\n';
@@ -846,6 +899,14 @@ window.SR = window.SR || {};
     + '.sh-main .cell{height:30px;margin:3px 0;padding:0 10px;border-radius:8px!important;background:transparent!important;color:var(--ink)}.sh-main .cell:hover{background:color-mix(in srgb,var(--ink) 6%,transparent)!important}.sh-main .cell:focus{outline:none!important;background:var(--bg)!important;box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--ink) 35%,transparent)!important}.sh-main .cell::placeholder{color:var(--muted)}'
     + '.sh-main td.c-last{position:relative}.sh-main .c-last .dfmt{position:absolute;inset:0;display:flex;align-items:center;padding:0 12px;pointer-events:none;color:var(--ink);font-size:13px;white-space:nowrap}.sh-main .c-last input:not(:focus){color:transparent!important}.sh-main .c-last:focus-within .dfmt{display:none}'
     + '.sh-main table.sheet td.stick,.sh-main table.sheet td.rn{background:color-mix(in srgb,var(--bg) 72%,transparent)!important;-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}.sh-main .sheetwrap{-webkit-backdrop-filter:blur(18px) saturate(1.3);backdrop-filter:blur(18px) saturate(1.3)}.sh-main .sheet td{background:transparent!important}.sh-main .sheet th{background:transparent!important}.sh-main .sheet tbody tr:not(.sec):hover td{background:color-mix(in srgb,var(--ink) 4%,transparent)!important}.sh-main .sheet[data-tab=baseline] tr[data-row] td{background:color-mix(in srgb,var(--sc) 6%,transparent)!important}.sh-main .sheet[data-tab=baseline] tr[data-row]:hover td{background:color-mix(in srgb,var(--sc) 12%,transparent)!important}.sh-main .sheet[data-tab=baseline] tr[data-row] td.c-label{box-shadow:inset 3px 0 0 var(--sc)!important;background:color-mix(in srgb,var(--sc) 9%,color-mix(in srgb,var(--bg) 72%,transparent))!important}.sh-main .sheet[data-tab=baseline] tr.sec td{color:var(--sc)!important}.sh-main .sheet[data-tab=baseline] tr.sec td:before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--sc);margin:0 8px 1px 0;vertical-align:middle}.sh-main .c-last,.sh-main .c-last .cell{cursor:pointer}.sh-main .c-last .dfmt:after{content:"";width:6px;height:6px;margin-left:auto;border-right:1.5px solid var(--muted);border-bottom:1.5px solid var(--muted);transform:rotate(45deg) translateY(-2px);opacity:.7}.sdp{position:absolute;z-index:9999;width:248px;padding:10px;border-radius:14px;background:var(--g-pop);border:1px solid var(--g-line2);box-shadow:var(--g-shpop);-webkit-backdrop-filter:blur(24px) saturate(1.5);backdrop-filter:blur(24px) saturate(1.5);font-size:12.5px;color:var(--ink);animation:sdpIn .18s cubic-bezier(.2,.8,.25,1) both}@keyframes sdpIn{from{opacity:0;transform:translateY(-4px) scale(.98)}to{opacity:1;transform:none}}.sdp button{all:unset;cursor:pointer;box-sizing:border-box}.sdp-h{display:flex;align-items:center;justify-content:space-between;margin:0 2px 6px}.sdp-h b{font-size:13px}.sdp-h button{width:26px;height:26px;border-radius:8px;display:grid;place-items:center;font-size:16px;color:var(--muted)}.sdp-h button:hover{background:var(--g-hover);color:var(--ink)}.sdp-w,.sdp-g{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center}.sdp-w span{font-size:10.5px;color:var(--muted);padding:2px 0 4px}.sdp-g button{height:30px;border-radius:8px;display:grid;place-items:center}.sdp-g button:hover{background:var(--g-hover)}.sdp-g button.td{box-shadow:inset 0 0 0 1px var(--g-line2);font-weight:600}.sdp-g button.on{background:var(--ink);color:var(--bg);font-weight:600}.sdp-f{display:flex;justify-content:space-between;margin-top:8px;padding-top:8px;border-top:1px solid var(--g-line)}.sdp-f button{padding:4px 10px;border-radius:8px;color:var(--muted);font-weight:500}.sdp-f button:hover{background:var(--g-hover);color:var(--ink)}.sh-main .sheet td.calc{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:180px}.sh-main .card[style*="max-width:720px"]{max-width:none!important}.ddot{display:inline-block;width:7px;height:7px;border-radius:50%;margin:0 8px 1px 0;vertical-align:middle;background:#D9A441}.ddot.bad{background:#E5484D}.sh-main .delx{opacity:0;transition:opacity .15s}.sh-main tr:hover .delx,.sh-main .delx:focus{opacity:.6}'
+    // 1107b: keywords and page audit coloured like the baseline, frosted dropdowns and hover tips, solid right-click menu
+    + '.sh-main .sheet:is([data-tab=keywords],[data-tab=pages]) tr[data-row] td{background:color-mix(in srgb,var(--sc,transparent) 6%,transparent)!important}.sh-main .sheet:is([data-tab=keywords],[data-tab=pages]) tr[data-row]:hover td{background:color-mix(in srgb,var(--sc,var(--ink)) 11%,transparent)!important}.sh-main .sheet:is([data-tab=keywords],[data-tab=pages]) tr[data-row] td.stick{box-shadow:inset 3px 0 0 var(--sc,transparent)!important;background:color-mix(in srgb,var(--sc,transparent) 9%,color-mix(in srgb,var(--bg) 72%,transparent))!important}'
+    + '.sh-main .sheet[data-tab=pages] .c-tlen,.sh-main .sheet[data-tab=pages] .c-mlen{display:none!important}.sh-main .sheet [data-tip]{cursor:default}'
+    + '.sh-main .sheet select.cell{-webkit-appearance:none;appearance:none;cursor:pointer;background-image:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2710%27 height=%2710%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27%23888%27 stroke-width=%273%27 stroke-linecap=%27round%27%3E%3Cpath d=%27M6 9l6 6 6-6%27/%3E%3C/svg%3E")!important;background-repeat:no-repeat!important;background-position:right 9px center!important;padding-right:24px!important}'
+    + '.sh-main .sheet td.ok select.cell,.sh-main .sheet td.calc.ok{color:#3FA46A!important;font-weight:600}.sh-main .sheet td.warn select.cell{color:#D9A441!important;font-weight:600}.sh-main .sheet td.bad select.cell{color:#E5484D!important;font-weight:600}'
+    + '.sdd{width:auto;min-width:170px;max-height:300px;overflow:auto;padding:5px;display:flex;flex-direction:column;gap:1px}.sdd button{padding:7px 10px;border-radius:8px;font-size:13px;color:var(--ink)}.sdd button:hover{background:var(--g-hover)}.sdd button.on{background:var(--ink);color:var(--bg);font-weight:600}.sdd button.none{color:var(--muted)}'
+    + '.stip{position:absolute;z-index:9999;max-width:290px;padding:9px 12px;border-radius:12px;background:var(--g-pop);border:1px solid var(--g-line2);box-shadow:var(--g-shpop);-webkit-backdrop-filter:blur(24px) saturate(1.5);backdrop-filter:blur(24px) saturate(1.5);font-size:12.5px;line-height:1.5;color:var(--ink);pointer-events:none;opacity:0;transform:translateY(-3px);transition:opacity .15s,transform .2s cubic-bezier(.2,.8,.25,1)}.stip.on{opacity:1;transform:none}.stip span{color:var(--muted);margin-right:6px}'
+    + '.gmenu{background:#232326!important;border-color:rgba(255,255,255,.1)!important;border-radius:12px!important;box-shadow:0 12px 36px rgba(0,0,0,.45)!important;padding:5px!important;-webkit-backdrop-filter:none;backdrop-filter:none}html:not([data-theme=dark]) .gmenu{background:#fff!important;border-color:rgba(0,0,0,.1)!important;box-shadow:0 12px 36px rgba(0,0,0,.16)!important}.gmenu button{border-radius:8px!important;padding:7px 10px!important}.gmenu button:hover{background:rgba(127,127,127,.14)!important}.sdp,.stip{background:color-mix(in srgb,var(--bg) 94%,transparent)!important}'
     // 1107a: clicking or selecting cells keeps the sheet look (no accent fill, no dark field, no coloured text)
     + '.sh-main table.sheet td.gs,.sh-main table.sheet td.ga,.sh-main table.sheet th.gh{outline:none!important}.sh-main .sheet:not([data-tab=baseline]) td.gs{background:color-mix(in srgb,var(--ink) 4%,transparent)!important}.sh-main table.sheet th.gh{background:transparent!important;color:var(--muted)!important}.sh-main table.sheet td.fx .cell{color:var(--ink)}.sh-main .cell:focus{background:color-mix(in srgb,var(--ink) 6%,transparent)!important;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ink) 22%,transparent)!important}.sh-main .sheet td.ga .cell{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ink) 22%,transparent)}';
   SR.seoEdit = function () {
@@ -2149,7 +2210,14 @@ window.SR = window.SR || {};
       }
 
       /* ---- page ---- */
-      var kpi = function (cls, icn, ic2, label, val, sub) { return html`<div class=${'fin-card fin-kpi' + (cls ? ' ' + cls : '')}>${ic(icn, ic2)}<div style="min-width:0"><span class="fin-lb"><${SR.Ed} id=${"finance.k." + label} def=${label} /></span><b>${val}</b><span class="fin-sub">${sub}</span></div></div>`; };
+      /* 1107b: each number has its own colour and drawn icon */
+      var KI = {
+        in: html`<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v11"/><path d="M7.5 9.5 12 14l4.5-4.5"/><path d="M4 14v3.5A2.5 2.5 0 0 0 6.5 20h11a2.5 2.5 0 0 0 2.5-2.5V14"/></svg>`,
+        out: html`<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5.5" width="18" height="13" rx="2.5"/><path d="M3 10h18"/><path d="M7 15h3"/></svg>`,
+        pot: html`<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="4" width="17" height="15" rx="3"/><circle cx="12" cy="11.5" r="3.5"/><path d="M12 8v1M12 14v1M15.5 11.5h-1M9.5 11.5h-1"/><path d="M7 19v1.5M17 19v1.5"/></svg>`,
+        pro: html`<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 17.5 9 12l3.5 3.5 8-8"/><path d="M15 7.5h5.5V13"/></svg>`
+      };
+      var kpi = function (k, color, label, val, neg) { return html`<div class=${'fin-card fin-kpi fk-' + k} style=${'--fk:' + color}><span class="fk-ic">${KI[k]}</span><div style="min-width:0"><span class="fin-lb"><${SR.Ed} id=${"finance.k." + label} def=${label} /></span><b class=${neg ? 'neg' : ''}>${val}</b></div></div>`; };
       var openSpend = function (s) { setMd({ t: 'spend', f: s ? Object.assign({}, s) : { kind: 'rec', every: 'month', start: today, cat: 'Sales tools', pot: F.pots[2] ? F.pots[2].id : '' } }); };
       var openIncome = function (x) { setMd({ t: 'income', f: x ? Object.assign({}, x) : { date: mo === today.slice(0, 7) ? today : mo + '-01', client: '' } }); };
       var openPot = function (pt) { setMd({ t: 'pot', f: pt ? Object.assign({}, pt) : { rt: 'none', icon: 'coin' } }); };
@@ -2158,17 +2226,17 @@ window.SR = window.SR || {};
 
       return html`<div class="fin">
         <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;margin-bottom:16px">
-          <div><${SR.Ed} tag="h1" id="finance.title" def="Finance" style="margin:0;font-family:'DM Sans',system-ui,sans-serif;font-size:32px" ph="Add a title" /><${SR.Ed} tag="p" id="finance.desc" def="What comes in, what we spend on tools, and what we set aside." ph="Add a description" style="margin:6px 0 0;font-size:14px;color:var(--muted)" /></div>
+          <div><${SR.Ed} tag="h1" id="finance.title" def="Finance" style="margin:0;font-family:'DM Sans',system-ui,sans-serif;font-size:32px" ph="Add a title" /></div>
           <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
             <div class="fin-mnav"><button type="button" aria-label="Previous month" onClick=${function () { setMo(shift(mo, -1)); }}>‹</button><span>${mlabel(mo)}</span><button type="button" aria-label="Next month" onClick=${function () { setMo(shift(mo, 1)); }}>›</button></div>
             ${btn('Import from Wise', function () { setMd({ t: 'import', text: '' }); })}${btn('+ Income', function () { openIncome(); })}${btn('+ Spend', function () { openSpend(); }, true)}
           </div>
         </div>
         <div class="fin-kpis">
-          ${kpi('', 'trend', 'g', 'Money in', fm(moneyIn), syncTxt)}
-          ${kpi('', 'wallet', 'o', 'Spend', fm(spendTot), lines.length + ' charge' + (lines.length === 1 ? '' : 's') + ' in ' + MS[+mo.slice(5, 7) - 1])}
-          ${kpi('', 'shield', '', 'Set aside in pots', fm(aside), 'By your monthly rules')}
-          ${kpi('hl', 'coin', moneyIn - spendTot < 0 ? 'o' : 'g', 'Monthly profit', fm(moneyIn - spendTot), 'Money in minus spend')}
+          ${kpi('in', '#3FB07A', 'Money in', fm(moneyIn))}
+          ${kpi('out', '#E8735A', 'Spend', fm(spendTot))}
+          ${kpi('pot', '#6E9FD8', 'Set aside in pots', fm(aside))}
+          ${kpi('pro', '#D6B25E', 'Monthly profit', fm(moneyIn - spendTot), moneyIn - spendTot < 0)}
         </div>
         <div class="fin-cols">
           <div class="fin-main">
@@ -2192,7 +2260,8 @@ window.SR = window.SR || {};
             <div class="fin-card" style="overflow:hidden;margin-top:16px">
               <div class="fin-ch"><b><${SR.Ed} id="finance.h2" def="Money in" />, ${mlabel(mo)}</b><button type="button" class="fin-link" onClick=${function () { openIncome(); }}>+ Add payment</button></div>
               ${inc.slice().sort(function (a, b) { return b.date < a.date ? -1 : 1; }).map(function (x) {
-                return html`<button key=${x.id} type="button" class="fin-pay" onClick=${function () { openIncome(x); }}><span class="fin-av">${(cname(x.client) || 'O').slice(0, 2).toUpperCase()}</span><span style="flex:1;min-width:0;text-align:left"><b>${cname(x.client) || 'Other'}</b><em>${dlabel(x.date)}${x.note ? ' · ' + x.note : ''}</em></span><b>${fm(x.amt)}${x.cur && x.cur !== 'USD' ? ' ' + x.cur : ''}</b></button>`;
+                var cc = null; clients.forEach(function (c) { if (c.id === x.client) cc = c; });
+                return html`<button key=${x.id} type="button" class="fin-pay" onClick=${function () { openIncome(x); }}>${cc ? SR.ClientMark(cc, 32) : html`<span class="fin-av">${(cname(x.client) || 'O').slice(0, 2).toUpperCase()}</span>`}<span style="flex:1;min-width:0;text-align:left"><b>${cname(x.client) || 'Other'}</b><em>${dlabel(x.date)}${x.note ? ' · ' + x.note : ''}</em></span><b class="fin-amt">+${fm(x.amt)}${x.cur && x.cur !== 'USD' ? ' ' + x.cur : ''}</b></button>`;
               })}
               ${!inc.length ? html`<div style="padding:18px;color:var(--muted);font-size:14px">No payments this month. Import the Wise CSV or add one by hand.</div>` : null}
             </div>
@@ -2201,14 +2270,14 @@ window.SR = window.SR || {};
             <div class="fin-card" style="padding:18px">
               <div class="fin-ch" style="padding:0 0 12px"><b><${SR.Ed} id="finance.h3" def="Where it goes" /></b><span style="font-size:12px;color:var(--muted)">per month</span></div>
               ${whereTot > 0 ? html`<div class="fin-split">${where.map(function (w, i) { return html`<i key=${i} style=${'width:' + (w.v / whereTot * 100) + '%;background:' + SPLITC[i % 6]}></i>`; })}</div>
-              <div style="margin-top:10px">${where.map(function (w, i) { return html`<div key=${i} class="fin-lg"><span><span class="fin-dot" style=${'background:' + SPLITC[i % 6]}></span>${w.n}</span><b>${fm(w.v)}</b></div>`; })}</div>` : html`<div style="font-size:14px;color:var(--muted)">Add a subscription to see the split.</div>`}
+              <div style="margin-top:10px">${where.map(function (w, i) { return html`<div key=${i} class="fin-lg"><span><span class="fin-dot" style=${'background:' + SPLITC[i % 6]}></span>${w.n}</span><span class="fin-pc">${Math.round(w.v / whereTot * 100)}%</span><b>${fm(w.v)}</b></div>`; })}</div>` : html`<div style="font-size:14px;color:var(--muted)">Add a subscription to see the split.</div>`}
             </div>
             <div class="fin-card" style="padding:18px;margin-top:16px">
               <div class="fin-ch" style="padding:0 0 6px"><b><${SR.Ed} id="finance.h4" def="Pots" /></b><span style="display:flex;gap:12px;align-items:center"><span style="font-size:12px;color:var(--muted)">Held ${fm(potsHeld)}</span><button type="button" class="fin-link" onClick=${function () { openPot(); }}>+ New pot</button></span></div>
               ${F.pots.map(function (pt) {
                 var pc = pt.goal > 0 ? Math.min(100, (pt.bal || 0) / pt.goal * 100) : 0, ru = pt.rt === 'pct' ? pt.rv + '% of money in' : pt.rt === 'fix' ? fm(pt.rv) + ' each month' : 'No rule yet';
                 var paid = F.spends.filter(function (s) { return s.pot === pt.id && s.kind !== 'one'; }).length;
-                return html`<div key=${pt.id} class="fin-pot">${ic(pt.icon || 'coin', '')}<div style="flex:1;min-width:0">
+                return html`<div key=${pt.id} class="fin-pot" style=${'--pc:' + SPLITC[F.pots.indexOf(pt) % 6]}>${ic(pt.icon || 'coin', '')}<div style="flex:1;min-width:0">
                   <div style="display:flex;justify-content:space-between;gap:8px"><button type="button" class="fin-pn" onClick=${function () { openPot(pt); }}>${pt.name}</button><b>${fm(pt.bal)}</b></div>
                   ${pt.goal > 0 ? html`<div class="fin-bar"><i style=${'width:' + pc + '%'}></i></div>` : null}
                   <div style="display:flex;justify-content:space-between;gap:8px;font-size:12px;color:var(--muted);margin-top:4px"><span>${ru}${setAside(pt, moneyIn) > 0 ? ', ' + fm(setAside(pt, moneyIn)) + ' this month' : ''}${pt.goal > 0 ? '. Goal ' + fm(pt.goal) : ''}${paid ? '. Pays ' + paid + ' subscription' + (paid === 1 ? '' : 's') : ''}</span><button type="button" class="fin-link" onClick=${function () { setMd({ t: 'move', pot: pt, amt: '' }); }}>Adjust</button></div></div></div>`;
@@ -2216,7 +2285,7 @@ window.SR = window.SR || {};
             </div>
             <div class="fin-card" style="padding:18px;margin-top:16px">
               <div class="fin-ch" style="padding:0 0 6px"><b><${SR.Ed} id="finance.h5" def="Money in by client" /></b></div>
-              ${clientRows.length ? clientRows.map(function (r) { return html`<div key=${r.k} class="fin-cl"><span class="fin-av">${r.n.slice(0, 2).toUpperCase()}</span><span style="flex:1">${r.n}</span><b>${fm(r.v)}</b></div>`; }) : html`<div style="font-size:14px;color:var(--muted)">Nothing yet this month.</div>`}
+              ${clientRows.length ? clientRows.map(function (r) { return (function () { var cc = null; clients.forEach(function (c) { if (c.id === r.k) cc = c; }); var top = clientRows[0] ? clientRows[0].v : 1; return html`<div key=${r.k} class="fin-cl">${cc ? SR.ClientMark(cc, 28) : html`<span class="fin-av">${r.n.slice(0, 2).toUpperCase()}</span>`}<div style="flex:1;min-width:0"><div class="fin-clr"><span>${r.n}</span><b>${fm(r.v)}</b></div><div class="fin-clb"><i style=${'width:' + Math.max(4, r.v / top * 100) + '%'}></i></div></div></div>`; })(); }) : html`<div style="font-size:14px;color:var(--muted)">Nothing yet this month.</div>`}
             </div>
           </div>
         </div>
