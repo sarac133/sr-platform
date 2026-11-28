@@ -2714,3 +2714,48 @@ button.ac-chip{cursor:pointer}
 .cadp-days{display:flex;gap:4px}
 .cadp-days button{flex:1;height:28px;border-radius:8px;border:1px solid var(--g-line);background:var(--g-field);color:var(--muted);font:inherit;font-size:11.5px;font-weight:700;cursor:pointer}
 .cadp-days button.on{background:var(--ob-btn);color:var(--ob-btnt);border-color:transparent}
+
+/* 1106v: Account shows the key rows on smaller screens, rest behind "Show all details" */
+.ac-more{display:none;align-self:center;height:32px;padding:0 16px;border-radius:999px;border:1px solid var(--g-line2);background:var(--g-field);color:var(--text);font:inherit;font-size:12.5px;font-weight:600;cursor:pointer}
+.ac-more:hover{background:var(--g-hover)}
+@media (max-width:1180px),(max-height:780px){.acx:not(.all) .opt{display:none!important}.ac-more{display:inline-flex;align-items:center}.acx.all .ac-more{display:inline-flex}}
+
+/* 1106v: add-project menu is solid */
+.cp-tabs .pmenu{background:linear-gradient(180deg,rgba(255,255,255,.04),rgba(255,255,255,.01)),rgba(30,30,33,.97)!important;border:1px solid var(--g-line2)!important;border-radius:14px!important;box-shadow:0 18px 50px rgba(0,0,0,.5)!important;-webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px);padding:6px!important}
+.nsb:not(.nsbd) .cp-tabs .pmenu{background:rgba(255,255,255,.98)!important;box-shadow:0 18px 50px rgba(0,0,0,.14)!important}
+.cp-tabs .pmenu .cal-in{background:var(--g-field)!important;border:1px solid var(--g-line)!important;border-radius:9px!important}
+
+/* 1106v: How block, numbered steps and link buttons */
+.tp-how{border-radius:14px;border:1px solid var(--g-line);background:var(--g-field);padding:12px;display:flex;flex-direction:column;gap:10px;animation:gOpen .32s var(--spring)}
+.tp-hh{display:flex;align-items:center;gap:8px}
+.tp-hh b{font-size:13px;font-weight:700}
+.tp-hh small{margin-left:auto;font-size:11.5px;color:var(--muted)}
+.tp-hi{width:20px;height:20px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;color:var(--ob-btnt);background:var(--ob-btn)}
+.tp-steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.tp-steps li{display:flex;gap:10px;align-items:flex-start;padding:8px 2px;border-top:1px solid var(--g-line);font-size:13px;line-height:1.5}
+.tp-steps li:first-child{border-top:0;padding-top:2px}
+.tp-n{flex:none;width:20px;height:20px;margin-top:1px;border-radius:7px;display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:var(--text);background:var(--g-hover);border:1px solid var(--g-line2);font-variant-numeric:tabular-nums}
+.tp-tx b{font-weight:700}
+.tp-links{display:flex;flex-wrap:wrap;gap:6px;padding-top:2px}
+.tp-links a{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 11px;border-radius:999px;background:var(--g-hover);border:1px solid var(--g-line2);color:var(--text);font-size:12px;font-weight:600;text-decoration:none;transition:background-color .15s,transform .3s var(--spring)}
+.tp-links a:hover{background:color-mix(in srgb,var(--text) 14%,transparent)}.tp-links a:active{transform:scale(.96)}
+.tp-links a span:last-child{color:var(--muted)}
+
+/* 1106v: ticking a task: box springs, check draws in, line strikes through, row settles grey */
+.cb .ck{font-style:normal;display:inline-block}
+.task.just .cb span{animation:tkPop .55s var(--spring) both!important}
+.task.just .cb .ck{animation:tkDraw .32s .1s cubic-bezier(.3,.7,.2,1) both}
+.task.just .tt{animation:tkStrike .5s .12s cubic-bezier(.3,.7,.2,1) both!important}
+.task.just{animation:tkGlow .9s var(--ease) both!important}
+.task.fin{transition:opacity .5s var(--ease),background-color .3s var(--ease)}
+.task.just .cb span::after{border-color:#4ade80!important;animation-duration:.6s!important}
+.task.just .cb span::before{display:none}
+@keyframes tkPop{0%{transform:scale(.72)}45%{transform:scale(1.16)}100%{transform:scale(1)}}
+@keyframes tkDraw{from{clip-path:inset(0 100% 0 0);transform:translateY(1px)}to{clip-path:inset(0 0 0 0);transform:none}}
+@keyframes tkStrike{from{background-size:0 1.5px}to{background-size:100% 1.5px}}
+@keyframes tkGlow{0%{background-color:color-mix(in srgb,#4ade80 12%,transparent)}100%{background-color:transparent}}
+@media (prefers-reduced-motion:reduce){.task.just,.task.just .cb span,.task.just .cb .ck,.task.just .tt{animation:none!important}}
+
+/* 1106v: client metric units */
+.bf-side .ac-in{width:100%;max-width:200px}
+@media (max-width:1180px){.ac-pr{grid-template-columns:84px minmax(48px,1fr) auto auto;gap:8px}}

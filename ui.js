@@ -25,10 +25,10 @@ window.SR = window.SR || {};
       var AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
       SR._ac = SR._ac || new AC(); var ac = SR._ac; if (ac.state === 'suspended') ac.resume();
       var t0 = ac.currentTime;
-      [[880, 0], [1318.5, 0.09]].forEach(function (n) {
+      [[880, 0], [1318.5, 0.08], [1760, 0.16]].forEach(function (n) {
         var o = ac.createOscillator(), g = ac.createGain();
         o.type = 'sine'; o.frequency.value = n[0];
-        g.gain.setValueAtTime(0.0001, t0 + n[1]); g.gain.exponentialRampToValueAtTime(0.14, t0 + n[1] + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, t0 + n[1] + 0.28);
+        g.gain.setValueAtTime(0.0001, t0 + n[1]); g.gain.exponentialRampToValueAtTime(n[0] > 1500 ? 0.08 : 0.2, t0 + n[1] + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t0 + n[1] + 0.28);
         o.connect(g); g.connect(ac.destination); o.start(t0 + n[1]); o.stop(t0 + n[1] + 0.3);
       });
     } catch (e) {}
@@ -677,7 +677,7 @@ window.SR = window.SR || {};
       onDragEnter=${dnd ? rowOver(true) : null} onDragOver=${dnd ? rowOver(true) : null} onDragLeave=${dnd ? rowOver(false) : null}
       onDrop=${dnd ? function (e) { e.preventDefault(); e.stopPropagation(); e.currentTarget.classList.remove('over'); var id = SR._drag; SR._drag = null; if (id != null) SR.dnd.dropOnTask(id, t.id, p.dropDate); } : null}>
       ${dnd ? html`<span class="grip" title="Drag to reorder or move" aria-hidden="true" onDragStart=${function (e) { SR._drag = t.id; var ms = sel && SR.selIds ? SR.selIds() : []; SR._dragMulti = ms.length > 1 && ms.indexOf(t.id) >= 0 ? ms : null; e.dataTransfer.effectAllowed = 'move'; try { e.dataTransfer.setData('text/plain', String(t.id)); var row = e.currentTarget.closest('.task'); e.dataTransfer.setDragImage(row, 20, 20); setTimeout(function () { row.classList.add('dragging'); if (SR._dragMulti) document.querySelectorAll('.task.picked').forEach(function (r) { r.classList.add('dragging'); }); }, 0); } catch (x) {} }} onDragEnd=${function (e) { SR._drag = null; SR._dragMulti = null; document.querySelectorAll('.task.dragging').forEach(function (r) { r.classList.remove('dragging'); }); }}>⋮⋮</span>` : null}
-      <button type="button" class=${'cb' + (t.done ? ' done' : '')} onClick=${function () { p.onToggle(t.id); }} aria-pressed=${t.done ? 'true' : 'false'} aria-label=${(t.done ? 'Mark not done: ' : 'Mark done: ') + t.name}><span>${t.done ? '✓' : ''}</span></button>
+      <button type="button" class=${'cb' + (t.done ? ' done' : '')} onClick=${function () { p.onToggle(t.id); }} aria-pressed=${t.done ? 'true' : 'false'} aria-label=${(t.done ? 'Mark not done: ' : 'Mark done: ') + t.name}><span>${t.done ? html`<i class="ck">✓</i>` : ''}</span></button>
       <button type="button" class="tx" onClick=${function () { p.onOpen(t.id); }} aria-expanded=${p.active ? 'true' : 'false'}>
         ${p.num ? html`<span class="id">${p.num}</span>` : null}
         <span class="t"><span><span class="tt" title=${t.name}>${t.name}</span></span>${meta.length ? html`<span class="m">${meta}</span>` : null}</span>
@@ -835,6 +835,12 @@ window.SR = window.SR || {};
     var fmtLong = function (d) { return d ? new Date(d + 'T00:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : ''; };
     var status = t.done ? 'done' : (t.status || 'planned');
     var delState = R.useState(false), confirmDel = delState[0], setConfirmDel = delState[1];
+    /* 1106v: click anywhere outside the panel closes it (task rows, pickers, menus and pop-ups excepted) */
+    var closeRef = R.useRef(p.onClose); closeRef.current = p.onClose;
+    R.useEffect(function () {
+      var md = function (e) { var el = e.target; if (!el || !el.closest || !document.contains(el)) return; if (el.closest('.sr-panel,.sp-pop,.ctx,.sr-navmenu,.ob-ov,.mdl-bg,.task,.sr-bulkwrap,.toast,#toast,[role="dialog"],[role="menu"]')) return; closeRef.current(); };
+      document.addEventListener('mousedown', md); return function () { document.removeEventListener('mousedown', md); };
+    }, []);
     var lab = function (txt, sub) { return html`<div><div class="sr-lab">${txt}</div>${sub ? html`<div class="sr-sub" style="margin-top:4px">${sub}</div>` : null}</div>`; };
     var chip = function (txt, on, fn) { return html`<button type="button" class=${'sr-chip' + (on ? ' on' : '')} onClick=${fn}>${txt}</button>`; };
     var links = SR.taskLinks(t, c);
@@ -859,8 +865,10 @@ window.SR = window.SR || {};
               ${(function () { var cand = (p.allTasks || []).filter(function (x) { return x.id !== t.id && !x.done && x.clientId === t.clientId && (t.blockedBy || []).indexOf(x.id) < 0 && (x.blockedBy || []).indexOf(t.id) < 0; }).slice(0, 150); if (!cand.length && (t.blockedBy || []).length) return null; return SR.Select ? html`<${SR.Select} value="" ph="Nothing. Add a task" w=${300} label="Add a blocking task" options=${cand.map(function (x) { return { v: String(x.id), l: x.name }; })} onChange=${function (v) { if (+v) p.onPatch(t.id, { blockedBy: (t.blockedBy || []).concat([+v]) }); }} />` : null; })()}</div></div>
           </div>
 
-          ${p.showHow && ((t.how && t.how.length) || links.length) ? html`<div class="sr-section tp-how">${t.how && t.how.length ? html`<div class="sr-lab">How</div><ol class="sr-steps">${t.how.map(function (h, i) { return html`<li key=${i}>${h}</li>`; })}</ol>` : null}
-            ${links.length ? html`<div class="links">${links.map(function (l) { return html`<a key=${l[1]} href=${l[1]} target="_blank" rel="noopener"><span>${l[0]}</span><span aria-hidden="true">↗</span></a>`; })}</div>` : null}</div>` : null}
+          ${p.showHow && ((t.how && t.how.length) || links.length) ? html`<div class="tp-how">
+            <div class="tp-hh"><span class="tp-hi">?</span><b>How to do it</b>${t.how && t.how.length ? html`<small>${t.how.length} step${t.how.length > 1 ? 's' : ''}</small>` : null}</div>
+            ${t.how && t.how.length ? html`<ol class="tp-steps">${t.how.map(function (h, i) { var m = /^([^:]{2,40}):\s+(.+)$/.exec(h); return html`<li key=${i}><span class="tp-n">${i + 1}</span><span class="tp-tx">${m ? html`<b>${m[1]}</b> ${m[2]}` : h}</span></li>`; })}</ol>` : null}
+            ${links.length ? html`<div class="tp-links">${links.map(function (l) { return html`<a key=${l[1]} href=${l[1]} target="_blank" rel="noopener"><span>${l[0]}</span><span aria-hidden="true">↗</span></a>`; })}</div>` : null}</div>` : null}
 
           <div class="sr-section"><div class="tp-sh"><span class="sr-lab">Subitems</span><span class="sr-sub">${subs.length ? subsDone + ' of ' + subs.length + ' done' : ''}</span></div>
             <div class="tp-subs">

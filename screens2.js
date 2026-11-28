@@ -747,6 +747,8 @@ window.SR = window.SR || {};
     var UPS = ['idea', 'pitched', 'won', 'no'], UL = { idea: 'Idea', pitched: 'Pitched', won: 'Won', no: 'Not now' };
     /* 1106s: stats line, Billing card and Client and contract card. Same data (SR.acct) as before */
     var cS = useState(false), editC = cS[0], setEditC = cS[1];
+    var alS = useState(false), showAll = alS[0], setShowAll = alS[1];
+    var lastPaidId = lastPaid ? lastPaid.id : null;
     var peS = useState(null), payEd = peS[0], setPayEd = peS[1];
     var feS = useState(false), feeEd = feS[0], setFeeEd = feS[1];
     var due = function (q) { var n = dayDiff(SR.TODAY, q.date); return eff(q) === 'paid' ? ['Paid', 'g'] : n < 0 ? ['Overdue ' + Math.abs(n) + 'd', 'r'] : n === 0 ? ['Due today', 'y'] : ['Due in ' + n + ' days', 'y']; };
@@ -767,11 +769,11 @@ window.SR = window.SR || {};
       o = o || {}; var v = o.show != null ? o.show : A[k], ctl;
       if (editC) ctl = o.type === 'select' ? html`<${SR.Select} value=${A[k]} w=${200} label=${label} options=${opts(o.options)} onChange=${set(k)} />` : o.type === 'date' ? html`<${SR.DateField} value=${A[k] || ''} label=${label} ph=${o.ph || 'Pick a date'} onChange=${set(k)} />` : html`<input class="ac-in" type="text" value=${A[k] || ''} placeholder=${o.ph || ''} aria-label=${label} onChange=${function (e) { A[k] = e.target.value; force(); }} />`;
       else ctl = v ? html`<b>${o.fmt ? o.fmt(v) : v}</b>` : html`<button type="button" class="ac-add" onClick=${function () { setEditC(true); }}>Add</button>`;
-      return html`<div class="ac-cr" key=${k}><span>${label}</span>${ctl}</div>`;
+      return html`<div class=${'ac-cr' + (o.opt ? ' opt' : '')} key=${k}><span>${label}</span>${ctl}</div>`;
     };
     var remTxt = A.remindOn ? (A.remindDays || 30) + ' days before · ' + fmtLong(remDate) : 'Off';
     var nx = next ? due(next) : null;
-    return html`<div class="acx">
+    return html`<div class=${'acx' + (showAll || editC ? ' all' : '')}>
       <div class="ac-top">
         <div class="ac-s"><span>Pays us</span><b><${SR.CountUp} value=${+A.retainer} fmt=${money} /><small>/ month</small></b></div>
         <div class="ac-s"><span>Next invoice</span><b>${next ? fmtLong(next.date) : 'All paid'}</b></div>
@@ -785,44 +787,36 @@ window.SR = window.SR || {};
             <button type="button" class="ac-btn" onClick=${function () { next.paid = true; force(); if (SR.toast) SR.toast('Marked as paid'); }}>Mark as paid</button></div><span class=${'ac-chip ' + nx[1]}>${nx[0]}</span></div>`
             : html`<div class="ac-next ok"><div class="ac-k">Next invoice</div><div class="ac-sub">All invoices are paid.</div></div>`}
           <div class="ac-sec"><span>Payments</span><button type="button" class="ac-link" onClick=${function () { setPayEd(payEd === 'new' ? null : 'new'); }}>+ Log payment</button></div>
-          ${pays.map(function (q) { if (payEd === q.id) return payEdit(q); var ch = chipOf(q); return html`<div class="ac-pr" key=${q.id} role="button" tabindex="0" title="Click to edit" onClick=${function () { setPayEd(q.id); }} onKeyDown=${function (e) { if (e.key === 'Enter') setPayEd(q.id); }}><span>${fmtLong(q.date)}</span><span class="ac-pn">${q.note}</span><span class="ac-num">${money(q.amount)}</span><button type="button" class=${'ac-chip ' + ch[1]} title="Click to switch paid / not paid" onClick=${function (e) { e.stopPropagation(); q.paid = !q.paid; force(); }}>${ch[0]}</button></div>`; })}
+          ${pays.map(function (q) { if (payEd === q.id) return payEdit(q); var ch = chipOf(q); return html`<div class=${'ac-pr' + (q.paid && q.id !== lastPaidId ? ' opt' : '')} key=${q.id} role="button" tabindex="0" title="Click to edit" onClick=${function () { setPayEd(q.id); }} onKeyDown=${function (e) { if (e.key === 'Enter') setPayEd(q.id); }}><span>${fmtLong(q.date)}</span><span class="ac-pn">${q.note}</span><span class="ac-num">${money(q.amount)}</span><button type="button" class=${'ac-chip ' + ch[1]} title="Click to switch paid / not paid" onClick=${function (e) { e.stopPropagation(); q.paid = !q.paid; force(); }}>${ch[0]}</button></div>`; })}
           ${payEd === 'new' ? payEdit(null, true) : null}
           ${pays.length || payEd === 'new' ? null : html`<div class="ac-empty">No payments yet.</div>`}
-          <div class="ac-sec"><span>Fees</span><button type="button" class="ac-link" onClick=${function () { setFeeEd(!feeEd); }}>${feeEd ? 'Done' : 'Edit'}</button></div>
+          <div class="ac-sec opt"><span>Fees</span><button type="button" class="ac-link" onClick=${function () { setFeeEd(!feeEd); }}>${feeEd ? 'Done' : 'Edit'}</button></div>
           ${projs.map(function (t) { var T = SR.TEMPLATES[t] || { label: t }, f = A.pf[t];
             return feeEd ? html`<div class="ac-fe" key=${t}><span class="ac-fn">${T.label}</span><${SR.Select} value=${f.mode} w=${190} label="How we charge" options=${opts(['Main service', 'Upsell add-on', 'Charged separately', 'Included free'])} onChange=${setPf(t, 'mode')} /><${SR.NumField} cls="sm" pre="$" suf="/ mo" value=${f.fee} label="Monthly fee" onChange=${setPf(t, 'fee')} /><${SR.NumField} cls="sm" pre="$" suf="set-up" value=${f.setup} label="Set-up fee" onChange=${setPf(t, 'setup')} /></div>`
-              : html`<div class="ac-fr" key=${t}><span>${T.label}</span><b>${money(f.fee)} a month, set-up ${money(f.setup)}${f.mode && f.mode !== 'Main service' ? html`<small> · ${f.mode}</small>` : null}</b></div>`; })}
-          ${projs.length > 1 && !feeEd ? html`<div class="ac-fr tot"><span>Total</span><b>${money(A.retainer)} a month, set-up ${money(A.setup)}</b></div>` : null}
+              : html`<div class="ac-fr opt" key=${t}><span>${T.label}</span><b>${money(f.fee)} a month, set-up ${money(f.setup)}${f.mode && f.mode !== 'Main service' ? html`<small> · ${f.mode}</small>` : null}</b></div>`; })}
+          ${projs.length > 1 && !feeEd ? html`<div class="ac-fr tot opt"><span>Total</span><b>${money(A.retainer)} a month, set-up ${money(A.setup)}</b></div>` : null}
           ${feeEd ? html`<div class="ac-hint">Changing a fee also updates the unpaid "Month" payments.</div>` : null}
-          <div class="ac-foot"><span>Received so far <b>${money(ltv)}</b></span><span>Contract value <b>${money(contractVal)}</b></span></div>
+          <div class="ac-foot opt"><span>Received so far <b>${money(ltv)}</b></span><span>Contract value <b>${money(contractVal)}</b></span></div>
         </section>
         <section class="ac-card">
           <div class="ac-ch">${SR.Icon('users', 16)}<b>Client and contract</b><span style="flex:1"></span><button type="button" class=${'ac-ed' + (editC ? ' on' : '')} onClick=${function () { setEditC(!editC); }}>${editC ? 'Done' : 'Edit'}</button></div>
           ${crow('Main contact', 'contact')}
           ${crow('Email', 'email', { ph: 'name@company.com' })}
-          ${crow('Phone', 'phone')}
-          ${crow('Website', 'domain', { ph: 'example.com' })}
-          ${crow('Market', 'region')}
-          ${crow('Client updates', 'updates', { type: 'select', options: ['Weekly', 'Fortnightly', 'Monthly'] })}
+          ${crow('Phone', 'phone', { opt: 1 })}
+          ${crow('Website', 'domain', { ph: 'example.com', opt: 1 })}
+          ${crow('Market', 'region', { opt: 1 })}
+          ${crow('Client updates', 'updates', { type: 'select', options: ['Weekly', 'Fortnightly', 'Monthly'], opt: 1 })}
           ${crow('Account owner', 'owner', { type: 'select', options: SR.TEAM.slice() })}
-          ${crow('Minimum term', 'term', { type: 'select', options: ['1 month', '3 months', '6 months', '12 months', 'Rolling monthly'] })}
-          ${crow('Start date', 'start', { type: 'date', fmt: fmtLong })}
+          ${crow('Minimum term', 'term', { type: 'select', options: ['1 month', '3 months', '6 months', '12 months', 'Rolling monthly'], opt: 1 })}
+          ${crow('Start date', 'start', { type: 'date', fmt: fmtLong, opt: 1 })}
           ${crow('Ends', 'renewal', { type: 'date', fmt: fmtLong, show: end, ph: 'Start + term' })}
-          ${crow('Notice period', 'notice', { ph: 'e.g. 30 days' })}
-          ${crow('Contract signed', 'signed', { ph: 'e.g. 8 Oct 2026' })}
-          ${A.billing || editC ? crow('Billing', 'billing', { ph: 'e.g. Invoice on the 8th' }) : null}
-          <div class="ac-cr"><span>Renewal reminder</span>${editC ? html`<${SR.Select} value=${A.remindOn ? String(A.remindDays || 30) : 'off'} w=${200} label="Renewal reminder" options=${[{ v: 'off', l: 'Off' }].concat([30, 45, 60, 90].map(function (x) { return { v: String(x), l: x + ' days before the end' }; }))} onChange=${function (x) { if (x === 'off') A.remindOn = false; else { A.remindOn = true; A.remindDays = +x; } force(); }} />` : html`<b class=${A.remindOn && toRem <= 0 ? 'ac-warn' : ''}>${A.remindOn && toRem <= 0 ? 'Time to talk renewal' : remTxt}</b>`}</div>
+          ${crow('Notice period', 'notice', { ph: 'e.g. 30 days', opt: 1 })}
+          ${crow('Contract signed', 'signed', { ph: 'e.g. 8 Oct 2026', opt: 1 })}
+          ${A.billing || editC ? crow('Billing', 'billing', { ph: 'e.g. Invoice on the 8th', opt: 1 }) : null}
+          <div class="ac-cr opt"><span>Renewal reminder</span>${editC ? html`<${SR.Select} value=${A.remindOn ? String(A.remindDays || 30) : 'off'} w=${200} label="Renewal reminder" options=${[{ v: 'off', l: 'Off' }].concat([30, 45, 60, 90].map(function (x) { return { v: String(x), l: x + ' days before the end' }; }))} onChange=${function (x) { if (x === 'off') A.remindOn = false; else { A.remindOn = true; A.remindDays = +x; } force(); }} />` : html`<b class=${A.remindOn && toRem <= 0 ? 'ac-warn' : ''}>${A.remindOn && toRem <= 0 ? 'Time to talk renewal' : remTxt}</b>`}</div>
         </section>
       </div>
-      <div class="ac-two">
-        <section class="ac-card"><div class="ac-ch">${SR.Icon('spark', 16)}<b>Upsell ideas</b><span style="flex:1"></span><small class="ac-mut">Click a tag to move it along</small></div>
-          ${up.map(function (x) { var cur = A.upsell[x[0]] || 'idea';
-            return html`<div class="ac-up" key=${x[0]}><span><b>${x[1]}</b><small>${x[2]}</small></span><button type="button" class=${'ac-chip ' + (cur === 'won' ? 'g' : cur === 'pitched' ? 'y' : 'n')} onClick=${function () { A.upsell[x[0]] = UPS[(UPS.indexOf(cur) + 1) % UPS.length]; force(); }}>${UL[cur]}</button></div>`; })}
-        </section>
-        <section class="ac-card"><div class="ac-ch">${SR.Icon('key', 16)}<b>Access we have</b></div>
-          ${accessTasks.length ? html`<div class="ac-acc">${accessTasks.map(function (t) { return html`<span key=${t.id} class=${'ac-chip ' + (t.done ? 'g' : 'n')}>${SR.Icon(t.done ? 'check' : 'lock', 12)} ${t.name.replace(/^(Make sure( we have)?|Get) /, '')}</span>`; })}</div>` : html`<div class="ac-empty">Access tasks show here for projects that have them.</div>`}
-        </section>
-      </div>
+      <button type="button" class="ac-more" onClick=${function () { setShowAll(!showAll); }}>${showAll ? 'Show less' : 'Show all details'}</button>
     </div>`;
   };
 
@@ -1105,7 +1099,6 @@ window.SR = window.SR || {};
             ${setupHtml}</div></section>
         <section class="pj-col"><div class="pj-h"><h2>Routine</h2><span>${due ? due + ' due' : rout.length + ' checks'}</span></div>
           <div class="pj-card">${addRout}
-            ${!live && groups.length ? html`<div class="pj-note">The template checklists (every 3 days, weekly, monthly, every 90 days) are added when Go live is ticked. Your own routines work now.</div>` : null}
             ${rg.map(function (x) {
               var isM = x.label === 'Milestones', dn = x.tasks.filter(function (t) { return t.done; }).length, ck = pk + '/ong/' + x.label;
               return html`<div key=${x.label} class="pj-rg">${secHead(isM ? 'flag' : 'repeat', x.label, isM ? '#8A6D1F' : RC[Math.max(0, SR.CADENCES.indexOf(x.label)) % 6], dn, x.tasks.length, undefined, undefined, ck)}${isCol(ck) ? null : x.tasks.map(function (t) { return row(t); })}</div>`;
@@ -1232,7 +1225,6 @@ window.SR = window.SR || {};
           <div class="cp-id"><h1 onContextMenu=${function (e) { SR.clientMenu(e, c); }}>${c.name}</h1><div class="cp-sub">${[c.region, projs.map(function (x) { return (SR.TEMPLATES[x] || {}).label; }).filter(Boolean).join(' · ')].filter(Boolean).join(' · ')}</div></div>
           <div class="cp-acts">
             <button type="button" ref=${detRef} class=${'cp-ib' + (det ? ' on' : '')} aria-label="Client details" aria-expanded=${det} title="Details" onClick=${function () { setDet(!det); }}><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5"/><circle cx="12" cy="7.8" r=".6" fill="currentColor"/></svg></button>
-            <button type="button" class="cp-ib" aria-label="More client actions" title="More" onClick=${function (e) { SR.clientMenu(e, c); }}>⋯</button>
             <button type="button" class="cp-btn pri" onClick=${function () { SR.act.edit(c.id); }}>${SR.Icon('pen', 14)}<span>Edit client</span></button>
           </div>
         </div>
@@ -1247,7 +1239,7 @@ window.SR = window.SR || {};
         ${projs.map(ptab)}
         <span class="padd">
           <button type="button" class="ptab plus" aria-label="Add a project" aria-expanded=${menu ? 'true' : 'false'} onClick=${function () { setMenu(!menu); }}>${SR.Icon('plus', 16)}</button>
-          ${menu ? html`<div class="pmenu" role="menu"><div class="pm0">New custom project</div><form class="pmnew" onSubmit=${function (e) { e.preventDefault(); var nm = String(e.currentTarget.elements.n.value || '').trim(); if (!nm) return; var cp = (SR.uiprefs.customProj = SR.uiprefs.customProj || {}), id = 'cp_' + Date.now().toString(36), n0 = Object.keys(cp).length; cp[id] = { label: nm, color: SR.CP_COLORS[n0 % SR.CP_COLORS.length] }; setMenu(false); p.addProject(c.id, id); }}><input name="n" class="cal-in" style="margin:0" placeholder="Name it, then Enter" aria-label="Custom project name" /></form>
+          ${menu ? html`<div class="pmenu" role="menu"><div class="pm0">New custom project</div><form class="pmnew" onSubmit=${function (e) { e.preventDefault(); var nm = String(e.currentTarget.elements.n.value || '').trim(); if (!nm) return; var cp = (SR.uiprefs.customProj = SR.uiprefs.customProj || {}), id = 'cp_' + Date.now().toString(36), n0 = Object.keys(cp).length; cp[id] = { label: nm, color: SR.CP_COLORS[n0 % SR.CP_COLORS.length] }; setMenu(false); p.addProject(c.id, id); }}><input name="n" class="cal-in" style="margin:0" placeholder="Enter your project" aria-label="Custom project name" /></form>
           ${missing.length ? html`<div class="pm0">Add a project</div>${missing.map(function (t) { var T = SR.TEMPLATES[t]; return html`<button key=${t} type="button" role="menuitem" style=${'--pc:' + (T.color || '#C9A84C')} onClick=${function () { setMenu(false); p.addProject(c.id, t); }}><i></i>${T.label}</button>`; })}` : html`<div class="pm0">All templates added</div>`}</div>` : null}
         </span>
         <span class="cp-tsep" aria-hidden="true"></span>
@@ -2176,7 +2168,13 @@ window.SR = window.SR || {};
     replies: { l: 'Cold email replies', g: 'Cold email · Sales' }, pos: { l: 'Positive email replies', g: 'Cold email · Sales' },
     held: { l: 'Discovery calls held', g: 'Discovery calls · Sales pipeline' }, showrate: { l: 'Show-up rate', g: 'Discovery calls · Sales pipeline', unit: '%' }, proposals: { l: 'Proposal calls logged', g: 'Proposals · Sales call log' },
     clients: { l: 'Active clients', g: 'Platform', now: true }, mrr: { l: 'MRR (monthly retainers)', g: 'Platform', now: true },
-    revenue: { l: 'Revenue collected', g: 'Platform · Finance payments' }, tasksdone: { l: 'Tasks completed here', g: 'Platform · this battlefront' }
+    revenue: { l: 'Revenue collected', g: 'Platform · Finance payments' }, tasksdone: { l: 'Tasks completed here', g: 'Platform · this battlefront' },
+    /* 1106v: client metrics (only offered on a client). Ads numbers come from the latest logged results period */
+    cleads: { l: 'Leads (latest results)', g: 'This client · Results', now: true, cl: 1 }, cspend: { l: 'Ad spend (latest results)', g: 'This client · Results', now: true, cl: 1 },
+    ccpl: { l: 'Cost per lead', g: 'This client · Results', now: true, cl: 1, lower: true }, cclicks: { l: 'Clicks (latest results)', g: 'This client · Results', now: true, cl: 1 },
+    croas: { l: 'Return on ad spend', g: 'This client · Results', now: true, cl: 1, unit: 'x' }, cai: { l: 'AI visibility (SEO / AEO)', g: 'This client · Results', now: true, cl: 1, unit: '%' },
+    cpaid: { l: 'Paid by this client', g: 'This client · Account', cl: 1 }, cfee: { l: 'Monthly fee', g: 'This client · Account', now: true, cl: 1 },
+    copen: { l: 'Open tasks', g: 'This client · Work', now: true, cl: 1, lower: true }, coverdue: { l: 'Overdue tasks', g: 'This client · Work', now: true, cl: 1, lower: true }
   };
   var RM = [['month', 'This month'], ['week', 'This week'], ['last', 'Last N days'], ['mission', 'Target dates'], ['custom', 'Custom dates']];
   var rangeOf = function (t, M) {
@@ -2209,6 +2207,21 @@ window.SR = window.SR || {};
     if (k === 'clients') return (ctx.clients || []).length;
     if (k === 'mrr') return (ctx.clients || []).reduce(function (a, c) { var A = SR.acct && SR.acct[c.id]; return a + (A ? (+A.retainer || 0) : (+c.retainer || 0)); }, 0);
     if (k === 'revenue') return (ctx.clients || []).reduce(function (a, c) { var A = SR.acct && SR.acct[c.id]; return a + arr(A && A.payments).filter(function (x) { return x.paid && inR(String(x.date || '').slice(0, 10), r); }).reduce(function (b, x) { return b + (+x.amount || 0); }, 0); }, 0);
+    if (SYNC[k] && SYNC[k].cl) {
+      var F0 = ctx.F || {}, P0 = SR.periods && SR.periods[F0.id], L0 = P0 && P0.length && SR.adsCalc ? SR.adsCalc(P0[P0.length - 1]) : null, A0 = SR.acct && SR.acct[F0.id];
+      var r1 = function (x) { return Math.round((+x || 0) * 10) / 10; };
+      if (k === 'cleads') { if (L0) return r1(L0.conv); var O0 = SR.orgP && SR.orgP[F0.id]; return O0 && O0.length ? r1(O0[O0.length - 1].leads) : 0; }
+      if (k === 'cspend') return L0 ? Math.round(L0.spend) : 0;
+      if (k === 'ccpl') return L0 ? Math.round(L0.cpa) : 0;
+      if (k === 'cclicks') return L0 ? Math.round(L0.clicks) : 0;
+      if (k === 'croas') return L0 ? r1(L0.roas) : 0;
+      if (k === 'cai') { var O1 = SR.orgP && SR.orgP[F0.id]; return O1 && O1.length ? r1(O1[O1.length - 1].ai) : 0; }
+      if (k === 'cpaid') return arr(A0 && A0.payments).filter(function (x) { return x.paid && inR(String(x.date || '').slice(0, 10), r); }).reduce(function (b, x) { return b + (+x.amount || 0); }, 0);
+      if (k === 'cfee') return A0 ? (+A0.retainer || 0) : (+F0.retainer || 0);
+      if (k === 'copen') return (ctx.tasks || []).filter(function (x) { return x.clientId === F0.id && !x.done; }).length;
+      if (k === 'coverdue') return (ctx.tasks || []).filter(function (x) { return x.clientId === F0.id && !x.done && SR.isLate && SR.isLate(x, SR.TODAY); }).length;
+      return 0;
+    }
     if (k === 'tasksdone') return (ctx.tasks || []).filter(function (x) { return x.clientId === ctx.F.id && x.done && inR(x.doneDay, r); }).length;
     return 0;
   };
@@ -2287,7 +2300,7 @@ window.SR = window.SR || {};
      missions = the battlefront's tasks, habits as a week checklist.
      Stored in SR.uiprefs.goals.bf[frontId]. Until the first edit it is built from the old
      missions (copies only; old missions stay saved and untouched). */
-  var MONEY = { mrr: 1, wonval: 1, revenue: 1 };
+  var MONEY = { mrr: 1, wonval: 1, revenue: 1, cspend: 1, ccpl: 1, cpaid: 1, cfee: 1 };
   SR.Goals = function (p) {
     var F = p.front, me = p.me, rs = useState(0), re = function () { rs[1](rs[0] + 1); rs[0]++; };
     var kindsRef = React.useRef({ k: [] });
@@ -2311,10 +2324,15 @@ window.SR = window.SR || {};
     Object.keys(SYNC).forEach(function (k) { (groups[SYNC[k].g] = groups[SYNC[k].g] || []).push(k); });
     /* 1106s: custom targets and KPIs (kind 'manual') carry their own unit: '$', '%', a word like 'leads', or none */
     var isMon = function (t) { return !!(MONEY[t.kind] || (!SYNC[t.kind] && t.unit === '$')); };
-    var sufOf = function (t) { if (SYNC[t.kind]) return SYNC[t.kind].unit || ''; var u = t.unit || ''; return u === '$' ? '' : u === '%' ? '%' : u ? ' ' + u : ''; };
-    var UNITS = [{ v: '', l: 'Plain number' }, { v: '$', l: 'Money ($)' }, { v: '%', l: 'Percent (%)' }, { v: 'leads', l: 'Leads' }, { v: 'calls', l: 'Calls' }, { v: 'clients', l: 'Clients' }, { v: 'deals', l: 'Deals' }, { v: 'hours', l: 'Hours' }, { v: 'posts', l: 'Posts' }];
+    var sufOf = function (t) { if (SYNC[t.kind]) return SYNC[t.kind].unit || ''; var u = t.unit || ''; return u === '$' || u === '__other' ? '' : u === '%' || u === 'x' ? u : u ? ' ' + u : ''; };
+    var UNITS = [{ v: '', l: 'Plain number' }, { v: '$', l: 'Money ($)' }, { v: '%', l: 'Percent (%)' }, { v: 'x', l: 'Times (x), like ROAS' }, { v: 'leads', l: 'Leads' }, { v: 'calls', l: 'Calls' }, { v: 'bookings', l: 'Bookings' }, { v: 'sales', l: 'Sales' }, { v: 'clients', l: 'Clients' }, { v: 'deals', l: 'Deals' }, { v: 'reviews', l: 'Reviews' }, { v: 'visitors', l: 'Visitors' }, { v: 'clicks', l: 'Clicks' }, { v: 'keywords', l: 'Keywords' }, { v: 'articles', l: 'Articles' }, { v: 'posts', l: 'Posts' }, { v: 'hours', l: 'Hours' }, { v: 'days', l: 'Days' }, { v: '__other', l: 'Other, type it…' }];
+    var unitOpts = function (u) { return u && u !== '__other' && UNITS.every(function (o) { return o.v !== u; }) ? UNITS.slice(0, -1).concat([{ v: u, l: u }], UNITS.slice(-1)) : UNITS; };
+    var lowerOf = function (t) { return !!((SYNC[t.kind] || {}).lower || (!SYNC[t.kind] && t.lower)); };
+    var prog = function (t, v) { v = +v || 0; var g = +t.goal || 0; if (lowerOf(t)) return v <= 0 ? (g > 0 ? 100 : 0) : pct(g, v); return pct(v, g); };
     var fmt = function (t, v) { v = +v || 0; if (isMon(t)) return v >= 10000 ? '$' + (Math.round(v / 100) / 10) + 'k' : SR.money(v); return v.toLocaleString() + sufOf(t); };
-    var kindOpts = [{ v: 'manual', l: 'Custom', d: 'Your own name, unit and number' }].concat([].concat.apply([], Object.keys(groups).map(function (g) { return groups[g].map(function (k) { return { v: k, l: SYNC[k].l, g: g }; }); })));
+    var isCl = !!(F.type && SR.TEMPLATES && SR.TEMPLATES[F.type]), gk = Object.keys(groups).filter(function (g) { return groups[g].some(function (k) { return !SYNC[k].cl || isCl; }); });
+    gk.sort(function (a, b) { return (/^This client/.test(b) ? 1 : 0) - (/^This client/.test(a) ? 1 : 0); });
+    var kindOpts = [{ v: 'manual', l: 'Custom', d: 'Your own name, unit and number' }].concat([].concat.apply([], gk.map(function (g) { return groups[g].filter(function (k) { return !SYNC[k].cl || isCl; }).map(function (k) { return { v: k, l: SYNC[k].l, g: g }; }); })));
     var kindSel = function (val, onPick, ph) { return html`<${SR.Select} value=${val || ''} options=${kindOpts} w=${280} ph=${ph} label=${ph} onChange=${onPick} />`; };
     var rmOpts = RM.map(function (o) { return { v: o[0], l: o[1] }; });
     var newT = function (k) { var nt = { id: 't' + Date.now().toString(36), name: k === 'manual' ? 'New number' : SYNC[k].l, kind: k, cur: 0, rm: 'month', rn: 30 }; nt.goal = defGoal(k, nt, cx); return nt; };
@@ -2330,9 +2348,9 @@ window.SR = window.SR || {};
     /* ---------- Target hero ---------- */
     var hero;
     if (!T) {
-      hero = html`<div class="ms-hero bf-empty"><div class="ms-k">Target</div><h2>Set the big goal for ${F.name}</h2><p>Pick a number from the platform, or make your own, like $15k a month or 30 leads.</p><div><button type="button" class="bf-set" onClick=${function () { setAddSheet({ t: 'target', kind: '', goal: 0, rm: 'month', name: '', unit: '', due: '' }); }}>Set the target</button></div></div>`;
+      hero = html`<div class="ms-hero bf-empty"><div class="ms-k">Target</div><h2>Set the big goal for ${F.name}</h2><div><button type="button" class="bf-set" onClick=${function () { setAddSheet({ t: 'target', kind: '', goal: 0, rm: 'month', name: '', unit: '', due: '' }); }}>Set the target</button></div></div>`;
     } else {
-      var v = tval(T, cx), pc = pct(v, T.goal), d = T.due ? Math.round((new Date(T.due + 'T12:00:00') - new Date(SR.TODAY + 'T12:00:00')) / 864e5) : null;
+      var v = tval(T, cx), pc = prog(T, v), d = T.due ? Math.round((new Date(T.due + 'T12:00:00') - new Date(SR.TODAY + 'T12:00:00')) / 864e5) : null;
       var el = (T.start && T.due && T.due > T.start) ? Math.max(0, Math.min(100, Math.round((new Date(SR.TODAY + 'T12:00:00') - new Date(T.start + 'T12:00:00')) / (new Date(T.due + 'T12:00:00') - new Date(T.start + 'T12:00:00')) * 100))) : null;
       var pace = pc >= 100 ? ['Reached', 'ok'] : d != null && d < 0 ? ['Overdue', 'bad'] : el == null ? null : pc + 10 >= el ? ['On track', 'ok'] : pc + 25 >= el ? ['A bit behind', 'warn'] : ['Behind', 'bad'];
       var togo = Math.max(0, (+T.goal || 0) - (+v || 0));
@@ -2347,7 +2365,9 @@ window.SR = window.SR || {};
         <div class="ms-big2"><b>${pc}%</b><small>complete</small></div>
         <div class="ms-side bf-side">
           <div><span>Tracks</span>${kindSel(T.kind, function (k) { var nt = newT(k); T.kind = k; T.name = nt.name; T.goal = nt.goal; saveB(); }, 'Pick')}</div>
-          ${SYNC[T.kind] ? null : html`<div><span>Unit</span><${SR.Select} value=${T.unit || ''} options=${UNITS} label="Unit" onChange=${function (u) { T.unit = u; saveB(); }} /></div>`}
+          ${SYNC[T.kind] ? null : html`<div><span>Unit</span><${SR.Select} value=${T.unit || ''} options=${unitOpts(T.unit)} label="Unit" onChange=${function (u) { T.unit = u === '__other' ? 'units' : u; saveB(); }} /></div>`}
+          ${!SYNC[T.kind] && T.unit && UNITS.every(function (o) { return o.v !== T.unit; }) ? html`<div><span>Unit name</span><input class="ac-in" value=${T.unit} aria-label="Unit name" onChange=${function (e) { T.unit = e.target.value; saveB(); }} /></div>` : null}
+          ${SYNC[T.kind] ? null : html`<div><span>Better</span><${SR.Select} value=${T.lower ? 'low' : 'high'} options=${[{ v: 'high', l: 'Higher is better' }, { v: 'low', l: 'Lower is better' }]} label="Which way is better" onChange=${function (x) { T.lower = x === 'low'; saveB(); }} /></div>`}
           <div><span>Goal</span><${SR.NumField} value=${T.goal || 0} pre=${isMon(T) ? '$' : ''} suf=${sufOf(T).trim()} label="Goal" onChange=${function (n) { T.goal = n; saveB(); }} /></div>
           ${SYNC[T.kind] ? null : html`<div><span>Now</span><${SR.NumField} value=${T.cur || 0} label="Current value" onChange=${function (n) { T.cur = n; saveB(); }} /></div>`}
           <div><span>Start</span><${SR.DateField} value=${T.start || ''} label="Start date" onChange=${function (s) { T.start = s; saveB(); }} /></div>
@@ -2371,7 +2391,7 @@ window.SR = window.SR || {};
 
     /* ---------- KPI cards ---------- */
     var kcard = function (x) {
-      var kv = tval(x, cx), q = pct(kv, x.goal), u = sufOf(x).trim();
+      var kv = tval(x, cx), q = prog(x, kv), u = sufOf(x).trim();
       return html`<div class="ms-tc kp" key=${x.id} style=${'--tc:' + (q >= 100 ? '#4ade80' : color)}>
         <div class="ms-tch"><input class="ms-tn" value=${x.name} aria-label="KPI name" onChange=${function (e) { x.name = e.target.value; saveB(); }} />${syncIc(x)}<button type="button" class="ms-rm" title="Remove KPI" aria-label="Remove KPI" onClick=${function () { SR.undoable('KPI removed. Ctrl+Z to undo', function () { B.kpis = B.kpis.filter(function (y) { return y !== x; }); saveB(); }); }}>×</button></div>
         <div class="kp-v">${SYNC[x.kind] ? html`<b>${fmt(x, kv)}</b>` : html`<input class="kp-in" type="number" value=${x.cur || 0} aria-label="Current value" onChange=${function (e) { x.cur = +e.target.value || 0; saveB(); }} />`}<span class="kp-of">of</span><${SR.NumField} cls="kp-goal" value=${x.goal || 0} pre=${isMon(x) ? '$' : ''} suf=${u} label="Goal" onChange=${function (n) { x.goal = n; saveB(); }} /></div>
@@ -2383,15 +2403,17 @@ window.SR = window.SR || {};
     /* ---------- Add KPI / Add milestone pop-ups ---------- */
     var sheet = null, S = addSheet, setS = function (o) { setAddSheet(Object.assign({}, S, o)); };
     if (S && (S.t === 'kpi' || S.t === 'target')) {
-      var sy2 = SYNC[S.kind], isT = S.t === 'target', cus = S.kind === 'manual', sp = { kind: S.kind, unit: S.unit };
+      var sy2 = SYNC[S.kind], isT = S.t === 'target', cus = S.kind === 'manual', sp = { kind: S.kind, unit: S.unit === '__other' ? S.uo : S.unit };
       var okS = S.kind && (!cus || String(S.name || '').trim());
       sheet = html`<${SR.Sheet} pill=${isT ? 'Target' : 'New KPI'} title=${isT ? 'Set the target' : 'Add a KPI'} sub=${isT ? 'The 1 big number this battlefront is fighting for.' : 'A number to watch next to the target.'} cta=${isT ? 'Set target' : 'Add KPI'} disabled=${!okS} onClose=${function () { setAddSheet(null); }}
-        onSubmit=${function () { var nt = newT(S.kind); nt.goal = +S.goal || nt.goal; nt.rm = S.rm || 'month'; if (cus) { nt.name = String(S.name).trim(); nt.unit = S.unit || ''; }
+        onSubmit=${function () { var nt = newT(S.kind); nt.goal = +S.goal || nt.goal; nt.rm = S.rm || 'month'; if (cus) { nt.name = String(S.name).trim(); nt.unit = S.unit === '__other' ? String(S.uo || '').trim() : (S.unit || ''); nt.lower = !!S.lower; }
           if (isT) { nt.title = cus ? nt.name : nt.name; nt.start = SR.TODAY; nt.due = S.due || ''; B.target = nt; } else B.kpis = (B.kpis || []).concat([nt]);
           setAddSheet(null); saveB(); }}>
         <div class="ob-box"><div class="h">What to track</div><div class="sp-tiles">${kindOpts.map(function (o) { return html`<button type="button" key=${o.v} class=${'sp-tile' + (S.kind === o.v ? ' on' : '') + (o.v === 'manual' ? ' cus' : '')} onClick=${function () { var nt = newT(o.v); setS({ kind: o.v, goal: nt.goal }); }}><b>${o.l}</b><small>${o.g || o.d || ''}</small></button>`; })}</div></div>
         ${cus ? html`<div class="ob-box"><div class="h">Your own number</div><div class="ob-g2"><div class="ob-f"><label>Name</label><input type="text" value=${S.name || ''} placeholder=${isT ? 'e.g. Recurring revenue' : 'e.g. Leads from Google Ads'} onChange=${function (e) { setS({ name: e.target.value }); }} /></div>
-          <div class="ob-f"><label>Counted in</label><${SR.Select} value=${S.unit || ''} options=${UNITS} label="Unit" onChange=${function (u) { setS({ unit: u }); }} /></div></div></div>` : null}
+          <div class="ob-f"><label>Counted in</label><${SR.Select} value=${S.unit || ''} options=${UNITS} label="Unit" onChange=${function (u) { setS({ unit: u }); }} /></div>
+          ${S.unit === '__other' ? html`<div class="ob-f"><label>Your unit</label><input type="text" value=${S.uo || ''} placeholder="e.g. quotes, demos, signups" onChange=${function (e) { setS({ uo: e.target.value }); }} /></div>` : null}
+          <div class="ob-f"><label>Better when</label><div class="ob-seg"><button type="button" class=${S.lower ? '' : 'on'} onClick=${function () { setS({ lower: false }); }}>Higher</button><button type="button" class=${S.lower ? 'on' : ''} onClick=${function () { setS({ lower: true }); }}>Lower</button></div></div></div></div>` : null}
         ${S.kind ? html`<div class="ob-box"><div class="h">Goal</div><div class="ob-g2"><div class="ob-f"><label>Aim for</label><${SR.NumField} value=${S.goal} pre=${isMon(sp) ? '$' : ''} suf=${sufOf(sp).trim()} label="Goal" onChange=${function (n) { setS({ goal: n }); }} /></div>
           ${isT ? html`<div class="ob-f"><label>By</label><${SR.DateField} value=${S.due || ''} ph="No due date" label="Due date" onChange=${function (d) { setS({ due: d }); }} /></div>` : sy2 && !sy2.now ? html`<div class="ob-f"><label>Counted over</label><${SR.Select} value=${S.rm} options=${rmOpts} label="Period" onChange=${function (v) { setS({ rm: v }); }} /></div>` : null}</div>
           ${cus ? html`<div class="sp-hint">You type the current number on the card. It does not sync.</div>` : null}</div>` : null}
