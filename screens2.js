@@ -929,48 +929,6 @@ window.SR = window.SR || {};
     if (f && f.contentWindow) f.contentWindow.postMessage({ sr: 'edit' }, '*'); else SR._seoEditPending = true;
   };
 
-  /* ---------- 1107f: SEO / AEO month by month. Roadmap from the phases (progress read from the frame's ticks), deliverables per month, results from the tables.
-     Deliverables are saved in SR.uiprefs.seoPlan[clientId]['YYYY-MM'] = [{ id, t, d }]. Nothing in the SEO frame is changed. ---------- */
-  var SEO_MONTHS = [['Baseline and GMB', [1, 2]], ['Technical and reviews', [3, 6]], ['On-page', [4]], ['Service and area pages', [5]], ['Citations and links', [7, 8]], ['AI visibility', [9]]];
-  var SEO_PRESETS = ['Monthly report', 'Article for AI answers', 'GMB posts', 'New citations', 'Log keyword ranks', 'Ask for reviews'];
-  SR.SeoPlan = function (p) {
-    var c = p.client, id = SR.seoId(c), fs = useState(0), bump = fs[1];
-    React.useEffect(function () { var f = function (e) { if (e.data && e.data.sr === 'seo') bump(function (x) { return x + 1; }); }; window.addEventListener('message', f); return function () { window.removeEventListener('message', f); }; }, []);
-    var fc = (function () { try { return JSON.parse(localStorage.getItem('srseo:client:' + id)) || {}; } catch (e) { return {}; } })(), marks = fc.marks || {};
-    var start = fc.start || c.start || SR.TODAY, W = (SR.SEO_BUNDLE && SR.SEO_BUNDLE.work) || [];
-    var phase = function (n) { var ph = W.filter(function (x) { return x.n === n; })[0]; if (!ph) return null; var ts = ph.items.filter(function (x) { return x.kind === 't'; }), dn = ts.filter(function (x) { var m = marks[x.id]; return m && (m.s === 'done' || m.s === 'na'); }).length; return { n: n, name: ph.name, done: dn, total: ts.length }; };
-    var mon = Math.floor((new Date(SR.TODAY) - new Date(start)) / (864e5 * 30.44)) + 1;
-    var months = SEO_MONTHS.map(function (m, i) { var ph = m[1].map(phase).filter(Boolean), d = ph.reduce(function (a, x) { return a + x.done; }, 0), t = ph.reduce(function (a, x) { return a + x.total; }, 0); return { i: i + 1, name: m[0], ph: ph, pct: t ? Math.round(d / t * 100) : 0, ym: SR.addMonths(start, i).slice(0, 7) }; });
-    months.push({ i: 7, name: 'Ongoing', ph: [phase(10)].filter(Boolean), pct: null, ym: (mon > 6 ? SR.TODAY : SR.addMonths(start, 6)).slice(0, 7) });
-    var cur = Math.max(1, Math.min(7, mon)), ss = useState(null), sel = ss[0] || cur, setSel = ss[1], M = months[sel - 1];
-    var st = function (m) { return m.pct === 100 ? 'done' : m.i === cur ? 'now' : m.i < cur ? 'late' : 'later'; };
-    var all = SR.uiprefs.seoPlan = SR.uiprefs.seoPlan || {}, mine = all[c.id] || {}, list = mine[M.ym] || [];
-    var save = function (nl) { var n = Object.assign({}, all[c.id] || {}); n[M.ym] = nl; SR.uiprefs.seoPlan = Object.assign({}, SR.uiprefs.seoPlan); SR.uiprefs.seoPlan[c.id] = n; bump(function (x) { return x + 1; }); };
-    var ds = useState(''), draft = ds[0], setDraft = ds[1];
-    var add = function (t) { t = String(t || '').trim(); if (!t) return; save(list.concat([{ id: Date.now().toString(36), t: t, d: false }])); setDraft(''); };
-    var N = SR.seoNums ? SR.seoNums(c) : {};
-    var tile = function (lb, v, b, suf) { var ch = v != null && b != null ? v - b : null; return html`<div class="spl-t"><span>${lb}</span><b>${v == null ? '–' : Math.round(v * 10) / 10}${v != null && suf ? suf : ''}</b>${ch != null && ch !== 0 ? html`<em class=${ch > 0 ? 'up' : 'dn'}>${(ch > 0 ? '+' : '') + Math.round(ch * 10) / 10} since start</em>` : html`<em>${v == null ? 'Log it in Baseline' : 'since start'}</em>`}</div>`; };
-    var dn = list.filter(function (x) { return x.d; }).length;
-    var mlabel = function (ym) { return new Date(ym + '-15T12:00:00Z').toLocaleDateString('en-GB', { month: 'long', year: 'numeric' }); };
-    return html`<div class="spl">
-      <div class="spl-road" role="tablist" aria-label="Months">${months.map(function (m) { var k = st(m); return html`<button key=${m.i} type="button" role="tab" aria-selected=${m.i === sel} class=${'spl-m ' + k + (m.i === sel ? ' on' : '')} onClick=${function () { setSel(m.i); }}>
-        <span class="spl-mn">${m.i < 7 ? 'Month ' + m.i : 'Month 7+'}${m.i === cur ? html`<i>now</i>` : null}</span><b>${m.name}</b>
-        ${m.pct == null ? html`<span class="spl-mp">Repeats monthly</span>` : html`<span class="spl-pb"><i style=${'width:' + m.pct + '%'}></i></span>`}</button>`; })}</div>
-      <div class="spl-body">
-        <div class="spl-card">
-          <div class="spl-h"><b>${mlabel(M.ym)}</b><span>${M.name}</span></div>
-          ${M.ph.map(function (x) { return html`<div key=${x.n} class="spl-ph"><span>${x.n}. ${x.name}</span><span class="spl-pb"><i style=${'width:' + (x.total ? x.done / x.total * 100 : 0) + '%'}></i></span><em>${x.done} of ${x.total} tasks</em></div>`; })}
-          <div class="spl-h" style="margin-top:14px"><b>Deliverables</b><span>${list.length ? dn + ' of ' + list.length + ' done' : 'What the client gets this month'}</span></div>
-          <div class="spl-dl">${list.map(function (x) { return html`<div key=${x.id} class=${'spl-d' + (x.d ? ' on' : '')}><button type="button" class="spl-ck" aria-label=${x.d ? 'Mark not done' : 'Mark done'} onClick=${function () { save(list.map(function (y) { return y.id === x.id ? Object.assign({}, y, { d: !y.d }) : y; })); }}>${x.d ? '✓' : ''}</button><span>${x.t}</span><button type="button" class="spl-x" aria-label="Remove" onClick=${function () { save(list.filter(function (y) { return y.id !== x.id; })); }}>×</button></div>`; })}
-            <form class="spl-add" onSubmit=${function (e) { e.preventDefault(); add(draft); }}><input type="text" placeholder="+ Add a deliverable, e.g. 5 service pages" value=${draft} onInput=${function (e) { setDraft(e.target.value); }} /></form>
-            <div class="spl-pre">${SEO_PRESETS.filter(function (t) { return !list.some(function (x) { return x.t === t; }); }).map(function (t) { return html`<button key=${t} type="button" onClick=${function () { add(t); }}>+ ${t}</button>`; })}</div></div>
-        </div>
-        <div class="spl-res">
-          ${tile('Top 3 on Google', N.top3, N.top3B)}${tile('Calls', N.calls, N.callsB)}${tile('Leads', N.leads, N.leadsB)}${tile('Reviews', N.reviews, N.reviewsB)}
-          <div class="spl-t wide"><span>Tracked keywords in top 3</span><b>${N.kwTotal ? (N.kwTop3 || 0) + ' of ' + N.kwTotal : '–'}</b><em>${N.kwTotal ? 'from the Keywords table' : 'Add keywords in Tools'}</em></div>
-        </div>
-      </div></div>`;
-  };
   SR.SeoWorkspace = function (p) {
     var c = p.client, B = SR.SEO_BUNDLE;
     var dark = document.documentElement.style.getPropertyValue('color-scheme') === 'dark';
@@ -1424,7 +1382,7 @@ window.SR = window.SR || {};
       </div>`;
     };
     var overview = function () {
-      if (pt === 'seo') return html`<div style="display:flex;flex-direction:column;gap:18px"><${SR.SeoPlan} client=${c} /><${SR.SeoWorkspace} client=${c} /></div>`;
+      if (pt === 'seo') return html`<div style="display:flex;flex-direction:column;gap:18px"><${SR.SeoWorkspace} client=${c} /></div>`;
       if (!edit) return workView();
             var promiseBlock = html`<${SR.GoalCard} key=${pk} client=${c} goal=${goalOf} gkey=${pk} label=${tp.label} color=${tp.color} latest=${latestOf()} supports=${supportsOf()} onGoal=${function (g) { p.setGoal(c.id, pt, g); }} goResults=${p.goResults} />`;
 
