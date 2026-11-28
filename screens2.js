@@ -43,6 +43,18 @@ window.SR = window.SR || {};
     + '.sh-main .card:not(.list>.card){background:var(--g-surf);border:1px solid var(--g-line);border-radius:16px;box-shadow:var(--g-hi),var(--g-sh)}.sh-main .btn,.sh-main .gbtn,.sh-main .wchip,.sh-main .pxx{background:var(--g-field);border:1px solid var(--g-line);color:var(--ink);border-radius:10px;box-shadow:var(--g-hi)}.sh-main .btn:hover,.sh-main .gbtn:hover:not(:disabled),.sh-main .wchip:hover{background:var(--g-hover)}.sh-main .btn.primary,.sh-main .btn.pri{background:var(--ink);color:var(--bg);border-color:transparent}.sh-main input:not([type=checkbox]):not([type=radio]),.sh-main select,.sh-main textarea{background:var(--g-field);border:1px solid var(--g-line);border-radius:8px;color:var(--ink)}.sh-main input:focus,.sh-main select:focus,.sh-main textarea:focus{outline:none;border-color:var(--g-line2);box-shadow:0 0 0 3px color-mix(in srgb,var(--ink) 10%,transparent)}.sh-main .fadd{background:var(--g-field);border:1px solid var(--g-line);border-radius:12px}'
     + '.sh-main table{border-collapse:separate;border-spacing:0}.sh-main th{background:transparent!important;color:var(--muted);font-weight:600;font-size:12px;border-color:var(--g-line)!important}.sh-main td{border-color:var(--g-line)!important;background:transparent}.sh-main tr:hover td{background:var(--g-hover)}.sh-main .sheetwrap,.sh-main .gridwrap{border-color:var(--g-line)!important;border-radius:14px;background:var(--g-surf)}.sh-main .task:hover{background:var(--g-hover)}.sh-main .sub{border-color:var(--g-line)}'
     + '.howpop,.px.detail,.pxbulk,.pop,.menu,.ctxm{background:var(--g-pop)!important;border:1px solid var(--g-line2)!important;-webkit-backdrop-filter:blur(22px) saturate(1.4);backdrop-filter:blur(22px) saturate(1.4);box-shadow:var(--g-shpop)!important;border-radius:14px}';
+  /* 1106x: task panel lives in the page around the frame; sheets without intros and chips, compact and clean; smooth tool switch */
+  SEO_CSS += '.px.detail{display:none!important}.embed.paneopen .wrap{padding-right:0!important}.embed.paneopen .pxbw,.pxbw{padding-right:16px!important}.task.sel{background:var(--g-hover)}.acccard{max-width:none!important}'
+    + '.sh-main.swap{animation:shSwap .32s cubic-bezier(.2,.8,.25,1) both}@keyframes shSwap{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}.toolcol .toolb.on .tic{animation:tlOn .35s cubic-bezier(.3,1.5,.5,1) both}@keyframes tlOn{from{transform:scale(.85)}to{transform:none}}@media(prefers-reduced-motion:reduce){.sh-main.swap,.toolcol .toolb.on .tic{animation:none}}'
+    + '.sh-main .sheetbar .chips,.sh-main #chips,.sh-main p.help{display:none!important}.sh-main .sheetbar{margin-bottom:10px}.sh-main .sheetbar h2{font-size:19px!important;letter-spacing:-.2px}'
+    + '.sh-main .gridbar{flex-direction:row;align-items:center;gap:8px;margin:0 0 10px}.sh-main .gbtns{gap:4px;flex:none}.sh-main .gbtn{min-height:28px;padding:3px 10px;font-size:12px;border-radius:8px}.sh-main .fxrow{flex:1;min-width:220px;border-radius:10px;min-height:30px}'
+    + '.sh-main .sheetwrap{border:1px solid var(--g-line)!important;border-radius:14px;background:var(--g-surf);box-shadow:var(--g-hi),var(--g-sh)}.sh-main table.sheet{font-size:13px}'
+    + '.sh-main .sheet th{background:var(--bg)!important;color:var(--muted);font-size:11.5px;font-weight:600;letter-spacing:.01em;padding:7px 10px;border-bottom:1px solid var(--g-line2)!important;border-right:1px solid color-mix(in srgb,var(--g-line) 55%,transparent)!important}'
+    + '.sh-main .sheet td{height:32px;background:transparent;border-bottom:1px solid var(--g-line)!important;border-right:1px solid color-mix(in srgb,var(--g-line) 55%,transparent)!important}.sh-main .sheet tr:hover td{background:transparent}.sh-main .sheet tr:hover td:not(.rn):not(.stick){background:color-mix(in srgb,var(--ink) 3%,transparent)}'
+    + '.sh-main .sheet td.rn,.sh-main .sheet td.stick{background:var(--bg)!important;color:var(--muted);font-size:11px}.sh-main .sheet td.fix{padding:5px 10px;font-size:12.5px;color:var(--muted)}.sh-main .sheet td.calc{background:color-mix(in srgb,var(--ink) 4%,transparent);font-weight:600;padding:0 10px}'
+    + '.sh-main .sheet tr.sec td{background:color-mix(in srgb,var(--ink) 7%,var(--bg))!important;font-size:11.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);padding:6px 12px}'
+    + '.sh-main .cell{height:32px;font-size:13px;padding:0 10px;background:transparent!important;border:0!important;box-shadow:none!important;border-radius:0!important}.sh-main .cell:hover{background:var(--g-hover)!important}.sh-main .cell:focus{outline:2px solid color-mix(in srgb,var(--ink) 40%,transparent);outline-offset:-2px;background:var(--bg)!important}.sh-main select.cell{background-position:calc(100% - 14px) 13px,calc(100% - 9px) 13px!important}'
+    + '.sh-main td.bad{background:color-mix(in srgb,#E5484D 20%,transparent)!important;color:inherit}.sh-main td.warn{background:color-mix(in srgb,#E0A33A 20%,transparent)!important;color:inherit}';
   var SEO_JS = '\n;(function(){var ap=document.getElementById("app"),last=0;function post(){var h=Math.ceil(ap.getBoundingClientRect().height)+10;if(h!==last){last=h;parent.postMessage({sr:"h",h:h},"*");}}new ResizeObserver(post).observe(ap);addEventListener("load",post);addEventListener("message",function(e){var d=e.data;if(d&&d.sr==="v"){var st=document.documentElement.style;st.setProperty("--vt",d.t+"px");st.setProperty("--vh",d.h+"px");}});parent.postMessage({sr:"ready"},"*");setTimeout(post,300);})();\n;(function(){var N=["search","pin","gauge","clip","grid","spark","list","globe","radar","chart"];var r0=render;render=function(){r0();document.querySelectorAll(".phase").forEach(function(b,i){var d=b.querySelector(".dot");if(d){var s=document.createElement("span");s.className="pi";s.innerHTML=svg(N[i%N.length],16);d.replaceWith(s);}});};})();\n';
   SEO_CSS += '.numstrip{margin:0 0 12px;border:1px solid var(--line);border-radius:10px;background:var(--card,#fff)}.numstrip summary{cursor:pointer;padding:8px 12px;font-size:13px;font-weight:600;color:var(--muted);list-style:none}.numstrip summary::-webkit-details-marker{display:none}.numstrip summary:before{content:"\\25B8";display:inline-block;margin-right:6px;transition:transform .15s}.numstrip[open] summary:before{transform:rotate(90deg)}.numbody{padding:0 14px 12px;display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));column-gap:28px}.numbody>.muted{grid-column:1/-1}.backwork{border:0;background:none;font:inherit;font-size:13px;font-weight:600;color:var(--accent,#4F46E5);cursor:pointer;padding:4px 8px;margin-right:6px;border-radius:6px}.backwork:hover{background:rgba(127,127,127,.12)}.howpop{position:fixed;z-index:9999;background:var(--panel);color:var(--ink);border:1px solid var(--line2);border-radius:8px;box-shadow:0 6px 24px rgba(0,0,0,.16);padding:10px 12px;font-size:13px;line-height:1.45;max-height:70vh;overflow:auto}.howpop .hpt{font-weight:600;margin-bottom:6px;color:var(--ink)}.howpop .links a{display:flex;justify-content:space-between;gap:10px;padding:4px 6px;border-radius:5px;color:var(--ink);text-decoration:none}.howpop .links a:hover{background:var(--soft)}.howpop .steps{margin:0;padding-left:18px}.howpop .steps,.howpop .steps li,.howpop a{font-size:13px!important;line-height:1.45}.howpop .steps li{margin:3px 0}.howpop .links{margin-top:8px}';
   SEO_CSS += '.tabs{display:none!important}.seo-shell{display:flex;gap:22px;align-items:flex-start;margin-top:6px}.sh-main{flex:1 1 0;min-width:0}.sh-main .work{display:flex;gap:18px;align-items:flex-start}.sh-main .work>nav.phases{display:none}.sh-main .work>.list{flex:1 1 0;min-width:0}.sh-main .work>.detail{flex:0 0 360px}.leftcol{flex:0 0 270px}.leftcol .phase .pname{cursor:text}.leftcol .phase.on{background:var(--soft)}.numcard{border-top:1px solid var(--line);padding-top:14px}.numcard .kv{font-size:13px;padding:5px 12px}.numcard .muted:last-child{font-size:12px;padding:6px 12px}.rhint{font-size:11.5px;color:var(--muted);padding:0 12px}.toolb.newt{color:var(--muted);border-style:dashed}input.inl{font:inherit;color:inherit;background:var(--panel);border:1px solid var(--accent);border-radius:5px;padding:1px 5px;outline:none;min-width:70px}.toolb[draggable=true]{cursor:grab}@media(max-width:900px){.seo-shell{flex-direction:column}.leftcol{flex:none;width:100%}.sh-main .work{flex-direction:column}.sh-main .work>.detail{flex:none;width:100%}}';
@@ -396,16 +408,10 @@ window.SR = window.SR || {};
         var lc2 = document.createElement('div'); lc2.className = 'leftcol';
         lc2.innerHTML = '<div class="sh-h"><h2>Phases</h2><button class="wchip' + (S.hideDone ? ' on' : '') + '" data-wv="hide" aria-pressed="' + !!S.hideDone + '">Hide done</button></div><nav class="phases sh-card" aria-label="Phases">' + phh + '</nav>';
         var tc = document.createElement('div'); tc.className = 'toolcol';
-        var inTool = S.tab !== 'work';
-        tc.innerHTML = '<div class="sh-h"><h2>Tools</h2><span>Data for this site</span></div><div class="toolgrid sh-card">' + (inTool ? '<button class="toolb tback" data-a="tab" data-k="work"><span class="tic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6 8.5 12l6 6"/></svg></span><span class="tbody"><span class="tname">Back to tasks</span><span class="tsub">Phases and checklist</span></span></button><div class="tsep"></div>' : '') + tls + '</div>';
+        var inTool = S.tab !== 'work', vkey = S.tab + ':' + (S.tab === 'work' ? S.phase : ''), swap = S._vk !== undefined && S._vk !== vkey; S._vk = vkey;
+        if (swap) main.classList.add('swap');
+        tc.innerHTML = '<div class="sh-h"><h2>Tools</h2></div><div class="toolgrid sh-card">' + (inTool ? '<button class="toolb tback" data-a="tab" data-k="work"><span class="tic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6 8.5 12l6 6"/></svg></span><span class="tbody"><span class="tname">Back to tasks</span><span class="tsub">Phases and checklist</span></span></button><div class="tsep"></div>' : '') + tls + '</div>';
         var shell = document.createElement('div'); shell.className = 'seo-shell' + (inTool ? ' intool' : ''); shell.appendChild(lc2); shell.appendChild(main); shell.appendChild(tc); tb.insertAdjacentElement('afterend', shell);
-        /* hand the latest numbers to the Target tab (only when they change) */
-        try {
-          var nm0 = st0.nums || {}, v1 = function (x) { return x && x.now != null && !isNaN(x.now) ? +x.now : null; }, b1 = function (x) { return x && x.base != null && x.has ? +x.base : null; };
-          var NV = { calls: v1(nm0.calls), callsB: b1(nm0.calls), top3: v1(nm0.top3), top3B: b1(nm0.top3), gmb: nm0.gmb == null || isNaN(nm0.gmb) ? null : +nm0.gmb, reviews: v1(nm0.reviews), reviewsB: b1(nm0.reviews), leads: nm0.leads && nm0.leads.any ? v1(nm0.leads) : null, leadsB: nm0.leads && nm0.leads.any ? b1(nm0.leads) : null, kwTop3: st0.top3 == null ? null : +st0.top3, kwTotal: st0.kwTotal || 0, need: (st0.due || {}).need || 0, overdue: (st0.due || {}).overdue || 0 };
-          var nk = 'srseo:nums:' + S.client.id, js = JSON.stringify(NV), old = null; try { old = JSON.parse(localStorage.getItem(nk)); } catch (x) {}
-          if (!old || JSON.stringify(Object.assign({}, old, { at: undefined })) !== JSON.stringify(Object.assign({}, NV, { at: undefined }))) { NV.at = new Date().toISOString(); localStorage.setItem(nk, JSON.stringify(NV)); parent.postMessage({ sr: 'seo', key: 'nums:' + S.client.id, value: NV }, '*'); }
-        } catch (x) {}
       }
       var two = document.querySelector('.wrap .two');
       if (S.tab === 'dash' && two) {
@@ -479,7 +485,7 @@ window.SR = window.SR || {};
     accessView = function () {
       if (!S.edit) return _av();
       var ed = edits();
-      return '<div class="card" style="max-width:720px"><h2 style="font-size:18px;margin-bottom:8px">Access and setup</h2>' + ACCESS.map(function (a) { var added = ed.acc.add.some(function (x) { return x.id === a[0]; }), g = ed.acc.gone[a[0]], t = g ? a[1].replace(/ \(hidden\)$/, '') : a[1];
+      return '<div class="card acccard"><h2 style="font-size:18px;margin-bottom:8px">Access and setup</h2>' + ACCESS.map(function (a) { var added = ed.acc.add.some(function (x) { return x.id === a[0]; }), g = ed.acc.gone[a[0]], t = g ? a[1].replace(/ \(hidden\)$/, '') : a[1];
         return '<div class="erow' + (g ? ' gone' : '') + '"><div class="ebody">' + inp('data-ed="acc" data-k="' + a[0] + '" aria-label="Item"' + (g ? ' disabled' : ''), t) + '</div>' + (g ? '<button class="btn small" data-ed="accrestore" data-k="' + a[0] + '">Restore</button>' : '<button class="pxx edel" data-ed="accdel" data-k="' + a[0] + '" aria-label="Delete item">✕</button>') + '</div>'; }).join('') +
         '<div class="row" style="padding:10px 0"><button class="btn" data-ed="accadd">+ Add item</button></div></div>';
     };
@@ -683,6 +689,36 @@ window.SR = window.SR || {};
     document.addEventListener('mouseout', function (e) { var b = isHow(e); if (b && !hpPin) { clearTimeout(hpT); hpT = setTimeout(hpClose, 250); } }, true);
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape') hpClose(); }, true);
     window.addEventListener('scroll', function () { if (hp && !hpPin) hpClose(); }, true);
+    /* 1106x: opening a task shows the Eclipse task panel (SR.TaskDrawer) in the page around this frame, over the tools */
+    var tSig = '';
+    var sendT = function () {
+      var id = S.client && S.tab === 'work' && S.sel, full = null;
+      if (id) (S.work || []).forEach(function (q) { (q.items || []).forEach(function (x) { if (x.id === id && x.kind !== 's') full = x; }); });
+      if (!full) { if (tSig) { tSig = ''; parent.postMessage({ sr: 'task', task: null }, '*'); } return; }
+      var m = meta(id), st = status(id), ph = (S.work || []).find(function (q) { return (q.items || []).indexOf(full) > -1; }) || {}, ln = [];
+      try { ln = taskLinks(full, S.client) || []; } catch (x) {}
+      var T = { id: id, name: full.text, how: (full.how || []).map(function (h) { return typeof h === 'string' ? h : (h && h.text) || ''; }), links: ln, done: st === 'done', na: st === 'na', owner: m.owner || '', date: m.date || '', deadline: m.deadline || '', repeat: cadOf(full), subs: m.subs || [], custom: !!full.custom, where: ph.name || '', showHow: !!S.howOpen };
+      var sig = JSON.stringify(T); if (sig === tSig) return; tSig = sig; parent.postMessage({ sr: 'task', task: T }, '*');
+    };
+    var _rT = render; render = function () { _rT(); try { sendT(); } catch (x) {} };
+    window.addEventListener('message', function (e) {
+      var d = e.data; if (e.source !== parent || !d || !d.sr || !S.client) return;
+      var id = d.id, m = id ? meta(id) : {};
+      if (d.sr === 'tclose') { if (S.sel) { S.sel = null; S.howOpen = false; render(); } return; }
+      if (!id) return;
+      if (d.sr === 'tdone') { mark(id, status(id) === 'done' ? null : 'done'); return; }
+      if (d.sr === 'tna') { mark(id, status(id) === 'na' ? null : 'na'); return; }
+      if (d.sr === 'tsub') { var sb = (m.subs || []).map(function (x, i) { return i === d.i ? Object.assign({}, x, { done: !x.done }) : x; }); setM([id], { subs: sb }); return; }
+      if (d.sr === 'taddsub') { var nm = String(d.name || '').trim(); if (nm) setM([id], { subs: (m.subs || []).concat([{ name: nm, done: false }]) }); return; }
+      if (d.sr === 'tdel') { if (customs().some(function (c) { return c.id === id; })) { save(customs().filter(function (c) { return c.id !== id; })); S.sel = null; render(); } return; }
+      if (d.sr === 'tp') {
+        var pt = d.patch || {}, mp = {};
+        if (pt.name !== undefined && customs().some(function (c) { return c.id === id; })) { save(customs().map(function (c) { return c.id === id ? Object.assign({}, c, { text: String(pt.name) }) : c; })); render(); }
+        ['owner', 'date', 'deadline', 'subs'].forEach(function (k) { if (pt[k] !== undefined) mp[k] = pt[k]; });
+        if (pt.repeat !== undefined) { if (!pt.repeat) mp.rep = 'Does not repeat'; else if (CAD[pt.repeat]) mp.rep = pt.repeat; else { toast('SEO tasks repeat daily, weekly, every 2 weeks, monthly or every 90 days'); tSig = ''; sendT(); } }
+        if (Object.keys(mp).length) setM([id], mp);
+      }
+    });
     setInterval(function () { if (expire()) render(); }, 20000);
   };
 
@@ -709,16 +745,31 @@ window.SR = window.SR || {};
         '<script>' + B.tabs.replace('return { setup, render, dashStats', 'window.__SPECS = SPECS; window.__SX = { D, rowOf, realize, markDirty, send, setValue, refreshRow, idsOf, uid, num, blank, pad, padRows }; return { setup, render, dashStats').replace(/<\/script/g, '<\\/script') + '<\/script><script>' + B.app.replace(/route\(\);\s*\}\)\(\);\s*$/, function () { return B.embed + SEO_JS + '\nroute();\n})();'; }).replace(/<\/script/g, '<\\/script') + '<\/script></body></html>';
     }, [id, dark, SR.getAccent(), c.name, c.domain, SR.acct && SR.acct[c.id] && SR.acct[c.id].domain]);
     var fr = React.useRef(null), hs = React.useState(900), ht = hs[0], setHt = hs[1];
+    var tkS = React.useState(null), tk = tkS[0], setTk = tkS[1], sdS = React.useState(''), subDraft = sdS[0], setSubDraft = sdS[1];
+    var toF = function (m) { var f = fr.current; if (f && f.contentWindow) f.contentWindow.postMessage(m, '*'); };
     React.useEffect(function () {
       var f = fr.current;
       var sendV = function () { if (!f || !f.contentWindow) return; var r = f.getBoundingClientRect(); f.contentWindow.postMessage({ sr: 'v', t: Math.max(0, -r.top), h: window.innerHeight - Math.max(0, r.top) }, '*'); };
-      var onMsg = function (e) { if (!f || e.source !== f.contentWindow || !e.data) return; if (e.data.sr === 'ready' && SR._seoEditPending) { SR._seoEditPending = false; f.contentWindow.postMessage({ sr: 'edit' }, '*'); } if (e.data.sr === 'seo' && e.data.key) { try { SR.store.saveKV('seo:' + e.data.key, e.data.value); } catch (x) {} return; } if (e.data.sr === 'h') setHt(Math.max(420, e.data.h)); if (e.data.sr === 'h' || e.data.sr === 'ready') sendV(); };
+      var onMsg = function (e) { if (!f || e.source !== f.contentWindow || !e.data) return; if (e.data.sr === 'ready' && SR._seoEditPending) { SR._seoEditPending = false; f.contentWindow.postMessage({ sr: 'edit' }, '*'); } if (e.data.sr === 'seo' && e.data.key) { try { SR.store.saveKV('seo:' + e.data.key, e.data.value); } catch (x) {} return; } if (e.data.sr === 'task') { setTk(e.data.task); return; } if (e.data.sr === 'h') setHt(Math.max(420, e.data.h)); if (e.data.sr === 'h' || e.data.sr === 'ready') sendV(); };
       window.addEventListener('message', onMsg); window.addEventListener('scroll', sendV, true); window.addEventListener('resize', sendV);
       var iv = setInterval(sendV, 600);
       return function () { window.removeEventListener('message', onMsg); window.removeEventListener('scroll', sendV, true); window.removeEventListener('resize', sendV); clearInterval(iv); };
     }, [doc]);
+    /* 1106x: the frame's task opens in the normal Eclipse task panel */
+    var own = function (o) { if (!o) return ''; if (SR.TEAM.indexOf(o) > -1) return o; var m = SR.TEAM.filter(function (n) { return n.charAt(0).toUpperCase() === o.charAt(0).toUpperCase(); })[0]; return m || o; };
+    var vt = tk ? { id: tk.id, name: tk.name, clientId: c.id, owner: own(tk.owner), date: tk.date, deadline: tk.deadline, repeat: tk.repeat, subs: tk.subs, how: tk.how, done: tk.done, blockedBy: [] } : null;
+    var patchT = function (tid, pt) { setTk(function (o) { if (!o || o.id !== tid) return o; var n = Object.assign({}, o); Object.keys(pt).forEach(function (k) { if (k !== 'repeat') n[k] = pt[k]; }); return n; }); toF({ sr: 'tp', id: tid, patch: pt }); };
     return html`<section style="display:flex;flex-direction:column;gap:8px">
       <iframe ref=${fr} key=${id + dark} title="SEO / AEO workspace" scrolling="no" srcDoc=${doc} style=${'width:100%;height:' + ht + 'px;border:0;background:transparent;display:block'}></iframe>
+      ${vt ? html`<${SR.TaskDrawer} key=${vt.id} task=${vt} clients=${[c]} showHow=${tk.showHow} links=${tk.links} fixedClient=${c.name + (tk.where ? ' · ' + tk.where.replace(/ \(hidden\)$/, '') : '')} noDelete=${!tk.custom} readOnlyName=${!tk.custom} noBlocked=${true} allTasks=${[]}
+        subDraft=${subDraft} onSubDraft=${setSubDraft}
+        onClose=${function () { setTk(null); toF({ sr: 'tclose' }); }}
+        onPatch=${patchT}
+        onToggle=${function (tid) { toF({ sr: 'tdone', id: tid }); }}
+        onToggleSub=${function (tid, i) { toF({ sr: 'tsub', id: tid, i: i }); }}
+        onAddSub=${function (tid) { toF({ sr: 'taddsub', id: tid, name: subDraft }); setSubDraft(''); }}
+        onDelete=${function (tid) { toF({ sr: 'tdel', id: tid }); }}
+        footExtra=${html`<button type="button" class=${'tp-na' + (tk.na ? ' on' : '')} onClick=${function () { toF({ sr: 'tna', id: tk.id }); }}>${tk.na ? 'Undo not needed' : 'Not needed'}</button>`} />` : null}
     </section>`;
   };
 
@@ -1221,7 +1272,7 @@ window.SR = window.SR || {};
         var N = SR.seoNums(c) || null, f1 = function (v) { return v == null || isNaN(v) ? '–' : (Math.round(v * 10) / 10).toLocaleString(); };
         var dl = function (now, base, good) { if (now == null || base == null) return null; var d = Math.round((now - base) * 10) / 10; if (!d) return html`<small class="sn-d">same as start</small>`; return html`<small class=${'sn-d ' + ((d * good) > 0 ? 'up' : 'down')}>${(d > 0 ? '+' : '') + d.toLocaleString()} since start</small>`; };
         var tile = function (l, v, d, suf) { return html`<div class="sn-t"><span>${l}</span><b>${f1(v)}${v != null && suf ? suf : ''}</b>${d}</div>`; };
-        return html`<section class="sn-card"><div class="sn-h"><b>SEO numbers</b><span>${N && N.at ? 'From the baseline and keywords, updated ' + SR.fmtDay(String(N.at).slice(0, 10)) : 'Open the SEO / AEO tab once to load them'}</span>${N && (N.overdue || N.need) ? html`<em class=${N.overdue ? 'bad' : ''}>${N.overdue ? N.overdue + ' baseline items overdue' : N.need + ' baseline items to log'}</em>` : null}</div>
+        return html`<section class="sn-card"><div class="sn-h"><b>SEO numbers</b></div>
           <div class="sn-g">${tile('Calls from Google Business Profile', N && N.calls, dl(N && N.calls, N && N.callsB, 1))}${tile('Heatmap: cells in top 3', N && N.top3, dl(N && N.top3, N && N.top3B, 1), '%')}${tile('Avg GMB rank', N && N.gmb, null)}${tile('New reviews, last 30 days', N && N.reviews, dl(N && N.reviews, N && N.reviewsB, 1))}${tile('Website leads', N && N.leads, dl(N && N.leads, N && N.leadsB, 1))}${tile('Keywords in top 3', N && N.kwTop3, N && N.kwTotal ? html`<small class="sn-d">of ${N.kwTotal} tracked</small>` : null)}</div>
           <div class="sn-f">Use these as your target or KPIs: pick them under "This client · SEO numbers".</div></section>`;
       })() : null;
@@ -2236,9 +2287,24 @@ window.SR = window.SR || {};
   };
   var short = function (x) { return new Date(x + 'T12:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }); };
   var F0id = function (ctx) { return ctx.F || {}; };
-  /* 1106w: latest SEO numbers, written by the SEO workspace (key seo:nums:<seo id>, cached as srseo:nums:<seo id>) */
+  /* 1106w: SEO numbers for the Target tab and the SEO KPI kinds */
   SR.seoId = function (c) { return String((c && (c.seoId || c.id)) || 'client').toLowerCase().replace(/[^a-z0-9-]+/g, '-').slice(0, 40); };
-  SR.seoNums = function (c) { try { return JSON.parse(localStorage.getItem('srseo:nums:' + SR.seoId(c))); } catch (e) { return null; } };
+  /* 1106x: worked out straight from the client's Baseline and Keywords tables, so they always match them */
+  SR.seoNums = function (c) {
+    var id = SR.seoId(c), rd = function (t) { try { return JSON.parse(localStorage.getItem('srseo:data:' + id + ':' + t)) || { order: [], rows: {} }; } catch (e) { return { order: [], rows: {} }; } };
+    var num = function (v) { var t = String(v == null ? '' : v).replace(/[, ]/g, '').replace(/%$/, ''); return t !== '' && /^-?\d+(\.\d+)?$/.test(t) ? parseFloat(t) : null; };
+    var blank = function (v) { return v === undefined || v === null || String(v).trim() === ''; };
+    var B = rd('baseline'), K = rd('keywords');
+    var bv = function (k) { var r = (B.rows || {})[k] || {}, vals = ['m1', 'm2', 'm3', 'm6'].map(function (x) { return r[x]; }).filter(function (v) { return !blank(v); }); return { base: num(r.v0), now: num(vals.length ? vals[vals.length - 1] : r.v0), has: vals.length > 0 }; };
+    var kr = (K.order || []).map(function (i) { return (K.rows || {})[i]; }).filter(function (r) { return r && !blank(r.keyword); });
+    var pos = kr.map(function (r) { var l = r.checks && r.checks.length ? r.checks[r.checks.length - 1] : null; return num(r.pos != null ? r.pos : l && l.pos); });
+    var maps = kr.map(function (r) { return num(r.gmb); }).filter(function (v) { return v !== null; });
+    var L = ['m34', 'm35', 'm36'].map(bv), lok = L.filter(function (x) { return x.now !== null; });
+    var cl = bv('m9'), t3 = bv('m6'), rv = bv('m22');
+    return { calls: cl.now, callsB: cl.has ? cl.base : null, top3: t3.now, top3B: t3.has ? t3.base : null, reviews: rv.now, reviewsB: rv.has ? rv.base : null,
+      leads: lok.length ? lok.reduce(function (a, x) { return a + x.now; }, 0) : null, leadsB: L.some(function (x) { return x.has; }) ? L.reduce(function (a, x) { return a + (x.base || 0); }, 0) : null,
+      gmb: maps.length ? maps.reduce(function (a, b) { return a + b; }, 0) / maps.length : null, kwTop3: kr.length ? pos.filter(function (x) { return x !== null && x <= 3; }).length : null, kwTotal: kr.length };
+  };
   var tval = function (t, ctx) {
     if (!SYNC[t.kind]) return +t.cur || 0;
     var r = rangeOf(t, ctx.M), k = t.kind;

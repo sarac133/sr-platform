@@ -2783,3 +2783,12 @@ button.ac-chip{cursor:pointer}
 .sn-d.up{color:var(--green)}
 .sn-d.down{color:var(--red)}
 .sn-f{font-size:12px;color:var(--muted);margin-top:10px}
+
+/* ===== 1106x: SEO tasks open in the same task panel ===== */
+.tp-fx{display:inline-flex;align-items:center;min-height:30px;padding:0 10px;border-radius:10px;background:var(--g-field);border:1px solid var(--g-line);font-size:12.5px;font-weight:600;max-width:270px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sr-panel .tp-foot{display:flex;gap:8px}
+.tp-na{flex:none;height:40px;padding:0 14px;border-radius:12px;border:1px solid var(--g-line);background:var(--g-field);color:var(--text);font:inherit;font-size:13px;font-weight:600;cursor:pointer;transition:background .15s,transform .35s var(--spring)}
+.tp-na:hover{background:var(--g-hover)}
+.tp-na:active,.tp-done:active{transform:scale(.97)}
+.tp-na.on{color:var(--muted)}
+.sr-ptitle[readonly]{cursor:default}
