@@ -2865,3 +2865,19 @@ button.fin-tr:hover,.fin-pay:hover{background:var(--g-hover)}
 .fpot-f button{all:unset;cursor:pointer;font-size:12px;font-weight:600;color:var(--text);padding:6px 11px;border-radius:999px;background:var(--g-raise,rgba(255,255,255,.08));border:1px solid var(--g-line);transition:background-color .15s var(--ease),transform .4s var(--spring)}
 .fpot-f button:hover{background:var(--g-hover)}
 .fpot-f button:active{transform:scale(.95);transition-duration:.08s}
+
+/* ===== 1107e: Finance pots without glow, quieter icons and buttons, frosted pickers in the pop-ups ===== */
+.fin-kpi::before{display:none}
+.fk-ic{background:var(--g-field);box-shadow:inset 0 0 0 1px var(--g-line)}
+.fpot{background:var(--g-field);border:1px solid var(--g-line);box-shadow:none}
+.fpot-ic{color:var(--pc);background:var(--g-raise,rgba(255,255,255,.06));box-shadow:inset 0 0 0 1px var(--g-line)}
+.fpot-bar{background:var(--g-line)}
+.fpot-f{align-items:center;gap:6px}
+.fpot-f button{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:9px;background:transparent;border:1px solid var(--g-line);color:var(--text);box-shadow:none}
+.fpot-f button svg{opacity:.75}
+.fpot-f .fpot-ed{margin-left:auto;padding:6px;border-color:transparent;color:var(--muted)}
+.fpot-f .fpot-ed:hover{color:var(--text)}
+.fin-mod .fin-sel{display:flex;width:100%}
+.fin-mod .fin-sel .sp-btn{width:100%;height:38px;justify-content:space-between;font-size:14px}
+.fin-mod .fin-sel .sp-btn .sp-v{flex:1;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fin-mod .fin-sel.sm .sp-btn{height:30px;font-size:12px}
