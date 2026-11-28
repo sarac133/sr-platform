@@ -458,6 +458,78 @@ html.embed{background:transparent!important}
 .pc-inL1{animation:pcInL1 .28s ease}.pc-inL2{animation:pcInL2 .28s ease}.pc-inR1{animation:pcInR1 .28s ease}.pc-inR2{animation:pcInR2 .28s ease}
 /* 1105f: phone layout, tabs stay on 1 line and scroll sideways */
 @media (max-width:600px){.embed .sr-tabs{padding:0 6px!important;gap:0!important;scrollbar-width:none}.sr-tabs::-webkit-scrollbar{display:none}.sr-tabs button{padding:13px 12px!important;white-space:nowrap;flex:none}}
+/* ===== 1107a: cold calling tracker and Call Out Box in the platform look ===== */
+.cct-bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.cc-seg{display:flex;gap:3px;padding:3px;border-radius:12px;background:var(--g-surf);border:1px solid var(--g-line);box-shadow:var(--g-hi);-webkit-backdrop-filter:var(--g-blur);backdrop-filter:var(--g-blur)}
+.cc-sg{padding:7px 18px;border-radius:9px;border:none;color:#fff;font-family:inherit;font-size:13px;font-weight:600;cursor:pointer;transition:background-color .2s var(--ease),transform .4s var(--spring)}
+.cc-sg:hover{background-color:var(--g-hover)}
+.cc-sg:active{transform:scale(.95);transition-duration:.1s}
+:root[data-theme="light"] .cc-sg{color:var(--s-text)}
+:root[data-theme="light"] .cc-sg[style*="--s-fill"]{color:#fff}
+.cc-wk{margin-left:auto;background:var(--g-surf);border-color:var(--g-line);-webkit-backdrop-filter:var(--g-blur);backdrop-filter:var(--g-blur)}
+.cc-wl{font-size:13px;font-weight:600;color:var(--s-text);padding:0 8px;min-width:150px;text-align:center;white-space:nowrap}
+.cc-card{background:var(--g-surf);border:1px solid var(--g-line);border-radius:16px;box-shadow:var(--g-hi),var(--g-sh);-webkit-backdrop-filter:var(--g-blur);backdrop-filter:var(--g-blur);overflow:hidden}
+.cc-t{width:100%;border-collapse:collapse;font-size:13px}
+.cc-t th{padding:12px 10px;text-align:center;color:var(--s-faint);font-weight:600;font-size:11px;letter-spacing:.3px;border-bottom:1px solid var(--g-line);white-space:nowrap}
+.cc-t th:first-child,.cc-t td.cc-day{padding-left:18px}
+.cc-t td{padding:7px 8px;text-align:center;border-bottom:1px solid var(--g-line);color:var(--s-text)}
+.cc-t tr:last-child td{border-bottom:none}
+.cc-t tbody tr:not(.tot):hover td{background:var(--g-hover)}
+.cc-t tr.tot td{background:rgba(255,255,255,.035);font-weight:700}
+:root[data-theme="light"] .cc-t tr.tot td{background:rgba(0,0,0,.025)}
+.cc-day{text-align:left!important;white-space:nowrap}
+.cc-p{color:var(--s-muted)!important;font-weight:600;font-variant-numeric:tabular-nums}
+.cc-tot{font-weight:700;font-variant-numeric:tabular-nums}
+.cc-step{display:inline-flex;align-items:center;gap:2px;padding:2px;border-radius:999px;background:var(--g-field);border:1px solid var(--g-line)}
+.cc-step > span{min-width:26px;text-align:center;font-weight:600;font-variant-numeric:tabular-nums}
+.cc-sb{width:24px;height:24px;border-radius:50%;border:none;background:transparent;color:var(--s-muted);font-family:inherit;font-size:15px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:background-color .15s var(--ease),color .15s var(--ease),transform .4s var(--spring)}
+.cc-sb:hover{background:var(--g-hover);color:var(--s-text)}
+.cc-sb.plus:hover{background:rgba(76,195,138,.16);color:var(--s-green)}
+.cc-sb:active{transform:scale(.85);transition-duration:.08s}
+.cc-comb{margin-top:14px;padding:16px 18px}
+.cc-ch{font-size:13px;font-weight:700;color:var(--s-text);margin-bottom:12px}
+.cc-tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.cc-tile{display:flex;flex-direction:column;gap:3px;padding:14px 16px;border-radius:12px;background:var(--g-field);border:1px solid var(--g-line)}
+.cc-tile > span{font-size:11px;font-weight:600;color:var(--s-muted)}
+.cc-tile b{font-size:28px;font-weight:700;color:var(--s-text);line-height:1.1;font-variant-numeric:tabular-nums}
+.cc-tile i{font-style:normal;font-size:12px;font-weight:600;color:var(--s-text2)}
+.cc-tile.won b{color:var(--s-green)}
+@media (max-width:700px){.cc-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.cc-wk{margin-left:0}}
+/* Call Out Box cards = pipeline cards */
+.cb-pc{cursor:pointer}
+.cb-pc.sel{border-color:var(--s-muted);box-shadow:0 0 0 1px var(--s-muted),var(--pc-shadow)}
+.cb-pc .pc-foot .r{font-weight:600}
+/* Call Out Box pop-up: centred frosted card, like the pipeline card pop-up */
+.cb-ov{position:fixed;inset:0;z-index:2790;background:var(--g-scrim,rgba(0,0,0,.5));-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px);animation:gScrim .22s var(--ease)}
+.cb-sheet{top:50%;bottom:auto!important;left:50%;transform:translate(-50%,-50%);width:min(860px,calc(100% - 32px));max-height:88vh;grid-template-columns:260px minmax(0,1fr);gap:24px;padding:22px 24px;border-radius:22px!important;animation:cbPop .34s var(--spring)}
+@keyframes cbPop{from{opacity:0;transform:translate(-50%,-48%) scale(.975)}to{opacity:1;transform:translate(-50%,-50%)}}
+.cb-sheet .cb-x{position:absolute;top:14px;right:14px;border-radius:50%;width:30px;height:30px;background:var(--g-field);border-color:var(--g-line)}
+.cb-sl .co{color:var(--s-muted)}
+.cb-kv{grid-template-columns:70px minmax(0,1fr);align-items:center}
+.cb-goal{font-size:12px;padding:4px 10px;box-shadow:none}
+.cb-full{margin-top:18px}
+.cb-sr{padding-right:34px}
+.cb-q{font-size:15px;margin-bottom:14px}
+.cb-choice{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.cb-choice button{--c:var(--s-muted);display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:14px;border-radius:14px;border:1px solid color-mix(in srgb,var(--c) 30%,transparent);background:color-mix(in srgb,var(--c) 8%,transparent);text-align:left;transition:background-color .18s var(--ease),border-color .18s var(--ease),transform .4s var(--spring)}
+.cb-choice button:hover{background:color-mix(in srgb,var(--c) 15%,transparent);border-color:color-mix(in srgb,var(--c) 55%,transparent);color:var(--s-text)}
+.cb-choice button:active{transform:scale(.97);transition-duration:.1s}
+.cb-choice .ic{width:36px;height:36px;border-radius:11px;display:flex;align-items:center;justify-content:center;color:var(--c);background:color-mix(in srgb,var(--c) 16%,transparent);margin-bottom:6px}
+.cb-choice b{font-size:14px;font-weight:700;color:var(--s-text)}
+.cb-choice small{font-size:11px;font-weight:500;color:var(--s-muted);line-height:1.35}
+.cb-choice .cbc-none{--c:var(--s-faint)}
+.cb-choice .cbc-other{--c:var(--s-gold)}
+.cb-choice .cbc-owner{--c:var(--s-green)}
+.cb-opt{--c:var(--s-muted);grid-template-columns:28px minmax(0,1fr) auto;padding:10px 14px;border-radius:12px;border:1px solid var(--g-line)!important;background:var(--g-field)!important;transition:background-color .15s var(--ease),border-color .15s var(--ease)}
+.cb-opt:hover{background:var(--g-hover)!important}
+.cb-opt .oi{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:var(--c);background:color-mix(in srgb,var(--c) 15%,transparent)}
+.cb-opt .lb{color:var(--s-text)}
+.cb-opt.t-good{--c:var(--s-green)}.cb-opt.t-bad{--c:var(--s-red)}.cb-opt.t-later{--c:#8CBBE8}.cb-opt.t-flag{--c:var(--s-orange)}
+:root[data-theme="light"] .cb-opt.t-later{--c:#2F5C99}
+.cb-opt.on{border-color:color-mix(in srgb,var(--c) 60%,transparent)!important;background:color-mix(in srgb,var(--c) 12%,transparent)!important}
+.cb-opt.on .oi{background:var(--c);color:#fff}
+@media (max-width:760px){.cb-sheet{top:auto;bottom:0!important;left:0;transform:none;width:100%;max-height:86vh;grid-template-columns:1fr;border-radius:20px 20px 0 0!important;animation:none}.cb-choice{grid-template-columns:1fr}.cb-sr{padding-right:0}}
+@media (prefers-reduced-motion:reduce){.cb-sheet,.cb-ov{animation:none!important}}
 </style>
 <script>
 (function(){function t(){var v=null;try{v=localStorage.getItem('sr_theme')}catch(e){}if(v!=='dark'&&v!=='light')v=(window.matchMedia&&matchMedia('(prefers-color-scheme: light)').matches)?'light':'dark';document.documentElement.setAttribute('data-theme',v)}t();window.addEventListener('storage',t);if(window.matchMedia)matchMedia('(prefers-color-scheme: dark)').addEventListener('change',t)})();
@@ -899,83 +971,66 @@ html.embed{background:transparent!important}
 <!-- ===== COLD CALLING TAB ===== -->
 <sc-if value="{{ isCalling }}" hint-placeholder-val="{{ false }}">
   <div style="animation: fadeIn 0.3s ease;">
-    <!-- PERSON SELECTOR -->
-    <div style="display: flex; gap: 8px; margin-bottom: 20px;">
-      <button onClick="{{ setPersonJosh }}" style="padding: 8px 20px; border-radius: 6px; font-size: 13px; font-weight: 600; cursor: pointer; font-family: inherit; border: 1px solid; transition: all 0.2s; background: {{ joshBtnBg }}; color: {{ joshBtnColor }}; border-color: {{ joshBtnBorder }};">Josh</button>
-      <button onClick="{{ setPersonMatt }}" style="padding: 8px 20px; border-radius: 6px; font-size: 13px; font-weight: 600; cursor: pointer; font-family: inherit; border: 1px solid; transition: all 0.2s; background: {{ mattBtnBg }}; color: {{ mattBtnColor }}; border-color: {{ mattBtnBorder }};">Matt</button>
+    <!-- 1107a: one bar on top: person switch on the left, week switch on the right -->
+    <div class="cct-bar">
+      <div class="cc-seg">
+        <button class="cc-sg" onClick="{{ setPersonJosh }}" style="background: {{ joshBtnBg }};">Josh</button>
+        <button class="cc-sg" onClick="{{ setPersonMatt }}" style="background: {{ mattBtnBg }};">Matt</button>
+      </div>
+      <div class="pc-mnav cc-wk">
+        <button class="pc-mb" title="Previous week" onClick="{{ prevWeek }}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
+        <span class="cc-wl">{{ currentWeek }}</span>
+        <button class="pc-mb" title="Next week" onClick="{{ nextWeek }}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg></button>
+      </div>
     </div>
 
     <!-- CALLING TABLE -->
-    <div style="background: var(--s-card); border: 1px solid var(--s-border); border-radius: 12px; box-shadow: 0 1px 2px rgba(0,0,0,0.42); overflow: hidden;">
-      <div style="padding: 16px 20px; border-bottom: 1px solid var(--s-border);">
-        <div style="font-size: 14px; font-weight: 600; color: var(--s-blue);">{{ personLabelJosh }} — Weekly Cold Call Tracker</div>
-      </div>
+    <div class="cc-card">
       <div style="overflow-x: auto;">
-        <table style="width: 100%; border-collapse: collapse; font-size: 13px;">
+        <table class="cc-t">
           <thead>
-            <tr style="background: var(--s-card3);">
-              <th style="padding: 10px 16px; text-align: left; color: var(--s-muted); font-weight: 500; font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px;">Day</th>
-              <th style="padding: 10px 12px; text-align: center; color: var(--s-muted); font-weight: 500; font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px;">Calls Made</th>
-              <th style="padding: 10px 12px; text-align: center; color: var(--s-blue); font-weight: 500; font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px;">Pick Up %</th>
-              <th style="padding: 10px 12px; text-align: center; color: var(--s-muted); font-weight: 500; font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px;">Pick Ups</th>
-              <th style="padding: 10px 12px; text-align: center; color: var(--s-muted); font-weight: 500; font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px;">Owners</th>
-              <th style="padding: 10px 12px; text-align: center; color: var(--s-blue); font-weight: 500; font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px;">Owner %</th>
-              <th style="padding: 10px 12px; text-align: center; color: var(--s-muted); font-weight: 500; font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px;">Booked</th>
-              <th style="padding: 10px 12px; text-align: center; color: var(--s-blue); font-weight: 500; font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px;">Booked %</th>
-              
+            <tr>
+              <th style="text-align: left;">Day</th>
+              <th>Calls made</th>
+              <th class="pct">Pick up %</th>
+              <th>Pick ups</th>
+              <th>Owners</th>
+              <th class="pct">Owner %</th>
+              <th>Booked</th>
+              <th class="pct">Booked %</th>
             </tr>
           </thead>
           <tbody>
             <sc-for list="{{ callingRows }}" as="crow" hint-placeholder-count="5">
-              <tr style="border-bottom: 1px solid var(--s-card2); background: {{ crow.bgColor }};">
-                <td style="padding: 8px 16px; font-weight: {{ crow.fontWeight }}; color: {{ crow.dayColor }};">{{ crow.day }}</td>
-                <td style="padding: 7px 8px; text-align: center;">
-                  <sc-if value="{{ crow.isTotal }}" hint-placeholder-val="{{ false }}">
-                    <span style="font-weight: 700; color: var(--s-text);">{{ crow.callsMade }}</span>
-                  </sc-if>
+              <tr class="{{ crow.rowCls }}">
+                <td class="cc-day" style="font-weight: {{ crow.fontWeight }}; color: {{ crow.dayColor }};">{{ crow.day }}</td>
+                <td class="cc-c">
+                  <sc-if value="{{ crow.isTotal }}" hint-placeholder-val="{{ false }}"><span class="cc-tot">{{ crow.callsMade }}</span></sc-if>
                   <sc-if value="{{ crow.isNotTotal }}" hint-placeholder-val="{{ true }}">
-                    <div style="display: flex; align-items: center; justify-content: center; gap: 4px;">
-                      <button onClick="{{ crow.decCallsMade }}" style="width: 24px; height: 24px; background: var(--s-card2); border: 1px solid var(--s-border); color: var(--s-red); border-radius: 4px; cursor: pointer; font-size: 14px; display: flex; align-items: center; justify-content: center; font-family: inherit;" style-hover="border-color: var(--s-red);">−</button>
-                      <span style="min-width: 28px; text-align: center; font-weight: 600;">{{ crow.callsMade }}</span>
-                      <button onClick="{{ crow.incCallsMade }}" style="width: 24px; height: 24px; background: var(--s-card2); border: 1px solid var(--s-border); color: var(--s-green); border-radius: 4px; cursor: pointer; font-size: 14px; display: flex; align-items: center; justify-content: center; font-family: inherit;" style-hover="border-color: var(--s-green);">+</button>
-                    </div>
+                    <div class="cc-step"><button class="cc-sb" title="One less" onClick="{{ crow.decCallsMade }}">−</button><span>{{ crow.callsMade }}</span><button class="cc-sb plus" title="One more" onClick="{{ crow.incCallsMade }}">+</button></div>
                   </sc-if>
                 </td>
-                <td style="padding: 8px 12px; text-align: center; color: var(--s-blue); font-weight: 600;">{{ crow.pickUpPct }}</td>
-                <td style="padding: 7px 8px; text-align: center;">
-                  <sc-if value="{{ crow.isTotal }}" hint-placeholder-val="{{ false }}"><span style="font-weight: 700;">{{ crow.pickUps }}</span></sc-if>
+                <td class="cc-p">{{ crow.pickUpPct }}</td>
+                <td class="cc-c">
+                  <sc-if value="{{ crow.isTotal }}" hint-placeholder-val="{{ false }}"><span class="cc-tot">{{ crow.pickUps }}</span></sc-if>
                   <sc-if value="{{ crow.isNotTotal }}" hint-placeholder-val="{{ true }}">
-                    <div style="display: flex; align-items: center; justify-content: center; gap: 4px;">
-                      <button onClick="{{ crow.decPickUps }}" style="width: 24px; height: 24px; background: var(--s-card2); border: 1px solid var(--s-border); color: var(--s-red); border-radius: 4px; cursor: pointer; font-size: 14px; display: flex; align-items: center; justify-content: center;" style-hover="border-color: var(--s-red);">−</button>
-                      <span style="min-width: 28px; text-align: center; font-weight: 600;">{{ crow.pickUps }}</span>
-                      <button onClick="{{ crow.incPickUps }}" style="width: 24px; height: 24px; background: var(--s-card2); border: 1px solid var(--s-border); color: var(--s-green); border-radius: 4px; cursor: pointer; font-size: 14px; display: flex; align-items: center; justify-content: center;" style-hover="border-color: var(--s-green);">+</button>
-                    </div>
+                    <div class="cc-step"><button class="cc-sb" title="One less" onClick="{{ crow.decPickUps }}">−</button><span>{{ crow.pickUps }}</span><button class="cc-sb plus" title="One more" onClick="{{ crow.incPickUps }}">+</button></div>
                   </sc-if>
                 </td>
-                <td style="padding: 7px 8px; text-align: center;">
-                  <sc-if value="{{ crow.isTotal }}" hint-placeholder-val="{{ false }}"><span style="font-weight: 700;">{{ crow.owners }}</span></sc-if>
+                <td class="cc-c">
+                  <sc-if value="{{ crow.isTotal }}" hint-placeholder-val="{{ false }}"><span class="cc-tot">{{ crow.owners }}</span></sc-if>
                   <sc-if value="{{ crow.isNotTotal }}" hint-placeholder-val="{{ true }}">
-                    <div style="display: flex; align-items: center; justify-content: center; gap: 4px;">
-                      <button onClick="{{ crow.decOwners }}" style="width: 24px; height: 24px; background: var(--s-card2); border: 1px solid var(--s-border); color: var(--s-red); border-radius: 4px; cursor: pointer; font-size: 14px; display: flex; align-items: center; justify-content: center;" style-hover="border-color: var(--s-red);">−</button>
-                      <span style="min-width: 28px; text-align: center; font-weight: 600;">{{ crow.owners }}</span>
-                      <button onClick="{{ crow.incOwners }}" style="width: 24px; height: 24px; background: var(--s-card2); border: 1px solid var(--s-border); color: var(--s-green); border-radius: 4px; cursor: pointer; font-size: 14px; display: flex; align-items: center; justify-content: center;" style-hover="border-color: var(--s-green);">+</button>
-                    </div>
+                    <div class="cc-step"><button class="cc-sb" title="One less" onClick="{{ crow.decOwners }}">−</button><span>{{ crow.owners }}</span><button class="cc-sb plus" title="One more" onClick="{{ crow.incOwners }}">+</button></div>
                   </sc-if>
                 </td>
-                <td style="padding: 8px 12px; text-align: center; color: var(--s-blue); font-weight: 600;">{{ crow.ownerPct }}</td>
-                <td style="padding: 7px 8px; text-align: center;">
-                  <sc-if value="{{ crow.isTotal }}" hint-placeholder-val="{{ false }}"><span style="font-weight: 700; color: var(--s-green);">{{ crow.booked }}</span></sc-if>
+                <td class="cc-p">{{ crow.ownerPct }}</td>
+                <td class="cc-c">
+                  <sc-if value="{{ crow.isTotal }}" hint-placeholder-val="{{ false }}"><span class="cc-tot" style="color: var(--s-green);">{{ crow.booked }}</span></sc-if>
                   <sc-if value="{{ crow.isNotTotal }}" hint-placeholder-val="{{ true }}">
-                    <div style="display: flex; align-items: center; justify-content: center; gap: 4px;">
-                      <button onClick="{{ crow.decBooked }}" style="width: 24px; height: 24px; background: var(--s-card2); border: 1px solid var(--s-border); color: var(--s-red); border-radius: 4px; cursor: pointer; font-size: 14px; display: flex; align-items: center; justify-content: center;" style-hover="border-color: var(--s-red);">−</button>
-                      <span style="min-width: 28px; text-align: center; font-weight: 600;">{{ crow.booked }}</span>
-                      <button onClick="{{ crow.incBooked }}" style="width: 24px; height: 24px; background: var(--s-card2); border: 1px solid var(--s-border); color: var(--s-green); border-radius: 4px; cursor: pointer; font-size: 14px; display: flex; align-items: center; justify-content: center;" style-hover="border-color: var(--s-green);">+</button>
-                    </div>
+                    <div class="cc-step"><button class="cc-sb" title="One less" onClick="{{ crow.decBooked }}">−</button><span>{{ crow.booked }}</span><button class="cc-sb plus" title="One more" onClick="{{ crow.incBooked }}">+</button></div>
                   </sc-if>
                 </td>
-                <td style="padding: 8px 12px; text-align: center; color: var(--s-blue); font-weight: 600;">{{ crow.bookedPct }}</td>
-
-
+                <td class="cc-p">{{ crow.bookedPct }}</td>
               </tr>
             </sc-for>
           </tbody>
@@ -983,22 +1038,14 @@ html.embed{background:transparent!important}
       </div>
     </div>
 
-    <!-- WEEK SELECTOR -->
-    <div style="display: flex; gap: 8px; margin-top: 16px; align-items: center;">
-      <button onClick="{{ prevWeek }}" style="padding: 6px 12px; background: var(--s-card2); border: 1px solid var(--s-border); color: var(--s-muted); border-radius: 6px; cursor: pointer; font-family: inherit; white-space: nowrap;" style-hover="border-color: var(--s-blue); color: var(--s-blue);">← Prev Week</button>
-      <span style="font-size: 13px; color: var(--s-text); padding: 0 8px;">{{ currentWeek }}</span>
-      <button onClick="{{ nextWeek }}" style="padding: 6px 12px; background: var(--s-card2); border: 1px solid var(--s-border); color: var(--s-muted); border-radius: 6px; cursor: pointer; font-family: inherit; white-space: nowrap;" style-hover="border-color: var(--s-blue); color: var(--s-blue);">Next Week →</button>
-    </div>
-
-    <!-- COMBINED JOSH + MATT -->
-    <div style="background: var(--s-card); border: 1px solid var(--s-border); border-radius: 12px; box-shadow: 0 1px 2px rgba(0,0,0,0.42); padding: 16px 20px; margin-top: 16px;">
-      <div style="font-size: 14px; font-weight: 600; color: var(--s-blue); margin-bottom: 12px;">Combined — Josh + Matt</div>
-      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 12px;">
-        <div style="text-align: center;"><div style="font-size: 10px; color: var(--s-muted); text-transform: uppercase; letter-spacing: 0.5px;">Calls Made</div><div style="font-size: 24px; font-weight: 700; color: var(--s-text);">{{ combinedRow.callsMade }}</div></div>
-        <div style="text-align: center;"><div style="font-size: 10px; color: var(--s-muted); text-transform: uppercase; letter-spacing: 0.5px;">Pick Ups</div><div style="font-size: 24px; font-weight: 700; color: var(--s-text);">{{ combinedRow.pickUps }}</div><div style="font-size: 11px; color: var(--s-blue);">{{ combinedRow.pickUpPct }}</div></div>
-        <div style="text-align: center;"><div style="font-size: 10px; color: var(--s-muted); text-transform: uppercase; letter-spacing: 0.5px;">Owners</div><div style="font-size: 24px; font-weight: 700; color: var(--s-text);">{{ combinedRow.owners }}</div><div style="font-size: 11px; color: var(--s-blue);">{{ combinedRow.ownerPct }}</div></div>
-        <div style="text-align: center;"><div style="font-size: 10px; color: var(--s-muted); text-transform: uppercase; letter-spacing: 0.5px;">Booked</div><div style="font-size: 24px; font-weight: 700; color: var(--s-green);">{{ combinedRow.booked }}</div><div style="font-size: 11px; color: var(--s-blue);">{{ combinedRow.bookedPct }}</div></div>
-
+    <!-- COMBINED -->
+    <div class="cc-card cc-comb">
+      <div class="cc-ch">Combined</div>
+      <div class="cc-tiles">
+        <div class="cc-tile"><span>Calls made</span><b>{{ combinedRow.callsMade }}</b><i>&nbsp;</i></div>
+        <div class="cc-tile"><span>Pick ups</span><b>{{ combinedRow.pickUps }}</b><i>{{ combinedRow.pickUpPct }} pick up</i></div>
+        <div class="cc-tile"><span>Owners</span><b>{{ combinedRow.owners }}</b><i>{{ combinedRow.ownerPct }} reached owner</i></div>
+        <div class="cc-tile won"><span>Booked</span><b>{{ combinedRow.booked }}</b><i>{{ combinedRow.bookedPct }} booked</i></div>
       </div>
     </div>
 
@@ -1027,13 +1074,16 @@ html.embed{background:transparent!important}
             <sc-if value="{{ g.isEmpty }}" hint-placeholder-val="{{ false }}"><div class="cb-empty">{{ g.empty }}</div></sc-if>
             <div class="cb-grid">
               <sc-for list="{{ g.cards }}" as="c" hint-placeholder-count="4">
-                <button class="{{ c.cls }}" onClick="{{ c.open }}" style="border-left-color: {{ c.color }};">
-                  <div class="n">{{ c.name }}</div>
-                  <div class="c">{{ c.company }}</div>
-                  <div class="o" style="color: {{ c.color }};">{{ c.objective }}</div>
-                  <div class="a">{{ c.line }}</div>
-                  <sc-if value="{{ c.late }}" hint-placeholder-val="{{ false }}"><div class="a late">{{ c.lateLine }}</div></sc-if>
-                </button>
+                <div class="{{ c.cls }}" onClick="{{ c.open }}">
+                  <div class="pc-top"><div class="pc-name">{{ c.name }}</div></div>
+                  <div class="pc-co">{{ c.company }}</div>
+                  <div class="pc-meta">{{ c.line }}</div>
+                  <div class="pc-foot">
+                    <span class="pc-dot" style="background: {{ c.color }};"></span>
+                    <span class="l" style="color: {{ c.color }};">{{ c.objective }}</span>
+                    <sc-if value="{{ c.late }}" hint-placeholder-val="{{ false }}"><span class="r" style="color: var(--s-red);">{{ c.lateLine }}</span></sc-if>
+                  </div>
+                </div>
               </sc-for>
             </div>
           </div>
@@ -1055,34 +1105,34 @@ html.embed{background:transparent!important}
       </div>
 
       <sc-if value="{{ cbSheet }}" hint-placeholder-val="{{ false }}">
+        <div class="cb-ov" onClick="{{ cbClose }}"></div>
         <div class="cb-sheet">
           <div class="cb-sl">
             <div style="display: flex; gap: 10px; align-items: flex-start; justify-content: space-between;">
-              <div style="min-width: 0;"><div class="nm">{{ cbS.name }}</div><div class="co" style="color: {{ cbS.color }};">{{ cbS.company }}</div></div>
-              <span class="cb-chan" style="background: {{ cbS.chanBg }}; color: {{ cbS.chanColor }};">{{ cbS.chanLabel }}</span>
+              <div style="min-width: 0;"><div class="nm">{{ cbS.name }}</div><div class="co">{{ cbS.company }}</div></div>
             </div>
             <div class="cb-kv">
-              <span>Goal</span><b style="color: {{ cbS.color }};">{{ cbS.objective }}</b>
+              <span>Goal</span><b><span class="pc-pill cb-goal" style="color: {{ cbS.color }};"><span class="pc-dot" style="background: currentColor;"></span>{{ cbS.objective }}</span></b>
               <span>Phone</span><b>{{ cbS.phoneTxt }}</b>
               <span>Email</span><b>{{ cbS.emailTxt }}</b>
               <span>Last note</span><b>{{ cbS.note }}</b>
             </div>
-            <button class="cb-link" onClick="{{ cbS.openDetails }}">Open full details →</button>
+            <button class="pc-main cb-full" onClick="{{ cbS.openDetails }}">Open full details</button>
           </div>
           <div class="cb-sr">
             <sc-if value="{{ cbS.stepPick }}" hint-placeholder-val="{{ false }}">
-              <div class="cb-q">What happened on the call?</div>
+              <div class="cb-q">Who did you reach?</div>
               <div class="cb-choice">
-                <sc-for list="{{ cbS.pickCols }}" as="c" hint-placeholder-count="3"><button onClick="{{ c.pick }}" title="{{ c.sub }}">{{ c.title }}</button></sc-for>
+                <sc-for list="{{ cbS.pickCols }}" as="c" hint-placeholder-count="3"><button class="{{ c.cls }}" onClick="{{ c.pick }}"><span class="ic"><sc-if value="{{ c.k_none }}" hint-placeholder-val="{{ false }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/><path d="M16 3l5 5M21 3l-5 5"/></svg></sc-if><sc-if value="{{ c.k_other }}" hint-placeholder-val="{{ false }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M17 8h5M19.5 5.5 22 8l-2.5 2.5"/></svg></sc-if><sc-if value="{{ c.k_owner }}" hint-placeholder-val="{{ false }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="8" r="3.5"/><path d="M3.5 20a6.5 6.5 0 0 1 11.5-4.2"/><path d="M15.5 18l2.2 2.2 4.3-4.7"/></svg></sc-if></span><b>{{ c.title }}</b><small>{{ c.sub }}</small></button></sc-for>
               </div>
             </sc-if>
             <sc-if value="{{ cbS.stepOpts }}" hint-placeholder-val="{{ false }}">
               <div class="cb-q">{{ cbS.colTitle }}</div>
               <div class="cb-opts">
                 <sc-for list="{{ cbS.opts }}" as="o" hint-placeholder-count="3">
-                  <div class="cb-opt" onClick="{{ o.pick }}" style="background: {{ o.bg }}; border-color: {{ o.border }};">
-                    <span class="dot" style="border-color: {{ o.dotBorder }}; background: {{ o.dot }};"></span>
-                    <span class="lb" style="color: {{ o.labelColor }};">{{ o.label }}</span>
+                  <div class="{{ o.cls }}" onClick="{{ o.pick }}">
+                    <span class="oi"><sc-if value="{{ o.k_good }}" hint-placeholder-val="{{ false }}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7"/></svg></sc-if><sc-if value="{{ o.k_bad }}" hint-placeholder-val="{{ false }}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></sc-if><sc-if value="{{ o.k_later }}" hint-placeholder-val="{{ false }}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg></sc-if><sc-if value="{{ o.k_flag }}" hint-placeholder-val="{{ false }}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></svg></sc-if></span>
+                    <span class="lb">{{ o.label }}</span>
                     <span class="ef">{{ o.effect }}</span>
                   </div>
                 </sc-for>
@@ -2293,7 +2343,7 @@ html.embed{background:transparent!important}
           <div class="pc-own"><i>{{ cc.ownerInitial }}</i>{{ cc.ownerName }}</div>
         </div>
         <div class="pc-cnt"><b style="color: {{ cc.keyColor }};">{{ cc.keyText }}</b><span style="color: var(--s-faint);">{{ cc.keyMuted }}</span></div>
-        <sc-if value="{{ cc.hasBar }}" hint-placeholder-val="{{ false }}"><div class="cc-bar"><i style="width: {{ cc.barW }}; background: {{ cc.barColor }};"></i></div></sc-if>
+        <sc-if value="{{ cc.hasBar }}" hint-placeholder-val="{{ false }}"><div class="cct-bar"><i style="width: {{ cc.barW }}; background: {{ cc.barColor }};"></i></div></sc-if>
         <sc-if value="{{ cc.hasWarmth }}" hint-placeholder-val="{{ false }}"><div class="cc-chips"><sc-for list="{{ cc.warmth }}" as="w" hint-placeholder-count="3"><button onClick="{{ w.pick }}" style="color: {{ w.color }}; border-color: {{ w.border }};">{{ w.label }}</button></sc-for></div></sc-if>
         <sc-if value="{{ cc.hasBox }}" hint-placeholder-val="{{ false }}"><div class="{{ cc.boxClass }}"><b>{{ cc.boxTitle }}</b><sc-if value="{{ cc.boxText }}" hint-placeholder-val="{{ false }}"><span>{{ cc.boxText }}</span></sc-if></div></sc-if>
         <div style="margin-top: 12px;">
@@ -6564,7 +6614,7 @@ class Component extends DCLogic {
       const mk = (field, delta) => () => this.updateCalling(s.activeCallingCampaign, s.activePerson, weekKey, day, field, delta);
       callingRows.push({
         day, isTotal: false, isNotTotal: true, ...d,
-        bgColor: 'transparent', fontWeight: '500', dayColor: 'var(--s-text)',
+        bgColor: 'transparent', rowCls: '', fontWeight: '500', dayColor: 'var(--s-text)',
         pickUpPct: this.pct(d.pickUps, d.callsMade), ownerPct: this.pct(d.owners, d.pickUps),
         bookedPct: this.pct(d.booked, d.owners), showPct: this.pct(d.showUp, d.booked),
         incCallsMade: mk('callsMade', 1), decCallsMade: mk('callsMade', -1),
@@ -6576,7 +6626,7 @@ class Component extends DCLogic {
     });
     callingRows.push({
       day: 'Weekly Total', isTotal: true, isNotTotal: false, ...totals,
-      bgColor: 'var(--s-total)', fontWeight: '700', dayColor: '#5A93C9',
+      bgColor: 'var(--s-total)', rowCls: 'tot', fontWeight: '700', dayColor: 'var(--s-text)',
       pickUpPct: this.pct(totals.pickUps, totals.callsMade), ownerPct: this.pct(totals.owners, totals.pickUps),
       bookedPct: this.pct(totals.booked, totals.owners), showPct: this.pct(totals.showUp, totals.booked),
     });
@@ -7026,10 +7076,10 @@ class Component extends DCLogic {
       tasksTabBorder: isTasks ? '#5A93C9' : 'transparent',
       setTabTasks: () => this.setState({ activeTab: 'tasks' }),
       personLabelJosh: isJosh ? 'Josh' : 'Matt',
-      joshBtnBg: isJosh ? 'var(--s-fill)' : 'var(--s-card2)',
+      joshBtnBg: isJosh ? 'var(--s-fill)' : 'transparent',
       joshBtnColor: isJosh ? 'var(--s-card)' : 'var(--s-muted)',
       joshBtnBorder: isJosh ? '#5A93C9' : 'var(--s-border)',
-      mattBtnBg: isMatt ? 'var(--s-fill)' : 'var(--s-card2)',
+      mattBtnBg: isMatt ? 'var(--s-fill)' : 'transparent',
       mattBtnColor: isMatt ? 'var(--s-card)' : 'var(--s-muted)',
       mattBtnBorder: isMatt ? '#5A93C9' : 'var(--s-border)',
       replyRateColor: (() => { const s2 = this.getFilteredApolloTotal(s, 'emailsSent'); const r2 = this.getFilteredApolloTotal(s, 'replies'); return s2 > 0 && (r2/s2*100) > 5 ? 'var(--s-green)' : 'var(--s-red)'; })(),
@@ -8576,7 +8626,7 @@ class Component extends DCLogic {
       recy: o('Not interested', 'Stays in Recycle', 'recycleStay', 'nr', '', { def: '2m', rl: 'Reason', req: 'n' }),
       confirm: o('Not interested any more', 'Stage → Closed Lost', 'lost', 'r', '', { rl: 'Reason' }),
     }[obj];
-    const callback = o('Spoke — call back', 'Stays where they are · Attempts +1', 'stay', 'rne', 'DPO', { rl: 'Reason', ph: obj === 'prop' ? 'e.g. still thinking, travelling, needs to speak with business partner' : CB, def: asap, req: 'n' });
+    const callback = o('Call back later', 'Stays where they are · Attempts +1', 'stay', 'rne', 'DPO', { rl: 'Reason', ph: obj === 'prop' ? 'e.g. still thinking, travelling, needs to speak with business partner' : CB, def: asap, req: 'n' });
     const own = (x) => Object.assign({}, x, { trk: 'DPO' });
     const owner = {
       disc: [o('Discovery call booked', 'Moves to Pipeline · Intro Call Booked', 'bookDisc', 'm', 'DPOB', { req: 'm' }), callback, own(notInt)],
@@ -8587,16 +8637,16 @@ class Component extends DCLogic {
       confirm: [o('Confirmed', 'Call stays booked · next date cleared', 'confirm', '', 'DPO'), o('Needs to reschedule', 'Stage → Cancelled', 'toCancelled', 'rn', 'DPO', { rl: 'Reason', req: 'n' }), callback, own(notInt)],
     }[obj];
     return [
-      { title: 'No answer', sub: 'Rang out, voicemail, or dead line', opts: [
+      { title: 'No answer', sub: 'Rang out, voicemail or a dead line', opts: [
         o('No answer', 'Attempts +1', 'stay', 'ne', 'D', { req: 'n', def: asap }),
         o('Left voicemail', 'Attempts +1 · notes the voicemail', 'stay', 'ne', 'D', { req: 'n', def: asap, note: 'Left voicemail' }),
         o('Wrong / dead number', 'Flags the number', 'wrong', 'p', 'D'),
       ] },
-      { title: 'Picked up, not the owner', sub: 'Receptionist, assistant or colleague', opts: [
+      { title: 'Someone else', sub: 'Receptionist, assistant or a colleague', opts: [
         o('Call back for owner', 'Stays where they are · Attempts +1', 'stay', 'rne', 'DP', { req: 'n', rl: 'Best time to reach the owner', def: asap }),
         Object.assign({}, notInt, { trk: 'DP' }),
       ] },
-      { title: 'Spoke to the owner', sub: 'The decision maker', opts: owner },
+      { title: 'The owner', sub: 'Spoke to the decision maker', opts: owner },
     ];
   }
 
@@ -8810,13 +8860,14 @@ class Component extends DCLogic {
         start: (ev) => { if (ev) ev.stopPropagation(); this.setState({ cbExpanded: key, cbLog: { key, col: null, opt: null } }); },
         cancel: () => this.setState({ cbLog: null, cbExpanded: null }),
         stepPick: logging && L.col == null, stepOpts: logging && L.col != null,
-        pickCols: cols.map((c, ci) => ({ title: c.title, sub: c.sub, pick: () => setL({ col: ci, opt: null, next: '', meeting: '', reason: '', email: false, value: '', phone: '' }) })),
+        pickCols: cols.map((c, ci) => ({ title: c.title, sub: c.sub, cls: 'cbc-' + ['none', 'other', 'owner'][ci], k_none: ci === 0, k_other: ci === 1, k_owner: ci === 2, pick: () => setL({ col: ci, opt: null, next: '', meeting: '', reason: '', email: false, value: '', phone: '' }) })),
         colTitle: col ? col.title : '',
         opts: (col ? col.opts : []).map((x, oi) => {
           const on = logging && L.opt === oi;
           const bad = /lost|Not interested/i.test(x.label);
           const good = /booked|agreement|re-booked|Confirmed/i.test(x.label);
-          return { label: x.label, effect: x.effect, labelColor: bad ? 'var(--s-red)' : good ? 'var(--s-green)' : 'var(--s-text)',
+          const tone = good ? 'good' : bad ? 'bad' : x.act === 'wrong' ? 'flag' : 'later';
+          return { cls: 'cb-opt t-' + tone + (on ? ' on' : ''), k_good: tone === 'good', k_bad: tone === 'bad', k_later: tone === 'later', k_flag: tone === 'flag', label: x.label, effect: x.effect, labelColor: bad ? 'var(--s-red)' : good ? 'var(--s-green)' : 'var(--s-text)',
             bg: on ? 'rgba(90,147,201,0.12)' : 'var(--s-card)', border: on ? '#5A93C9' : 'var(--s-border)', dot: on ? '#5A93C9' : 'transparent', dotBorder: on ? '#5A93C9' : 'var(--s-faint)',
             pick: () => setL({ opt: oi, next: defNext(x.def), meeting: '', reason: '', email: false }) };
         }),
@@ -8898,7 +8949,7 @@ class Component extends DCLogic {
       const o = O[e.obj], lead = e.lead, key = keyOf(e), n = lead.attempts || 0, late = !!e.next && e.next < todayIso, sel = !!(L && L.key === key);
       return { name: lead.name || '(no name)', company: lead.company || '—', objective: o.label, color: o.color,
         line: n + ' attempt' + (n === 1 ? '' : 's') + (lead.lastContactDate ? ' · last ' + this._cbFmt(lead.lastContactDate) : ''),
-        late, lateLine: late ? 'Was due ' + this._cbFmt(e.next) : '', cls: 'cb-card' + (sel ? ' sel' : ''),
+        late, lateLine: late ? 'Was due ' + this._cbFmt(e.next) : '', cls: 'pc-card cb-pc' + (sel ? ' sel' : ''),
         open: () => this.setState(sel ? { cbExpanded: null, cbLog: null } : { cbExpanded: key, cbLog: { key, col: null, opt: null } }) };
     };
     const grp = (title, sub, list, empty) => ({ title, sub, count: list.length, cards: sortE(list).map(cbCard), isEmpty: !list.length, empty: empty || 'Nothing scheduled.' });
@@ -8930,7 +8981,7 @@ class Component extends DCLogic {
       })(),
       cbTotal: entries.length, cbSections, cbFilters,
       cbGroups, cbViewTabs, cbIsToday: cbv === 'today', cbSheet: !!selE, cbS: selE ? Object.assign(mkCard(selE), { openDetails: () => this.setState({ cbLog: null, cbExpanded: null, crmLeadDetail: { regionId: selE.rid, group: selE.group, leadIdx: selE.idx }, crmNewNote: '' }), phoneTxt: selE.lead.phone || 'No number yet', emailTxt: selE.lead.email || '—' }) : {}, cbClose: () => this.setState({ cbLog: null, cbExpanded: null }),
-      cbTodayCount: cbTodayAll, cbHasToday: cbTodayAll > 0, cbPad: selE ? '300px' : '0px',
+      cbTodayCount: cbTodayAll, cbHasToday: cbTodayAll > 0, cbPad: '0px',
       cbSetJosh: setP('josh'), cbSetMatt: setP('matt'), cbJoshCls: isJ ? 'on' : '', cbMattCls: !isJ ? 'on' : '',
       cbJoshBg: isJ ? 'var(--s-fill)' : 'transparent', cbJoshFg: isJ ? 'var(--s-filltx)' : 'var(--s-muted)',
       cbMattBg: !isJ ? 'var(--s-fill)' : 'transparent', cbMattFg: !isJ ? 'var(--s-filltx)' : 'var(--s-muted)',
