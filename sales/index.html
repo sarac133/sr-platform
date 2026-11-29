@@ -1472,7 +1472,7 @@ button.ls-nm:hover b{text-decoration:underline;text-underline-offset:3px}
         <div class="rv-math">
           <div class="rv-mh">{{ t5FunHead }}</div>
           <div class="rv-ft">
-            <div class="rv-fr hd"><span></span><b>Email</b><b>Cold calls</b><b>Total</b></div>
+            <div class="rv-fr hd"><span>{{ t5FunUnit }}</span><b>Email</b><b>Cold calls</b><b>Total</b></div>
             <sc-for list="{{ t5Fun }}" as="fr" hint-placeholder-count="8"><div class="{{ fr.cls }}"><span>{{ fr.label }}</span><b>{{ fr.e }}<em>{{ fr.er }}</em></b><b>{{ fr.c }}<em>{{ fr.cr }}</em></b><b class="t">{{ fr.t }}</b></div></sc-for>
           </div>
         </div>
@@ -4433,7 +4433,7 @@ class Component extends DCLogic {
     const todayM = this._todayIso().slice(0, 7);
     const Mdl = this._chanModel(s, todayM);
     const perWk = (p) => (Number(p.vol) || 0) * (p.per === 'day' ? 5 : 1);
-    const D = { goal: 50000, by: ymAdd(todayM, 12), emails: perWk(Mdl.out.email.plan), dials: perWk(Mdl.out.cold.plan), ret: 1800, life: 24, team: 2, perPerson: 8, onboard: 2 };
+    const D = { goal: 50000, by: ymAdd(todayM, 12), emails: perWk(Mdl.out.email.plan), dials: perWk(Mdl.out.cold.plan), ret: 1800, life: 24, team: 2, perPerson: 8, onboard: 2, bookDays: 4, propDays: 2 };
     const P = { ...D, ...S, emails: D.emails, dials: D.dials, ...(s.revOut || {}), ...(s.revLive || {}) };
     const GOAL = Number(P.goal) || 50000, BY = P.by > todayM ? P.by : ymAdd(todayM, 1);
     const useAct = S.rates === 'actual';
@@ -4457,7 +4457,9 @@ class Component extends DCLogic {
     const CL0 = this._clientMrr(), mine = snaps.find(x => x.m === todayM);
     const CL = CL0 && !mine ? CL0 : null; /* 1107q: a log for this month wins over the Clients sync */
     const now = (CL ? CL.mrr : (+last.ret || 0)) + commAvg, c0 = CL ? CL.n : (+last.clients || 0);
-    const left = Math.max(1, ymDiff(todayM, BY));
+    /* 1107t: the deadline is the last day of the By month, counted in days from today */
+    const DLd = (() => { const [y, m] = BY.split('-').map(Number), e = new Date(y, m, 0, 12), t0 = new Date(this._todayIso() + 'T12:00:00'); return Math.max(1, Math.round((e - t0) / 864e5)); })();
+    const left = DLd / 30.44;
     const newOf = (e, d) => (e * eRate + d * cRate) * 4.33;
     const cap = P.team * P.perPerson, onb = P.team * P.onboard;
     /* 1107s: day by day sales process. New outreach only closes after the sales cycle (outreach > intro > proposal > close),
@@ -4465,58 +4467,61 @@ class Component extends DCLogic {
     const DAY = 30.44, todayIso = this._todayIso(), dd = (a, b) => Math.round((new Date(b + 'T12:00:00') - new Date(a + 'T12:00:00')) / 864e5);
     const med = (arr, fb) => { const a = arr.filter(x => x > 0 && x < 365).sort((x, y) => x - y); return a.length >= 2 ? a[Math.floor(a.length / 2)] : fb; };
     const allL = []; Object.values(s.crmData || {}).forEach(rd => (rd.pipeline || []).forEach(l => allL.push(l)));
-    const i2c = med(allL.filter(l => l.closedWonDate && l.discDate).map(l => dd(l.discDate.slice(0, 10), l.closedWonDate.slice(0, 10))), 21);
-    const b2i = med(allL.filter(l => l.discBookedOn && l.discDate).map(l => dd(l.discBookedOn.slice(0, 10), l.discDate.slice(0, 10))), 7);
-    const LAG = 3 + b2i + i2c;
+    /* 1107t: cycle = days from the call to the intro + intro to proposal call. The yes on the proposal call counts as the win (payment comes later) */
+    const b2i = Math.max(1, +P.bookDays || 4), i2c = Math.max(0, +P.propDays || 2);
+    const LAG = b2i + i2c;
     const PIPE = [];
     allL.forEach(l => {
       const st = l.pipelineStage || l.dealStage || '', ch = this._chanOf(l), r = (kk) => rateOf(ch, kk), ahead = (d) => { const x = d ? dd(todayIso, String(d).slice(0, 10)) : 0; return Math.max(1, x); };
       if (st === 'Disc Call Booked') PIPE.push({ d: ahead(l.discDate) + i2c, p: r('ins') * r('i2p') * r('pns') * r('pclose') });
-      else if (st === 'Sales Call Being Booked') PIPE.push({ d: Math.round(i2c * 0.6), p: r('i2p') * r('pns') * r('pclose') });
-      else if (st === 'Sales Call Booked') PIPE.push({ d: ahead(l.nextStepDate) + 5, p: r('pns') * r('pclose') });
-      else if (st === 'In Negotiation') PIPE.push({ d: 7, p: r('pclose') });
+      else if (st === 'Sales Call Being Booked') PIPE.push({ d: Math.max(1, i2c), p: r('i2p') * r('pns') * r('pclose') });
+      else if (st === 'Sales Call Booked') PIPE.push({ d: ahead(l.nextStepDate), p: r('pns') * r('pclose') });
+      else if (st === 'In Negotiation') PIPE.push({ d: 3, p: r('pclose') });
     });
     const pipeN = PIPE.reduce((a, x) => a + x.p, 0);
     const sim = (np, ret, life, capC, capN, n = 72, withDays) => {
       const N = Math.round(n * DAY), add = new Float64Array(N + 2), perDay = np / DAY;
       PIPE.forEach(x => { if (x.d <= N) add[x.d] += x.p; });
-      let m = now, c = c0, acc = 0, bk = 0, inB = 0;
+      let m = now, c = c0, acc = 0, bk = 0, inB = 0, V = now, VC = c0;
       const M = [m], C = [c], Md = withDays ? [m] : null, Cd = withDays ? [c] : null;
       for (let d = 1; d <= N; d++) {
         acc += (d >= LAG ? perDay : 0) + add[d];
         const b = Math.floor(d / DAY); if (b !== bk) { bk = b; inB = 0; }
         while (acc >= 1 - 1e-9) { if (capC != null && (c >= capC - 1e-9 || inB >= capN)) { acc = Math.min(acc, 1); break; } acc -= 1; c++; inB++; m += ret; }
         if (withDays) { Md.push(m); Cd.push(c); }
+        if (d === DLd) { V = m; VC = c; }
         const i = Math.round(d / DAY); if (i > M.length - 1 && Math.abs(d - i * DAY) < 0.5) { M.push(m); C.push(c); }
       }
       while (M.length < n + 1) { M.push(m); C.push(c); }
-      return { M, C, Md, Cd };
+      if (DLd > N) { V = m; VC = c; }
+      return { M, C, Md, Cd, V, VC };
     };
     const np = newOf(P.emails, P.dials);
     const plan = sim(np, P.ret, P.life, cap, onb, 72, true), free = sim(np, P.ret, P.life, null, null);
     const hitIn = (M) => M.findIndex(v => v >= GOAL);
-    const hit = hitIn(plan.M), ok = hit >= 0 && hit <= left;
-    const atEnd = plan.M[left];
-    const limitedBy = free.M[left] - atEnd > 500 ? (plan.C[left] >= cap - 0.5 ? 'team size' : 'onboarding') : 'outreach';
+    const dHit0 = plan.Md.findIndex(v => v >= GOAL), hit = dHit0 >= 0 ? Math.round(dHit0 / DAY) : -1, ok = dHit0 >= 0 && dHit0 <= DLd;
+    const hitYm = dHit0 >= 0 ? (() => { const d = new Date(todayIso + 'T12:00:00'); d.setDate(d.getDate() + dHit0); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); })() : '';
+    const atEnd = plan.V;
+    const limitedBy = free.V - atEnd > 500 ? (plan.VC >= cap - 0.5 ? 'team size' : 'onboarding') : 'outreach';
     const bs = (fn, lo, hi) => { for (let i = 0; i < 40; i++) { const mid = (lo + hi) / 2; fn(mid) ? hi = mid : lo = mid; } return hi; };
     const sellMo = Math.max(0, (left * DAY - LAG) / DAY);
-    const nNeed0 = bs(n => sim(n, P.ret, P.life, null, null, left + 1).M[left] >= GOAL, 0, 60), tooSoon = nNeed0 >= 59.9 || (sellMo < 0.5 && nNeed0 > 0.01);
+    const nNeed0 = bs(n => sim(n, P.ret, P.life, null, null, left + 1).V >= GOAL, 0, 60), tooSoon = nNeed0 >= 59.9 || (sellMo < 0.5 && nNeed0 > 0.01);
     const nNeed = tooSoon ? Math.max(0, GOAL - now) / (P.ret || 1) / Math.max(1, left) : nNeed0;
     this._revNeed = nNeed;
     const q = 1;
     const clientsAtGoal = Math.max(0, c0 * q + (GOAL - now * q) / P.ret);
     const shareE = np > 0 ? (P.emails * eRate) / (P.emails * eRate + P.dials * cRate) : 0.5;
     const needE = eRate ? nNeed * shareE / (eRate * 4.33) : 0, needD = cRate ? nNeed * (1 - shareE) / (cRate * 4.33) : 0;
-    const retNeed = (() => { const r = bs(r => sim(np, r, P.life, cap, onb).M[left] >= GOAL, 300, 30000); return r >= 29999 ? null : Math.ceil(r / 100) * 100; })();
-    const retNeedMax = (() => { const r = bs(r => sim(99, r, P.life, cap, onb).M[left] >= GOAL, 300, 30000); return r >= 29999 ? null : Math.ceil(r / 100) * 100; })();
-    const teamNeed = (() => { for (let t = P.team; t <= 10; t++) if (sim(np, P.ret, P.life, t * P.perPerson, t * P.onboard).M[left] >= GOAL) return t; return null; })();
-    const goalDate = hitIn(plan.M) >= 0 ? ml(ymAdd(todayM, hitIn(plan.M)), true) : '';
+    const retNeed = (() => { const r = bs(r => sim(np, r, P.life, cap, onb).V >= GOAL, 300, 30000); return r >= 29999 ? null : Math.ceil(r / 100) * 100; })();
+    const retNeedMax = (() => { const r = bs(r => sim(99, r, P.life, cap, onb).V >= GOAL, 300, 30000); return r >= 29999 ? null : Math.ceil(r / 100) * 100; })();
+    const teamNeed = (() => { for (let t = P.team; t <= 10; t++) if (sim(np, P.ret, P.life, t * P.perPerson, t * P.onboard).V >= GOAL) return t; return null; })();
+    const goalDate = hitYm ? ml(hitYm, true) : '';
     // chart range
     const start = todayM, NOW = 0;
     const viewOpts = [['goal', 'To target']].concat([[ '3', '3 mo'], ['6', '6 mo'], ['12', '12 mo'], ['24', '2 yrs'], ['36', '3 yrs']].filter(([n]) => Number(n) < left));
     const view = viewOpts.some(([kk]) => kk === (S.view || 'goal')) ? (S.view || 'goal') : 'goal';
     const hit0 = plan.M.findIndex(v => v >= GOAL);
-    let END = Math.max(3, view === 'goal' ? Math.max(left, hit0 >= 0 ? Math.min(72, hit0 + 1) : left) : Number(view));
+    let END = Math.max(3, view === 'goal' ? Math.max(Math.ceil(left), hit0 >= 0 ? Math.min(72, hit0 + 1) : left) : Number(view));
     // Keep the time axis still while a slider is being dragged
     if (s.revLive && this._revEnd) END = this._revEnd;
     const histStart = 0, histArr = [now];
@@ -4593,34 +4598,34 @@ class Component extends DCLogic {
     if (left <= END && left > 0) L(X(left), 266, 'Deadline ' + (dayTicks ? dTxt(dAt(left)) : ml(BY)), 'var(--s-text)', left === END ? 'translate(-100%,-50%)' : 'translate(-50%,-50%)', { w: 600 });
     Dt(X(NOW), Y(now), 'now');
     Pl(X(NOW), Y(now), 'Today ' + k(now), 'now', 'translate(12px, 8px)');
-    if (LAG / DAY < END) L(X(LAG / DAY) / 2, 12, 'Sales cycle · ' + LAG + ' days', 'var(--s-faint)', 'translate(-50%, -50%)');
+    if (LAG / DAY < END) L(X(LAG / DAY), 12, 'Sales cycle · ' + LAG + ' days', 'var(--s-faint)', 'translate(8px, -50%)');
     curve.steps.slice(0, 40).forEach(d => Dt(X(d / DAY), Y(plan.Md[d]), 'step ' + tone));
     const dHit = plan.Md.findIndex(v => v >= GOAL), tHit = dHit > 0 ? dHit / DAY : -1;
     if (tHit > 0 && tHit <= END) { Dt(X(tHit), Y(plan.Md[dHit]), tone + ' ring'); Pl(X(tHit), Y(plan.Md[dHit]), 'Goal ' + (ok ? 'hit ' : 'hit late ') + dTxt(dAt(tHit)), tone, side(X(tHit), true)); }
-    if (!ok && left <= END && left > 0 && !(tHit > 0 && tHit <= END && Math.abs(X(tHit) - X(left)) < 180)) { const v = plan.M[left]; Dt(X(left), Y(v), 'bad'); Pl(X(left), Y(v), k(v) + ' by deadline', 'bad soft', side(X(left), false)); }
+    if (!ok && left <= END && left > 0 && !(tHit > 0 && tHit <= END && Math.abs(X(tHit) - X(left)) < 180)) { const v = plan.V; Dt(X(left), Y(v), 'bad'); Pl(X(left), Y(v), k(v) + ' by deadline', 'bad soft', side(X(left), false)); }
     // result
     let res, resSub;
-    if (ok) { res = 'Goal reached ' + ml(ymAdd(todayM, hit), true); resSub = (left - hit > 0 ? (left - hit) + ' months early · ' : 'Right on time · ') + Math.round(plan.C[hit]) + ' clients at that point'; }
+    if (ok) { const early = DLd - dHit0; res = 'Goal reached ' + ml(hitYm, true); resSub = (early >= 1 ? early + ' day' + (early === 1 ? '' : 's') + ' before the deadline · ' : 'Right on time · ') + Math.round(plan.Cd[dHit0]) + ' clients at that point'; }
     else {
-      const M = plan.M, growth = M[left] - M[left - 1];
+      const M = plan.M, growth = plan.V - plan.Md[Math.max(0, DLd - 30)];
       const why = limitedBy === 'team size' ? 'the team is full at ' + cap + ' clients' : limitedBy === 'onboarding' ? 'the team can only take on ' + onb + ' new clients a month' : 'new clients only replace the ones leaving';
-      if (limitedBy === 'onboarding' && growth >= Math.max(150, M[left] * 0.005)) { res = 'Reaches ' + fm(atEnd) + ' by ' + ml(BY, true); resSub = fm(GOAL - atEnd) + ' short' + (goalDate ? ' · goal in ' + goalDate : '') + ' · the team takes on ' + onb + ' new clients a month, outreach brings ' + Math.ceil(np - 1e-6); }
+      if (limitedBy === 'onboarding' && growth >= Math.max(150, plan.V * 0.005)) { res = 'Reaches ' + fm(atEnd) + ' by ' + ml(BY, true); resSub = fm(GOAL - atEnd) + ' short' + (goalDate ? ' · goal in ' + goalDate : '') + ' · the team takes on ' + onb + ' new clients a month, outreach brings ' + Math.ceil(np - 1e-6); }
       else if (limitedBy !== 'outreach') {
-        const capAt = Math.max(1, M.findIndex(v => v >= M[left] * 0.98));
-        res = 'Capped at ' + fm(M[left]) + ' from ' + ml(ymAdd(todayM, capAt), true);
+        const capAt = Math.max(1, M.findIndex(v => v >= plan.V * 0.98));
+        res = 'Capped at ' + fm(plan.V) + ' from ' + ml(ymAdd(todayM, capAt), true);
         resSub = limitedBy === 'team size'
           ? 'Target is ' + fm(GOAL) + '. The team has ' + cap + ' client slots' + (now / Math.max(1, c0) < P.ret ? ' and existing clients pay less than ' + fm(P.ret) : '') + ', so revenue tops out at about ' + k(capMrr) + ' / mo.'
           : 'Target is ' + fm(GOAL) + '. Outreach brings ' + Math.ceil(np - 1e-6) + ' clients a month, but the team can only take on ' + onb + ', so growth is held back.';
-      } else if (growth < Math.max(150, M[left] * 0.005)) { const lvl = Math.max(1, M.findIndex(v => v >= M[left] * 0.97)); res = 'Levels off at ' + fm(M[left]) + ' from ' + ml(ymAdd(todayM, lvl), true); resSub = fm(GOAL - M[left]) + ' short of the goal, because ' + why + '.'; }
+      } else if (growth < Math.max(150, plan.V * 0.005)) { const lvl = Math.max(1, M.findIndex(v => v >= plan.V * 0.97)); res = 'Levels off at ' + fm(plan.V) + ' from ' + ml(ymAdd(todayM, lvl), true); resSub = fm(GOAL - plan.V) + ' short of the goal, because ' + why + '.'; }
       else { res = 'Reaches ' + fm(atEnd) + ' by ' + ml(BY, true); resSub = fm(GOAL - atEnd) + ' short · still growing about ' + fm(growth) + ' a month' + (goalDate ? ' · goal in ' + goalDate : ''); }
     }
     // suggestions
     const noOut = np < 0.05;
-    const capOK = sim(99, P.ret, P.life, cap, onb).M[left] >= GOAL;
+    const capOK = sim(99, P.ret, P.life, cap, onb).V >= GOAL;
     let outE = null, outD = null;
     if (capOK && (eRate || cRate)) {
       const sE = !eRate ? 0 : !cRate ? 1 : noOut ? 0.5 : shareE;
-      const n2 = bs(n => sim(n, P.ret, P.life, cap, onb).M[left] >= GOAL, 0, 40);
+      const n2 = bs(n => sim(n, P.ret, P.life, cap, onb).V >= GOAL, 0, 40);
       if (n2 < 39.9 && !tooSoon) outE = eRate ? Math.ceil(n2 * sE / (eRate * 4.33) / 50) * 50 : 0; outD = cRate ? Math.ceil(n2 * (1 - sE) / (cRate * 4.33) / 25) * 25 : 0;
     }
     let diag, dc = 'var(--s-orange)', db = 'rgba(224,138,90,0.08)';
@@ -4640,7 +4645,7 @@ class Component extends DCLogic {
     }
     if (!noOut) pushOut();
     if (!ok && teamNeed && teamNeed > P.team && !noOut && !sugg.length) sugg.push({ lever: 'team', hint: teamNeed + ' people hit the goal', title: 'Grow the team to ' + teamNeed + ' people', sub: 'Only if raising prices isn\'t an option · room for ' + teamNeed * P.perPerson + ' clients', canApply: true, apply: () => setP({ team: teamNeed }) });
-    const hitM = hitIn(plan.M) >= 0 ? ymAdd(todayM, hitIn(plan.M)) : '';
+    const hitM = hitYm;
     if (!ok && goalDate) sugg.push({ lever: 'by', hint: 'Plan lands ' + goalDate, title: 'Or keep everything and move the goal to ' + goalDate, sub: 'This is where the current plan lands', canApply: true, apply: () => setP({ by: hitM }) });
     if (!ok && !sugg.length) sugg.push({ title: 'No single change gets there by ' + ml(BY, true), sub: 'Combine a higher retainer with more outreach, or extend the date', canApply: false, apply: () => {} });
     const draft = S.draft;
@@ -4706,20 +4711,29 @@ class Component extends DCLogic {
             const sh = eRate && cRate ? shareE : eRate ? 1 : 0;
             const ST = { email: ['reply', 'prr', 'prtbr', 'ins', 'i2p', 'pns', 'pclose'], cold: ['pickup', 'owner', 'book', 'ins', 'i2p', 'pns', 'pclose'] };
             const fun = (ch, cl) => { const r = ST[ch].map(kk => rateOf(ch, kk)), y = r.reduce((a, x) => a * x, 1); const v = [y ? cl / y : 0]; r.forEach(x => v.push(v[v.length - 1] * x)); return { v, r }; };
-            const E = fun('email', perMo * sh), C = fun('cold', perMo * (1 - sh));
+            /* 1107t: counted from today's date. Deadline within 45 days: totals needed by the deadline; later: a month pace */
+            const gapC = Math.ceil(Math.max(0, GOAL - now) / (P.ret || 1) - 1e-6), pipeBy = PIPE.reduce((a, x) => a + (x.d <= DLd ? x.p : 0), 0);
+            const sellD = Math.max(0, DLd - LAG), short = DLd <= 45, needOut = Math.max(0, gapC - pipeBy);
+            const cnt = short ? Math.ceil(needOut - 1e-6) : perMo, dlDate = (() => { const d = new Date(todayIso + 'T12:00:00'); d.setDate(d.getDate() + DLd); return d; })();
+            const dS = (d) => d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }), unit = short ? 'by ' + dS(dlDate) : 'a month';
+            const E = fun('email', cnt * sh), C = fun('cold', cnt * (1 - sh));
             const n = (x) => x >= 100 ? Math.round(x).toLocaleString() : x >= 10 ? String(Math.round(x)) : (Math.round(x * 10) / 10).toString();
             const pc = (x) => Math.round(x * 1000) / 10 + '%';
             const rows = [['Outreach', 'emails', 'dials'], ['Replies', 'Pick-ups'], ['Positive replies', 'Owners reached'], ['Intro booked'], ['Intro held'], ['Proposal booked'], ['Proposal held'], ['New clients']];
             const iB = E.v[3] + C.v[3], pB = E.v[5] + C.v[5];
+            const outTx = (() => { const div = short ? 1 : 4.33, r10 = (x) => Math.round(x / div / 10) * 10, w = [sh ? r10(E.v[0]) : 0, sh < 1 ? r10(C.v[0]) : 0]; const o = [w[0] ? w[0].toLocaleString() + ' emails' : '', w[1] ? w[1].toLocaleString() + ' dials' : ''].filter(Boolean).join(' + '); return o ? ' · ' + o + (short ? ' in the next ' + sellD + ' days' : ' a week') : ''; })();
+            const pTx = Math.round(pipeBy * 10) / 10;
             return {
-              t5PlanText: now >= GOAL ? '' : tooSoon ? 'A new client takes about ' + LAG + ' days from first outreach to signing, and the deadline is ' + dd(todayIso, (() => { const d = new Date(todayIso + 'T12:00:00'); d.setMonth(d.getMonth() + left); return d.toISOString().slice(0, 10); })()) + ' days away. Open pipeline brings about ' + (Math.round(pipeN * 10) / 10) + ' client' + (Math.round(pipeN * 10) === 10 ? '' : 's') : perMo + ' new client' + (perMo === 1 ? '' : 's') + ' · ' + Math.ceil(iB - 1e-6) + ' intro + ' + Math.ceil(pB - 1e-6) + ' proposal calls a month' + (() => { const w = [sh ? Math.round(E.v[0] / 4.33 / 10) * 10 : 0, sh < 1 ? Math.round(C.v[0] / 4.33 / 10) * 10 : 0]; const o = [w[0] ? w[0].toLocaleString() + ' emails' : '', w[1] ? w[1].toLocaleString() + ' dials' : ''].filter(Boolean).join(' + '); return o ? ' · ' + o + ' a week' : ''; })(),
+              t5PlanText: now >= GOAL ? '' : tooSoon ? 'A new client takes about ' + LAG + ' days from the first call to a yes, and the deadline is ' + DLd + ' days away. Open pipeline brings about ' + pTx + ' client' + (pTx === 1 ? '' : 's')
+                : n(cnt) + ' new client' + (cnt === 1 ? '' : 's') + ' ' + unit + ' · ' + Math.ceil(iB - 1e-6) + ' intro + ' + Math.ceil(pB - 1e-6) + ' proposal calls' + (short ? '' : ' a month') + outTx,
               t5Fun: rows.map((rw, i) => ({
-                label: i === 0 ? 'Outreach a month' : rw.length > 1 ? rw[0] + ' · ' + rw[1] : rw[0],
+                label: i === 0 ? 'Outreach' : rw.length > 1 ? rw[0] + ' · ' + rw[1] : rw[0],
                 e: sh ? n(E.v[i]) : '–', er: i && sh ? pc(E.r[i - 1]) : '',
                 c: sh < 1 ? n(C.v[i]) : '–', cr: i && sh < 1 ? pc(C.r[i - 1]) : '',
                 t: i >= 3 ? n(E.v[i] + C.v[i]) : '', cls: i === 0 ? 'rv-fr top' : i === 7 ? 'rv-fr end' : i === 3 || i === 5 ? 'rv-fr key' : 'rv-fr',
               })),
-              t5FunHead: fm(Math.max(0, GOAL - now)) + ' to go ÷ ' + fm(P.ret) + ' retainer = ' + Math.ceil(Math.max(0, GOAL - now) / (P.ret || 1) - 1e-6) + ' clients. ' + (pipeN >= 0.05 ? 'Open pipeline brings about ' + (Math.round(pipeN * 10) / 10) + '. ' : '') + 'A new client takes about ' + LAG + ' days from outreach to signing' + (tooSoon ? ', so outreach started today lands after the deadline; per month needed: ' : ', so outreach has ' + sellMo.toFixed(1) + ' month' + (sellMo >= 0.95 && sellMo < 1.05 ? '' : 's') + ' to close the rest: ') + perMo + ' new clients a month. Worked back through your ' + (useAct ? 'actual rates' : 'Goals & KPIs') + ', split ' + Math.round(sh * 100) + '% email, ' + (100 - Math.round(sh * 100)) + '% cold calls.',
+              t5FunUnit: short ? 'Needed ' + unit : 'A month',
+              t5FunHead: 'Today ' + dS(new Date(todayIso + 'T12:00:00')) + ', deadline ' + dS(dlDate) + ': ' + DLd + ' days. ' + fm(Math.max(0, GOAL - now)) + ' to go ÷ ' + fm(P.ret) + ' retainer = ' + gapC + ' client' + (gapC === 1 ? '' : 's') + (pipeBy >= 0.05 ? ', open pipeline brings about ' + pTx : '') + '. A call takes ' + b2i + ' days to the intro + ' + i2c + ' to the proposal, where the yes counts, so outreach has ' + sellD + ' days' + (short ? '.' : ': ' + perMo + ' new clients a month.') + ' Steps use your ' + (useAct ? 'actual rates' : 'Goals & KPIs') + ', ' + Math.round(sh * 100) + '% email, ' + (100 - Math.round(sh * 100)) + '% cold calls.',
             };
           })(),
           t5TeamOpen: !!U.team, t5TeamToggle: () => ui({ team: !U.team }),
@@ -4754,6 +4768,8 @@ class Component extends DCLogic {
         { key: 'team', label: 'People delivering', sub: '', min: 1, max: 10 },
         { key: 'perPerson', label: 'Clients per person', sub: '', min: 2, max: 30 },
         { key: 'onboard', label: 'New clients per person a month', sub: '', min: 0, max: 6 },
+        { key: 'bookDays', label: 'Days from the call to the intro', sub: '', min: 1, max: 14 },
+        { key: 'propDays', label: 'Days from intro to proposal call', sub: '', min: 0, max: 14 },
       ].map(c => ({ ...c, value: P[c.key], dec: () => setP({ [c.key]: Math.max(c.min, P[c.key] - 1) }), inc: () => setP({ [c.key]: Math.min(c.max, P[c.key] + 1) }) })),
       t5Checks: (() => {
         const newNeed = Math.max(0, Math.ceil(clientsAtGoal - c0 - 1e-6)), total = c0 + newNeed, over = total > cap;
