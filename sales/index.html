@@ -826,7 +826,7 @@ button.ls-nm:hover b{text-decoration:underline;text-underline-offset:3px}
 .rv-plan > b,.rv-plan > button{flex:none;white-space:nowrap}
 .rv-plan .rv-chip{margin-left:auto}
 /* 1107w: sales cycle card, slow tag, real cycle switch */
-.kcy-row{display:grid;grid-template-columns:minmax(150px,2fr) 70px 1fr 1fr;gap:10px;align-items:baseline;padding:7px 16px;font-size:12.5px;border-top:1px solid var(--pc-line2);font-variant-numeric:tabular-nums}
+.kcy-row{display:grid;grid-template-columns:minmax(150px,2fr) 96px 1fr 1fr;gap:10px;align-items:baseline;padding:7px 16px;font-size:12.5px;border-top:1px solid var(--pc-line2);font-variant-numeric:tabular-nums}
 .kcy-row > span:not(.kg-t){color:var(--s-muted)}
 .kcy-row > b{font-weight:600;color:var(--s-text)}.kcy-row > b.slow{color:#D9A35B}
 .kcy-row > b em{font-style:normal;font-weight:400;font-size:10.5px;color:var(--s-faint);margin-left:4px}
@@ -839,6 +839,23 @@ button.ls-nm:hover b{text-decoration:underline;text-underline-offset:3px}
 .rv-sw{flex:none;width:34px;height:20px;border-radius:999px;background:var(--g-field);box-shadow:inset 0 0 0 1px var(--g-line);position:relative;transition:background .25s var(--ease)}
 .rv-sw::after{content:"";position:absolute;left:2px;top:2px;width:16px;height:16px;border-radius:50%;background:var(--s-text2);transition:transform .35s var(--spring),background .25s}
 .rv-sw.on{background:#3F8F69}.rv-sw.on::after{transform:translateX(14px);background:#fff}
+/* 1107x: card footers stack: status on top, date or reason below. Reason dropdown, sales cycle choice, target steppers */
+.pc-foot{flex-wrap:wrap;row-gap:3px}
+.pc-foot .r{flex-basis:100%;margin-left:14px!important;font-size:10.5px}
+.cb-pc .pc-foot .r{color:#E5867E!important}
+.rc-dd{margin-top:4px}
+.rc-ddb{display:flex;align-items:center;gap:8px;width:100%;padding:9px 12px;border-radius:10px;border:0;background:var(--g-field);box-shadow:inset 0 0 0 1px var(--g-line);color:var(--s-text);font-family:inherit;font-size:13px;cursor:pointer;text-align:left}
+.rc-ddb > span{flex:1;min-width:0}.rc-ddb svg{color:var(--s-muted)}
+.rc-ddl{left:0;right:0;min-width:0;max-height:260px;overflow:auto;padding:5px;display:flex;flex-direction:column;gap:1px}
+.rc-ddl button{border:0;background:transparent;color:var(--s-text);font-family:inherit;font-size:13px;text-align:left;padding:7px 10px;border-radius:8px;cursor:pointer}
+.rc-ddl button:hover{background:var(--g-field)}.rc-ddl button.on{background:var(--s-fill);color:var(--s-filltx)}
+.rv-cyc2{padding:8px 0 6px;display:flex;flex-direction:column;gap:6px}
+.rv-cyh{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12.5px;color:var(--s-text)}
+.rv-cyc2 > em{font-style:normal;font-size:11px;color:var(--s-muted)}
+.kcy-tg{display:inline-flex;align-items:center;gap:4px}
+.kcy-tg > i{font-style:normal;min-width:22px;text-align:center;color:var(--s-text)}
+.kcy-tg > button{width:20px;height:20px;border-radius:50%;border:0;background:var(--g-field);box-shadow:inset 0 0 0 1px var(--g-line);color:var(--s-muted);font-size:12px;line-height:1;cursor:pointer;padding:0}
+.kcy-tg > button:hover{color:var(--s-text)}
 @keyframes rvIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
 @media (max-width:860px){.rv-math{grid-template-columns:1fr}}
 @media (prefers-reduced-motion:reduce){.rv-fc,.rv-area,.rv-lbl,.rv-pill,.rv-dot,.rv-hl2,.rv-hdot,.rv-tip{transition:none}}
@@ -1516,7 +1533,7 @@ button.ls-nm:hover b{text-decoration:underline;text-underline-offset:3px}
           <button class="{{ t5TeamCls }}" onClick="{{ t5TeamToggle }}"><b>Team</b><span>{{ t5TeamSum }}</span><sc-if value="{{ t5TeamHint }}" hint-placeholder-val="{{ false }}"><em class="rv-chip" title="Hits the goal. Click to use it" onClick="{{ t5TeamUse }}">{{ t5TeamHintTx }}</em></sc-if><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"></path></svg></button>
           <sc-if value="{{ t5TeamOpen }}" hint-placeholder-val="{{ false }}">
             <div class="rv-tmb">
-              <button class="rv-real" onClick="{{ t5RealToggle }}"><span>Use my real cycle<em>{{ t5RealTx }}</em></span><i class="{{ t5RealCls }}"></i></button>
+              <div class="rv-cyc2"><div class="rv-cyh"><span>Sales cycle from</span><div class="rv-seg"><sc-for list="{{ t5CycOpts }}" as="o" hint-placeholder-count="2"><button class="{{ o.cls }}" onClick="{{ o.pick }}">{{ o.label }}</button></sc-for></div></div><em>{{ t5CycLine }}</em></div>
               <sc-for list="{{ t5Cap }}" as="c" hint-placeholder-count="3">
                 <div class="rv-cap"><span>{{ c.label }}</span>
                   <span class="cc-step"><button class="cc-sb" onClick="{{ c.dec }}">−</button><span>{{ c.value }}</span><button class="cc-sb plus" onClick="{{ c.inc }}">+</button></span>
@@ -1684,7 +1701,7 @@ button.ls-nm:hover b{text-decoration:underline;text-underline-offset:3px}
               <sc-if value="{{ item.hasContact }}" hint-placeholder-val="{{ false }}">
                 <div class="pc-ct"><sc-if value="{{ item.email }}" hint-placeholder-val="{{ false }}"><div>{{ item.email }}</div></sc-if><sc-if value="{{ item.phone }}" hint-placeholder-val="{{ false }}"><div>{{ item.phone }}</div></sc-if></div>
               </sc-if>
-              <div class="pc-meta">{{ item.metaLine }}<sc-if value="{{ item.slowOn }}" hint-placeholder-val="{{ false }}"><span class="pc-slow">{{ item.slowTx }}</span></sc-if></div>
+              <div class="pc-meta">{{ item.metaLine }}</div>
               <sc-if value="{{ item.fHasLabel }}" hint-placeholder-val="{{ false }}">
                 <div class="pc-foot">
                   <span class="pc-dot" style="background: {{ item.fDot }};"></span>
@@ -2382,9 +2399,9 @@ button.ls-nm:hover b{text-decoration:underline;text-underline-offset:3px}
         <div style="font-size: 12px; color: var(--s-muted); margin-top: 3px;">{{ rcSub }}</div>
       </div>
       <div><label style="font-size: 10px; color: var(--s-muted); text-transform: uppercase; letter-spacing: 0.6px;">Reason</label>
-        <select value="{{ rcReason }}" onChange="{{ onRcReason }}" style="width: 100%; box-sizing: border-box; background: var(--s-card3); border: 1px solid var(--s-border); color: var(--s-text); padding: 9px 12px; border-radius: 7px; font-family: inherit; font-size: 13px; margin-top: 4px;">
-          <sc-for list="{{ rcReasons }}" as="o" hint-placeholder-count="3"><option value="{{ o.v }}">{{ o.v }}</option></sc-for>
-        </select></div>
+        <div class="rv-pk rc-dd"><button class="rc-ddb" onClick="{{ rcDdToggle }}"><span>{{ rcReason }}</span><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"></path></svg></button>
+          <sc-if value="{{ rcDdOpen }}" hint-placeholder-val="{{ false }}"><div class="rv-pop rc-ddl"><sc-for list="{{ rcReasons }}" as="o" hint-placeholder-count="6"><button class="{{ o.cls }}" onClick="{{ o.pick }}">{{ o.v }}</button></sc-for></div></sc-if>
+        </div></div>
       <div><label style="font-size: 10px; color: var(--s-muted); text-transform: uppercase; letter-spacing: 0.6px;">Note</label>
         <textarea value="{{ rcNote }}" onChange="{{ onRcNote }}" placeholder="{{ rcNotePh }}" rows="3" style="width: 100%; box-sizing: border-box; background: var(--s-card3); border: 1px solid var(--s-border); color: var(--s-text); padding: 9px 12px; border-radius: 7px; font-family: inherit; font-size: 13px; margin-top: 4px; resize: vertical;"></textarea></div>
       <sc-if value="{{ rcHasDate }}" hint-placeholder-val="{{ true }}">
@@ -2621,9 +2638,9 @@ button.ls-nm:hover b{text-decoration:underline;text-underline-offset:3px}
       <div class="kg-head"><span class="pc-dot" style="background: var(--s-blue); width: 7px; height: 7px;"></span><span class="kg-name">Sales cycle</span><span class="kg-sum">Median work days · last 90 days</span></div>
       <div class="kcy-row kg-th"><span>Step</span><span>Target</span><span>Cold calls</span><span>Email</span></div>
       <sc-for list="{{ kcyRows }}" as="r" hint-placeholder-count="4">
-        <div class="{{ r.cls }}"><span class="kg-t">{{ r.label }}</span><span>{{ r.target }}</span><b class="{{ r.cCls }}">{{ r.cold }}<em>{{ r.coldN }}</em></b><b class="{{ r.eCls }}">{{ r.email }}<em>{{ r.emailN }}</em></b></div>
+        <div class="{{ r.cls }}"><span class="kg-t">{{ r.label }}</span><span class="kcy-tg"><sc-if value="{{ r.tEdit }}" hint-placeholder-val="{{ false }}"><button onClick="{{ r.tDec }}">−</button></sc-if><i>{{ r.target }}</i><sc-if value="{{ r.tEdit }}" hint-placeholder-val="{{ false }}"><button onClick="{{ r.tInc }}">+</button></sc-if></span><b class="{{ r.cCls }}">{{ r.cold }}<em>{{ r.coldN }}</em></b><b class="{{ r.eCls }}">{{ r.email }}<em>{{ r.emailN }}</em></b></div>
       </sc-for>
-      <div class="kcy-note">Dates fill in by themselves from the first call, intro, proposal call and Closed Won. Targets are set on Revenue › Team.</div>
+      <div class="kcy-note">Dates fill in by themselves from the first call, intro, proposal call and Closed Won. Use − and + to set your targets; the Revenue forecast uses them.</div>
     </div>
     <!-- WHERE LEADS WERE LOST (1105p) -->
     <div class="kg-card">
@@ -3493,10 +3510,12 @@ class Component extends DCLogic {
       kcyRows: (() => {
         const C = this._cycleStats(s, 'cold'), E = this._cycleStats(s, 'email');
         const f = (x) => x.med === null ? '–' : (Math.round(x.med * 10) / 10) + 'd', cl = (x) => x.med !== null && x.med > x.target ? 'slow' : '';
-        const rows = C.steps.map((c, i) => { const e = E.steps[i]; return { cls: 'kcy-row', label: c.label, target: c.target + 'd', cold: f(c), coldN: c.n ? ' ' + c.n : '', cCls: cl(c), email: f(e), emailN: e.n ? ' ' + e.n : '', eCls: cl(e) }; });
+        const KEY = { first: ['firstDays', 0], book: ['bookDays', 1], prop: ['propDays', 0], yes: ['yesDays', 0] };
+        const setT = (k, v) => this.setState(st => ({ revPlan: { ...(st.revPlan || {}), [KEY[k][0]]: Math.max(KEY[k][1], Math.min(30, v)) } }));
+        const rows = C.steps.map((c, i) => { const e = E.steps[i]; return { cls: 'kcy-row', label: c.label, target: c.target + 'd', tDec: () => setT(c.k, c.target - 1), tInc: () => setT(c.k, c.target + 1), tEdit: true, cold: f(c), coldN: c.n ? ' ' + c.n : '', cCls: cl(c), email: f(e), emailN: e.n ? ' ' + e.n : '', eCls: cl(e) }; });
         const sum = (S) => { const v = S.steps.filter(x => x.med !== null); return v.length ? (Math.round(v.reduce((a, x) => a + x.med, 0) * 10) / 10) + 'd' : '–'; };
         const tT = C.steps.reduce((a, x) => a + x.target, 0);
-        rows.push({ cls: 'kcy-row kcy-tot', label: 'Total', target: tT + 'd', cold: sum(C), coldN: '', cCls: '', email: sum(E), emailN: '', eCls: '' });
+        rows.push({ cls: 'kcy-row kcy-tot', label: 'Total', target: tT + 'd', tDec: () => {}, tInc: () => {}, tEdit: false, cold: sum(C), coldN: '', cCls: '', email: sum(E), emailN: '', eCls: '' });
         return rows;
       })(),
       kvSinceLabel: new Date(start + 'T12:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }),
@@ -3978,7 +3997,7 @@ class Component extends DCLogic {
   }
 
   // Not a fit: opens the same pop-up as Recycle, without a reach-out date
-  static NOT_FIT_REASONS = ['Wrong market', 'Wrong industry', 'Too small / no budget', 'Already has a provider', 'Needs a service we do not offer', 'Other'];
+  static NOT_FIT_REASONS = ['Wrong market', 'Wrong industry', 'Wrong location', 'Too small / no budget', 'Already has a provider', 'Needs a service we do not offer', 'Not the decision maker', 'Business closing or sold', 'Other'];
   _notFit(rid, leadId, group) {
     const g = group || 'pipeline';
     const l = (this.state.crmData?.[rid]?.[g] || []).find(x => x.id === leadId);
@@ -4319,7 +4338,7 @@ class Component extends DCLogic {
 
   // Recycle: take a pipeline card off the board into Recycle with a reason, a note and a
   // reach-out date (default 3 months). Saves the stage it was lost at for the KPIs.
-  static RECYCLE_REASONS = ['Not interested', 'No-show twice', 'Cancelled 3 times', 'Lost momentum after intro', 'Went quiet after proposal', 'Bad timing', 'Other'];
+  static RECYCLE_REASONS = ['Not interested', 'Price too high', 'No budget right now', 'Chose a competitor', 'Happy with current provider', 'Wants to do it in-house', 'Decision maker not reached', 'No-show twice', 'Cancelled 3 times', 'Lost momentum after intro', 'Went quiet after proposal', 'Bad timing', 'Other'];
   _plusMonths(n) {
     const d = new Date(); d.setMonth(d.getMonth() + n);
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -4451,6 +4470,15 @@ class Component extends DCLogic {
     }, 450);
   }
 
+  /* 1107x: a won deal becomes a client in Eclipse (only if it isn't there yet) */
+  _toClients(l, region) {
+    try {
+      const P = window.parent && window.parent !== window ? window.parent.SR : null;
+      if (!P || !P.act || !P.act.addFromSale) return;
+      P.act.addFromSale({ name: l.company || l.name, contact: l.company ? l.name : '', email: l.email || '', region: region || '', owner: l.person || '', retainer: Component.valueOpen(l) ? (+l.value || 0) : 0, leadId: l.id });
+    } catch (e) {}
+  }
+
   /* 1107w: real sales cycle in work days, from the stamped dates (last 90 days). ch: 'cold', 'email' or 'all' */
   _wdBetween(a, b) {
     a = String(a || '').slice(0, 10); b = String(b || '').slice(0, 10);
@@ -4463,13 +4491,13 @@ class Component extends DCLogic {
     const today = this._todayIso(), from = (() => { const d = new Date(today + 'T12:00:00'); d.setDate(d.getDate() - 90); return d.toISOString().slice(0, 10); })();
     const seen = new Set(), L = [];
     Object.values(s.crmData || {}).forEach(rd => ['pipeline', 'recycle'].forEach(g => (rd[g] || []).forEach(l => { if (!l || seen.has(l.id)) return; seen.add(l.id); if (ch === 'all' || this._chanOf(l) === ch) L.push(l); })));
-    const R = s.revPlan || {}, tB = Math.max(1, +R.bookDays || 4), tP = Math.max(0, +R.propDays || 2);
+    const R = s.revPlan || {}, tB = Math.max(1, +R.bookDays || 4), tP = Math.max(0, R.propDays == null ? 2 : +R.propDays), tF = Math.max(0, +R.firstDays || 0), tY = Math.max(0, +R.yesDays || 0);
     const held = (l) => l.introHeldDate || (l.discDate && this._callResult(l, today) === 'held' ? l.discDate : '');
     const DEF = [
-      ['first', 'First call → intro booked', 0, (l) => [l.firstCallDate || (this._chanOf(l) === 'email' ? l.replyDate : ''), l.discBookedOn]],
+      ['first', 'First call → intro booked', tF, (l) => [l.firstCallDate || (this._chanOf(l) === 'email' ? l.replyDate : ''), l.discBookedOn]],
       ['book', 'Booked → intro held', tB, (l) => [l.discBookedOn, held(l)]],
       ['prop', 'Intro → proposal call', tP, (l) => [held(l), l.proposalDate]],
-      ['yes', 'Proposal call → yes', 0, (l) => [l.proposalDate, l.closedWonDate]],
+      ['yes', 'Proposal call → yes', tY, (l) => [l.proposalDate, l.closedWonDate]],
     ];
     const steps = DEF.map(([k, label, target, get]) => {
       const v = []; L.forEach(l => { const [a, b] = get(l); if (!a || !b || String(b).slice(0, 10) < from) return; const n = this._wdBetween(a, b); if (n !== null) v.push(n); });
@@ -4547,8 +4575,8 @@ class Component extends DCLogic {
     /* 1107w: "Use my real cycle" takes each step's real median once it has 3 or more deals, else the target */
     const CY = this._cycleStats(s, 'all'), cyS = (k) => CY.steps.find(x => x.k === k), cyOk = (k) => cyS(k).n >= 3;
     const realOn = !!S.realCycle;
-    const b2i = realOn && cyOk('book') ? Math.max(1, Math.round(cyS('book').med + (cyOk('first') ? cyS('first').med : 0))) : Math.max(1, +P.bookDays || 4);
-    const i2c = realOn && cyOk('prop') ? Math.max(0, Math.round(cyS('prop').med + (cyOk('yes') ? cyS('yes').med : 0))) : Math.max(0, +P.propDays || 2);
+    const pick = (k) => realOn && cyOk(k) ? cyS(k).med : cyS(k).target, fell = realOn && ['first', 'book', 'prop', 'yes'].some(k => !cyOk(k));
+    const b2i = Math.max(1, Math.round(pick('first') + pick('book'))), i2c = Math.max(0, Math.round(pick('prop') + pick('yes')));
     const LAG = b2i + i2c; /* 1107u: work days */
     /* 1107u: weekends off. Outreach happens on weekdays, steps count work days, clients sign on weekdays */
     const NMAX = Math.round(73 * DAY) + 40, dow0 = new Date(todayIso + 'T12:00:00').getDay(), isWd = new Uint8Array(NMAX + 1);
@@ -4825,7 +4853,8 @@ class Component extends DCLogic {
           })(),
           t5TeamOpen: !!U.team, t5TeamToggle: () => ui({ team: !U.team }),
           t5RealOn: realOn, t5RealCls: 'rv-sw' + (realOn ? ' on' : ''), t5RealToggle: () => setP({ realCycle: !realOn }),
-          t5RealTx: (cyOk('book') || cyOk('prop')) ? ((realOn ? 'Using ' : 'Real: ') + (cyOk('book') ? Math.round(cyS('book').med + (cyOk('first') ? cyS('first').med : 0)) : (+P.bookDays || 4) + ' (target)') + ' + ' + (cyOk('prop') ? Math.round(cyS('prop').med + (cyOk('yes') ? cyS('yes').med : 0)) : (+P.propDays || 2) + ' (target)') + ' work days') : 'Needs 3+ deals with dates',
+          t5CycOpts: [['Targets', false], ['Past deals', true]].map(([lb, v]) => ({ label: lb, cls: realOn === v ? 'on' : '', pick: () => setP({ realCycle: v }) })),
+          t5CycLine: (b2i + i2c) + ' work days: ' + b2i + ' to the intro, ' + i2c + ' to the yes' + (fell ? ' · steps with under 3 deals use the target' : ''),
           /* 1107q: the math behind the plan line, folded under a "How" button */
           t5MathOn: !!U.math && now < GOAL, t5MathToggle: () => ui({ math: !U.math }), t5MathCls: 'rv-how' + (U.math ? ' on' : ''), t5HasMath: now < GOAL,
           t5TeamSum: np > onb + 0.05 ? 'At limit: ' + onb + ' new a month' : P.team + (P.team === 1 ? ' person' : ' people') + ' · ' + P.perPerson + ' clients each · ' + P.onboard + ' new a month',
@@ -4857,8 +4886,6 @@ class Component extends DCLogic {
         { key: 'team', label: 'People delivering', sub: '', min: 1, max: 10 },
         { key: 'perPerson', label: 'Clients per person', sub: '', min: 2, max: 30 },
         { key: 'onboard', label: 'New clients per person a month', sub: '', min: 0, max: 6 },
-        { key: 'bookDays', label: 'Work days from call to intro', sub: '', min: 1, max: 14 },
-        { key: 'propDays', label: 'Work days from intro to proposal', sub: '', min: 0, max: 14 },
       ].map(c => ({ ...c, value: P[c.key], dec: () => setP({ [c.key]: Math.max(c.min, P[c.key] - 1) }), inc: () => setP({ [c.key]: Math.min(c.max, P[c.key] + 1) }) })),
       t5Checks: (() => {
         const newNeed = Math.max(0, Math.ceil(clientsAtGoal - c0 - 1e-6)), total = c0 + newNeed, over = total > cap;
@@ -4959,7 +4986,9 @@ class Component extends DCLogic {
           rcHasDate: !!R && R.mode !== 'notfit', rcBtn: R && R.mode === 'notfit' ? 'Mark not a fit' : 'Recycle',
           rcNotePh: R && R.mode === 'notfit' ? 'Why they are not a fit, and if they could be later' : 'What to bring up when we reach out again',
           rcReason: R ? R.reason : '', onRcReason: (e) => setR({ reason: e.target.value }),
-          rcReasons: (R && R.mode === 'notfit' ? Component.NOT_FIT_REASONS : Component.RECYCLE_REASONS).map(x => ({ v: x })),
+          /* 1107x: frosted reason list instead of the browser select. Open state lives on the instance, never saved */
+          rcDdOpen: !!(R && this._rcDd), rcDdToggle: () => { this._rcDd = !this._rcDd; if (!this._rcDdOn) { this._rcDdOn = 1; document.addEventListener('mousedown', (e) => { if (this._rcDd && !(e.target.closest && e.target.closest('.rc-dd'))) { this._rcDd = false; this.forceUpdate(); } }); } this.forceUpdate(); },
+          rcReasons: (R && R.mode === 'notfit' ? Component.NOT_FIT_REASONS : Component.RECYCLE_REASONS).map(x => ({ v: x, cls: R && R.reason === x ? 'on' : '', pick: () => { this._rcDd = false; setR({ reason: x }); } })),
           rcNote: R ? R.note : '', onRcNote: (e) => setR({ note: e.target.value }),
           rcDate: R ? R.date : '', onRcDate: (e) => setR({ date: e.target.value }),
           rcChips: [['1 month', 1], ['3 months', 3], ['6 months', 6]].map(([label, m]) => { const d = this._plusMonths(m); const on = R && R.date === d; return { label, sub: fmtD(d), bg: on ? 'rgba(90,147,201,0.14)' : 'transparent', border: on ? '#5A93C9' : 'var(--s-border)', pick: () => setR({ date: d }) }; }),
@@ -8779,7 +8808,7 @@ class Component extends DCLogic {
       if (group === 'pipeline' && (field === 'pipelineStage' || field === 'dealStage')) {
         lead.pipelineStage = value; lead.dealStage = value;
         // Stamp the win so it lands in this month's Closed Deals
-        if (value === 'Closed Won' && (prev.pipelineStage || prev.dealStage || '') !== 'Closed Won') lead.closedWonDate = this._todayIso();
+        if (value === 'Closed Won' && (prev.pipelineStage || prev.dealStage || '') !== 'Closed Won') { lead.closedWonDate = this._todayIso(); const rn = (this.state.crmRegions || []).find(r => r.id === regionId); setTimeout(() => this._toClients(lead, rn ? rn.name : ''), 0); }
         if (value !== 'Closed Won') delete lead.closedWonDate;
         if (value === 'Disc Call Booked' || value === 'Sales Call Booked') { lead.callOutcome = ''; }
       }
