@@ -762,6 +762,28 @@ button.ls-nm:hover b{text-decoration:underline;text-underline-offset:3px}
 .rv-legend .g::before{background:#5DB98B!important}.rv-legend .d::before{background:repeating-linear-gradient(90deg,var(--s-muted) 0 3px,transparent 3px 6px)!important}
 .rv-plot.bad + .rv-legend .f::before{background:#D9A35B}
 .rv-plot.ok + .rv-legend .f::before{background:#5DB98B}
+/* ===== 1107p: MRR from Clients, calmer chart that glides ===== */
+.rv-sync{display:block;font-size:11.5px;color:var(--s-faint);margin-top:2px}
+.rv-plot{margin:16px 70px 6px 44px}
+.rv-after{fill:var(--s-text);fill-opacity:.035}
+.rv-dl{stroke:var(--g-line2);stroke-dasharray:3 4}
+.rv-goal{stroke:#5DB98B;stroke-width:1.3;stroke-dasharray:6 5;opacity:.8}
+.rv-fc,.rv-area{transition:d .5s var(--ease)}
+.rv-fc{stroke-width:2.4}
+.rv-lbl,.rv-pill,.rv-dot{transition:left .5s var(--ease),top .5s var(--ease),transform .5s var(--ease),opacity .3s}
+.rv-dot.now{background:var(--s-text)}
+.rv-dot.ring{width:12px;height:12px;background:var(--g-pop);border:2.5px solid #5DB98B;box-shadow:0 0 0 4px rgba(93,185,139,.16)}
+.rv-dot.bad.ring{border-color:#D9A35B;box-shadow:0 0 0 4px rgba(217,163,91,.16)}
+.rv-pill{font-size:11px;padding:3px 8px;box-shadow:inset 0 0 0 1px var(--g-line),0 3px 10px -4px rgba(0,0,0,.3)}
+.rv-pill.ok{background:var(--g-pop);color:#5DB98B;box-shadow:inset 0 0 0 1px rgba(93,185,139,.35),0 3px 10px -4px rgba(0,0,0,.3)}
+.rv-pill.bad{background:var(--g-pop);color:#D9A35B;box-shadow:inset 0 0 0 1px rgba(217,163,91,.35),0 3px 10px -4px rgba(0,0,0,.3)}
+.rv-pill.bad.soft{box-shadow:inset 0 0 0 1px var(--g-line),0 3px 10px -4px rgba(0,0,0,.3)}
+.rv-hl2,.rv-hdot,.rv-tip{transition:left .14s var(--ease),top .14s var(--ease),transform .14s var(--ease)}
+.rv-tm.full > span{color:#D9A35B}
+.rv-note{border-top:0;padding-top:4px}
+.rv-plot.bad + .rv-legend .f::before{background:#D9A35B}
+@media (max-width:640px){.rv-plot{margin-right:56px}}
+@media (prefers-reduced-motion:reduce){.rv-fc,.rv-area,.rv-lbl,.rv-pill,.rv-dot,.rv-hl2,.rv-hdot,.rv-tip{transition:none}}
 </style>
 <script>
 (function(){function t(){var v=null;try{v=localStorage.getItem('sr_theme')}catch(e){}if(v!=='dark'&&v!=='light')v=(window.matchMedia&&matchMedia('(prefers-color-scheme: light)').matches)?'light':'dark';document.documentElement.setAttribute('data-theme',v)}t();window.addEventListener('storage',t);if(window.matchMedia)matchMedia('(prefers-color-scheme: dark)').addEventListener('change',t)})();
@@ -1385,6 +1407,7 @@ button.ls-nm:hover b{text-decoration:underline;text-underline-offset:3px}
       <div class="rv-hl">
         <span class="rv-lb">Monthly recurring revenue</span>
         <div class="rv-big"><b>{{ t5Now }}</b></div>
+        <span class="rv-sync">{{ t5Sync }}</span>
       </div>
       <div class="rv-hr">
         <div class="rv-pk">
@@ -1405,7 +1428,7 @@ button.ls-nm:hover b{text-decoration:underline;text-underline-offset:3px}
             </div>
           </sc-if>
         </div>
-        <button class="rv-add" onClick="{{ t5OpenLog }}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5.5v13M5.5 12h13"></path></svg>Update MRR</button>
+        <button class="rv-add" onClick="{{ t5OpenLog }}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5.5v13M5.5 12h13"></path></svg>{{ t5LogLabel }}</button>
       </div>
       <div class="rv-prog"><div class="rv-bar"><i style="width: {{ t5Pct }};"></i></div></div>
       <div class="{{ t5PlanTone }}"><i></i><b>{{ t5PlanVerdict }}</b><span>{{ t5PlanText }}</span></div>
@@ -1431,10 +1454,7 @@ button.ls-nm:hover b{text-decoration:underline;text-underline-offset:3px}
               </sc-for>
             </div>
           </sc-if>
-          <div class="rv-note"><span>{{ t5NewPerMonth }}</span>
-            <sc-if value="{{ t5OutChanged }}" hint-placeholder-val="{{ false }}"><button class="rv-link" onClick="{{ t5ResetOut }}">Reset to plan</button></sc-if>
-          </div>
-          <sc-if value="{{ t5HasOnbWarn }}" hint-placeholder-val="{{ false }}"><div class="rv-warn">{{ t5OnbWarn }}</div></sc-if>
+          <sc-if value="{{ t5OutChanged }}" hint-placeholder-val="{{ false }}"><div class="rv-note"><button class="rv-link" onClick="{{ t5ResetOut }}">Reset to plan</button></div></sc-if>
         </div>
         <div class="rv-card rv-pad">
           <div class="rv-ch"><b>Ways to get there</b></div>
@@ -1451,7 +1471,7 @@ button.ls-nm:hover b{text-decoration:underline;text-underline-offset:3px}
         <div class="rv-card rv-pad">
           <div class="rv-ch rv-ch2">
             <div><b class="rv-res" style="color: {{ t5ResColor }};">{{ t5Result }}</b><span class="rv-rs">{{ t5ResultSub }}</span></div>
-            <div class="rv-seg"><sc-for list="{{ t5Views }}" as="v" hint-placeholder-count="4"><button class="{{ v.cls }}" onClick="{{ v.pick }}">{{ v.label }}</button></sc-for></div>
+            <sc-if value="{{ t5ViewsOn }}" hint-placeholder-val="{{ false }}"><div class="rv-seg"><sc-for list="{{ t5Views }}" as="v" hint-placeholder-count="4"><button class="{{ v.cls }}" onClick="{{ v.pick }}">{{ v.label }}</button></sc-for></div></sc-if>
           </div>
           <div class="{{ t5PlotCls }}" onMouseMove="{{ t5Move }}" onMouseLeave="{{ t5Leave }}">
             <svg viewBox="0 0 1000 280" preserveAspectRatio="none">
@@ -1459,15 +1479,15 @@ button.ls-nm:hover b{text-decoration:underline;text-underline-offset:3px}
                 <linearGradient id="t5gOk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5DB98B" stop-opacity="0.26"></stop><stop offset="1" stop-color="#5DB98B" stop-opacity="0"></stop></linearGradient>
                 <linearGradient id="t5gBad" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#D9A35B" stop-opacity="0.24"></stop><stop offset="1" stop-color="#D9A35B" stop-opacity="0"></stop></linearGradient>
               </defs>
-              <rect x="0" y="0" width="1000" height="{{ t5GoalY }}" class="rv-zone"></rect>
+              <rect x="{{ t5AfterX }}" y="0" width="{{ t5AfterW }}" height="250" class="rv-after" opacity="{{ t5AfterOp }}"></rect>
               <sc-for list="{{ t5Grid }}" as="g" hint-placeholder-count="0">
                 <line x1="0" y1="{{ g.y }}" x2="1000" y2="{{ g.y }}" class="rv-gl" vector-effect="non-scaling-stroke"></line>
               </sc-for>
               <line x1="{{ t5DlX }}" y1="0" x2="{{ t5DlX }}" y2="250" class="rv-dl" opacity="{{ t5DlOp }}" vector-effect="non-scaling-stroke"></line>
               <line style="transition: all 160ms ease-out;" x1="0" y1="{{ t5CapY }}" x2="1000" y2="{{ t5CapY }}" stroke="#D9786F" stroke-width="1.2" stroke-dasharray="2 4" vector-effect="non-scaling-stroke" opacity="{{ t5CapOpacity }}"></line>
               <line x1="0" y1="{{ t5GoalY }}" x2="1000" y2="{{ t5GoalY }}" class="rv-goal" vector-effect="non-scaling-stroke"></line>
-              <path style="transition: d 160ms ease-out;" d="{{ t5ScenArea }}" fill="{{ t5FcFill }}"></path>
-              <path style="transition: d 160ms ease-out;" d="{{ t5Scen }}" class="rv-fc" vector-effect="non-scaling-stroke"></path>
+              <path class="rv-area" d="{{ t5ScenArea }}" fill="{{ t5FcFill }}"></path>
+              <path d="{{ t5Scen }}" class="rv-fc" vector-effect="non-scaling-stroke"></path>
             </svg>
             <sc-for list="{{ t5Labels }}" as="lb" hint-placeholder-count="0">
               <span class="rv-lbl" style="left: {{ lb.left }}; top: {{ lb.top }}; transform: {{ lb.tf }}; color: {{ lb.color }};">{{ lb.text }}</span>
@@ -1484,7 +1504,7 @@ button.ls-nm:hover b{text-decoration:underline;text-underline-offset:3px}
               <div class="rv-tip" style="left: {{ t5HovX }}; top: {{ t5HovY }}; transform: {{ t5HovTf }};"><span>{{ t5HovMonth }}</span><b>{{ t5HovVal }}</b><em>{{ t5HovSub }}</em></div>
             </sc-if>
           </div>
-          <div class="rv-legend"><span class="f">Forecast</span><span class="g">Goal</span><span class="d">Deadline</span><sc-if value="{{ t5ShowCapLegend }}" hint-placeholder-val="{{ false }}"><span class="c">Team limit</span></sc-if></div>
+          <div class="rv-legend"><span class="f">Forecast</span><span class="g">Goal</span><sc-if value="{{ t5ShowCapLegend }}" hint-placeholder-val="{{ false }}"><span class="c">Team limit</span></sc-if></div>
         </div>
       </div>
     </div>
@@ -4344,6 +4364,24 @@ class Component extends DCLogic {
     }, 450);
   }
 
+  /* 1107p: live retainers from Eclipse Clients. Null when Sales runs on its own */
+  _clientMrr() {
+    try {
+      const P = window.parent && window.parent !== window ? window.parent.SR : null;
+      if (!P || !Array.isArray(P._clients) || !P.clientFee || !P.contractEnd) return null;
+      const today = P.TODAY || this._todayIso();
+      let mrr = 0, n = 0, out = 0, outN = 0;
+      P._clients.forEach(c => {
+        if (!c || c.ended) return;
+        const f = +P.clientFee(c) || 0; if (!f) return;
+        const end = P.contractEnd(c), talks = c.life && c.life.stage === 'talks';
+        if (end && end < today && !talks) { out += f; outN++; return; }
+        mrr += f; n++;
+      });
+      return { mrr, n, out, outN };
+    } catch (e) { return null; }
+  }
+
   buildRevenue(s) {
     const S = s.revPlan || {};
     const setP = (o) => this.setState(st => ({ revPlan: { ...(st.revPlan || {}), ...o } }));
@@ -4375,7 +4413,9 @@ class Component extends DCLogic {
     const snaps = (S.snaps || []).slice().sort((a, b) => a.m.localeCompare(b.m));
     const last = snaps.filter(x => x.m <= todayM).slice(-1)[0] || snaps[snaps.length - 1] || { m: todayM, ret: 0, comm: 0, clients: 0 };
     const commAvg = snaps.length ? snaps.slice(-3).reduce((a, x) => a + (+x.comm || 0), 0) / Math.min(3, snaps.length) : 0;
-    const now = (+last.ret || 0) + commAvg, c0 = +last.clients || 0;
+    /* 1107p: retainers come live from Eclipse Clients (ended clients and contracts that ran out are left out); the log only adds commission */
+    const CL = this._clientMrr();
+    const now = (CL ? CL.mrr : (+last.ret || 0)) + commAvg, c0 = CL ? CL.n : (+last.clients || 0);
     const left = Math.max(1, ymDiff(todayM, BY));
     const newOf = (e, d) => (e * eRate + d * cRate) * 4.33;
     const cap = P.team * P.perPerson, onb = P.team * P.onboard;
@@ -4412,12 +4452,25 @@ class Component extends DCLogic {
     const histStart = 0, histArr = [now];
     const capMrr0 = cap * P.ret;
     const capMrr = limitedBy === 'team size' ? Math.max(...plan.M.slice(0, Math.max(left, END) + 1)) : capMrr0;
-    const top = Math.max(GOAL * 1.15, !ok && limitedBy === 'team size' ? capMrr * 1.1 : 0, ...plan.M.slice(0, END + 1));
-    const step = [5000, 10000, 20000, 25000, 50000, 100000, 250000, 500000].find(x => top / x <= 5) || 1000000;
+    const top = Math.max(GOAL * 1.12, !ok && limitedBy === 'team size' ? capMrr * 1.1 : 0, ...plan.M.slice(0, END + 1));
+    const lo0 = Math.min(now, ...plan.M.slice(0, END + 1));
+    const step = [1000, 2000, 2500, 5000, 10000, 20000, 25000, 50000, 100000, 250000, 500000].find(x => (top - lo0 * 0.6) / x <= 4) || 1000000;
     let ymax = Math.ceil(top / step) * step;
     if (s.revLive && this._revYmax && this._revYmax >= ymax && this._revEnd === END) ymax = this._revYmax;
     this._revYmax = ymax; this._revEnd = END;
-    const X = (i) => 1000 * i / END, Y = (v) => 250 - 240 * v / ymax;
+    const ymin = Math.max(0, Math.floor(lo0 * 0.6 / step) * step);
+    const X = (i) => 1000 * i / END, Y = (v) => 250 - 236 * (v - ymin) / (ymax - ymin);
+    /* 1107p: the forecast is drawn from 61 points on a smooth monotone curve, so the line glides when anything changes */
+    const curve = (() => {
+      const A = plan.M.slice(0, END + 1), n = A.length, sl = [], m = [];
+      for (let i = 0; i < n - 1; i++) sl.push(A[i + 1] - A[i]);
+      m.push(sl[0] || 0);
+      for (let i = 1; i < n - 1; i++) m.push(sl[i - 1] * sl[i] <= 0 ? 0 : 2 / (1 / sl[i - 1] + 1 / sl[i]));
+      m.push(sl[n - 2] || 0);
+      const at = (t) => { const i = Math.min(n - 2, Math.floor(t)), u = t - i, u2 = u * u, u3 = u2 * u; return (2 * u3 - 3 * u2 + 1) * A[i] + (u3 - 2 * u2 + u) * m[i] + (-2 * u3 + 3 * u2) * A[i + 1] + (u3 - u2) * m[i + 1]; };
+      const N = 60, pts = Array.from({ length: N + 1 }, (_, j) => { const t = END * j / N; return [1000 * j / N, Y(at(t))]; });
+      return { at, line: pts.map((q, j) => (j ? 'L' : 'M') + q[0].toFixed(1) + ' ' + q[1].toFixed(1)).join(' ') };
+    })();
     const pth = (arr, off = 0) => {
       const p = arr.map((v, i) => [X(i + off), Y(v)]), n = p.length;
       if (n < 3) return p.map((qq, i) => (i ? 'L' : 'M') + qq[0].toFixed(1) + ' ' + qq[1].toFixed(1)).join(' ');
@@ -4436,7 +4489,7 @@ class Component extends DCLogic {
     const L = (x, y, text, color, tf, o = {}) => labels.push({ left: pct(x), top: topP(y), text, color, tf, weight: o.w || 400, bg: 'transparent', pad: '0' });
     const Pl = (x, y, text, cls, tf) => pills.push({ left: pct(x), top: topP(y), text, cls: 'rv-pill ' + cls, tf });
     const Dt = (x, y, cls) => dots.push({ left: pct(x), top: topP(y), cls: 'rv-dot ' + cls });
-    for (let v = step; v <= ymax; v += step) L(0, Y(v), k(v), 'var(--s-faint)', 'translate(calc(-100% - 10px), -50%)');
+    for (let v = ymin; v <= ymax; v += step) if (v > 0) L(0, Y(v), k(v), 'var(--s-faint)', 'translate(calc(-100% - 10px), -50%)');
     const showCap = !ok && limitedBy === 'team size';
     const chartW = Math.max(260, Math.min((typeof window !== 'undefined' ? window.innerWidth : 1200) - 140, 1100));
     const maxLabels = Math.max(3, Math.floor(chartW / 70));
@@ -4447,22 +4500,27 @@ class Component extends DCLogic {
       if (!(i === 0 || i === END || i % every === 0) || (i === END && END % every && END - Math.floor(END / every) * every < every / 2)) continue;
       const txt = new Date(yy, mm - 1, 1).toLocaleDateString('en-GB', { month: 'short' }) + (mm === 1 || i === 0 ? ' ' + String(yy).slice(2) : '');
       const tf = i === 0 ? 'translate(0,-50%)' : i === END ? 'translate(-100%,-50%)' : 'translate(-50%,-50%)';
+      if (i && left <= END && Math.abs(X(i) - X(left)) < 70) continue;
       L(X(i), 266, txt, 'var(--s-faint)', tf);
     }
-    const tone = ok ? 'ok' : 'bad', edge = (x) => x < 120 ? 'translate(-12%, ' : x > 880 ? 'translate(-88%, ' : 'translate(-50%, ';
-    Pl(1000, Y(GOAL), 'Goal ' + k(GOAL), 'goal', 'translate(calc(-100% - 6px), -50%)');
-    if (left <= END) Pl(X(left), 246, 'Deadline · ' + ml(BY, true), 'dl', edge(X(left)) + '-100%)');
+    /* 1107p: calm marks. Goal label sits in the right margin, the deadline is a highlighted tick with the time after it shaded, max 3 chips */
+    const tone = ok ? 'ok' : 'bad';
+    const side = (x, up) => x > 760 ? 'translate(calc(-100% - 12px), ' + (up ? 'calc(-100% - 8px))' : '8px)') : 'translate(12px, ' + (up ? 'calc(-100% - 8px))' : '8px)');
+    L(1000, Y(GOAL), 'Goal ' + k(GOAL), '#5DB98B', 'translate(10px, -50%)', { w: 600 });
+    if (left <= END && left > 0) L(X(left), 266, 'Deadline ' + ml(BY), 'var(--s-text)', left === END ? 'translate(-100%,-50%)' : 'translate(-50%,-50%)', { w: 600 });
     Dt(X(NOW), Y(now), 'now');
-    Pl(X(NOW), Y(now), 'Today ' + k(now), 'now', 'translate(12px, calc(-100% - 6px))');
-    if (hit >= 0 && hit <= END && hit > 0) { Dt(X(hit), Y(GOAL), tone + ' big'); Pl(X(hit), Y(GOAL), (ok ? 'Goal hit · ' : 'Goal hit, late · ') + ml(ymAdd(todayM, hit), true), tone, edge(X(hit)) + 'calc(-100% - 14px))'); }
-    if (!ok && left <= END) { const v = plan.M[left]; Dt(X(left), Y(v), 'bad'); Pl(X(left), Y(v), k(v) + ' at deadline', 'bad soft', edge(X(left)) + '14px)'); }
+    Pl(X(NOW), Y(now), 'Today ' + k(now), 'now', 'translate(12px, 8px)');
+    const tHit = (() => { const i = hitIn(plan.M); if (i <= 0) return -1; let a = i - 1, b = i; for (let j = 0; j < 30; j++) { const mid = (a + b) / 2; curve.at(mid) >= GOAL ? b = mid : a = mid; } return b; })();
+    if (tHit > 0 && tHit <= END) { Dt(X(tHit), Y(GOAL), tone + ' ring'); Pl(X(tHit), Y(GOAL), 'Goal ' + (ok ? 'hit ' : 'hit late ') + ml(ymAdd(todayM, hit), true), tone, side(X(tHit), true)); }
+    if (!ok && left <= END && left > 0 && !(tHit > 0 && tHit <= END && Math.abs(X(tHit) - X(left)) < 180)) { const v = plan.M[left]; Dt(X(left), Y(v), 'bad'); Pl(X(left), Y(v), k(v) + ' by deadline', 'bad soft', side(X(left), false)); }
     // result
     let res, resSub;
     if (ok) { res = 'Goal reached ' + ml(ymAdd(todayM, hit), true); resSub = (left - hit > 0 ? (left - hit) + ' months early · ' : 'Right on time · ') + Math.round(plan.C[hit]) + ' clients at that point'; }
     else {
       const M = plan.M, growth = M[left] - M[left - 1];
       const why = limitedBy === 'team size' ? 'the team is full at ' + cap + ' clients' : limitedBy === 'onboarding' ? 'the team can only take on ' + onb + ' new clients a month' : 'new clients only replace the ones leaving';
-      if (limitedBy !== 'outreach') {
+      if (limitedBy === 'onboarding' && growth >= Math.max(150, M[left] * 0.005)) { res = 'Reaches ' + fm(atEnd) + ' by ' + ml(BY, true); resSub = fm(GOAL - atEnd) + ' short' + (goalDate ? ' · goal in ' + goalDate : '') + ' · the team takes on ' + onb + ' new clients a month, outreach brings ' + Math.ceil(np - 1e-6); }
+      else if (limitedBy !== 'outreach') {
         const capAt = Math.max(1, M.findIndex(v => v >= M[left] * 0.98));
         res = 'Capped at ' + fm(M[left]) + ' from ' + ml(ymAdd(todayM, capAt), true);
         resSub = limitedBy === 'team size'
@@ -4510,24 +4568,28 @@ class Component extends DCLogic {
       t5Goal: GOAL, t5OnGoal: (e) => setP({ goal: +e.target.value || 0 }),
       t5By: BY, t5OnBy: (e) => e.target.value && setP({ by: e.target.value }),
       t5Empty: snaps.length === 0,
-      t5OpenLog: () => setP({ draft: draft ? null : { m: todayM, ret: +last.ret || 0, comm: +last.comm || 0, clients: +last.clients || 0 } }),
+      t5OpenLog: () => setP({ draft: draft ? null : { m: todayM, ret: CL ? CL.mrr : (+last.ret || 0), comm: +last.comm || 0, clients: CL ? CL.n : (+last.clients || 0) } }),
       t5HasDraft: !!draft,
       t5DraftFields: draft ? [
         { label: 'Month', type: 'month', value: draft.m, onChange: (e) => setD({ m: e.target.value }) },
-        { label: 'Retainers ($ a month)', type: 'number', value: draft.ret, onChange: (e) => setD({ ret: +e.target.value }) },
+        ...(CL ? [] : [{ label: 'Retainers ($ a month)', type: 'number', value: draft.ret, onChange: (e) => setD({ ret: +e.target.value }) }]),
         { label: 'Commission ($ a month)', type: 'number', value: draft.comm, onChange: (e) => setD({ comm: +e.target.value }) },
-        { label: 'Clients', type: 'number', value: draft.clients, onChange: (e) => setD({ clients: +e.target.value }) },
+        ...(CL ? [] : [{ label: 'Clients', type: 'number', value: draft.clients, onChange: (e) => setD({ clients: +e.target.value }) }]),
       ] : [],
-      t5SaveLog: () => { if (!draft || !draft.m) return; setP({ draft: null, snaps: [...snaps.filter(x => x.m !== draft.m), draft] }); },
+      t5SaveLog: () => { if (!draft || !draft.m) return; const d = CL ? { ...draft, ret: CL.mrr, clients: CL.n } : draft; setP({ draft: null, snaps: [...snaps.filter(x => x.m !== d.m), d] }); },
       t5Log: snaps.slice().reverse().slice(0, 6).map((x, i) => ({ date: ml(x.m, true), ret: fm(+x.ret || 0), comm: +x.comm ? fm(x.comm) : '—', clients: x.clients, color: i === 0 ? 'var(--s-text)' : 'var(--s-faint)' })),
       t5Result: res, t5ResultSub: resSub, t5ResColor: ok ? 'var(--s-green)' : 'var(--s-orange)',
-      t5Grid: Array.from({ length: Math.round(ymax / step) + 1 }, (_, i) => ({ y: Y(i * step).toFixed(1) })),
+      t5Grid: Array.from({ length: Math.round((ymax - ymin) / step) + 1 }, (_, i) => ({ y: Y(ymin + i * step).toFixed(1) })),
       t5MonthTicks: monthTicks.map(t => ({ x: t.x, color: t.strong ? 'var(--s-border)' : 'var(--s-bg)' })),
       t5NowX: X(NOW).toFixed(1), t5FutW: (1000 - X(NOW)).toFixed(1),
       t5TargetX: X(Math.min(left, END)).toFixed(1), t5TargetOpacity: left < END ? 1 : 0, t5ResetOut: () => this.setState({ revOut: null, revLive: null }), t5OutChanged: !!(s.revOut && (s.revOut.emails !== D.emails || s.revOut.dials !== D.dials)),
       t5GoalY: Y(GOAL).toFixed(1), t5CapY: Y(Math.min(capMrr, ymax * 2)).toFixed(1), t5CapOpacity: showCap && capMrr < ymax ? 1 : 0, t5ShowCapLegend: showCap && capMrr < ymax,
       t5Area: pth(histArr, histStart) + ' L' + X(NOW).toFixed(1) + ' 250 L' + X(histStart).toFixed(1) + ' 250 Z', t5Hist: pth(histArr, histStart),
-      t5Scen: pth(plan.M.slice(0, END + 1), NOW), t5ScenArea: pth(plan.M.slice(0, END + 1), NOW) + ' L1000 250 L' + X(NOW).toFixed(1) + ' 250 Z',
+      t5Scen: curve.line, t5ScenArea: curve.line + ' L1000 250 L0 250 Z',
+      t5AfterX: X(Math.min(left, END)).toFixed(1), t5AfterW: Math.max(0, 1000 - X(Math.min(left, END))).toFixed(1), t5AfterOp: left < END ? 1 : 0,
+      t5ViewsOn: viewOpts.length > 1,
+      t5Sync: CL ? 'From Clients · ' + CL.n + ' client' + (CL.n === 1 ? '' : 's') + (commAvg ? ' + commission' : '') + (CL.outN ? ' · ' + CL.outN + ' contract' + (CL.outN === 1 ? '' : 's') + ' ran out (' + fm(CL.out) + '), not counted' : '') : (snaps.length ? 'From your log · ' + ml(last.m, true) : 'Nothing logged yet'),
+      t5LogLabel: CL ? 'Log commission' : 'Update MRR',
       t5EndLabel: ml(ymAdd(todayM, END), true),
       t5NeedOld: pth(Array.from({ length: END + 1 }, (_, i) => i <= left ? now + (GOAL - now) * i / left : GOAL), NOW),
       t5Views: viewOpts.map(([kk, lb]) => ({ label: lb, pick: () => setP({ view: kk }), cls: view === kk ? 'on' : '', bg: view === kk ? 'rgba(140,187,232,0.14)' : 'transparent', border: view === kk ? 'var(--s-blue)' : 'var(--s-border)', color: view === kk ? 'var(--s-blue)' : 'var(--s-muted)' })),
@@ -4552,14 +4614,15 @@ class Component extends DCLogic {
           t5Months: MS.map((m, i) => { const ym = yr + '-' + String(i + 1).padStart(2, '0'), past = ym <= todayM; return { label: m, cls: (ym === BY ? 'on' : '') + (past ? ' off' : ''), pick: () => { if (past) return; setP({ by: ym }); ui({ pick: null }); } }; }),
           t5PlanTone: 'rv-plan ' + pt, t5PlanVerdict: pv,
           t5PlanText: now >= GOAL ? '' : perMo + ' new client' + (perMo === 1 ? '' : 's') + ' a month · about ' + calls + ' booked calls a month' + (out ? ' · ' + out + ' a week' : ''),
-          t5TeamOpen: !!U.team, t5TeamToggle: () => ui({ team: !U.team }), t5TeamCls: 'rv-tm' + (U.team ? ' on' : ''),
-          t5TeamSum: P.team + (P.team === 1 ? ' person' : ' people') + ' · ' + P.perPerson + ' clients each · ' + P.onboard + ' new a month',
+          t5TeamOpen: !!U.team, t5TeamToggle: () => ui({ team: !U.team }),
+          t5TeamSum: np > onb + 0.05 ? 'Full: takes ' + onb + ' new a month, outreach brings ' + Math.ceil(np - 1e-6) : P.team + (P.team === 1 ? ' person' : ' people') + ' · ' + P.perPerson + ' clients each · ' + P.onboard + ' new a month',
+          t5TeamCls: 'rv-tm' + (U.team ? ' on' : '') + (np > onb + 0.05 ? ' full' : ''),
         };
       })(),
       ...(() => {
         const h = this._revHover;
         const on = h != null && h >= 0 && h <= END;
-        const i = on ? h : 0, v = plan.M[i] || 0, c = plan.C[i] || 0;
+        const i = on ? h : 0, v = plan.M[i] || 0, c = plan.C[i] || 0; /* 1107p */
         return {
           t5Move: (e) => { const r = e.currentTarget.getBoundingClientRect(); const idx = Math.round(Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * END); if (idx !== this._revHover) { this._revHover = idx; this._revRaf(); } },
           t5Leave: () => { this._revHover = null; this._revRaf(); },
@@ -6424,6 +6487,7 @@ class Component extends DCLogic {
         if (!this._undo() && window.top !== window) { try { window.parent.postMessage({ sr: 'undoReq' }, location.origin); } catch (x) {} }
       });
       window.addEventListener('message', (e) => { if (e.source === window.parent && e.data && e.data.sr === 'undo') this._undo(); });
+      window.addEventListener('message', (e) => { if (e.source === window.parent && e.data && e.data.sr === 'cl' && this.state.activeTab === 'revenue') this.forceUpdate(); });
     }
     if (!last || !this._fbLoaded) { this._uReady = 0; return; }
     if (!this._uReady) { this._uReady = Date.now() + 2500; return; }
