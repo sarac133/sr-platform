@@ -1481,7 +1481,6 @@ button.ls-nm:hover b{text-decoration:underline;text-underline-offset:3px}
       </div>
       <sc-if value="{{ t5MathOn }}" hint-placeholder-val="{{ false }}">
         <div class="rv-math">
-          <div class="rv-mh">{{ t5FunHead }}</div>
           <div class="rv-ft">
             <div class="rv-fr hd"><span>{{ t5FunUnit }}</span><b>Email</b><b>Cold calls</b><b>Total</b></div>
             <sc-for list="{{ t5Fun }}" as="fr" hint-placeholder-count="8"><div class="{{ fr.cls }}"><span>{{ fr.label }}</span><b>{{ fr.e }}<em>{{ fr.er }}</em></b><b>{{ fr.c }}<em>{{ fr.cr }}</em></b><b class="t">{{ fr.t }}</b></div></sc-for>
