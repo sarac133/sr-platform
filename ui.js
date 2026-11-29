@@ -405,42 +405,55 @@ window.SR = window.SR || {};
 
 
 
-  /* quick assign: after adding tasks, pick the battlefront (and owner) in one click */
+  /* 1107i: battlefront + project picker after adding tasks. Compact frosted list: business areas, then clients with a chip per project */
+  SR.projLabel = function (t) { var T = SR.TEMPLATES[t] || ((SR.uiprefs && SR.uiprefs.customProj) || {})[t] || {}; return T.label || t; };
+  SR.projColor = function (t) { var T = SR.TEMPLATES[t] || ((SR.uiprefs && SR.uiprefs.customProj) || {})[t] || {}; return T.color || '#8F99AA'; };
+  /* options for a frosted select: value 'id' or 'id::proj' */
+  SR.frontOpts = function (clients) {
+    var live = (clients || []).filter(function (c) { return !c.ended; }), cid = {}; live.forEach(function (c) { cid[c.id] = 1; });
+    var out = SR.fronts([]).filter(function (f) { return !cid[f.id]; }).map(function (f) { return { v: f.id, l: f.name, g: 'Business' }; });
+    live.forEach(function (c) { var pj = c.projects || [c.type]; if (pj.length < 2) out.push({ v: c.id, l: c.name, g: 'Clients', d: pj[0] ? SR.projLabel(pj[0]) : '' }); else pj.forEach(function (t) { out.push({ v: c.id + '::' + t, l: c.name, d: SR.projLabel(t), g: 'Clients' }); }); });
+    return out;
+  };
+  SR.frontVal = function (v) { var i = String(v).indexOf('::'); return i < 0 ? { clientId: v, proj: '' } : { clientId: v.slice(0, i), proj: v.slice(i + 2) }; };
   SR.QuickAssign = function (p) {
-    var R2 = React, fr = SR.fronts(p.clients), team = SR.TEAM || [];
+    var R2 = React, team = SR.TEAM || [];
+    var live = (p.clients || []).filter(function (c) { return !c.ended; }), cid = {}; live.forEach(function (c) { cid[c.id] = 1; });
+    var areas = SR.fronts([]).filter(function (f) { return !cid[f.id]; });
     var qs = R2.useState(''), q = qs[0], setQ = qs[1];
     var ids = p.ids, rows = ids.map(function (id) { return p.tasks.filter(function (t) { return t.id === id; })[0]; }).filter(Boolean);
     var ss = R2.useState(function () { return rows.filter(function (t) { return !t.clientId; }).map(function (t) { return t.id; }); }), sel = ss[0], setSel = ss[1];
     var inp = R2.useRef(null);
     R2.useEffect(function () { if (inp.current) inp.current.focus(); }, []);
     R2.useEffect(function () { var k = function (e) { if (e.key === 'Escape') p.onClose(); }; document.addEventListener('keydown', k); return function () { document.removeEventListener('keydown', k); }; }, []);
-    var ini = function (n) { return String(n || '?').split(/\s+/).slice(0, 2).map(function (w) { return w.charAt(0); }).join('').toUpperCase(); };
-    var shortN = function (n) { return String(n).replace(/\s+(Consulting|Services?)$/i, '').replace(/\s+for\s+Expats$/i, '').replace(/ \/ Admin$/, ''); };
-    var ql = q.trim().toLowerCase();
-    var list = fr.filter(function (f) { return !ql || f.name.toLowerCase().indexOf(ql) > -1; });
-    var apply = function (f) {
+    var ql = q.trim().toLowerCase(), hit = function (n) { return !ql || String(n).toLowerCase().indexOf(ql) > -1; };
+    var aList = areas.filter(function (f) { return hit(f.name); }), cList = live.filter(function (c) { return hit(c.name) || (c.projects || [c.type]).some(function (t) { return hit(SR.projLabel(t)); }); });
+    var apply = function (id, proj) {
       var target = sel.length ? sel : rows.filter(function (t) { return !t.clientId; }).map(function (t) { return t.id; });
       if (!target.length) target = ids;
-      p.onSet(target, { clientId: f.id });
+      p.onSet(target, { clientId: id, proj: proj || '' });
       var left = rows.filter(function (t) { return !t.clientId && target.indexOf(t.id) < 0; }).map(function (t) { return t.id; });
-      setSel(left); setQ(''); if (!left.length && rows.length === 1) p.onClose();
-      if (inp.current) inp.current.focus();
+      setSel(left); setQ(''); if (!left.length) p.onClose(); else if (inp.current) inp.current.focus();
     };
+    var first = function () { if (aList.length) return apply(aList[0].id); if (cList.length) apply(cList[0].id); };
     var missing = rows.filter(function (t) { return !t.clientId; }).length;
     var tog = function (id) { setSel(function (a) { return a.indexOf(id) > -1 ? a.filter(function (x) { return x !== id; }) : a.concat([id]); }); };
-    var owners = team;
     var allOwn = rows.length && rows.every(function (t) { return t.owner === rows[0].owner; }) ? rows[0].owner : '';
-    return html`<div class="qas-bg" onMouseDown=${function (e) { if (e.target === e.currentTarget) p.onClose(); }}><div class="qas" role="dialog" aria-label="Choose battlefront">
-      <div class="qas-top"><b>${rows.length === 1 ? 'Where does this go?' : 'Where do these ' + rows.length + ' go?'}</b><button type="button" class="qas-x" onClick=${p.onClose} aria-label="Close">${SR.Icon('close', 14)}</button></div>
-      <div class="qas-rows">${rows.map(function (t) {
-        var c = t.clientId ? SR.clientById(p.clients, t.clientId) : null, on = sel.indexOf(t.id) > -1;
-        return html`<button type="button" key=${t.id} class=${'qas-row' + (on ? ' on' : '')} onClick=${function () { tog(t.id); }}>
-          <span class="qas-ck">${on ? SR.Icon('check', 11) : null}</span><span class="qas-nm">${t.name}</span>
-          ${c ? html`<span class="qas-tag"><i style=${'background:' + c.color}></i>${shortN(c.name)}</span>` : html`<span class="qas-tag none">No front</span>`}</button>`; })}</div>
-      <input ref=${inp} class="qas-s" type="text" placeholder="Type to find a battlefront" value=${q} onInput=${function (e) { setQ(e.target.value); }} onKeyDown=${function (e) { if (e.key === 'Enter' && list.length) { e.preventDefault(); apply(list[0]); } }} />
-      <div class="qas-grid">${list.map(function (f) { return html`<button type="button" key=${f.id} class="qas-f" onClick=${function () { apply(f); }}><span class="sr-ib" style=${'background:' + f.color}>${ini(f.name)}</span><span>${shortN(f.name)}</span></button>`; })}${list.length ? null : html`<span class="qas-none">No match</span>`}</div>
-      <div class="qas-foot"><span class="qas-own">Owner ${owners.map(function (n) { return html`<button type="button" key=${n} class=${'nchip' + (allOwn === n ? ' on' : '')} onClick=${function () { p.onSet(ids, { owner: n }); }}>${n}</button>`; })}</span>
-        <button type="button" class="ar-go" onClick=${p.onClose}>${missing ? 'Skip (' + missing + ' left)' : 'Done'}</button></div>
+    var where = function (t) { var c = t.clientId ? SR.clientById(p.clients, t.clientId) : null; return c && c.name ? c.name + (t.proj ? ' · ' + SR.projLabel(t.proj) : '') : ''; };
+    return html`<div class="qas-bg" onMouseDown=${function (e) { if (e.target === e.currentTarget) p.onClose(); }}><div class="qas qa3" role="dialog" aria-label="Choose battlefront">
+      <div class="qa3-top"><b>${rows.length === 1 ? 'Where does it go?' : 'Where do these ' + rows.length + ' go?'}</b><button type="button" class="qa3-x" onClick=${p.onClose} aria-label="Close">${SR.Icon('close', 13)}</button></div>
+      ${rows.length > 1 ? html`<div class="qa3-rows">${rows.map(function (t) { var on = sel.indexOf(t.id) > -1, w = where(t);
+        return html`<button type="button" key=${t.id} class=${'qa3-row' + (on ? ' on' : '')} onClick=${function () { tog(t.id); }}><span class="qa3-ck">${on ? '✓' : ''}</span><span class="qa3-nm">${t.name}</span><span class=${'qa3-w' + (w ? '' : ' none')}>${w || 'Not placed'}</span></button>`; })}</div>` : html`<div class="qa3-one">${rows[0] && rows[0].name}</div>`}
+      <label class="qa3-s">${SR.NavIcon ? SR.NavIcon('search', 14) : null}<input ref=${inp} type="text" placeholder="Find a battlefront or project" value=${q} onInput=${function (e) { setQ(e.target.value); }} onKeyDown=${function (e) { if (e.key === 'Enter') { e.preventDefault(); first(); } }} /></label>
+      <div class="qa3-list">
+        ${aList.length ? html`<div class="qa3-g">Business</div>${aList.map(function (f) { return html`<button type="button" key=${f.id} class="qa3-f" onClick=${function () { apply(f.id); }}>${SR.FrontMark ? SR.FrontMark(f, 22) : null}<span class="qa3-n">${f.name}</span></button>`; })}` : null}
+        ${cList.length ? html`<div class="qa3-g">Clients</div>${cList.map(function (c) { var pj = c.projects || [c.type];
+          return html`<div key=${c.id} class="qa3-f qa3-c" role="button" tabindex="0" onClick=${function () { apply(c.id, pj.length > 1 ? pj[0] : ''); }} onKeyDown=${function (e) { if (e.key === 'Enter' && e.target === e.currentTarget) apply(c.id, pj.length > 1 ? pj[0] : ''); }}>${SR.ClientMark ? SR.ClientMark(c, 22) : null}<span class="qa3-n">${c.name}</span>
+            <span class="qa3-pj">${pj.map(function (t) { return html`<button type="button" key=${t} style=${'--pc:' + SR.projColor(t)} title=${'Add to ' + c.name + ' · ' + SR.projLabel(t)} onClick=${function (e) { e.stopPropagation(); apply(c.id, pj.length > 1 ? t : ''); }}><i></i>${SR.projLabel(t)}</button>`; })}</span></div>`; })}` : null}
+        ${aList.length || cList.length ? null : html`<div class="qa3-none">No match</div>`}
+      </div>
+      <div class="qa3-foot"><span class="qa3-own">${team.map(function (n) { return html`<button type="button" key=${n} class=${'sr-owner' + (allOwn === n ? ' on' : '')} onClick=${function () { p.onSet(ids, { owner: n }); }}>${SR.Avatar ? SR.Avatar(n, 16) : null}${n}</button>`; })}</span>
+        <button type="button" class="qa3-done" onClick=${p.onClose}>${missing ? 'Skip' : 'Done'}</button></div>
     </div></div>`;
   };
 
@@ -809,21 +822,24 @@ window.SR = window.SR || {};
     document.addEventListener('keydown', function (e) { if (st && st.on && e.key === 'Escape') finish(e, false); }, true);
     document.addEventListener('selectstart', function (e) { if (st && st.on) e.preventDefault(); }, true);
   };
-  /* floating bulk bar, fixed at the bottom of the screen */
+  /* 1107i: bulk bar for selected tasks. Frosted, the same fields as the task panel: battlefront and project, assigned, do on, deadline, repeats */
   SR.BulkBar = function (p) {
     var n = p.count; if (!n) return null;
-    var sel = function (label, opts, fn) { return html`<select class="sr-bsel" value="" aria-label=${label} onChange=${function (e) { var v = e.target.value; if (v !== '') fn(v); }}><option value="">${label}</option>${opts.map(function (o) { return html`<option key=${o[0]} value=${o[0]}>${o[1]}</option>`; })}</select>`; };
-    var dateIn = function (label, key, gold) { return html`<label class=${'sr-bdate' + (gold ? ' gold' : '')}><span>${label}</span><input type="date" aria-label=${label} onChange=${function (e) { if (e.target.value) { var o = {}; o[key] = e.target.value; p.onBulk(o); } }} /></label>`; };
-    return html`<div class=${"sr-bulkwrap" + (p.dock ? " dock" : "")}><div class="sr-bulk" role="toolbar" aria-label="Selected tasks">
-      <div class="sr-bulkcount"><strong>${n}</strong> selected</div>
-      <button type="button" class="sr-bdone" onClick=${function () { p.onComplete(); }}>✓ Complete</button>
-      ${sel('Assign to…', SR.TEAM.map(function (n) { return [n, n]; }).concat([['__none', 'Unassign']]), function (v) { p.onBulk({ owner: v === '__none' ? '' : v }); })}
-      ${sel('Status…', [['planned', 'Planned'], ['doing', 'In progress'], ['done', 'Done']], function (v) { if (v === 'done') p.onComplete(); else p.onBulk({ status: v, done: false }); })}
-      ${sel('Frequency…', [['__once', 'Does not repeat']].concat(SR.CADENCES.map(function (x) { return [x, x]; })), function (v) { p.onBulk({ repeat: v === '__once' ? '' : v }); })}
-      ${dateIn('Attack', 'date', false)}
-      ${dateIn('⚑ Deadline', 'deadline', true)}
-      <button type="button" class="sr-bdel" onClick=${function () { p.onDelete(); }}>Delete</button>
-      <button type="button" class="sr-bclear" onClick=${p.onClearSel} aria-label="Clear selection">${SR.Icon('close', 16)}</button>
+    var REP = [{ v: '__once', l: 'Does not repeat' }, { v: 'Daily', l: 'Daily' }, { v: 'Every weekday', l: 'Every weekday' }, { v: 'Weekly', l: 'Weekly' }, { v: 'Fortnightly', l: 'Bi-weekly' }, { v: 'Monthly', l: 'Monthly' }, { v: 'Every 90 days', l: 'Every 90 days' }];
+    var F = SR.Select, D = SR.DateField;
+    var ic = function (d) { return html`<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`; };
+    return html`<div class=${"sr-bulkwrap" + (p.dock ? " dock" : "")}><div class="sr-bulk bb" role="toolbar" aria-label="Selected tasks">
+      <span class="bb-n"><b>${n}</b> selected</span>
+      <button type="button" class="bb-done" onClick=${function () { p.onComplete(); }}>${ic(html`<path d="m5 12.5 4.5 4.5L19 7.5"/>`)}Complete</button>
+      <span class="bb-sep"></span>
+      ${F ? html`<${F} cls="bb-f" w=${260} value="" ph="Battlefront" label="Move to battlefront" options=${SR.frontOpts(p.clients)} onChange=${function (v) { p.onBulk(SR.frontVal(v)); }} />` : null}
+      ${F ? html`<${F} cls="bb-f" w=${170} value="" ph="Assign" label="Assign to" options=${SR.TEAM.map(function (x) { return { v: x, l: x }; }).concat([{ v: '__none', l: 'Unassign' }])} onChange=${function (v) { p.onBulk({ owner: v === '__none' ? '' : v }); }} />` : null}
+      ${D ? html`<${D} cls="bb-f" value="" ph="Do on" label="Do on" onChange=${function (v) { if (v) p.onBulk({ date: v }); }} />` : null}
+      ${D ? html`<${D} cls="bb-f bb-dl" value="" ph="Deadline" label="Deadline" onChange=${function (v) { if (v) p.onBulk({ deadline: v }); }} />` : null}
+      ${F ? html`<${F} cls="bb-f" w=${190} value="" ph="Repeats" label="Repeats" options=${REP} onChange=${function (v) { p.onBulk({ repeat: v === '__once' ? '' : v }); }} />` : null}
+      <span class="bb-sep"></span>
+      <button type="button" class="bb-ib bb-del" aria-label="Delete selected" title="Delete" onClick=${function () { p.onDelete(); }}>${ic(html`<path d="M4.5 7h15M9.5 7V5h5v2M6.5 7l1 12.5h9L17.5 7M10 11v5M14 11v5"/>`)}</button>
+      <button type="button" class="bb-ib" onClick=${p.onClearSel} aria-label="Clear selection" title="Clear selection">${SR.Icon('close', 14)}</button>
     </div></div>`;
   };
 

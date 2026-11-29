@@ -2964,6 +2964,69 @@ window.SR = window.SR || {};
     };
   };
 
+  /* ---------- 1107i: Goals hub. One card per battlefront (business areas and live clients): target, pace, milestones, KPIs, tasks. Map view = the old constellation ---------- */
+  SR.GoalsHub = function (p) {
+    var rs = useState(0), re = function () { rs[1](rs[0] + 1); rs[0]++; };
+    var vS = useState(function () { try { return localStorage.getItem('sr_goalsview') || 'cards'; } catch (e) { return 'cards'; } }), view = vS[0];
+    var setView = function (v) { vS[1](v); try { localStorage.setItem('sr_goalsview', v); } catch (e) {} };
+    var fS = useState('all'), fil = fS[0], setFil = fS[1];
+    var hr = React.useRef(null); React.useLayoutEffect(function () { if (SR.segInd) SR.segInd(hr.current); });
+    var G = SR.uiprefs.goals || { missions: [] }, BF = G.bf || {}, ms = G.missions || [];
+    var live = (p.clients || []).filter(function (c) { return !c.ended; }), cid = {}; live.forEach(function (c) { cid[c.id] = 1; });
+    var fronts = SR.fronts([]).filter(function (f) { return !cid[f.id]; }).map(function (f) { return { F: f, cl: false }; }).concat(live.map(function (c) { return { F: c, cl: true }; }));
+    var bOf = function (F) { if (BF[F.id]) return BF[F.id]; var main = ms.filter(function (m) { return m.front === F.id && (m.targets || []).length; })[0]; return main ? { target: Object.assign({}, main.targets[0], { title: main.name, start: main.start || '', due: main.due || '' }), kpis: [], milestones: [], habits: main.habits || [] } : { target: null, kpis: [], milestones: [] }; };
+    var kinds = []; fronts.forEach(function (x) { var B = bOf(x.F); [B.target].concat(B.kpis || []).forEach(function (t) { if (t && SYNC[t.kind]) kinds.push(t.kind); }); });
+    var kRef = React.useRef([]); kRef.current = kinds;
+    var sd = SR.salesData(re, kinds);
+    React.useEffect(function () { var iv = setInterval(function () { SR.salesData(re, kRef.current); }, 20000); return function () { clearInterval(iv); }; }, []);
+    var day = function (d) { return new Date(d + 'T12:00:00'); };
+    var rows = fronts.map(function (x) {
+      var F = x.F, B = bOf(F), T = B.target, open = (p.tasks || []).filter(function (t) { return t.clientId === F.id && !t.done; }), late = open.filter(function (t) { return t.date && t.date < SR.TODAY; }).length;
+      var r = { F: F, cl: x.cl, B: B, T: T, open: open.length, late: late, kpis: (B.kpis || []).length, st: 'none' };
+      if (T) {
+        var pm = { id: 'bf', start: T.start, due: T.due, targets: [T], habits: [] }, cx = { sd: sd, M: pm, F: F, clients: p.clients, tasks: p.tasks, pid: F.id, proj: '' };
+        var v = +tval(T, cx) || 0, g = +T.goal || 0, low = !!((SYNC[T.kind] || {}).lower || (!SYNC[T.kind] && T.lower));
+        var pc = low ? (v <= 0 ? (g > 0 ? 100 : 0) : pct(g, v)) : pct(v, g);
+        var d = T.due ? Math.round((day(T.due) - day(SR.TODAY)) / 864e5) : null;
+        var el = T.start && T.due && T.due > T.start ? Math.max(0, Math.min(100, Math.round((day(SR.TODAY) - day(T.start)) / (day(T.due) - day(T.start)) * 100))) : null;
+        r.st = pc >= 100 ? 'ok' : d != null && d < 0 ? 'bad' : el == null ? 'ok' : pc + 10 >= el ? 'ok' : pc + 25 >= el ? 'warn' : 'bad';
+        r.pace = pc >= 100 ? 'Reached' : d != null && d < 0 ? 'Overdue' : el == null ? 'No dates' : pc + 10 >= el ? 'On track' : pc + 25 >= el ? 'A bit behind' : 'Behind';
+        var mon = !!(MONEY[T.kind] || (!SYNC[T.kind] && T.unit === '$')), suf = SYNC[T.kind] ? (SYNC[T.kind].unit || '') : (T.unit === '$' || T.unit === '__other' || !T.unit ? '' : T.unit === '%' || T.unit === 'x' ? T.unit : ' ' + T.unit);
+        var fm = function (n) { return mon ? (n >= 10000 ? '$' + (Math.round(n / 100) / 10) + 'k' : SR.money(n)) : Math.round(n).toLocaleString() + suf; };
+        var mls = (B.milestones || []).filter(function (m) { return +m.value > 0; });
+        r.pc = pc; r.el = el; r.d = d; r.val = fm(v); r.goal = fm(g); r.title = T.title || T.name || 'Target';
+        r.ms = mls.length; r.msDone = mls.filter(function (m) { return m.done || (low ? v <= +m.value : v >= +m.value); }).length;
+      }
+      return r;
+    });
+    var cnt = { all: rows.length, ok: 0, warn: 0, bad: 0, none: 0 }; rows.forEach(function (r) { cnt[r.st === 'warn' || r.st === 'bad' ? 'warn' : r.st]++; });
+    var shown = rows.filter(function (r) { return fil === 'all' || (fil === 'warn' ? (r.st === 'warn' || r.st === 'bad') : r.st === fil); });
+    var open = function (r) { if (r.cl && p.openTarget) p.openTarget(r.F.id); else p.openFront(r.F.id); };
+    var card = function (r) { var F = r.F;
+      return html`<button key=${F.id} type="button" class=${'gh-c ' + r.st} onClick=${function () { open(r); }}>
+        <div class="gh-top">${r.cl ? (SR.ClientMark ? SR.ClientMark(F, 28) : null) : (SR.FrontMark ? SR.FrontMark(F, 28) : null)}<div class="gh-id"><b>${F.name}</b><span>${r.cl ? 'Client' : 'Business'}${r.T ? ' · ' + r.title : ''}</span></div>${r.T ? html`<span class=${'gh-pace ' + r.st}>${r.pace}</span>` : null}</div>
+        ${r.T ? html`<div class="gh-num"><b>${r.val}</b><span>of ${r.goal}</span><em>${r.pc}%</em></div>
+          <div class="gh-bar"><i style=${'width:' + r.pc + '%'}></i>${r.el != null && r.pc < 100 ? html`<s style=${'left:' + r.el + '%'} title="Where you should be today"></s>` : null}</div>`
+        : html`<div class="gh-empty">No target yet. Open to set one.</div>`}
+        <div class="gh-meta">
+          ${r.T && r.ms ? html`<span>${r.msDone}/${r.ms} milestones</span>` : null}
+          ${r.kpis ? html`<span>${r.kpis} KPI${r.kpis === 1 ? '' : 's'}</span>` : null}
+          <span>${r.open} open task${r.open === 1 ? '' : 's'}</span>
+          ${r.late ? html`<span class="late">${r.late} late</span>` : null}
+          ${r.T && r.d != null ? html`<span class="due">${r.d < 0 ? Math.abs(r.d) + ' days over' : r.d + ' days left'}</span>` : null}
+        </div></button>`; };
+    var seg = function (v, l, n) { return html`<button key=${v} type="button" class=${fil === v ? 'on' : ''} aria-pressed=${fil === v} onClick=${function () { setFil(v); }}>${l}<span class="gh-n">${n}</span></button>`; };
+    return html`<div ref=${hr} class="gh">
+      <div class="gh-head"><h1>Goals</h1>
+        <div class="hm-seg" role="tablist" aria-label="View">${[['cards', 'Battlefronts'], ['map', 'Map']].map(function (v) { return html`<button key=${v[0]} type="button" role="tab" aria-selected=${view === v[0]} class=${view === v[0] ? 'on' : ''} onClick=${function () { setView(v[0]); }}>${v[1]}</button>`; })}</div></div>
+      ${view === 'map' ? html`<${SR.Hub} tasks=${p.tasks} clients=${p.clients} me=${p.me} openFront=${p.openFront} />` : html`
+        <div class="gh-bar0"><div class="hm-seg gh-fil" role="group" aria-label="Filter">${seg('all', 'All', cnt.all)}${seg('ok', 'On track', cnt.ok)}${seg('warn', 'Behind', cnt.warn)}${seg('none', 'No target', cnt.none)}</div></div>
+        ${['Business', 'Clients'].map(function (g) { var list = shown.filter(function (r) { return (g === 'Clients') === r.cl; }); if (!list.length) return null;
+          return html`<section key=${g} class="gh-sec"><div class="gh-sh">${g}<span>${list.length}</span></div><div class="gh-grid">${list.map(card)}</div></section>`; })}
+        ${shown.length ? null : html`<div class="gh-none">Nothing here.</div>`}`}
+    </div>`;
+  };
+
   SR.Hub = function (p) {
     var rs = useState(0), re = function () { rs[1](rs[0] + 1); rs[0]++; };
     var selS = useState(null), selId = selS[0], setSel = selS[1], tipS = useState(null), tip = tipS[0], setTip = tipS[1];
