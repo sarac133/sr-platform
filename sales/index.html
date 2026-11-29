@@ -613,6 +613,95 @@ button.ls-nm:hover b{text-decoration:underline;text-underline-offset:3px}
 .cb-opt.on{border-color:var(--c)!important;background:color-mix(in srgb,var(--c) 18%,transparent)!important;box-shadow:0 0 0 1px var(--c)}
 .cb-opt.on .oi{background:var(--c);color:#fff}
 .cb-opt .ef,.cb-choice small{display:none}
+
+/* ===== 1107n: Revenue tab, compact and frosted (.rv-*) ===== */
+.rv{display:flex;flex-direction:column;gap:14px;animation:fadeIn .3s ease}
+.rv-card{background:var(--g-surf);border:1px solid var(--g-line);border-radius:18px;box-shadow:var(--g-hi),0 1px 2px rgba(0,0,0,.12),0 14px 34px -12px rgba(0,0,0,.35);-webkit-backdrop-filter:var(--g-blur);backdrop-filter:var(--g-blur);transition:transform .4s var(--spring),box-shadow .3s var(--ease)}
+:root[data-theme="light"] .rv-card{box-shadow:var(--g-hi),0 1px 2px rgba(0,0,0,.04),0 14px 34px -14px rgba(0,0,0,.14)}
+.rv-pad{padding:16px 18px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.rv-hero{display:flex;align-items:center;gap:24px;padding:18px 20px;flex-wrap:wrap}
+.rv-hl{flex:1 1 320px;min-width:0;display:flex;flex-direction:column;gap:6px}
+.rv-lb{font-size:12px;font-weight:600;color:var(--s-muted)}
+.rv-big{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.rv-big b{font-size:38px;font-weight:700;letter-spacing:-.02em;color:var(--s-text);line-height:1.05;font-variant-numeric:tabular-nums}
+.rv-big > span{font-size:13px;color:var(--s-muted)}
+.rv-big.sm b{font-size:28px}
+.rv-prog{display:flex;align-items:center;gap:12px;margin-top:4px}
+.rv-bar{flex:1;height:6px;border-radius:4px;background:var(--g-field);box-shadow:inset 0 0 0 1px var(--g-line);overflow:hidden}
+.rv-bar i{display:block;height:100%;border-radius:4px;background:linear-gradient(90deg,#4FA77C,#6FC79A);transition:width .6s var(--spring)}
+.rv-prog > span{font-size:12px;color:var(--s-muted);white-space:nowrap;font-variant-numeric:tabular-nums}
+.rv-hr{display:flex;align-items:flex-end;gap:10px;flex-wrap:wrap}
+.rv-gf{display:flex;flex-direction:column;gap:5px;cursor:text}
+.rv-gf > span:first-child{font-size:11px;font-weight:600;color:var(--s-muted);padding-left:2px}
+.rv-in{display:inline-flex;align-items:center;gap:2px;height:36px;padding:0 12px;border-radius:11px;background:var(--g-field);border:1px solid var(--g-line);transition:border-color .2s var(--ease),background .2s var(--ease)}
+.rv-in:hover{background:var(--g-hover)}.rv-in:focus-within{border-color:var(--g-line2)}
+.rv-in em{font-style:normal;color:var(--s-muted);font-size:14px;font-weight:600}
+.rv-in input{border:0;outline:0;background:transparent;color:var(--s-text);font-family:inherit;font-size:14px;font-weight:600;padding:0;width:84px;font-variant-numeric:tabular-nums;color-scheme:dark}
+:root[data-theme="light"] .rv-in input{color-scheme:light}
+.rv-in input[type=month]{width:132px}
+.rv-in input::-webkit-inner-spin-button{display:none}
+.rv-add{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 14px;border-radius:11px;border:0;background:var(--s-text);color:var(--s-bg);font-family:inherit;font-size:13px;font-weight:600;cursor:pointer;transition:transform .3s var(--spring),opacity .2s}
+.rv-add:hover{opacity:.9}.rv-add:active{transform:scale(.95)}
+.rv-grid{display:grid;grid-template-columns:minmax(280px,340px) minmax(0,1fr);gap:14px;align-items:start}
+.rv-col{display:flex;flex-direction:column;gap:14px;min-width:0}
+.rv-ch{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.rv-ch > b{font-size:14px;font-weight:650;color:var(--s-text)}
+.rv-ch2{align-items:flex-start}
+.rv-res{display:block;font-size:20px;font-weight:700;letter-spacing:-.01em}
+.rv-rs{display:block;font-size:12.5px;color:var(--s-muted);margin-top:2px}
+.rv-seg{display:inline-flex;gap:2px;padding:3px;border-radius:10px;background:var(--g-field);border:1px solid var(--g-line)}
+.rv-seg button{border:0;background:transparent;color:var(--s-muted);font-family:inherit;font-size:12px;font-weight:600;padding:5px 10px;border-radius:7px;cursor:pointer;white-space:nowrap;transition:background .2s var(--ease),color .2s var(--ease)}
+.rv-seg button:hover{color:var(--s-text)}
+.rv-seg button.on{background:var(--g-pop);color:var(--s-text);box-shadow:0 1px 3px rgba(0,0,0,.18),inset 0 0 0 1px var(--g-line)}
+.rv-sl{display:flex;flex-direction:column;gap:7px}
+.rv-slh{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.rv-slh > span{font-size:13px;color:var(--s-text2)}.rv-slh b{font-size:14px;font-weight:650;color:var(--s-text);font-variant-numeric:tabular-nums}
+.rv-range{-webkit-appearance:none;appearance:none;width:100%;height:20px;margin:0;background:transparent;cursor:pointer;touch-action:none}
+.rv-range::-webkit-slider-runnable-track{height:5px;border-radius:4px;background:linear-gradient(90deg,var(--s-text2) 0,var(--s-text2) var(--p),var(--g-line2) var(--p))}
+.rv-range::-moz-range-track{height:5px;border-radius:4px;background:linear-gradient(90deg,var(--s-text2) 0,var(--s-text2) var(--p),var(--g-line2) var(--p))}
+.rv-range::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;margin-top:-6.5px;border-radius:50%;background:#fff;border:0;box-shadow:0 1px 4px rgba(0,0,0,.35),0 0 0 .5px rgba(0,0,0,.08);transition:transform .25s var(--spring)}
+.rv-range::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:#fff;border:0;box-shadow:0 1px 4px rgba(0,0,0,.35)}
+.rv-range:active::-webkit-slider-thumb{transform:scale(1.15)}
+.rv-sub{font-size:11px;font-weight:600;color:var(--s-muted);padding-top:10px;border-top:1px solid var(--g-line)}
+.rv-cap{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:13px;color:var(--s-text2)}
+.rv-cap .cc-step > span{color:var(--s-text)}
+.rv-note{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:12px;font-weight:600;color:var(--s-text2);padding-top:10px;border-top:1px solid var(--g-line)}
+.rv-link{border:0;background:transparent;color:var(--s-muted);font-family:inherit;font-size:12px;font-weight:600;cursor:pointer;padding:3px 6px;border-radius:6px}.rv-link:hover{color:var(--s-text);background:var(--g-hover)}
+.rv-warn{font-size:12px;line-height:1.45;color:#E08A82;background:rgba(229,115,106,.08);border:1px solid rgba(229,115,106,.22);border-radius:10px;padding:8px 11px}
+.rv-way{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;background:var(--g-field);border:1px solid var(--g-line)}
+.rv-way > div{flex:1;min-width:0}
+.rv-way b{display:block;font-size:13px;font-weight:600;color:var(--s-text)}
+.rv-way > div > span{display:block;font-size:11.5px;color:var(--s-muted);margin-top:2px}
+.rv-try{border:0;background:var(--g-pop);box-shadow:inset 0 0 0 1px var(--g-line2),0 1px 2px rgba(0,0,0,.15);color:var(--s-text);font-family:inherit;font-size:12px;font-weight:600;padding:6px 11px;border-radius:999px;cursor:pointer;white-space:nowrap;transition:transform .3s var(--spring),background .2s}
+.rv-try:hover{background:var(--g-hover)}.rv-try:active{transform:scale(.95)}
+.rv-plot{position:relative;height:clamp(210px,24vw,280px);margin:4px 4px 6px 44px;cursor:crosshair;touch-action:pan-y}
+.rv-plot svg{position:absolute;inset:0;width:100%;height:100%;overflow:hidden}
+.rv-gl{stroke:var(--g-line)}
+.rv-fut{fill:rgba(140,180,220,.035)}
+.rv-goal{stroke:var(--s-muted);opacity:.7}
+.rv-lbl{position:absolute;font-size:11px;white-space:nowrap;pointer-events:none;border-radius:5px}
+.rv-dot{position:absolute;border-radius:50%;border:2px solid;transform:translate(-50%,-50%);pointer-events:none;transition:left 160ms ease-out,top 160ms ease-out}
+.rv-hl2{position:absolute;top:0;height:calc(100% * 250 / 280);width:1px;background:var(--g-line2);pointer-events:none}
+.rv-hdot{position:absolute;width:10px;height:10px;border-radius:50%;background:var(--s-bg);border:2px solid #8CB4DC;transform:translate(-50%,-50%);pointer-events:none}
+.rv-tip{position:absolute;display:flex;flex-direction:column;gap:1px;padding:8px 11px;border-radius:11px;background:var(--g-pop);-webkit-backdrop-filter:var(--g-blur);backdrop-filter:var(--g-blur);box-shadow:inset 0 0 0 1px var(--g-line),var(--g-shpop);pointer-events:none;white-space:nowrap}
+.rv-tip > span{font-size:11px;color:var(--s-muted)}.rv-tip b{font-size:14px;font-weight:700;color:var(--s-text)}.rv-tip em{font-style:normal;font-size:11px;color:var(--s-faint)}
+.rv-legend{display:flex;flex-wrap:wrap;gap:14px;font-size:11.5px;color:var(--s-muted);margin-left:44px}
+.rv-legend > span::before{content:"";display:inline-block;width:14px;height:2px;border-radius:2px;margin-right:6px;vertical-align:3px;background:currentColor}
+.rv-legend .f::before{background:#8CB4DC}.rv-legend .h::before{background:#5DB98B}.rv-legend .g::before{background:repeating-linear-gradient(90deg,var(--s-muted) 0 4px,transparent 4px 7px)}.rv-legend .c::before{background:#D9786F}
+.rv-checks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:14px}
+.rv-ck{padding:14px 16px;display:flex;flex-direction:column;gap:6px;align-items:flex-start}
+.rv-vd{font-size:12px;font-weight:600}
+.rv-ck.ok .rv-vd{color:#5DB98B}.rv-ck.bad .rv-vd{color:#E08A82}
+.rv-ck .rv-try{margin-top:4px;white-space:normal;text-align:left}
+.rv-path{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:4px}
+.rv-pt{display:flex;flex-direction:column;gap:4px;padding:12px 14px;min-width:0}
+.rv-pt + .rv-pt{border-left:1px solid var(--g-line)}
+.rv-pt > span{font-size:11.5px;color:var(--s-muted)}
+.rv-pt b{font-size:15px;font-weight:650;color:var(--s-text);font-variant-numeric:tabular-nums}
+.rv-modal{width:460px}
+@media (max-width:980px){.rv-grid{grid-template-columns:minmax(0,1fr)}.rv-main{order:-1}}
+@media (max-width:640px){.rv-path{grid-template-columns:repeat(2,minmax(0,1fr))}.rv-pt:nth-child(3){border-left:0}.rv-big b{font-size:32px}.rv-plot{margin-left:36px}.rv-legend{margin-left:0}}
+@media (prefers-reduced-motion:reduce){.rv,.rv *{animation:none!important;transition:none!important}}
 </style>
 <script>
 (function(){function t(){var v=null;try{v=localStorage.getItem('sr_theme')}catch(e){}if(v!=='dark'&&v!=='light')v=(window.matchMedia&&matchMedia('(prefers-color-scheme: light)').matches)?'light':'dark';document.documentElement.setAttribute('data-theme',v)}t();window.addEventListener('storage',t);if(window.matchMedia)matchMedia('(prefers-color-scheme: dark)').addEventListener('change',t)})();
@@ -1229,249 +1318,129 @@ button.ls-nm:hover b{text-decoration:underline;text-underline-offset:3px}
 </sc-if>
 
 <!-- ===== REVENUE TAB ===== -->
+<!-- 1107n: compact frosted Revenue. Same numbers and saved plan as before; log list, notes and formula left the screen -->
 <sc-if value="{{ isRevenue }}" hint-placeholder-val="{{ false }}">
-  <div style="animation: fadeIn 0.3s ease; display: flex; flex-direction: column; gap: 16px;">
-    <div>
-      <div style="font-size: 22px; font-weight: 700; color: var(--s-text);">Revenue</div>
-      <div style="font-size: 12px; color: var(--s-muted); margin-top: 4px;">Monthly recurring revenue against your goal, and whether the team can deliver it. Outreach and conversion rates come from Goals &amp; KPIs.</div>
-    </div>
-    <!-- A · NOW -->
-    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: 16px;">
-      <div style="background: var(--s-card); border: 1px solid var(--s-card3); border-radius: 12px; padding: 20px 22px; display: flex; flex-direction: column; gap: 14px;">
-        <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap;">
-          <div style="font-size: 11px; font-weight: 700; color: var(--s-muted); text-transform: uppercase; letter-spacing: 1px;">Where we are now</div>
-          <div style="font-size: 11px; color: var(--s-faint);">{{ t5AsOf }}</div>
-        </div>
-        <div style="display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap;">
-          <span style="font-size: 42px; font-weight: 700; color: var(--s-green); letter-spacing: -0.5px;">{{ t5Now }}</span>
-          <span style="font-size: 14px; color: var(--s-faint);">/ month from {{ t5NowClients }} clients</span>
-        </div>
-        <div style="display: flex; flex-direction: column; gap: 6px;">
-          <div style="height: 10px; background: var(--s-bg); border-radius: 5px; overflow: hidden;"><div style="height: 100%; width: {{ t5Pct }}; background: var(--s-green); border-radius: 5px;"></div></div>
-          <div style="display: flex; justify-content: space-between; gap: 10px; font-size: 12px; color: var(--s-muted); flex-wrap: wrap;">
-            <span>{{ t5PctLabel }}</span>
-            <span style="display: flex; align-items: baseline; gap: 4px;">Goal $<input type="number" value="{{ t5Goal }}" onChange="{{ t5OnGoal }}" style="width: 70px; background: transparent; border: none; border-bottom: 1px dashed var(--s-border); color: var(--s-text); font-family: inherit; font-size: 13px; font-weight: 700; outline: none; padding: 0;"> by <input type="month" value="{{ t5By }}" onChange="{{ t5OnBy }}" style="background: transparent; border: none; border-bottom: 1px dashed var(--s-border); color: var(--s-text); font-family: inherit; font-size: 13px; font-weight: 700; outline: none; padding: 0; color-scheme: dark;"></span>
-          </div>
-        </div>
+  <div class="rv">
+    <div class="rv-card rv-hero">
+      <div class="rv-hl">
+        <span class="rv-lb">Monthly recurring revenue</span>
+        <div class="rv-big"><b>{{ t5Now }}</b><span>from {{ t5NowClients }} clients</span></div>
+        <div class="rv-prog"><div class="rv-bar"><i style="width: {{ t5Pct }};"></i></div><span>{{ t5PctLabel }}</span></div>
       </div>
-
-      <div style="background: var(--s-card); border: 1px solid var(--s-card3); border-radius: 12px; overflow: hidden; display: flex; flex-direction: column;">
-        <div style="padding: 14px 20px; display: flex; justify-content: space-between; align-items: center; gap: 10px;">
-          <div style="font-size: 11px; font-weight: 700; color: var(--s-muted); text-transform: uppercase; letter-spacing: 1px;">Revenue log</div>
-          <button onClick="{{ t5OpenLog }}" style="font-family: inherit; font-size: 12px; font-weight: 600; padding: 6px 12px; border-radius: 6px; border: 1px solid var(--s-border); background: transparent; color: var(--s-text2); cursor: pointer;">+ Log update</button>
-        </div>
-        <sc-if value="{{ t5HasDraft }}" hint-placeholder-val="{{ false }}">
-          <div style="padding: 12px 20px; border-top: 1px solid var(--s-card2); background: var(--s-bg); display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end;">
-            <sc-for list="{{ t5DraftFields }}" as="d" hint-placeholder-count="4">
-              <label style="display: flex; flex-direction: column; gap: 4px; font-size: 10px; color: var(--s-muted); text-transform: uppercase; letter-spacing: 0.6px; flex: 1 1 90px;">{{ d.label }}
-                <input type="{{ d.type }}" value="{{ d.value }}" onChange="{{ d.onChange }}" style="background: var(--s-card3); border: 1px solid var(--s-border); color: var(--s-text); padding: 8px 10px; border-radius: 6px; font-family: inherit; font-size: 13px; color-scheme: dark; min-width: 0;">
-              </label>
-            </sc-for>
-            <button onClick="{{ t5SaveLog }}" style="font-family: inherit; font-size: 12px; font-weight: 700; padding: 9px 14px; border-radius: 6px; border: none; background: var(--s-green); color: var(--s-bg); cursor: pointer;">Save</button>
-          </div>
-        </sc-if>
-        <div style="display: grid; grid-template-columns: minmax(0, 1.2fr) repeat(3, minmax(0, 1fr)); gap: 10px; padding: 8px 20px; font-size: 10px; color: var(--s-faint); text-transform: uppercase; letter-spacing: 0.6px; border-top: 1px solid var(--s-card2);">
-          <span>As of</span><span style="text-align: right;">Retainers</span><span style="text-align: right;">Commission</span><span style="text-align: right;">Clients</span>
-        </div>
-        <sc-if value="{{ t5Empty }}" hint-placeholder-val="{{ false }}">
-          <div style="padding: 14px 20px; border-top: 1px solid var(--s-card2); font-size: 12px; color: var(--s-muted);">No entries yet. Press "+ Log update" to add your current retainers and client count.</div>
-        </sc-if>
-        <sc-for list="{{ t5Log }}" as="r" hint-placeholder-count="0">
-          <div style="display: grid; grid-template-columns: minmax(0, 1.2fr) repeat(3, minmax(0, 1fr)); gap: 10px; padding: 9px 20px; border-top: 1px solid var(--s-card2); font-size: 13px; color: {{ r.color }};">
-            <span>{{ r.date }}</span><span style="text-align: right; font-weight: 700;">{{ r.ret }}</span><span style="text-align: right;">{{ r.comm }}</span><span style="text-align: right;">{{ r.clients }}</span>
-          </div>
-        </sc-for>
+      <div class="rv-hr">
+        <label class="rv-gf"><span>Goal</span><span class="rv-in"><em>$</em><input type="number" min="0" step="500" value="{{ t5Goal }}" onChange="{{ t5OnGoal }}"></span></label>
+        <label class="rv-gf"><span>By</span><span class="rv-in"><input type="month" value="{{ t5By }}" onChange="{{ t5OnBy }}"></span></label>
+        <button class="rv-add" onClick="{{ t5OpenLog }}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5.5v13M5.5 12h13"></path></svg>Update MRR</button>
       </div>
     </div>
 
-    <!-- B · CHART -->
-    <div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start;">
-<div style="flex: 1 1 320px; max-width: 100%; min-width: 0; display: flex; flex-direction: column; gap: 16px;">
-<div style="background: var(--s-card); border: 1px solid var(--s-card3); border-radius: 12px; padding: 18px 20px; display: flex; flex-direction: column; gap: 16px; min-width: 0;">
-        <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;">
-          <div style="font-size: 11px; font-weight: 700; color: var(--s-muted); text-transform: uppercase; letter-spacing: 1px;">Growth levers</div>
-          <div style="display: flex; background: var(--s-bg); border: 1px solid var(--s-border); border-radius: 8px; padding: 2px; gap: 2px;">
-            <sc-for list="{{ t5RateOpts }}" as="ro" hint-placeholder-count="2">
-              <button onClick="{{ ro.pick }}" style="font-family: inherit; font-size: 11px; font-weight: 700; padding: 5px 10px; border: none; border-radius: 6px; cursor: pointer; background: {{ ro.bg }}; color: {{ ro.color }};">{{ ro.label }}</button>
+    <div class="rv-grid">
+      <div class="rv-col">
+        <div class="rv-card rv-pad">
+          <div class="rv-ch"><b>Levers</b>
+            <div class="rv-seg"><sc-for list="{{ t5RateOpts }}" as="ro" hint-placeholder-count="2"><button class="{{ ro.cls }}" onClick="{{ ro.pick }}">{{ ro.label }}</button></sc-for></div>
+          </div>
+          <sc-for list="{{ t5Sliders }}" as="sl" hint-placeholder-count="3">
+            <div class="rv-sl">
+              <div class="rv-slh"><span>{{ sl.label }}</span><b>{{ sl.display }}</b></div>
+              <input class="rv-range" type="range" min="{{ sl.min }}" max="{{ sl.max }}" step="{{ sl.step }}" value="{{ sl.value }}" onChange="{{ sl.onChange }}" style="--p: {{ sl.pct }};">
+            </div>
+          </sc-for>
+          <div class="rv-sub">Team</div>
+          <sc-for list="{{ t5Cap }}" as="c" hint-placeholder-count="3">
+            <div class="rv-cap"><span>{{ c.label }}</span>
+              <span class="cc-step"><button class="cc-sb" onClick="{{ c.dec }}">−</button><span>{{ c.value }}</span><button class="cc-sb plus" onClick="{{ c.inc }}">+</button></span>
+            </div>
+          </sc-for>
+          <div class="rv-note"><span>{{ t5NewPerMonth }}</span>
+            <sc-if value="{{ t5OutChanged }}" hint-placeholder-val="{{ false }}"><button class="rv-link" onClick="{{ t5ResetOut }}">Reset to plan</button></sc-if>
+          </div>
+          <sc-if value="{{ t5HasOnbWarn }}" hint-placeholder-val="{{ false }}"><div class="rv-warn">{{ t5OnbWarn }}</div></sc-if>
+        </div>
+        <div class="rv-card rv-pad">
+          <div class="rv-ch"><b>Ways to get there</b></div>
+          <sc-for list="{{ t5Sugg }}" as="sg" hint-placeholder-count="2">
+            <div class="rv-way">
+              <div><b>{{ sg.title }}</b><span>{{ sg.sub }}</span></div>
+              <sc-if value="{{ sg.canApply }}" hint-placeholder-val="{{ false }}"><button class="rv-try" onClick="{{ sg.apply }}">Try it</button></sc-if>
+            </div>
+          </sc-for>
+        </div>
+      </div>
+
+      <div class="rv-col rv-main">
+        <div class="rv-card rv-pad">
+          <div class="rv-ch rv-ch2">
+            <div><b class="rv-res" style="color: {{ t5ResColor }};">{{ t5Result }}</b><span class="rv-rs">{{ t5ResultSub }}</span></div>
+            <div class="rv-seg"><sc-for list="{{ t5Views }}" as="v" hint-placeholder-count="4"><button class="{{ v.cls }}" onClick="{{ v.pick }}">{{ v.label }}</button></sc-for></div>
+          </div>
+          <div class="rv-plot" onMouseMove="{{ t5Move }}" onMouseLeave="{{ t5Leave }}">
+            <svg viewBox="0 0 1000 280" preserveAspectRatio="none">
+              <sc-for list="{{ t5Grid }}" as="g" hint-placeholder-count="0">
+                <line x1="0" y1="{{ g.y }}" x2="1000" y2="{{ g.y }}" class="rv-gl" vector-effect="non-scaling-stroke"></line>
+              </sc-for>
+              <rect x="{{ t5NowX }}" y="0" width="{{ t5FutW }}" height="250" class="rv-fut"></rect>
+              <rect x="0" y="0" width="1000" height="{{ t5CapY }}" fill="rgba(229,115,106,0.05)" opacity="{{ t5CapOpacity }}"></rect>
+              <line style="transition: all 160ms ease-out;" x1="0" y1="{{ t5CapY }}" x2="1000" y2="{{ t5CapY }}" stroke="#D9786F" stroke-width="1.5" stroke-dasharray="2 4" vector-effect="non-scaling-stroke" opacity="{{ t5CapOpacity }}"></line>
+              <line x1="0" y1="{{ t5GoalY }}" x2="1000" y2="{{ t5GoalY }}" class="rv-goal" stroke-width="1.5" stroke-dasharray="6 5" vector-effect="non-scaling-stroke"></line>
+              <defs>
+                <linearGradient id="t5gA" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5DB98B" stop-opacity="0.24"></stop><stop offset="1" stop-color="#5DB98B" stop-opacity="0"></stop></linearGradient>
+                <linearGradient id="t5gB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8CB4DC" stop-opacity="0.2"></stop><stop offset="1" stop-color="#8CB4DC" stop-opacity="0"></stop></linearGradient>
+              </defs>
+              <path style="transition: d 160ms ease-out;" d="{{ t5ScenArea }}" fill="url(#t5gB)"></path>
+              <path style="transition: d 160ms ease-out;" d="{{ t5Area }}" fill="url(#t5gA)"></path>
+              <path style="transition: d 160ms ease-out;" d="{{ t5Scen }}" fill="none" stroke="#8CB4DC" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"></path>
+              <path style="transition: d 160ms ease-out;" d="{{ t5Hist }}" fill="none" stroke="#5DB98B" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"></path>
+            </svg>
+            <sc-for list="{{ t5Labels }}" as="lb" hint-placeholder-count="0">
+              <span class="rv-lbl" style="left: {{ lb.left }}; top: {{ lb.top }}; transform: {{ lb.tf }}; font-weight: {{ lb.weight }}; color: {{ lb.color }}; background: {{ lb.bg }}; padding: {{ lb.pad }};">{{ lb.text }}</span>
             </sc-for>
-          </div>
-        </div>
-        <div style="font-size: 11px; color: var(--s-faint); margin-top: -8px;">{{ t5RateNote }}</div>
-        <sc-for list="{{ t5Sliders }}" as="sl" hint-placeholder-count="4">
-          <div style="display: flex; flex-direction: column; gap: 6px;">
-            <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
-              <span style="font-size: 13px; color: var(--s-text2); display: flex; align-items: center; gap: 6px;">{{ sl.label }}
-                <sc-if value="{{ sl.hasInfo }}" hint-placeholder-val="{{ false }}">
-                  <button onClick="{{ sl.toggleInfo }}" style="width: 18px; height: 18px; border-radius: 50%; border: 1px solid var(--s-border); background: {{ sl.infoBg }}; color: var(--s-muted); font-size: 11px; font-style: italic; font-family: Georgia, serif; cursor: pointer; padding: 0; line-height: 1;">i</button>
-                </sc-if>
-              </span>
-              <span style="font-size: 15px; font-weight: 700; color: var(--s-text);">{{ sl.display }}</span>
-            </div>
-            <input type="range" min="{{ sl.min }}" max="{{ sl.max }}" step="{{ sl.step }}" value="{{ sl.value }}" onChange="{{ sl.onChange }}" style="width: 100%; height: 22px; margin: 0; cursor: pointer; touch-action: none; accent-color: {{ sl.accent }};">
-            <span style="font-size: 11px; color: var(--s-faint);">{{ sl.note }}</span>
-            <sc-if value="{{ sl.showInfo }}" hint-placeholder-val="{{ false }}">
-              <div style="background: var(--s-bg); border: 1px solid var(--s-border); border-radius: 8px; padding: 12px; font-size: 12px; color: var(--s-text2); line-height: 1.6; display: flex; flex-direction: column; gap: 6px;">
-                <span style="font-weight: 700; color: var(--s-text);">How to work it out</span>
-                <span>Add up how many months each client has stayed with you (count current clients up to today), then divide by the number of clients.</span>
-                <span style="color: var(--s-muted);">Example: 4 clients stayed 6, 10, 14 and 18 months → 48 ÷ 4 = 12 months.</span>
-                <span style="color: var(--s-muted);">Nobody has left yet? Start with 18–24 months and adjust once someone does.</span>
-                <span style="color: var(--s-blue);">{{ t5LifeFromLog }}</span>
-              </div>
+            <sc-for list="{{ t5Dots }}" as="dt" hint-placeholder-count="0">
+              <span class="rv-dot" style="left: {{ dt.left }}; top: {{ dt.top }}; width: {{ dt.size }}; height: {{ dt.size }}; background: {{ dt.fill }}; border-color: {{ dt.color }};"></span>
+            </sc-for>
+            <sc-if value="{{ t5HovOn }}" hint-placeholder-val="{{ false }}">
+              <span class="rv-hl2" style="left: {{ t5HovX }};"></span>
+              <span class="rv-hdot" style="left: {{ t5HovX }}; top: {{ t5HovY }};"></span>
+              <div class="rv-tip" style="left: {{ t5HovX }}; top: {{ t5HovY }}; transform: {{ t5HovTf }};"><span>{{ t5HovMonth }}</span><b>{{ t5HovVal }}</b><em>{{ t5HovSub }}</em></div>
             </sc-if>
           </div>
-        </sc-for>
-        <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;">
-          <span style="font-size: 12px; font-weight: 700; color: var(--s-blue);">{{ t5NewPerMonth }}</span>
-          <sc-if value="{{ t5OutChanged }}" hint-placeholder-val="{{ false }}"><button onClick="{{ t5ResetOut }}" style="font-family: inherit; font-size: 11px; font-weight: 600; padding: 4px 10px; border-radius: 6px; cursor: pointer; background: transparent; border: 1px solid var(--s-border); color: var(--s-muted);" style-hover="color: var(--s-text);">Reset emails & dials to the Goals & KPIs plan</button></sc-if>
+          <div class="rv-legend"><span class="f">Forecast</span><span class="h">So far</span><span class="g">Goal</span><sc-if value="{{ t5ShowCapLegend }}" hint-placeholder-val="{{ false }}"><span class="c">Team limit</span></sc-if></div>
         </div>
-        <sc-if value="{{ t5HasOnbWarn }}" hint-placeholder-val="{{ false }}">
-          <div style="font-size: 12px; line-height: 1.5; color: var(--s-red); background: rgba(245,118,109,0.07); border: 1px solid rgba(245,118,109,0.35); border-radius: 8px; padding: 9px 12px;">⚠ {{ t5OnbWarn }}</div>
-        </sc-if>
-        <div style="display: flex; flex-wrap: wrap; gap: 6px; padding-top: 4px; border-top: 1px solid var(--s-card2);">
-          <span style="font-size: 11px; color: var(--s-faint); width: 100%; padding-top: 10px;">Conversion rates used</span>
-          <sc-for list="{{ t5Kpis }}" as="kp" hint-placeholder-count="2">
-            <span style="font-size: 11px; padding: 4px 9px; border-radius: 12px; background: var(--s-bg); color: var(--s-text2);"><span style="color: {{ kp.color }}; font-weight: 700;">{{ kp.ch }}</span> {{ kp.text }}</span>
-          </sc-for>
-        </div>
-      </div>
-<div style="background: var(--s-card); border: 1px solid var(--s-card3); border-radius: 12px; padding: 18px 20px; display: flex; flex-direction: column; gap: 10px;">
-        <div style="font-size: 11px; font-weight: 700; color: var(--s-muted); text-transform: uppercase; letter-spacing: 1px;">Ways to make it work</div>
-        <div style="font-size: 13px; color: {{ t5DiagColor }}; background: {{ t5DiagBg }}; border-radius: 8px; padding: 10px 12px; line-height: 1.5;">{{ t5Diag }}</div>
-        <sc-for list="{{ t5Sugg }}" as="sg" hint-placeholder-count="3">
-          <div style="display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid var(--s-border); border-radius: 8px;">
-            <div style="flex: 1; min-width: 0;">
-              <div style="font-size: 13px; font-weight: 600; color: var(--s-text);">{{ sg.title }}</div>
-              <div style="font-size: 11px; color: var(--s-muted); margin-top: 2px;">{{ sg.sub }}</div>
-            </div>
-            <sc-if value="{{ sg.canApply }}" hint-placeholder-val="{{ false }}">
-              <button onClick="{{ sg.apply }}" style="font-family: inherit; font-size: 11px; font-weight: 700; padding: 6px 11px; border-radius: 6px; border: 1px solid rgba(62,207,135,0.4); background: rgba(62,207,135,0.1); color: var(--s-green); cursor: pointer; white-space: nowrap;">Try it</button>
-            </sc-if>
-          </div>
-        </sc-for>
-      </div>
-      </div>
-      <div style="flex: 2.2 1 520px; min-width: 0; max-width: 100%;">
-<div style="background: var(--s-card); border: 1px solid var(--s-card3); border-radius: 12px; padding: clamp(14px, 2vw, 22px); display: flex; flex-direction: column; gap: 14px;">
-      <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 12px;">
-        <div>
-          <div style="font-size: 24px; font-weight: 700; color: {{ t5ResColor }};">{{ t5Result }}</div>
-          <div style="font-size: 13px; color: var(--s-text2); margin-top: 4px;">{{ t5ResultSub }}</div>
-        </div>
-        <div style="display: flex; gap: 4px; flex-wrap: wrap; align-items: center;">
-          <span style="font-size: 11px; color: var(--s-faint); margin-right: 4px;">View</span>
-          <sc-for list="{{ t5Views }}" as="v" hint-placeholder-count="5">
-            <button onClick="{{ v.pick }}" style="font-family: inherit; font-size: 11px; font-weight: 600; padding: 5px 10px; border-radius: 6px; cursor: pointer; border: 1px solid {{ v.border }}; background: {{ v.bg }}; color: {{ v.color }};">{{ v.label }}</button>
-          </sc-for>
-        </div>
-      </div>
-      <div onMouseMove="{{ t5Move }}" onMouseLeave="{{ t5Leave }}" style="position: relative; height: clamp(220px, 26vw, 300px); margin-left: 44px; margin-right: 4px; margin-bottom: 18px; cursor: crosshair; touch-action: pan-y;">
-        <svg viewBox="0 0 1000 280" preserveAspectRatio="none" style="position: absolute; inset: 0; width: 100%; height: 100%; overflow: hidden;">
-          <sc-for list="{{ t5MonthTicks }}" as="mt" hint-placeholder-count="0">
-            <line x1="{{ mt.x }}" y1="0" x2="{{ mt.x }}" y2="256" stroke="{{ mt.color }}" vector-effect="non-scaling-stroke"></line>
-          </sc-for>
-          <sc-for list="{{ t5Grid }}" as="g" hint-placeholder-count="0">
-            <line x1="0" y1="{{ g.y }}" x2="1000" y2="{{ g.y }}" stroke="var(--s-card3)" vector-effect="non-scaling-stroke"></line>
-          </sc-for>
-          <rect x="{{ t5NowX }}" y="0" width="{{ t5FutW }}" height="250" fill="rgba(140,187,232,0.04)"></rect>
-          <line x1="{{ t5TargetX }}" y1="0" x2="{{ t5TargetX }}" y2="250" stroke="var(--s-orange)" stroke-dasharray="3 3" vector-effect="non-scaling-stroke" opacity="{{ t5TargetOpacity }}"></line>
-          <rect x="0" y="0" width="1000" height="{{ t5CapY }}" fill="rgba(245,118,109,0.05)" opacity="{{ t5CapOpacity }}"></rect>
-          <line style="transition: all 140ms ease-out;" x1="0" y1="{{ t5CapY }}" x2="1000" y2="{{ t5CapY }}" stroke="var(--s-red)" stroke-width="2.5" vector-effect="non-scaling-stroke" opacity="{{ t5CapOpacity }}"></line>
-          <line x1="0" y1="{{ t5GoalY }}" x2="1000" y2="{{ t5GoalY }}" stroke="var(--s-orange)" stroke-width="2.5" stroke-dasharray="8 5" vector-effect="non-scaling-stroke"></line>
-          <defs>
-            <linearGradient id="t5gA" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--s-green)" stop-opacity="0.28"></stop><stop offset="1" stop-color="var(--s-green)" stop-opacity="0"></stop></linearGradient>
-            <linearGradient id="t5gB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--s-blue)" stop-opacity="0.22"></stop><stop offset="1" stop-color="var(--s-blue)" stop-opacity="0"></stop></linearGradient>
-          </defs>
-          <path style="transition: d 140ms ease-out;" d="{{ t5ScenArea }}" fill="url(#t5gB)"></path>
-          <path style="transition: d 140ms ease-out;" d="{{ t5Area }}" fill="url(#t5gA)"></path>
-          <path style="transition: d 140ms ease-out;" d="" fill="none" stroke="var(--s-orange)" stroke-width="2" stroke-dasharray="2 5" stroke-linecap="round" opacity="0.5" vector-effect="non-scaling-stroke"></path>
-          <path style="transition: d 140ms ease-out;" d="{{ t5Scen }}" fill="none" stroke="var(--s-blue)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"></path>
-          <path style="transition: d 140ms ease-out;" d="{{ t5Hist }}" fill="none" stroke="var(--s-green)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"></path>
-        </svg>
-        <sc-for list="{{ t5Labels }}" as="lb" hint-placeholder-count="0">
-          <span style="position: absolute; left: {{ lb.left }}; top: {{ lb.top }}; transform: {{ lb.tf }}; font-size: 11px; font-weight: {{ lb.weight }}; color: {{ lb.color }}; white-space: nowrap; pointer-events: none; background: {{ lb.bg }}; padding: {{ lb.pad }}; border-radius: 4px;">{{ lb.text }}</span>
-        </sc-for>
-        <sc-for list="{{ t5Dots }}" as="dt" hint-placeholder-count="0">
-          <span style="position: absolute; left: {{ dt.left }}; top: {{ dt.top }}; width: {{ dt.size }}; height: {{ dt.size }}; border-radius: 50%; background: {{ dt.fill }}; border: 2px solid {{ dt.color }}; transform: translate(-50%, -50%); pointer-events: none; transition: left 140ms ease-out, top 140ms ease-out;"></span>
-        </sc-for>
-        <sc-if value="{{ t5HovOn }}" hint-placeholder-val="{{ false }}">
-          <span style="position: absolute; left: {{ t5HovX }}; top: 0; height: calc(100% * 250 / 280); width: 1px; background: rgba(233,238,244,0.35); pointer-events: none;"></span>
-          <span style="position: absolute; left: {{ t5HovX }}; top: {{ t5HovY }}; width: 11px; height: 11px; border-radius: 50%; background: var(--s-bg); border: 2.5px solid var(--s-blue); box-shadow: 0 0 10px rgba(140,187,232,0.6); transform: translate(-50%, -50%); pointer-events: none;"></span>
-          <div style="position: absolute; left: {{ t5HovX }}; top: {{ t5HovY }}; transform: {{ t5HovTf }}; background: var(--s-bg); border: 1px solid var(--s-border); border-radius: 8px; padding: 7px 10px; pointer-events: none; white-space: nowrap; box-shadow: 0 6px 18px rgba(0,0,0,0.45); display: flex; flex-direction: column; gap: 2px;">
-            <span style="font-size: 10px; color: var(--s-muted); text-transform: uppercase; letter-spacing: 0.8px;">{{ t5HovMonth }}</span>
-            <span style="font-size: 14px; font-weight: 700; color: var(--s-text);">{{ t5HovVal }}</span>
-            <span style="font-size: 11px; color: var(--s-faint);">{{ t5HovSub }}</span>
-          </div>
-        </sc-if>
-      </div>
-      <div style="display: flex; flex-wrap: wrap; gap: 16px; font-size: 11px; color: var(--s-muted); margin-left: 40px;">
-        <span><span style="color: var(--s-blue);">━</span> Forecast from today's numbers</span>
-        <sc-if value="{{ t5ShowCapLegend }}" hint-placeholder-val="{{ false }}"><span><span style="color: var(--s-red);">━</span> Capacity ceiling</span></sc-if>
-        <span><span style="color: var(--s-orange);">╍</span> Goal</span>
-      </div>
-        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 10px; padding-top: 14px; border-top: 1px solid var(--s-card2);">
+        <div class="rv-checks">
           <sc-for list="{{ t5Checks }}" as="ck" hint-placeholder-count="2">
-            <div style="background: {{ ck.bg }}; border: 1px solid {{ ck.border }}; border-radius: 10px; padding: 12px 14px; display: flex; flex-direction: column; gap: 6px;">
-              <span style="font-size: 12px; color: var(--s-text2);">{{ ck.label }}</span>
-              <div style="display: flex; align-items: baseline; gap: 8px;">
-                <span style="font-size: 28px; font-weight: 800; color: var(--s-text);">{{ ck.need }}</span>
-                <span style="font-size: 12px; color: var(--s-faint);">{{ ck.needLabel }}</span>
-              </div>
-              <span style="font-size: 12px; color: var(--s-muted); line-height: 1.5;">{{ ck.detail }}</span>
-              <span style="font-size: 12px; font-weight: 700; color: {{ ck.color }};">{{ ck.verdict }}</span>
-              <sc-if value="{{ ck.hasFix }}" hint-placeholder-val="{{ false }}">
-                <div style="display: flex; align-items: center; gap: 10px; padding-top: 8px; border-top: 1px solid rgba(255,255,255,0.06);">
-                  <span style="flex: 1; min-width: 0; font-size: 12px; color: var(--s-text);">→ {{ ck.fixTitle }}</span>
-                  <sc-if value="{{ ck.fixCan }}" hint-placeholder-val="{{ false }}">
-                    <button onClick="{{ ck.fixApply }}" style="font-family: inherit; font-size: 11px; font-weight: 700; padding: 5px 10px; border-radius: 6px; border: 1px solid rgba(62,207,135,0.4); background: rgba(62,207,135,0.1); color: var(--s-green); cursor: pointer; white-space: nowrap;">Try it</button>
-                  </sc-if>
-                </div>
-              </sc-if>
+            <div class="rv-card rv-ck {{ ck.cls }}">
+              <span class="rv-lb">{{ ck.label }}</span>
+              <div class="rv-big sm"><b>{{ ck.need }}</b><span>{{ ck.needLabel }}</span></div>
+              <span class="rv-vd">{{ ck.verdict }}</span>
+              <sc-if value="{{ ck.fixCan }}" hint-placeholder-val="{{ false }}"><button class="rv-try" onClick="{{ ck.fixApply }}">{{ ck.fixTitle }}</button></sc-if>
             </div>
           </sc-for>
         </div>
-        <div style="font-size: 11px; color: var(--s-faint);">{{ t5Formula }}</div>
-    </div>
+        <div class="rv-card rv-path">
+          <sc-for list="{{ t5Path }}" as="pt" hint-placeholder-count="4">
+            <div class="rv-pt"><span>{{ pt.label }}</span><b>{{ pt.value }}</b></div>
+          </sc-for>
+        </div>
       </div>
     </div>
-
-    <!-- C · LEVERS -->
-    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 16px; align-items: start;">
-      
-
-      <div style="background: var(--s-card); border: 1px solid var(--s-card3); border-radius: 12px; padding: 18px 20px; display: flex; flex-direction: column; gap: 14px;">
-        <div style="font-size: 11px; font-weight: 700; color: var(--s-muted); text-transform: uppercase; letter-spacing: 1px;">Team capacity</div>
-        <sc-for list="{{ t5Cap }}" as="c" hint-placeholder-count="3">
-          <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px;">
-            <div style="min-width: 0;">
-              <div style="font-size: 13px; color: var(--s-text2);">{{ c.label }}</div>
-              <div style="font-size: 11px; color: var(--s-faint); margin-top: 1px;">{{ c.sub }}</div>
-            </div>
-            <div style="display: flex; align-items: center; gap: 0; border: 1px solid var(--s-border); border-radius: 7px; overflow: hidden; flex-shrink: 0;">
-              <button onClick="{{ c.dec }}" style="width: 32px; height: 32px; border: none; background: var(--s-card3); color: var(--s-text2); font-size: 16px; cursor: pointer; font-family: inherit;">−</button>
-              <span style="width: 40px; text-align: center; font-size: 15px; font-weight: 700; color: var(--s-text);">{{ c.value }}</span>
-              <button onClick="{{ c.inc }}" style="width: 32px; height: 32px; border: none; background: var(--s-card3); color: var(--s-text2); font-size: 16px; cursor: pointer; font-family: inherit;">+</button>
-            </div>
-          </div>
-        </sc-for>
-      </div>
-    </div>
-
-    <!-- D · WHAT IT TAKES + SUGGESTIONS -->
-    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 16px; align-items: start;">
-      <div style="background: var(--s-card); border: 1px solid var(--s-card3); border-radius: 12px; padding: 18px 20px; display: flex; flex-direction: column; gap: 12px;">
-        <div style="font-size: 11px; font-weight: 700; color: var(--s-muted); text-transform: uppercase; letter-spacing: 1px;">What hitting the goal takes</div>
-        <sc-for list="{{ t5Path }}" as="pt" hint-placeholder-count="4">
-          <div style="display: flex; align-items: center; gap: 12px;">
-            <span style="width: 26px; height: 26px; border-radius: 50%; background: var(--s-bg); border: 1px solid var(--s-border); color: var(--s-muted); font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">{{ pt.n }}</span>
-            <div style="flex: 1; min-width: 0; font-size: 13px; color: var(--s-muted);">{{ pt.label }}</div>
-            <div style="font-size: 15px; font-weight: 700; color: {{ pt.color }}; text-align: right;">{{ pt.value }}</div>
-          </div>
-        </sc-for>
-      </div>
-      
-    </div>
-
   </div>
+  <sc-if value="{{ t5HasDraft }}" hint-placeholder-val="{{ false }}">
+    <div class="pc-ov" onClick="{{ t5OpenLog }}" style="z-index: 2900;">
+      <div class="pc-modal pc-compact rv-modal" onClick="{{ stopPropagation }}">
+        <div class="pc-mh">
+          <div class="ls-title">Update monthly revenue</div>
+          <div style="flex: 1;"></div>
+          <button class="pc-ib" title="Close" onClick="{{ t5OpenLog }}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6 6 18"></path></svg></button>
+        </div>
+        <div class="pc-g2">
+          <sc-for list="{{ t5DraftFields }}" as="d" hint-placeholder-count="4">
+            <div class="pc-f"><label>{{ d.label }}</label><input type="{{ d.type }}" value="{{ d.value }}" onChange="{{ d.onChange }}"></div>
+          </sc-for>
+        </div>
+        <div class="pc-foot2"><button class="c" onClick="{{ t5OpenLog }}">Cancel</button><button class="pc-main" onClick="{{ t5SaveLog }}">Save</button></div>
+      </div>
+    </div>
+  </sc-if>
 </sc-if>
 
 <!-- ===== PIPELINE TAB ===== -->
@@ -4483,8 +4452,8 @@ class Component extends DCLogic {
       t5HasDraft: !!draft,
       t5DraftFields: draft ? [
         { label: 'Month', type: 'month', value: draft.m, onChange: (e) => setD({ m: e.target.value }) },
-        { label: 'Retainers $', type: 'number', value: draft.ret, onChange: (e) => setD({ ret: +e.target.value }) },
-        { label: 'Commission $', type: 'number', value: draft.comm, onChange: (e) => setD({ comm: +e.target.value }) },
+        { label: 'Retainers ($ a month)', type: 'number', value: draft.ret, onChange: (e) => setD({ ret: +e.target.value }) },
+        { label: 'Commission ($ a month)', type: 'number', value: draft.comm, onChange: (e) => setD({ comm: +e.target.value }) },
         { label: 'Clients', type: 'number', value: draft.clients, onChange: (e) => setD({ clients: +e.target.value }) },
       ] : [],
       t5SaveLog: () => { if (!draft || !draft.m) return; setP({ draft: null, snaps: [...snaps.filter(x => x.m !== draft.m), draft] }); },
@@ -4499,7 +4468,7 @@ class Component extends DCLogic {
       t5Scen: pth(plan.M.slice(0, END + 1), NOW), t5ScenArea: pth(plan.M.slice(0, END + 1), NOW) + ' L1000 250 L' + X(NOW).toFixed(1) + ' 250 Z',
       t5EndLabel: ml(ymAdd(todayM, END), true),
       t5NeedOld: pth(Array.from({ length: END + 1 }, (_, i) => i <= left ? now + (GOAL - now) * i / left : GOAL), NOW),
-      t5Views: viewOpts.map(([kk, lb]) => ({ label: lb, pick: () => setP({ view: kk }), bg: view === kk ? 'rgba(140,187,232,0.14)' : 'transparent', border: view === kk ? 'var(--s-blue)' : 'var(--s-border)', color: view === kk ? 'var(--s-blue)' : 'var(--s-muted)' })),
+      t5Views: viewOpts.map(([kk, lb]) => ({ label: lb, pick: () => setP({ view: kk }), cls: view === kk ? 'on' : '', bg: view === kk ? 'rgba(140,187,232,0.14)' : 'transparent', border: view === kk ? 'var(--s-blue)' : 'var(--s-border)', color: view === kk ? 'var(--s-blue)' : 'var(--s-muted)' })),
       t5Labels: labels, t5Dots: dots,
       ...(() => {
         const h = this._revHover;
@@ -4517,14 +4486,14 @@ class Component extends DCLogic {
       t5Sliders: [
         { key: 'emails', label: 'Emails per week', min: 0, max: 3000, step: 50, display: (+P.emails).toLocaleString(), note: '≈ ' + (P.emails * eRate * 4.33).toFixed(1) + ' new clients a month · KPI plan ' + D.emails.toLocaleString(), accent: 'var(--s-blue)' },
         { key: 'dials', label: 'Dials per week', min: 0, max: 3000, step: 25, display: (+P.dials).toLocaleString(), note: '≈ ' + (P.dials * cRate * 4.33).toFixed(1) + ' new clients a month · KPI plan ' + D.dials.toLocaleString(), accent: 'var(--s-orange)' },
-        { key: 'ret', label: 'Average retainer (new clients)', min: 500, max: 10000, step: 100, display: fm(P.ret), note: 'per client per month', accent: 'var(--s-green)' },
-      ].map(x => ({ ...x, value: P[x.key], onChange: (e) => this._revSlide(x.key, +e.target.value), hasInfo: !!x.hasInfo, showInfo: !!x.hasInfo && !!S.info, infoBg: S.info ? 'var(--s-border)' : 'transparent', toggleInfo: () => setP({ info: !S.info }) })),
+        { key: 'ret', label: 'Average retainer', min: 500, max: 10000, step: 100, display: fm(P.ret), note: 'per client per month', accent: 'var(--s-green)' },
+      ].map(x => ({ ...x, value: P[x.key], pct: Math.max(0, Math.min(100, (P[x.key] - x.min) / (x.max - x.min) * 100)).toFixed(1) + '%', onChange: (e) => this._revSlide(x.key, +e.target.value), hasInfo: !!x.hasInfo, showInfo: !!x.hasInfo && !!S.info, infoBg: S.info ? 'var(--s-border)' : 'transparent', toggleInfo: () => setP({ info: !S.info }) })),
       t5LifeFromLog: 'Tip: once a client leaves, count the months they stayed and update this.',
       t5Kpis: [{ ch: '✉', color: 'var(--s-blue)', text: kp('email') }, { ch: '☎', color: 'var(--s-orange)', text: kp('cold') }],
       t5Cap: [
         { key: 'team', label: 'People delivering', sub: '', min: 1, max: 10 },
-        { key: 'perPerson', label: 'Clients one person can look after', sub: 'in total, once set up', min: 2, max: 30 },
-        { key: 'onboard', label: 'New clients one person can take on a month', sub: 'brand-new clients set up on top of existing work', min: 0, max: 6 },
+        { key: 'perPerson', label: 'Clients per person', sub: '', min: 2, max: 30 },
+        { key: 'onboard', label: 'New clients per person a month', sub: '', min: 0, max: 6 },
       ].map(c => ({ ...c, value: P[c.key], dec: () => setP({ [c.key]: Math.max(c.min, P[c.key] - 1) }), inc: () => setP({ [c.key]: Math.min(c.max, P[c.key] + 1) }) })),
       t5Checks: (() => {
         const newNeed = Math.max(0, Math.ceil(clientsAtGoal - c0 - 1e-6)), total = c0 + newNeed, over = total > cap;
@@ -4539,7 +4508,7 @@ class Component extends DCLogic {
             detail: newNeed + ' new clients over ' + monthsTxt + '. The team can take on ' + onb + ' a month.',
             verdict: perMo > onb ? 'More than the team can take on each month' : np + 0.05 < nNeed ? 'Fits the team, but outreach only brings ' + Math.ceil(np - 1e-6) + ' a month' : 'Fits the team and your outreach', ok: perMo <= onb && np + 0.05 >= nNeed, fix: perMo > onb ? fixRet : np + 0.05 < nNeed ? fixOut : null },
         ];
-      })().map(c => ({ ...c, hasFix: !!c.fix, fixTitle: c.fix ? c.fix.title : '', fixApply: c.fix ? c.fix.apply : () => {}, fixCan: !!(c.fix && c.fix.canApply), color: c.ok ? 'var(--s-green)' : 'var(--s-red)', bg: c.ok ? 'rgba(62,207,135,0.06)' : 'rgba(245,118,109,0.06)', border: c.ok ? 'rgba(62,207,135,0.3)' : 'rgba(245,118,109,0.35)' })),
+      })().map(c => ({ ...c, hasFix: !!c.fix, fixTitle: c.fix ? c.fix.title : '', fixApply: c.fix ? c.fix.apply : () => {}, fixCan: !!(c.fix && c.fix.canApply), cls: c.ok ? 'ok' : 'bad', color: c.ok ? 'var(--s-green)' : 'var(--s-red)', bg: c.ok ? 'rgba(62,207,135,0.06)' : 'rgba(245,118,109,0.06)', border: c.ok ? 'rgba(62,207,135,0.3)' : 'rgba(245,118,109,0.35)' })),
       t5Path: [
         { n: '1', label: 'Extra monthly revenue', value: '+' + fm(Math.max(0, GOAL - now)), color: 'var(--s-text)' },
         { n: '2', label: 'New clients at ' + fm(P.ret), value: Math.ceil(nNeed - 1e-6) + ' / month', color: 'var(--s-text)' },
@@ -4549,7 +4518,7 @@ class Component extends DCLogic {
       t5OnbWarn: np > onb + 0.05 ? 'These numbers bring about ' + Math.ceil(np - 1e-6) + ' new clients a month, but the team can only take on ' + onb + ' (' + P.team + ' × ' + P.onboard + '). The extra ' + Math.ceil(np - onb - 1e-6) + ' can\'t be onboarded.' : '',
       t5HasOnbWarn: np > onb + 0.05,
       t5NewPerMonth: '≈ ' + Math.ceil(Math.min(np, onb) - 1e-6) + ' new clients a month' + (np > onb + 0.05 ? ' (capped by onboarding)' : ''),
-      t5RateOpts: [['kpi', 'KPI targets'], ['actual', 'Our actual rates']].map(([kk, lb]) => { const on = (S.rates || 'kpi') === kk; return { label: lb, pick: () => setP({ rates: kk }), bg: on ? 'var(--s-fill)' : 'transparent', color: on ? 'var(--s-filltx)' : 'var(--s-muted)' }; }),
+      t5RateOpts: [['kpi', 'Targets'], ['actual', 'Actual rates']].map(([kk, lb]) => { const on = (S.rates || 'kpi') === kk; return { label: lb, cls: on ? 'on' : '', pick: () => setP({ rates: kk }), bg: on ? 'var(--s-fill)' : 'transparent', color: on ? 'var(--s-filltx)' : 'var(--s-muted)' }; }),
       t5RateNote: useAct ? 'Using your real conversion rates from the last 3 months. Any stage with fewer than 5 data points uses its KPI instead.' : 'Using the KPI % from Goals & KPIs.',
       t5Formula: (() => { const gap = Math.max(0, GOAL - now), pm = gap / left; const t = fm(gap) + ' gap ÷ ' + left + ' month' + (left === 1 ? '' : 's') + ' = ' + fm(pm) + ' a month ÷ ' + fm(P.ret) + ' retainer = ' + (pm / P.ret).toFixed(1) + ' → ' + Math.ceil((pm / P.ret) - 1e-6) + ' new clients a month (rounded up)'; this._revFormula = t; return t; })(),
       t5Diag: diag, t5DiagColor: dc, t5DiagBg: db, t5Sugg: sugg, t5NeedN: nNeed,
