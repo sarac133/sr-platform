@@ -3207,3 +3207,39 @@ button.fin-tr:hover,.fin-pay:hover{background:var(--g-hover)}
 @keyframes gmFloatB{from{transform:translateY(-4px)}to{transform:translateY(4px)}}
 @media (max-width:640px){.gm{height:calc(100vh - 210px)}.gm-card{left:10px;right:10px;top:auto;bottom:10px;width:auto}.gm-key{display:none}}
 @media (prefers-reduced-motion:reduce){.gm *,.gm{animation:none!important;transition:none!important}}
+
+/* ===== 1107m: Goals map frosted and calm: glass universe, frosted cores with only the name, old icons, softer colours, quicker zoom ===== */
+.gm{color:var(--text);background:var(--g-surf);-webkit-backdrop-filter:blur(var(--g-blur)) saturate(1.3);backdrop-filter:blur(var(--g-blur)) saturate(1.3);box-shadow:inset 0 0 0 1px var(--g-line),var(--g-sh);--gmt:.8s cubic-bezier(.4,0,.2,1);--hue:var(--muted)}
+.gm-sky{opacity:.5;transition:transform 1s cubic-bezier(.4,0,.2,1)}
+.gm-sky i{background:var(--text)}
+.gm-neb.a,.gm-neb.b{background:radial-gradient(closest-side,color-mix(in srgb,var(--text) 5%,transparent),transparent)}
+.gm-f{background:radial-gradient(closest-side,color-mix(in srgb,var(--text) 5%,transparent) 0%,color-mix(in srgb,var(--text) 2.5%,transparent) 45%,transparent 74%);transition:left var(--gmt),top var(--gmt),width var(--gmt),height var(--gmt),opacity .45s var(--ease)}
+.gm-arm{background:conic-gradient(from 20deg,transparent 0deg,color-mix(in srgb,var(--text) 6%,transparent) 40deg,transparent 110deg,transparent 180deg,color-mix(in srgb,var(--text) 5%,transparent) 220deg,transparent 290deg)}
+.gm-path{border-color:var(--g-line2);box-shadow:none}.gm-path + .gm-path{border-color:var(--g-line)}
+.gm:not(.foc) .gm-f:hover .gm-path{border-color:color-mix(in srgb,var(--text) 22%,transparent)}
+.gm-core{inset:33%;background:var(--g-pop);-webkit-backdrop-filter:blur(20px) saturate(1.4);backdrop-filter:blur(20px) saturate(1.4);box-shadow:inset 0 0 0 1px var(--g-line),inset 0 1px 0 var(--g-hi,rgba(255,255,255,.08)),var(--g-sh)}
+.gm-c,.gm-orb{transition:left var(--gmt),top var(--gmt),opacity .45s var(--ease)}
+.gm-c b{font-size:14px;font-weight:600;letter-spacing:0;text-transform:none;color:var(--text);max-width:120px}
+.gm-c.on b{font-size:17px;max-width:180px}
+.gm-n{color:var(--text);--pc:color-mix(in srgb,var(--muted) 80%,transparent)}
+.gm-n.ok{--pc:#62A483}.gm-n.warn{--pc:#C29E5E}.gm-n.bad{--pc:#C8716A}
+.gm-dot{box-shadow:0 0 6px 0 color-mix(in srgb,var(--pc) 40%,transparent)}
+.gm-n.cl .gm-dot{--cm:color-mix(in srgb,var(--cc) 55%,#8E96A3);background:radial-gradient(circle at 34% 28%,color-mix(in srgb,var(--cm) 60%,#fff),var(--cm) 60%,color-mix(in srgb,var(--cm) 70%,#000));box-shadow:0 0 8px 0 color-mix(in srgb,var(--cm) 35%,transparent),inset -2px -3px 5px rgba(0,0,0,.2)}
+.gm-t{transition:transform .55s var(--spring) .12s,opacity .35s var(--ease) .12s}
+.gm:not(.foc) .gm-t{transition-duration:.3s}
+.gm-tr{stroke:var(--g-line2)}.gm-ta{filter:none}
+.gm-t .sr-cmark{background:var(--g-pop);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-shadow:inset 0 0 0 1px var(--g-line),var(--g-sh)}
+.gm-n.cl .gm-t .sr-cmark{background:color-mix(in srgb,var(--cc) 16%,var(--g-pop));color:color-mix(in srgb,var(--cc) 60%,var(--text))}
+.gm-n:not(.cl) .gm-t .sr-cmark{border-radius:50%!important}
+.gm-n.sel .gm-t .sr-cmark{box-shadow:inset 0 0 0 1px var(--g-line),0 0 0 2px color-mix(in srgb,var(--text) 55%,transparent)}
+.gm-l{text-shadow:none}.gm-l em{color:var(--muted)}
+.gm-n.big .gm-l{transition-delay:.3s}
+.gm-back{background:var(--g-pop);box-shadow:inset 0 0 0 1px var(--g-line),var(--g-shpop);color:var(--text)}
+.gm-back.on{transition-delay:.25s}.gm-back:hover{background:var(--g-hover)}
+.gm-key{color:var(--muted)}.gm-key span::before{box-shadow:none!important}
+.gm-key .ok::before{background:#62A483}.gm-key .warn::before{background:#C29E5E}.gm-key .bad::before{background:#C8716A}
+.gm-card{color:var(--text);background:var(--g-pop);box-shadow:inset 0 0 0 1px var(--g-line),var(--g-shpop)}
+.gm-ch em,.gm-rows span,.gm-rows em{color:var(--muted)}
+.gm-x{background:var(--g-field);color:var(--muted)}.gm-x:hover{color:var(--text)}
+.gm-card .gt-bar{background:var(--g-line)}
+.gm-open{background:var(--text);color:var(--bg)}

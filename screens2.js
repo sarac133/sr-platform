@@ -3019,7 +3019,7 @@ window.SR = window.SR || {};
     var open = function (r) { if (r.cl && p.openTarget) p.openTarget(r.F.id); else p.openFront(r.F.id); };
     var row = function (r) { var F = r.F;
       return html`<div key=${F.id} class=${'gt-r ' + r.st} role="button" tabindex="0" onClick=${function () { open(r); }} onKeyDown=${function (e) { if (e.key === 'Enter') open(r); }} onContextMenu=${function (e) { rowMenu(e, r); }}>
-        <span class="gt-nm">${SR.BfMark(F, 24, r.cl, r.cl ? cIc[F.id] : '')}<b>${F.name}</b></span>
+        <span class="gt-nm">${r.cl ? SR.ClientMark(F, 22, cIc[F.id]) : SR.FrontMark(F, 22)}<b>${F.name}</b></span>
         <span class="gt-tg">${r.T ? r.title : html`<em>No target</em>`}</span>
         <span class="gt-pg">${r.T ? html`<b class=${'gt-pct ' + r.st}>${r.pc}%</b>` : null}</span>
         <span class="gt-v">${r.T ? r.goal : null}</span>
@@ -3074,19 +3074,19 @@ window.SR = window.SR || {};
       var ox = Math.cos(ang) * R * rad * s, oy = Math.sin(ang) * R * rad * s;
       return html`<button key=${r.F.id} type="button" class=${'gm-n ' + (r.cl ? 'cl' : r.st) + (on ? ' big' : '') + (sel === r.F.id ? ' sel' : '') + (hid ? ' hid' : '')} tabindex=${hid ? -1 : 0} aria-label=${r.F.name + (r.cl ? '' : r.T ? ', ' + r.pc + '%, ' + r.pace : ', no target')} style=${'--cc:' + cc + ';transform:translate(' + px(ox) + ',' + px(oy) + ')'} onClick=${function (e) { e.stopPropagation(); setFoc(x.g.id); setSel(sel === r.F.id && on ? null : r.F.id); }}>
         <span class="gm-up"><span class="gm-fl" style=${'animation-delay:-' + (j * 1.7 % 7).toFixed(1) + 's'}>
-          <i class="gm-dot">${r.cl ? SR.SfIcon((p.icons || {})[r.F.id] || 'briefcase', 10) : null}</i>
-          <span class="gm-t">${!r.cl ? html`<svg class="gm-ring" viewBox="0 0 64 64" width="64" height="64" aria-hidden="true"><circle cx="32" cy="32" r="29.5" class="gm-tr"/>${r.T ? html`<circle cx="32" cy="32" r="29.5" class="gm-ta" pathLength="100" stroke-dasharray=${Math.max(0.5, pc) + ' 100'} transform="rotate(-90 32 32)"/>` : null}</svg>` : null}${SR.BfMark(r.F, 44, r.cl, r.cl ? (p.icons || {})[r.F.id] : '')}</span>
+          <i class="gm-dot">${r.cl ? SR.Icon((p.icons || {})[r.F.id] || 'briefcase', 10) : null}</i>
+          <span class="gm-t">${!r.cl ? html`<svg class="gm-ring" viewBox="0 0 64 64" width="64" height="64" aria-hidden="true"><circle cx="32" cy="32" r="29.5" class="gm-tr"/>${r.T ? html`<circle cx="32" cy="32" r="29.5" class="gm-ta" pathLength="100" stroke-dasharray=${Math.max(0.5, pc) + ' 100'} transform="rotate(-90 32 32)"/>` : null}</svg>` : null}${(r.cl ? SR.ClientMark(r.F, 40, (p.icons || {})[r.F.id]) : SR.FrontMark(r.F, 40))}</span>
           <span class="gm-l"><b>${r.F.name}</b>${r.cl ? null : html`<em>${r.T ? r.pc + '%' : 'No target'}</em>`}</span>
         </span></span></button>`; };
     var C = selR;
     return html`<div class=${'gm' + (fi > -1 ? ' foc' : '')} ref=${boxR} onClick=${bg}>
       <div class="gm-sky gm-bgx" style=${sky}>${GM_SKY.map(function (t, i) { return html`<i key=${i} class=${t.tw ? 'tw' : ''} style=${'left:' + t.x + '%;top:' + t.y + '%;width:' + t.z + 'px;height:' + t.z + 'px;opacity:' + t.a + (t.tw ? ';animation-delay:-' + t.d + 's' : '')}></i>`; })}<b class="gm-neb a"></b><b class="gm-neb b"></b></div>
       ${G.map(function (x, i) { var c = T(lay[i]), r = R * s, hid = fi > -1 && fi !== i, hue = GM_HUE[i % GM_HUE.length], rings = ringsOf(x.list.length), a = avg(x.list);
-        return html`<div key=${'f' + x.g.id} class=${'gm-f' + (hid ? ' hid' : '') + (fi === i ? ' on' : '')} style=${'--hue:' + hue + ';left:' + px(c.x - r) + ';top:' + px(c.y - r) + ';width:' + px(2 * r) + ';height:' + px(2 * r)} onClick=${function (e) { if (fi === i) { bg(e); return; } e.stopPropagation(); setSel(null); setFoc(x.g.id); }}>
+        return html`<div key=${'f' + x.g.id} class=${'gm-f' + (hid ? ' hid' : '') + (fi === i ? ' on' : '')} style=${'left:' + px(c.x - r) + ';top:' + px(c.y - r) + ';width:' + px(2 * r) + ';height:' + px(2 * r)} onClick=${function (e) { if (fi === i) { bg(e); return; } e.stopPropagation(); setSel(null); setFoc(x.g.id); }}>
           <span class="gm-arm gm-bgx"></span>${rings.map(function (rr, k) { return html`<span key=${k} class="gm-path gm-bgx" style=${'inset:' + ((1 - rr) / 2 * 100) + '%'}></span>`; })}
-          <span class="gm-core gm-bgx">${a != null ? html`<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46" class="gm-cr"/><circle cx="50" cy="50" r="46" class="gm-ca" pathLength="100" stroke-dasharray=${Math.max(0.5, a) + ' 100'} transform="rotate(-90 50 50)"/></svg>` : null}</span></div>`; })}
+          <span class="gm-core gm-bgx"></span></div>`; })}
       ${G.map(function (x, i) { var c = T(lay[i]), hid = fi > -1 && fi !== i, a = avg(x.list);
-        return html`<div key=${'c' + x.g.id} class=${'gm-c' + (hid ? ' hid' : '') + (fi === i ? ' on' : '')} style=${'left:' + px(c.x) + ';top:' + px(c.y)}><b>${x.g.name}</b><strong>${a == null ? x.list.length : a + '%'}</strong><span>${a == null ? (x.list.length === 1 ? 'battlefront' : 'battlefronts') : x.list.length + ' battlefront' + (x.list.length === 1 ? '' : 's')}</span></div>`; })}
+        return html`<div key=${'c' + x.g.id} class=${'gm-c' + (hid ? ' hid' : '') + (fi === i ? ' on' : '')} style=${'left:' + px(c.x) + ';top:' + px(c.y)}><b>${x.g.name}</b></div>`; })}
       ${G.map(function (x, i) { var c = T(lay[i]), m = x.list.length, rings = ringsOf(m), hid = fi > -1 && fi !== i, paused = fi === i && !!C;
         return rings.map(function (rad, k) { var mine = x.list.filter(function (r, j) { return rings.length === 1 || j % 2 === k; }), cnt = mine.length;
           return html`<div key=${'o' + x.g.id + k} class=${'gm-orb' + (k ? ' in' : '') + (hid ? ' hid' : '') + (paused ? ' stop' : '')} style=${'left:' + px(c.x) + ';top:' + px(c.y)}>
@@ -3094,7 +3094,7 @@ window.SR = window.SR || {};
       <button type="button" class=${'gm-back' + (fi > -1 ? ' on' : '')} tabindex=${fi > -1 ? 0 : -1} onClick=${function (e) { e.stopPropagation(); setSel(null); setFoc(null); }}><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 6 8.5 12l6 6"/></svg>All fronts</button>
       <div class="gm-key"><span class="ok">On track</span><span class="warn">A bit behind</span><span class="bad">Behind</span><span class="none">No target</span></div>
       <aside class=${'gm-card' + (C ? ' on' : '')} onClick=${function (e) { e.stopPropagation(); }}>${C ? html`
-        <div class="gm-ch">${SR.BfMark(C.F, 36, C.cl, C.cl ? (p.icons || {})[C.F.id] : '')}<div><b>${C.F.name}</b><em>${C.cl ? 'Client' : C.T ? C.title : 'No target yet'}</em></div><button type="button" class="gm-x" aria-label="Close" onClick=${function () { setSel(null); }}>×</button></div>
+        <div class="gm-ch">${(C.cl ? SR.ClientMark(C.F, 34, (p.icons || {})[C.F.id]) : SR.FrontMark(C.F, 34))}<div><b>${C.F.name}</b><em>${C.cl ? 'Client' : C.T ? C.title : 'No target yet'}</em></div><button type="button" class="gm-x" aria-label="Close" onClick=${function () { setSel(null); }}>×</button></div>
         ${!C.cl && C.T ? html`<div class="gm-big"><strong>${C.pc}%</strong><span class=${'gh-pace ' + C.st}>${C.pace}</span></div>
           <div class=${'gt-bar gm-bar ' + C.st}><i style=${'width:' + Math.min(100, C.pc) + '%'}></i>${C.el != null && C.pc < 100 ? html`<s style=${'left:' + C.el + '%'}></s>` : null}</div>
           <div class="gm-rows"><div><span>Now</span><b>${C.val} <em>of ${C.goal}</em></b></div>${C.d != null ? html`<div><span>Time left</span><b>${C.d < 0 ? Math.abs(C.d) + ' days over' : C.d + ' days'}</b></div>` : null}${C.ms ? html`<div><span>Milestones</span><b>${C.msDone} of ${C.ms}</b></div>` : null}<div><span>Open tasks</span><b>${C.open}${C.late ? html` <em class="late">· ${C.late} late</em>` : null}</b></div></div>` : html`<div class="gm-rows"><div><span>Open tasks</span><b>${C.open}${C.late ? html` <em class="late">· ${C.late} late</em>` : null}</b></div></div>`}
