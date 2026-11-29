@@ -814,6 +814,17 @@ button.ls-nm:hover b{text-decoration:underline;text-underline-offset:3px}
 .rv-cyc{fill:var(--s-text);fill-opacity:.03}
 .rv-dot.step{width:6px;height:6px;box-shadow:0 0 0 2px var(--g-pop)}
 .rv-tm > span{white-space:normal;overflow:visible;line-height:1.35}
+/* 1107u: hints are small chips in the lever's own row, so nothing moves when they come and go */
+.rv-slh{display:flex;align-items:center;gap:8px}
+.rv-slh > span{flex:1;min-width:0}
+.rv-chip{flex:none;display:inline-flex;align-items:center;gap:4px;border:0;cursor:pointer;font-family:inherit;font-style:normal;font-size:11px;font-weight:600;line-height:1;padding:4px 8px;border-radius:999px;color:#D9A35B;background:rgba(217,163,91,.12);box-shadow:inset 0 0 0 1px rgba(217,163,91,.28);white-space:nowrap;transition:background .2s var(--ease),transform .2s var(--spring)}
+.rv-chip::before{content:"→";font-weight:700}
+.rv-chip:hover{background:rgba(217,163,91,.2)}.rv-chip:active{transform:scale(.95)}
+.rv-tm > span{white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis}
+.rv-plan{flex-wrap:nowrap!important;min-width:0}
+.rv-plan > span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rv-plan > b,.rv-plan > button{flex:none;white-space:nowrap}
+.rv-plan .rv-chip{margin-left:auto}
 @keyframes rvIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
 @media (max-width:860px){.rv-math{grid-template-columns:1fr}}
 @media (prefers-reduced-motion:reduce){.rv-fc,.rv-area,.rv-lbl,.rv-pill,.rv-dot,.rv-hl2,.rv-hdot,.rv-tip{transition:none}}
@@ -1464,9 +1475,9 @@ button.ls-nm:hover b{text-decoration:underline;text-underline-offset:3px}
         <button class="rv-add" onClick="{{ t5OpenLog }}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5.5v13M5.5 12h13"></path></svg>{{ t5LogLabel }}</button>
       </div>
       <div class="rv-prog"><div class="rv-bar"><i style="width: {{ t5Pct }};"></i></div></div>
-      <div class="{{ t5PlanTone }}"><i></i><b>{{ t5PlanVerdict }}</b><span>{{ t5PlanText }}</span>
+      <div class="{{ t5PlanTone }}"><i></i><b>{{ t5PlanVerdict }}</b><span title="{{ t5PlanText }}">{{ t5PlanText }}</span>
         <sc-if value="{{ t5HasMath }}" hint-placeholder-val="{{ false }}"><button class="{{ t5MathCls }}" onClick="{{ t5MathToggle }}">How?<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"></path></svg></button></sc-if>
-        <sc-if value="{{ t5ByHint }}" hint-placeholder-val="{{ false }}"><span class="rv-hint"><em>{{ t5ByHintTx }}</em><button onClick="{{ t5ByUse }}">Use as deadline</button></span></sc-if>
+        <sc-if value="{{ t5ByHint }}" hint-placeholder-val="{{ false }}"><button class="rv-chip" title="Where the current plan reaches the goal. Click to make it the deadline" onClick="{{ t5ByUse }}">Lands {{ t5ByHintTx }}</button></sc-if>
       </div>
       <sc-if value="{{ t5MathOn }}" hint-placeholder-val="{{ false }}">
         <div class="rv-math">
@@ -1485,13 +1496,11 @@ button.ls-nm:hover b{text-decoration:underline;text-underline-offset:3px}
           <div class="rv-ch"><b>Levers</b></div>
           <sc-for list="{{ t5Sliders }}" as="sl" hint-placeholder-count="3">
             <div class="rv-sl">
-              <div class="rv-slh"><span>{{ sl.label }}</span><b>{{ sl.display }}</b></div>
+              <div class="rv-slh"><span>{{ sl.label }}</span><sc-if value="{{ sl.hasHint }}" hint-placeholder-val="{{ false }}"><button class="rv-chip" title="Hits the goal. Click to use it" onClick="{{ sl.useHint }}">{{ sl.hint }}</button></sc-if><b>{{ sl.display }}</b></div>
               <input class="rv-range" type="range" min="{{ sl.min }}" max="{{ sl.max }}" step="{{ sl.step }}" value="{{ sl.value }}" onChange="{{ sl.onChange }}" style="--p: {{ sl.pct }};">
-              <sc-if value="{{ sl.hasHint }}" hint-placeholder-val="{{ false }}"><span class="rv-hint"><em>{{ sl.hint }}</em><button onClick="{{ sl.useHint }}">Use</button></span></sc-if>
             </div>
           </sc-for>
-          <button class="{{ t5TeamCls }}" onClick="{{ t5TeamToggle }}"><b>Team</b><span>{{ t5TeamSum }}</span><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"></path></svg></button>
-          <sc-if value="{{ t5TeamHint }}" hint-placeholder-val="{{ false }}"><span class="rv-hint"><em>{{ t5TeamHintTx }}</em><button onClick="{{ t5TeamUse }}">Use</button></span></sc-if>
+          <button class="{{ t5TeamCls }}" onClick="{{ t5TeamToggle }}"><b>Team</b><span>{{ t5TeamSum }}</span><sc-if value="{{ t5TeamHint }}" hint-placeholder-val="{{ false }}"><em class="rv-chip" title="Hits the goal. Click to use it" onClick="{{ t5TeamUse }}">{{ t5TeamHintTx }}</em></sc-if><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"></path></svg></button>
           <sc-if value="{{ t5TeamOpen }}" hint-placeholder-val="{{ false }}">
             <div class="rv-tmb">
               <sc-for list="{{ t5Cap }}" as="c" hint-placeholder-count="3">
@@ -4469,23 +4478,29 @@ class Component extends DCLogic {
     const allL = []; Object.values(s.crmData || {}).forEach(rd => (rd.pipeline || []).forEach(l => allL.push(l)));
     /* 1107t: cycle = days from the call to the intro + intro to proposal call. The yes on the proposal call counts as the win (payment comes later) */
     const b2i = Math.max(1, +P.bookDays || 4), i2c = Math.max(0, +P.propDays || 2);
-    const LAG = b2i + i2c;
+    const LAG = b2i + i2c; /* 1107u: work days */
+    /* 1107u: weekends off. Outreach happens on weekdays, steps count work days, clients sign on weekdays */
+    const NMAX = Math.round(73 * DAY) + 40, dow0 = new Date(todayIso + 'T12:00:00').getDay(), isWd = new Uint8Array(NMAX + 1);
+    for (let d = 0; d <= NMAX; d++) { const w = (dow0 + d) % 7; isWd[d] = w !== 0 && w !== 6 ? 1 : 0; }
+    const addWd = (d, k) => { let x = d; while (x < NMAX && !isWd[x]) x++; let c = 0; while (c < k && x < NMAX) { x++; if (isWd[x]) c++; } return x; };
+    const arr = new Float64Array(NMAX + 2); for (let x = 0; x <= NMAX; x++) if (isWd[x]) { const cd = addWd(x, LAG); if (cd <= NMAX) arr[cd] += 1; }
+    const LAGc = addWd(0, LAG), WDM = 21.74;
     const PIPE = [];
     allL.forEach(l => {
       const st = l.pipelineStage || l.dealStage || '', ch = this._chanOf(l), r = (kk) => rateOf(ch, kk), ahead = (d) => { const x = d ? dd(todayIso, String(d).slice(0, 10)) : 0; return Math.max(1, x); };
-      if (st === 'Disc Call Booked') PIPE.push({ d: ahead(l.discDate) + i2c, p: r('ins') * r('i2p') * r('pns') * r('pclose') });
-      else if (st === 'Sales Call Being Booked') PIPE.push({ d: Math.max(1, i2c), p: r('i2p') * r('pns') * r('pclose') });
-      else if (st === 'Sales Call Booked') PIPE.push({ d: ahead(l.nextStepDate), p: r('pns') * r('pclose') });
-      else if (st === 'In Negotiation') PIPE.push({ d: 3, p: r('pclose') });
+      if (st === 'Disc Call Booked') PIPE.push({ d: addWd(ahead(l.discDate), i2c), p: r('ins') * r('i2p') * r('pns') * r('pclose') });
+      else if (st === 'Sales Call Being Booked') PIPE.push({ d: addWd(0, Math.max(1, i2c)), p: r('i2p') * r('pns') * r('pclose') });
+      else if (st === 'Sales Call Booked') PIPE.push({ d: addWd(ahead(l.nextStepDate), 0), p: r('pns') * r('pclose') });
+      else if (st === 'In Negotiation') PIPE.push({ d: addWd(0, 3), p: r('pclose') });
     });
     const pipeN = PIPE.reduce((a, x) => a + x.p, 0);
     const sim = (np, ret, life, capC, capN, n = 72, withDays) => {
-      const N = Math.round(n * DAY), add = new Float64Array(N + 2), perDay = np / DAY;
+      const N = Math.min(NMAX, Math.round(n * DAY)), add = new Float64Array(N + 2), perWd = np / WDM;
       PIPE.forEach(x => { if (x.d <= N) add[x.d] += x.p; });
       let m = now, c = c0, acc = 0, bk = 0, inB = 0, V = now, VC = c0;
       const M = [m], C = [c], Md = withDays ? [m] : null, Cd = withDays ? [c] : null;
       for (let d = 1; d <= N; d++) {
-        acc += (d >= LAG ? perDay : 0) + add[d];
+        acc += perWd * arr[d] + add[d];
         const b = Math.floor(d / DAY); if (b !== bk) { bk = b; inB = 0; }
         while (acc >= 1 - 1e-9) { if (capC != null && (c >= capC - 1e-9 || inB >= capN)) { acc = Math.min(acc, 1); break; } acc -= 1; c++; inB++; m += ret; }
         if (withDays) { Md.push(m); Cd.push(c); }
@@ -4504,7 +4519,8 @@ class Component extends DCLogic {
     const atEnd = plan.V;
     const limitedBy = free.V - atEnd > 500 ? (plan.VC >= cap - 0.5 ? 'team size' : 'onboarding') : 'outreach';
     const bs = (fn, lo, hi) => { for (let i = 0; i < 40; i++) { const mid = (lo + hi) / 2; fn(mid) ? hi = mid : lo = mid; } return hi; };
-    const sellMo = Math.max(0, (left * DAY - LAG) / DAY);
+    let sellWd = 0; for (let x = 0; x <= DLd; x++) if (isWd[x] && addWd(x, LAG) <= DLd) sellWd++;
+    const sellMo = sellWd / WDM;
     const nNeed0 = bs(n => sim(n, P.ret, P.life, null, null, left + 1).V >= GOAL, 0, 60), tooSoon = nNeed0 >= 59.9 || (sellMo < 0.5 && nNeed0 > 0.01);
     const nNeed = tooSoon ? Math.max(0, GOAL - now) / (P.ret || 1) / Math.max(1, left) : nNeed0;
     this._revNeed = nNeed;
@@ -4598,7 +4614,7 @@ class Component extends DCLogic {
     if (left <= END && left > 0) L(X(left), 266, 'Deadline ' + (dayTicks ? dTxt(dAt(left)) : ml(BY)), 'var(--s-text)', left === END ? 'translate(-100%,-50%)' : 'translate(-50%,-50%)', { w: 600 });
     Dt(X(NOW), Y(now), 'now');
     Pl(X(NOW), Y(now), 'Today ' + k(now), 'now', 'translate(12px, 8px)');
-    if (LAG / DAY < END) L(X(LAG / DAY), 12, 'Sales cycle · ' + LAG + ' days', 'var(--s-faint)', 'translate(8px, -50%)');
+    if (LAGc / DAY < END) L(X(LAGc / DAY), 12, 'Sales cycle · ' + LAG + ' work days', 'var(--s-faint)', 'translate(8px, -50%)');
     curve.steps.slice(0, 40).forEach(d => Dt(X(d / DAY), Y(plan.Md[d]), 'step ' + tone));
     const dHit = plan.Md.findIndex(v => v >= GOAL), tHit = dHit > 0 ? dHit / DAY : -1;
     if (tHit > 0 && tHit <= END) { Dt(X(tHit), Y(plan.Md[dHit]), tone + ' ring'); Pl(X(tHit), Y(plan.Md[dHit]), 'Goal ' + (ok ? 'hit ' : 'hit late ') + dTxt(dAt(tHit)), tone, side(X(tHit), true)); }
@@ -4636,17 +4652,17 @@ class Component extends DCLogic {
     else if (limitedBy === 'onboarding') diag = 'Main bottleneck: taking on new clients. Outreach brings ' + Math.ceil(np - 1e-6) + ' a month, but the team can only take on ' + onb + '.';
     else diag = 'Main bottleneck: team size. The team fills up at ' + cap + ' clients, which tops out at about ' + k(capMrr) + ' / mo.';
     const sugg = [];
-    const pushOut = () => { if (!ok && outE !== null && (noOut || limitedBy === 'outreach')) sugg.push({ lever: 'out', hint: [outE ? outE.toLocaleString() + ' emails' : '', outD ? outD.toLocaleString() + ' dials' : ''].filter(Boolean).join(' + ') + ' a week hits the goal', title: 'Increase outreach to ' + outE.toLocaleString() + ' emails + ' + outD.toLocaleString() + ' dials / wk', sub: 'Keeps ' + fm(P.ret) + ' retainers and your team as it is', canApply: true, apply: () => this.setState({ revOut: { emails: outE, dials: outD } }) }); };
+    const pushOut = () => { if (!ok && outE !== null && (noOut || limitedBy === 'outreach')) sugg.push({ lever: 'out', hint: '', chipE: outE ? outE.toLocaleString() : '', chipD: outD ? outD.toLocaleString() : '', title: 'Increase outreach to ' + outE.toLocaleString() + ' emails + ' + outD.toLocaleString() + ' dials / wk', sub: 'Keeps ' + fm(P.ret) + ' retainers and your team as it is', canApply: true, apply: () => this.setState({ revOut: { emails: outE, dials: outD } }) }); };
     if (noOut) pushOut();
-    if (!ok && retNeed && retNeed > P.ret && !noOut) sugg.push({ lever: 'ret', hint: fm(retNeed) + ' hits the goal with your outreach and team', title: 'Raise the average retainer to ' + fm(retNeed), sub: 'Hits the goal with your current outreach and team', canApply: true, apply: () => setP({ ret: retNeed }) });
+    if (!ok && retNeed && retNeed > P.ret && !noOut) sugg.push({ lever: 'ret', hint: fm(retNeed), title: 'Raise the average retainer to ' + fm(retNeed), sub: 'Hits the goal with your current outreach and team', canApply: true, apply: () => setP({ ret: retNeed }) });
     if (!ok && !retNeed && retNeedMax && !noOut && (eRate || cRate)) {
       const e2 = eRate ? Math.ceil(onb * shareE / (eRate * 4.33) / 50) * 50 : 0, d2 = cRate ? Math.ceil(onb * (1 - shareE) / (cRate * 4.33) / 25) * 25 : 0;
-      sugg.push({ lever: 'ret', hint: fm(retNeedMax) + ' and ' + onb + ' new a month hits the goal', title: 'Charge ' + fm(retNeedMax) + ' and fill every slot (' + onb + ' new / month)', sub: 'Needs about ' + e2.toLocaleString() + ' emails + ' + d2.toLocaleString() + ' dials / wk', canApply: true, apply: () => { setP({ ret: retNeedMax }); this.setState({ revOut: { emails: e2, dials: d2 } }); } });
+      sugg.push({ lever: 'ret', hint: fm(retNeedMax), title: 'Charge ' + fm(retNeedMax) + ' and fill every slot (' + onb + ' new / month)', sub: 'Needs about ' + e2.toLocaleString() + ' emails + ' + d2.toLocaleString() + ' dials / wk', canApply: true, apply: () => { setP({ ret: retNeedMax }); this.setState({ revOut: { emails: e2, dials: d2 } }); } });
     }
     if (!noOut) pushOut();
-    if (!ok && teamNeed && teamNeed > P.team && !noOut && !sugg.length) sugg.push({ lever: 'team', hint: teamNeed + ' people hit the goal', title: 'Grow the team to ' + teamNeed + ' people', sub: 'Only if raising prices isn\'t an option · room for ' + teamNeed * P.perPerson + ' clients', canApply: true, apply: () => setP({ team: teamNeed }) });
+    if (!ok && teamNeed && teamNeed > P.team && !noOut && !sugg.length) sugg.push({ lever: 'team', hint: teamNeed + ' people', title: 'Grow the team to ' + teamNeed + ' people', sub: 'Only if raising prices isn\'t an option · room for ' + teamNeed * P.perPerson + ' clients', canApply: true, apply: () => setP({ team: teamNeed }) });
     const hitM = hitYm;
-    if (!ok && goalDate) sugg.push({ lever: 'by', hint: 'Plan lands ' + goalDate, title: 'Or keep everything and move the goal to ' + goalDate, sub: 'This is where the current plan lands', canApply: true, apply: () => setP({ by: hitM }) });
+    if (!ok && goalDate) sugg.push({ lever: 'by', hint: goalDate, title: 'Or keep everything and move the goal to ' + goalDate, sub: 'This is where the current plan lands', canApply: true, apply: () => setP({ by: hitM }) });
     if (!ok && !sugg.length) sugg.push({ title: 'No single change gets there by ' + ml(BY, true), sub: 'Combine a higher retainer with more outreach, or extend the date', canApply: false, apply: () => {} });
     const draft = S.draft;
     const setD = (o) => this.setState(st => ({ revPlan: { ...(st.revPlan || {}), draft: { ...((st.revPlan || {}).draft || {}), ...o } } }));
@@ -4678,7 +4694,7 @@ class Component extends DCLogic {
       t5GoalY: Y(GOAL).toFixed(1), t5CapY: Y(Math.min(capMrr, ymax * 2)).toFixed(1), t5CapOpacity: showCap && capMrr < ymax ? 1 : 0, t5ShowCapLegend: showCap && capMrr < ymax,
       t5Area: pth(histArr, histStart) + ' L' + X(NOW).toFixed(1) + ' 250 L' + X(histStart).toFixed(1) + ' 250 Z', t5Hist: pth(histArr, histStart),
       t5Scen: curve.line, t5ScenArea: curve.line + ' L1000 250 L0 250 Z',
-      t5CycW: X(Math.min(END, LAG / DAY)).toFixed(1), t5CycOn: LAG / DAY < END ? 1 : 0, t5CycTx: 'Sales cycle · about ' + LAG + ' days',
+      t5CycW: X(Math.min(END, LAGc / DAY)).toFixed(1), t5CycOn: LAGc / DAY < END ? 1 : 0,
       t5AfterX: X(Math.min(left, END)).toFixed(1), t5AfterW: Math.max(0, 1000 - X(Math.min(left, END))).toFixed(1), t5AfterOp: left < END ? 1 : 0,
       t5ViewsOn: viewOpts.length > 1,
       t5Sync: CL ? 'From Clients · ' + CL.n + ' client' + (CL.n === 1 ? '' : 's') + (commAvg ? ' + commission' : '') + (CL.outN ? ' · ' + CL.outN + ' contract' + (CL.outN === 1 ? '' : 's') + ' ran out (' + fm(CL.out) + '), not counted' : '') : (snaps.length ? 'Logged for ' + ml(last.m, true) + (mine && CL0 ? ' · Clients says ' + fm(CL0.mrr) : '') : 'Nothing logged yet'),
@@ -4713,7 +4729,7 @@ class Component extends DCLogic {
             const fun = (ch, cl) => { const r = ST[ch].map(kk => rateOf(ch, kk)), y = r.reduce((a, x) => a * x, 1); const v = [y ? cl / y : 0]; r.forEach(x => v.push(v[v.length - 1] * x)); return { v, r }; };
             /* 1107t: counted from today's date. Deadline within 45 days: totals needed by the deadline; later: a month pace */
             const gapC = Math.ceil(Math.max(0, GOAL - now) / (P.ret || 1) - 1e-6), pipeBy = PIPE.reduce((a, x) => a + (x.d <= DLd ? x.p : 0), 0);
-            const sellD = Math.max(0, DLd - LAG), short = DLd <= 45, needOut = Math.max(0, gapC - pipeBy);
+            const sellD = sellWd, short = DLd <= 45, needOut = Math.max(0, gapC - pipeBy);
             const cnt = short ? Math.ceil(needOut - 1e-6) : perMo, dlDate = (() => { const d = new Date(todayIso + 'T12:00:00'); d.setDate(d.getDate() + DLd); return d; })();
             const dS = (d) => d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }), unit = short ? 'by ' + dS(dlDate) : 'a month';
             const E = fun('email', cnt * sh), C = fun('cold', cnt * (1 - sh));
@@ -4721,10 +4737,10 @@ class Component extends DCLogic {
             const pc = (x) => Math.round(x * 1000) / 10 + '%';
             const rows = [['Outreach', 'emails', 'dials'], ['Replies', 'Pick-ups'], ['Positive replies', 'Owners reached'], ['Intro booked'], ['Intro held'], ['Proposal booked'], ['Proposal held'], ['New clients']];
             const iB = E.v[3] + C.v[3], pB = E.v[5] + C.v[5];
-            const outTx = (() => { const div = short ? 1 : 4.33, r10 = (x) => Math.round(x / div / 10) * 10, w = [sh ? r10(E.v[0]) : 0, sh < 1 ? r10(C.v[0]) : 0]; const o = [w[0] ? w[0].toLocaleString() + ' emails' : '', w[1] ? w[1].toLocaleString() + ' dials' : ''].filter(Boolean).join(' + '); return o ? ' · ' + o + (short ? ' in the next ' + sellD + ' days' : ' a week') : ''; })();
-            const pTx = Math.round(pipeBy * 10) / 10;
+            const outTx = (() => { const div = short ? 1 : 4.33, r10 = (x) => Math.round(x / div / 10) * 10, w = [sh ? r10(E.v[0]) : 0, sh < 1 ? r10(C.v[0]) : 0]; const o = [w[0] ? w[0].toLocaleString() + ' emails' : '', w[1] ? w[1].toLocaleString() + ' dials' : ''].filter(Boolean).join(' + '); return o ? ' · ' + o + (short ? ' in ' + sellD + ' work days' : ' a week') : ''; })();
+            const pTx = Math.round(pipeBy * 10) / 10; let wdLeft = 0; for (let x = 1; x <= DLd; x++) wdLeft += isWd[x];
             return {
-              t5PlanText: now >= GOAL ? '' : tooSoon ? 'A new client takes about ' + LAG + ' days from the first call to a yes, and the deadline is ' + DLd + ' days away. Open pipeline brings about ' + pTx + ' client' + (pTx === 1 ? '' : 's')
+              t5PlanText: now >= GOAL ? '' : tooSoon ? LAG + ' work day cycle, ' + wdLeft + ' work days left · pipeline brings ' + pTx
                 : n(cnt) + ' new client' + (cnt === 1 ? '' : 's') + ' ' + unit + ' · ' + Math.ceil(iB - 1e-6) + ' intro + ' + Math.ceil(pB - 1e-6) + ' proposal calls' + (short ? '' : ' a month') + outTx,
               t5Fun: rows.map((rw, i) => ({
                 label: i === 0 ? 'Outreach' : rw.length > 1 ? rw[0] + ' · ' + rw[1] : rw[0],
@@ -4733,13 +4749,13 @@ class Component extends DCLogic {
                 t: i >= 3 ? n(E.v[i] + C.v[i]) : '', cls: i === 0 ? 'rv-fr top' : i === 7 ? 'rv-fr end' : i === 3 || i === 5 ? 'rv-fr key' : 'rv-fr',
               })),
               t5FunUnit: short ? 'Needed ' + unit : 'A month',
-              t5FunHead: 'Today ' + dS(new Date(todayIso + 'T12:00:00')) + ', deadline ' + dS(dlDate) + ': ' + DLd + ' days. ' + fm(Math.max(0, GOAL - now)) + ' to go ÷ ' + fm(P.ret) + ' retainer = ' + gapC + ' client' + (gapC === 1 ? '' : 's') + (pipeBy >= 0.05 ? ', open pipeline brings about ' + pTx : '') + '. A call takes ' + b2i + ' days to the intro + ' + i2c + ' to the proposal, where the yes counts, so outreach has ' + sellD + ' days' + (short ? '.' : ': ' + perMo + ' new clients a month.') + ' Steps use your ' + (useAct ? 'actual rates' : 'Goals & KPIs') + ', ' + Math.round(sh * 100) + '% email, ' + (100 - Math.round(sh * 100)) + '% cold calls.',
+              t5FunHead: 'Today ' + dS(new Date(todayIso + 'T12:00:00')) + ', deadline ' + dS(dlDate) + ': ' + DLd + ' days, ' + wdLeft + ' work days. ' + fm(Math.max(0, GOAL - now)) + ' to go ÷ ' + fm(P.ret) + ' retainer = ' + gapC + ' client' + (gapC === 1 ? '' : 's') + (pipeBy >= 0.05 ? ', open pipeline brings about ' + pTx : '') + '. A call takes ' + b2i + ' work days to the intro + ' + i2c + ' to the proposal, where the yes counts, so outreach has ' + sellD + ' work days' + (short ? '.' : ': ' + perMo + ' new clients a month.') + ' Steps use your ' + (useAct ? 'actual rates' : 'Goals & KPIs') + ', ' + Math.round(sh * 100) + '% email, ' + (100 - Math.round(sh * 100)) + '% cold calls.',
             };
           })(),
           t5TeamOpen: !!U.team, t5TeamToggle: () => ui({ team: !U.team }),
           /* 1107q: the math behind the plan line, folded under a "How" button */
           t5MathOn: !!U.math && now < GOAL, t5MathToggle: () => ui({ math: !U.math }), t5MathCls: 'rv-how' + (U.math ? ' on' : ''), t5HasMath: now < GOAL,
-          t5TeamSum: np > onb + 0.05 ? 'Full: takes ' + onb + ' new a month, outreach brings ' + Math.ceil(np - 1e-6) : P.team + (P.team === 1 ? ' person' : ' people') + ' · ' + P.perPerson + ' clients each · ' + P.onboard + ' new a month',
+          t5TeamSum: np > onb + 0.05 ? 'At limit: ' + onb + ' new a month' : P.team + (P.team === 1 ? ' person' : ' people') + ' · ' + P.perPerson + ' clients each · ' + P.onboard + ' new a month',
           t5TeamCls: 'rv-tm' + (U.team ? ' on' : '') + (np > onb + 0.05 ? ' full' : ''),
         };
       })(),
@@ -4761,15 +4777,15 @@ class Component extends DCLogic {
         { key: 'emails', label: 'Emails per week', min: 0, max: 3000, step: 50, display: (+P.emails).toLocaleString(), note: '≈ ' + (P.emails * eRate * 4.33).toFixed(1) + ' new clients a month · KPI plan ' + D.emails.toLocaleString(), accent: 'var(--s-blue)' },
         { key: 'dials', label: 'Dials per week', min: 0, max: 3000, step: 25, display: (+P.dials).toLocaleString(), note: '≈ ' + (P.dials * cRate * 4.33).toFixed(1) + ' new clients a month · KPI plan ' + D.dials.toLocaleString(), accent: 'var(--s-orange)' },
         { key: 'ret', label: 'Average retainer', min: 500, max: 10000, step: 100, display: fm(P.ret), note: 'per client per month', accent: 'var(--s-green)' },
-      ].map(x => { const g = sugg.find(q => q.lever === (x.key === 'ret' ? 'ret' : x.key === 'dials' ? 'out' : '-')); return { ...x, hasHint: !!g, hint: g ? g.hint : '', useHint: g ? g.apply : () => {} }; }).map(x => ({ ...x, value: P[x.key], pct: Math.max(0, Math.min(100, (P[x.key] - x.min) / (x.max - x.min) * 100)).toFixed(1) + '%', onChange: (e) => this._revSlide(x.key, +e.target.value), hasInfo: !!x.hasInfo, showInfo: !!x.hasInfo && !!S.info, infoBg: S.info ? 'var(--s-border)' : 'transparent', toggleInfo: () => setP({ info: !S.info }) })),
+      ].map(x => { const g = sugg.find(q => q.lever === (x.key === 'ret' ? 'ret' : 'out')), h = !g ? '' : x.key === 'emails' ? g.chipE : x.key === 'dials' ? g.chipD : g.hint; return { ...x, hasHint: !!h, hint: h, useHint: g ? g.apply : () => {} }; }).map(x => ({ ...x, value: P[x.key], pct: Math.max(0, Math.min(100, (P[x.key] - x.min) / (x.max - x.min) * 100)).toFixed(1) + '%', onChange: (e) => this._revSlide(x.key, +e.target.value), hasInfo: !!x.hasInfo, showInfo: !!x.hasInfo && !!S.info, infoBg: S.info ? 'var(--s-border)' : 'transparent', toggleInfo: () => setP({ info: !S.info }) })),
       t5LifeFromLog: 'Tip: once a client leaves, count the months they stayed and update this.',
       t5Kpis: [{ ch: '✉', color: 'var(--s-blue)', text: kp('email') }, { ch: '☎', color: 'var(--s-orange)', text: kp('cold') }],
       t5Cap: [
         { key: 'team', label: 'People delivering', sub: '', min: 1, max: 10 },
         { key: 'perPerson', label: 'Clients per person', sub: '', min: 2, max: 30 },
         { key: 'onboard', label: 'New clients per person a month', sub: '', min: 0, max: 6 },
-        { key: 'bookDays', label: 'Days from the call to the intro', sub: '', min: 1, max: 14 },
-        { key: 'propDays', label: 'Days from intro to proposal call', sub: '', min: 0, max: 14 },
+        { key: 'bookDays', label: 'Work days from call to intro', sub: '', min: 1, max: 14 },
+        { key: 'propDays', label: 'Work days from intro to proposal', sub: '', min: 0, max: 14 },
       ].map(c => ({ ...c, value: P[c.key], dec: () => setP({ [c.key]: Math.max(c.min, P[c.key] - 1) }), inc: () => setP({ [c.key]: Math.min(c.max, P[c.key] + 1) }) })),
       t5Checks: (() => {
         const newNeed = Math.max(0, Math.ceil(clientsAtGoal - c0 - 1e-6)), total = c0 + newNeed, over = total > cap;
@@ -4798,7 +4814,7 @@ class Component extends DCLogic {
       t5RateNote: useAct ? 'Using your real conversion rates from the last 3 months. Any stage with fewer than 5 data points uses its KPI instead.' : 'Using the KPI % from Goals & KPIs.',
       t5Formula: (() => { const gap = Math.max(0, GOAL - now), pm = gap / left; const t = fm(gap) + ' gap ÷ ' + left + ' month' + (left === 1 ? '' : 's') + ' = ' + fm(pm) + ' a month ÷ ' + fm(P.ret) + ' retainer = ' + (pm / P.ret).toFixed(1) + ' → ' + Math.ceil((pm / P.ret) - 1e-6) + ' new clients a month (rounded up)'; this._revFormula = t; return t; })(),
       t5Diag: diag, t5DiagColor: dc, t5DiagBg: db, t5Sugg: sugg, t5NeedN: nNeed,
-      ...(() => { const t = sugg.find(q => q.lever === 'team'), b = sugg.find(q => q.lever === 'by'); return { t5TeamHint: !!t, t5TeamHintTx: t ? t.hint : '', t5TeamUse: t ? t.apply : () => {}, t5ByHint: !!b, t5ByHintTx: b ? b.hint : '', t5ByUse: b ? b.apply : () => {} }; })(),
+      ...(() => { const t = sugg.find(q => q.lever === 'team'), b = sugg.find(q => q.lever === 'by'); return { t5TeamHint: !!t, t5TeamHintTx: t ? t.hint : '', t5TeamUse: (e) => { if (e && e.stopPropagation) e.stopPropagation(); if (t) t.apply(); }, t5ByHint: !!b, t5ByHintTx: b ? b.hint : '', t5ByUse: b ? b.apply : () => {} }; })(),
     };
   }
 
