@@ -786,7 +786,7 @@ button.ls-nm:hover b{text-decoration:underline;text-underline-offset:3px}
 /* ===== 1107q: lever hints, plan math, MRR log hint ===== */
 .rv-hint{display:flex;align-items:center;gap:8px;margin-top:7px;font-size:11.5px;color:#D9A35B;min-width:0}
 .rv-hint::before{content:"";width:5px;height:5px;border-radius:50%;background:currentColor;flex:none;opacity:.8}
-.rv-hint > em{font-style:normal;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rv-hint > em{font-style:normal;flex:1;min-width:0;line-height:1.4}
 .rv-hint > button{flex:none;border:0;cursor:pointer;font-family:inherit;font-size:11px;font-weight:600;padding:3px 9px;border-radius:999px;background:var(--g-field);color:var(--s-text);box-shadow:inset 0 0 0 1px var(--g-line);transition:background .2s var(--ease),transform .2s var(--spring)}
 .rv-hint > button:hover{background:var(--g-hover,var(--g-pop))}.rv-hint > button:active{transform:scale(.95)}
 .rv-plan .rv-hint{margin:0 0 0 auto}
@@ -810,6 +810,10 @@ button.ls-nm:hover b{text-decoration:underline;text-underline-offset:3px}
 .rv-fr.hd{padding-top:5px;padding-bottom:5px;border-bottom:1px solid var(--g-line);margin-bottom:2px}.rv-fr.hd > b{font-size:11px;color:var(--s-muted)}
 .rv-fr.key > span,.rv-fr.key > b.t{color:var(--s-text);font-weight:600}
 .rv-fr.end{border-top:1px solid var(--g-line);margin-top:2px;padding-top:5px}.rv-fr.end > span,.rv-fr.end > b.t{color:#5DB98B;font-weight:600}
+/* 1107s: sales cycle band and a dot for each client that signs */
+.rv-cyc{fill:var(--s-text);fill-opacity:.03}
+.rv-dot.step{width:6px;height:6px;box-shadow:0 0 0 2px var(--g-pop)}
+.rv-tm > span{white-space:normal;overflow:visible;line-height:1.35}
 @keyframes rvIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
 @media (max-width:860px){.rv-math{grid-template-columns:1fr}}
 @media (prefers-reduced-motion:reduce){.rv-fc,.rv-area,.rv-lbl,.rv-pill,.rv-dot,.rv-hl2,.rv-hdot,.rv-tip{transition:none}}
@@ -1513,6 +1517,7 @@ button.ls-nm:hover b{text-decoration:underline;text-underline-offset:3px}
                 <linearGradient id="t5gOk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5DB98B" stop-opacity="0.26"></stop><stop offset="1" stop-color="#5DB98B" stop-opacity="0"></stop></linearGradient>
                 <linearGradient id="t5gBad" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#D9A35B" stop-opacity="0.24"></stop><stop offset="1" stop-color="#D9A35B" stop-opacity="0"></stop></linearGradient>
               </defs>
+              <rect x="0" y="0" width="{{ t5CycW }}" height="250" class="rv-cyc" opacity="{{ t5CycOn }}"></rect>
               <rect x="{{ t5AfterX }}" y="0" width="{{ t5AfterW }}" height="250" class="rv-after" opacity="{{ t5AfterOp }}"></rect>
               <sc-for list="{{ t5Grid }}" as="g" hint-placeholder-count="0">
                 <line x1="0" y1="{{ g.y }}" x2="1000" y2="{{ g.y }}" class="rv-gl" vector-effect="non-scaling-stroke"></line>
@@ -4455,19 +4460,48 @@ class Component extends DCLogic {
     const left = Math.max(1, ymDiff(todayM, BY));
     const newOf = (e, d) => (e * eRate + d * cRate) * 4.33;
     const cap = P.team * P.perPerson, onb = P.team * P.onboard;
-    const sim = (np, ret, life, capC, capN, n = 72) => {
-      const ch = 0; let m = now, c = c0; const M = [m], C = [c];
-      for (let i = 1; i <= n; i++) { m *= 1 - ch; c *= 1 - ch; let a = np; if (capC != null) a = Math.max(0, Math.min(a, capN, capC - c)); m += a * ret; c += a; M.push(m); C.push(c); }
-      return { M, C };
+    /* 1107s: day by day sales process. New outreach only closes after the sales cycle (outreach > intro > proposal > close),
+       deals already in the pipeline close first with their KPI odds, and MRR steps up by one retainer each time a client signs */
+    const DAY = 30.44, todayIso = this._todayIso(), dd = (a, b) => Math.round((new Date(b + 'T12:00:00') - new Date(a + 'T12:00:00')) / 864e5);
+    const med = (arr, fb) => { const a = arr.filter(x => x > 0 && x < 365).sort((x, y) => x - y); return a.length >= 2 ? a[Math.floor(a.length / 2)] : fb; };
+    const allL = []; Object.values(s.crmData || {}).forEach(rd => (rd.pipeline || []).forEach(l => allL.push(l)));
+    const i2c = med(allL.filter(l => l.closedWonDate && l.discDate).map(l => dd(l.discDate.slice(0, 10), l.closedWonDate.slice(0, 10))), 21);
+    const b2i = med(allL.filter(l => l.discBookedOn && l.discDate).map(l => dd(l.discBookedOn.slice(0, 10), l.discDate.slice(0, 10))), 7);
+    const LAG = 3 + b2i + i2c;
+    const PIPE = [];
+    allL.forEach(l => {
+      const st = l.pipelineStage || l.dealStage || '', ch = this._chanOf(l), r = (kk) => rateOf(ch, kk), ahead = (d) => { const x = d ? dd(todayIso, String(d).slice(0, 10)) : 0; return Math.max(1, x); };
+      if (st === 'Disc Call Booked') PIPE.push({ d: ahead(l.discDate) + i2c, p: r('ins') * r('i2p') * r('pns') * r('pclose') });
+      else if (st === 'Sales Call Being Booked') PIPE.push({ d: Math.round(i2c * 0.6), p: r('i2p') * r('pns') * r('pclose') });
+      else if (st === 'Sales Call Booked') PIPE.push({ d: ahead(l.nextStepDate) + 5, p: r('pns') * r('pclose') });
+      else if (st === 'In Negotiation') PIPE.push({ d: 7, p: r('pclose') });
+    });
+    const pipeN = PIPE.reduce((a, x) => a + x.p, 0);
+    const sim = (np, ret, life, capC, capN, n = 72, withDays) => {
+      const N = Math.round(n * DAY), add = new Float64Array(N + 2), perDay = np / DAY;
+      PIPE.forEach(x => { if (x.d <= N) add[x.d] += x.p; });
+      let m = now, c = c0, acc = 0, bk = 0, inB = 0;
+      const M = [m], C = [c], Md = withDays ? [m] : null, Cd = withDays ? [c] : null;
+      for (let d = 1; d <= N; d++) {
+        acc += (d >= LAG ? perDay : 0) + add[d];
+        const b = Math.floor(d / DAY); if (b !== bk) { bk = b; inB = 0; }
+        while (acc >= 1 - 1e-9) { if (capC != null && (c >= capC - 1e-9 || inB >= capN)) { acc = Math.min(acc, 1); break; } acc -= 1; c++; inB++; m += ret; }
+        if (withDays) { Md.push(m); Cd.push(c); }
+        const i = Math.round(d / DAY); if (i > M.length - 1 && Math.abs(d - i * DAY) < 0.5) { M.push(m); C.push(c); }
+      }
+      while (M.length < n + 1) { M.push(m); C.push(c); }
+      return { M, C, Md, Cd };
     };
     const np = newOf(P.emails, P.dials);
-    const plan = sim(np, P.ret, P.life, cap, onb), free = sim(np, P.ret, P.life, null, null);
+    const plan = sim(np, P.ret, P.life, cap, onb, 72, true), free = sim(np, P.ret, P.life, null, null);
     const hitIn = (M) => M.findIndex(v => v >= GOAL);
     const hit = hitIn(plan.M), ok = hit >= 0 && hit <= left;
     const atEnd = plan.M[left];
     const limitedBy = free.M[left] - atEnd > 500 ? (plan.C[left] >= cap - 0.5 ? 'team size' : 'onboarding') : 'outreach';
     const bs = (fn, lo, hi) => { for (let i = 0; i < 40; i++) { const mid = (lo + hi) / 2; fn(mid) ? hi = mid : lo = mid; } return hi; };
-    const nNeed = bs(n => sim(n, P.ret, P.life, null, null).M[left] >= GOAL, 0, 40);
+    const sellMo = Math.max(0, (left * DAY - LAG) / DAY);
+    const nNeed0 = bs(n => sim(n, P.ret, P.life, null, null, left + 1).M[left] >= GOAL, 0, 60), tooSoon = nNeed0 >= 59.9 || (sellMo < 0.5 && nNeed0 > 0.01);
+    const nNeed = tooSoon ? Math.max(0, GOAL - now) / (P.ret || 1) / Math.max(1, left) : nNeed0;
     this._revNeed = nNeed;
     const q = 1;
     const clientsAtGoal = Math.max(0, c0 * q + (GOAL - now * q) / P.ret);
@@ -4496,16 +4530,13 @@ class Component extends DCLogic {
     this._revYmax = ymax; this._revEnd = END;
     const ymin = Math.max(0, Math.floor(lo0 * 0.6 / step) * step);
     const X = (i) => 1000 * i / END, Y = (v) => 250 - 236 * (v - ymin) / (ymax - ymin);
-    /* 1107p: the forecast is drawn from 61 points on a smooth monotone curve, so the line glides when anything changes */
+    /* 1107s: the forecast follows the day by day sim: flat while the sales cycle runs, then a step up for each client that signs.
+       Always 301 points, so the line still glides when a lever moves */
     const curve = (() => {
-      const A = plan.M.slice(0, END + 1), n = A.length, sl = [], m = [];
-      for (let i = 0; i < n - 1; i++) sl.push(A[i + 1] - A[i]);
-      m.push(sl[0] || 0);
-      for (let i = 1; i < n - 1; i++) m.push(sl[i - 1] * sl[i] <= 0 ? 0 : 2 / (1 / sl[i - 1] + 1 / sl[i]));
-      m.push(sl[n - 2] || 0);
-      const at = (t) => { const i = Math.min(n - 2, Math.floor(t)), u = t - i, u2 = u * u, u3 = u2 * u; return (2 * u3 - 3 * u2 + 1) * A[i] + (u3 - 2 * u2 + u) * m[i] + (-2 * u3 + 3 * u2) * A[i + 1] + (u3 - u2) * m[i + 1]; };
-      const N = 60, pts = Array.from({ length: N + 1 }, (_, j) => { const t = END * j / N; return [1000 * j / N, Y(at(t))]; });
-      return { at, line: pts.map((q, j) => (j ? 'L' : 'M') + q[0].toFixed(1) + ' ' + q[1].toFixed(1)).join(' ') };
+      const Md = plan.Md, at = (t) => Md[Math.max(0, Math.min(Md.length - 1, Math.round(t * DAY)))];
+      const N = 300, line = Array.from({ length: N + 1 }, (_, j) => (j ? 'L' : 'M') + (1000 * j / N).toFixed(1) + ' ' + Y(at(END * j / N)).toFixed(1)).join(' ');
+      const steps = []; for (let d = 1; d < Md.length && d <= END * DAY; d++) if (Md[d] > Md[d - 1]) steps.push(d);
+      return { at, line, steps };
     })();
     const pth = (arr, off = 0) => {
       const p = arr.map((v, i) => [X(i + off), Y(v)]), n = p.length;
@@ -4562,8 +4593,10 @@ class Component extends DCLogic {
     if (left <= END && left > 0) L(X(left), 266, 'Deadline ' + (dayTicks ? dTxt(dAt(left)) : ml(BY)), 'var(--s-text)', left === END ? 'translate(-100%,-50%)' : 'translate(-50%,-50%)', { w: 600 });
     Dt(X(NOW), Y(now), 'now');
     Pl(X(NOW), Y(now), 'Today ' + k(now), 'now', 'translate(12px, 8px)');
-    const tHit = (() => { const i = hitIn(plan.M); if (i <= 0) return -1; let a = i - 1, b = i; for (let j = 0; j < 30; j++) { const mid = (a + b) / 2; curve.at(mid) >= GOAL ? b = mid : a = mid; } return b; })();
-    if (tHit > 0 && tHit <= END) { Dt(X(tHit), Y(GOAL), tone + ' ring'); Pl(X(tHit), Y(GOAL), 'Goal ' + (ok ? 'hit ' : 'hit late ') + ml(ymAdd(todayM, hit), true), tone, side(X(tHit), true)); }
+    if (LAG / DAY < END) L(X(LAG / DAY) / 2, 12, 'Sales cycle · ' + LAG + ' days', 'var(--s-faint)', 'translate(-50%, -50%)');
+    curve.steps.slice(0, 40).forEach(d => Dt(X(d / DAY), Y(plan.Md[d]), 'step ' + tone));
+    const dHit = plan.Md.findIndex(v => v >= GOAL), tHit = dHit > 0 ? dHit / DAY : -1;
+    if (tHit > 0 && tHit <= END) { Dt(X(tHit), Y(plan.Md[dHit]), tone + ' ring'); Pl(X(tHit), Y(plan.Md[dHit]), 'Goal ' + (ok ? 'hit ' : 'hit late ') + dTxt(dAt(tHit)), tone, side(X(tHit), true)); }
     if (!ok && left <= END && left > 0 && !(tHit > 0 && tHit <= END && Math.abs(X(tHit) - X(left)) < 180)) { const v = plan.M[left]; Dt(X(left), Y(v), 'bad'); Pl(X(left), Y(v), k(v) + ' by deadline', 'bad soft', side(X(left), false)); }
     // result
     let res, resSub;
@@ -4588,7 +4621,7 @@ class Component extends DCLogic {
     if (capOK && (eRate || cRate)) {
       const sE = !eRate ? 0 : !cRate ? 1 : noOut ? 0.5 : shareE;
       const n2 = bs(n => sim(n, P.ret, P.life, cap, onb).M[left] >= GOAL, 0, 40);
-      outE = eRate ? Math.ceil(n2 * sE / (eRate * 4.33) / 50) * 50 : 0; outD = cRate ? Math.ceil(n2 * (1 - sE) / (cRate * 4.33) / 25) * 25 : 0;
+      if (n2 < 39.9 && !tooSoon) outE = eRate ? Math.ceil(n2 * sE / (eRate * 4.33) / 50) * 50 : 0; outD = cRate ? Math.ceil(n2 * (1 - sE) / (cRate * 4.33) / 25) * 25 : 0;
     }
     let diag, dc = 'var(--s-orange)', db = 'rgba(224,138,90,0.08)';
     if (ok) { diag = 'This plan works. It fits your team and reaches the goal by ' + ml(ymAdd(todayM, hit), true) + '.'; dc = 'var(--s-green)'; db = 'rgba(62,207,135,0.08)'; }
@@ -4640,6 +4673,7 @@ class Component extends DCLogic {
       t5GoalY: Y(GOAL).toFixed(1), t5CapY: Y(Math.min(capMrr, ymax * 2)).toFixed(1), t5CapOpacity: showCap && capMrr < ymax ? 1 : 0, t5ShowCapLegend: showCap && capMrr < ymax,
       t5Area: pth(histArr, histStart) + ' L' + X(NOW).toFixed(1) + ' 250 L' + X(histStart).toFixed(1) + ' 250 Z', t5Hist: pth(histArr, histStart),
       t5Scen: curve.line, t5ScenArea: curve.line + ' L1000 250 L0 250 Z',
+      t5CycW: X(Math.min(END, LAG / DAY)).toFixed(1), t5CycOn: LAG / DAY < END ? 1 : 0, t5CycTx: 'Sales cycle · about ' + LAG + ' days',
       t5AfterX: X(Math.min(left, END)).toFixed(1), t5AfterW: Math.max(0, 1000 - X(Math.min(left, END))).toFixed(1), t5AfterOp: left < END ? 1 : 0,
       t5ViewsOn: viewOpts.length > 1,
       t5Sync: CL ? 'From Clients · ' + CL.n + ' client' + (CL.n === 1 ? '' : 's') + (commAvg ? ' + commission' : '') + (CL.outN ? ' · ' + CL.outN + ' contract' + (CL.outN === 1 ? '' : 's') + ' ran out (' + fm(CL.out) + '), not counted' : '') : (snaps.length ? 'Logged for ' + ml(last.m, true) + (mine && CL0 ? ' · Clients says ' + fm(CL0.mrr) : '') : 'Nothing logged yet'),
@@ -4656,7 +4690,7 @@ class Component extends DCLogic {
         const yr = U.yr || +BY.slice(0, 4), MS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
         const perMo = Math.ceil(nNeed - 1e-6), newNeed = Math.max(0, Math.ceil(clientsAtGoal - c0 - 1e-6)), over = c0 + newNeed > cap;
         const calls = Math.ceil(nNeed / (showClose || 0.14) - 1e-6), eW = Math.round(needE / 10) * 10, dW = Math.round(needD / 10) * 10;
-        const [pt, pv] = now >= GOAL ? ['ok', 'Goal already reached'] : over ? ['bad', 'More clients than the team can look after'] : perMo > onb ? ['bad', 'More new clients a month than the team can take on'] : np + 0.05 < nNeed ? ['warn', 'Outreach falls short'] : ['ok', 'Fits the team and your outreach'];
+        const [pt, pv] = now >= GOAL ? ['ok', 'Goal already reached'] : tooSoon ? ['bad', 'Too soon for new outreach'] : over ? ['bad', 'More clients than the team can look after'] : perMo > onb ? ['bad', 'More new clients a month than the team can take on'] : np + 0.05 < nNeed ? ['warn', 'Outreach falls short'] : ['ok', 'Fits the team and your outreach'];
         const out = [eW ? eW.toLocaleString() + ' emails' : '', dW ? dW.toLocaleString() + ' dials' : ''].filter(Boolean).join(' + ');
         return {
           t5GoalTxt: fm(GOAL), t5ByTxt: ml(BY, true),
@@ -4678,14 +4712,14 @@ class Component extends DCLogic {
             const rows = [['Outreach', 'emails', 'dials'], ['Replies', 'Pick-ups'], ['Positive replies', 'Owners reached'], ['Intro booked'], ['Intro held'], ['Proposal booked'], ['Proposal held'], ['New clients']];
             const iB = E.v[3] + C.v[3], pB = E.v[5] + C.v[5];
             return {
-              t5PlanText: now >= GOAL ? '' : perMo + ' new client' + (perMo === 1 ? '' : 's') + ' · ' + Math.ceil(iB - 1e-6) + ' intro + ' + Math.ceil(pB - 1e-6) + ' proposal calls a month' + (() => { const w = [sh ? Math.round(E.v[0] / 4.33 / 10) * 10 : 0, sh < 1 ? Math.round(C.v[0] / 4.33 / 10) * 10 : 0]; const o = [w[0] ? w[0].toLocaleString() + ' emails' : '', w[1] ? w[1].toLocaleString() + ' dials' : ''].filter(Boolean).join(' + '); return o ? ' · ' + o + ' a week' : ''; })(),
+              t5PlanText: now >= GOAL ? '' : tooSoon ? 'A new client takes about ' + LAG + ' days from first outreach to signing, and the deadline is ' + dd(todayIso, (() => { const d = new Date(todayIso + 'T12:00:00'); d.setMonth(d.getMonth() + left); return d.toISOString().slice(0, 10); })()) + ' days away. Open pipeline brings about ' + (Math.round(pipeN * 10) / 10) + ' client' + (Math.round(pipeN * 10) === 10 ? '' : 's') : perMo + ' new client' + (perMo === 1 ? '' : 's') + ' · ' + Math.ceil(iB - 1e-6) + ' intro + ' + Math.ceil(pB - 1e-6) + ' proposal calls a month' + (() => { const w = [sh ? Math.round(E.v[0] / 4.33 / 10) * 10 : 0, sh < 1 ? Math.round(C.v[0] / 4.33 / 10) * 10 : 0]; const o = [w[0] ? w[0].toLocaleString() + ' emails' : '', w[1] ? w[1].toLocaleString() + ' dials' : ''].filter(Boolean).join(' + '); return o ? ' · ' + o + ' a week' : ''; })(),
               t5Fun: rows.map((rw, i) => ({
                 label: i === 0 ? 'Outreach a month' : rw.length > 1 ? rw[0] + ' · ' + rw[1] : rw[0],
                 e: sh ? n(E.v[i]) : '–', er: i && sh ? pc(E.r[i - 1]) : '',
                 c: sh < 1 ? n(C.v[i]) : '–', cr: i && sh < 1 ? pc(C.r[i - 1]) : '',
                 t: i >= 3 ? n(E.v[i] + C.v[i]) : '', cls: i === 0 ? 'rv-fr top' : i === 7 ? 'rv-fr end' : i === 3 || i === 5 ? 'rv-fr key' : 'rv-fr',
               })),
-              t5FunHead: fm(Math.max(0, GOAL - now)) + ' to go ÷ ' + left + ' month' + (left === 1 ? '' : 's') + ' ÷ ' + fm(P.ret) + ' retainer = ' + (Math.max(0, GOAL - now) / left / (P.ret || 1)).toFixed(1) + ' → ' + perMo + ' new clients a month. Worked back through your ' + (useAct ? 'actual rates' : 'Goals & KPIs') + ', split ' + Math.round(sh * 100) + '% email, ' + (100 - Math.round(sh * 100)) + '% cold calls.',
+              t5FunHead: fm(Math.max(0, GOAL - now)) + ' to go ÷ ' + fm(P.ret) + ' retainer = ' + Math.ceil(Math.max(0, GOAL - now) / (P.ret || 1) - 1e-6) + ' clients. ' + (pipeN >= 0.05 ? 'Open pipeline brings about ' + (Math.round(pipeN * 10) / 10) + '. ' : '') + 'A new client takes about ' + LAG + ' days from outreach to signing' + (tooSoon ? ', so outreach started today lands after the deadline; per month needed: ' : ', so outreach has ' + sellMo.toFixed(1) + ' month' + (sellMo >= 0.95 && sellMo < 1.05 ? '' : 's') + ' to close the rest: ') + perMo + ' new clients a month. Worked back through your ' + (useAct ? 'actual rates' : 'Goals & KPIs') + ', split ' + Math.round(sh * 100) + '% email, ' + (100 - Math.round(sh * 100)) + '% cold calls.',
             };
           })(),
           t5TeamOpen: !!U.team, t5TeamToggle: () => ui({ team: !U.team }),
@@ -4699,7 +4733,7 @@ class Component extends DCLogic {
         const h = this._revHover;
         const on = h != null && h >= 0 && h <= END;
         /* 1107q: hover follows the line smoothly and names the day */
-        const i = on ? h : 0, v = curve.at(i), kk = Math.min(END - 1, Math.floor(i)), c = (plan.C[kk] || 0) + ((plan.C[kk + 1] || 0) - (plan.C[kk] || 0)) * (i - kk);
+        const i = on ? h : 0, v = curve.at(i), c = plan.Cd[Math.max(0, Math.min(plan.Cd.length - 1, Math.round(i * DAY)))];
         return {
           t5Move: (e) => { const r = e.currentTarget.getBoundingClientRect(); const idx = Math.round(Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * END * 60) / 60; if (idx !== this._revHover) { this._revHover = idx; this._revRaf(); } },
           t5Leave: () => { this._revHover = null; this._revRaf(); },
