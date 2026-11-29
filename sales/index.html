@@ -778,7 +778,7 @@ button.ls-nm:hover b{text-decoration:underline;text-underline-offset:3px}
 .rv-pill.ok{background:var(--g-pop);color:#5DB98B;box-shadow:inset 0 0 0 1px rgba(93,185,139,.35),0 3px 10px -4px rgba(0,0,0,.3)}
 .rv-pill.bad{background:var(--g-pop);color:#D9A35B;box-shadow:inset 0 0 0 1px rgba(217,163,91,.35),0 3px 10px -4px rgba(0,0,0,.3)}
 .rv-pill.bad.soft{box-shadow:inset 0 0 0 1px var(--g-line),0 3px 10px -4px rgba(0,0,0,.3)}
-.rv-hl2,.rv-hdot,.rv-tip{transition:left .14s var(--ease),top .14s var(--ease),transform .14s var(--ease)}
+.rv-hl2,.rv-hdot,.rv-tip{transition:left .06s linear,top .06s linear,transform .2s var(--ease)}
 .rv-tm.full > span{color:#D9A35B}
 .rv-note{border-top:0;padding-top:4px}
 .rv-plot.bad + .rv-legend .f::before{background:#D9A35B}
@@ -798,6 +798,18 @@ button.ls-nm:hover b{text-decoration:underline;text-underline-offset:3px}
 .rv-mr b{display:block;font-size:12.5px;font-weight:600;color:var(--s-text);margin-bottom:2px}
 .rv-mr span{display:block;font-size:11.5px;line-height:1.45;color:var(--s-muted)}
 .rv-dh{font-size:11.5px;color:var(--s-muted);margin:2px 0 4px;line-height:1.45}.rv-dh:empty{display:none}
+/* 1107q: KPI funnel table under How? */
+.rv-math{display:block!important;margin-top:4px}
+.rv-mh{font-size:11.5px;color:var(--s-muted);margin-bottom:8px;line-height:1.45}
+.rv-ft{border-radius:12px;background:var(--g-field);box-shadow:inset 0 0 0 1px var(--g-line);padding:4px 0;max-width:640px}
+.rv-fr{display:grid;grid-template-columns:minmax(130px,1.5fr) 1fr 1fr 70px;gap:8px;align-items:baseline;padding:3px 12px;font-size:12px;font-variant-numeric:tabular-nums}
+.rv-fr > span{color:var(--s-muted)}
+.rv-fr > b{font-weight:600;color:var(--s-text);text-align:right}
+.rv-fr > b em{font-style:normal;font-weight:400;font-size:10.5px;color:var(--s-faint);margin-left:5px}
+.rv-fr > b.t{color:var(--s-text2)}
+.rv-fr.hd{padding-top:5px;padding-bottom:5px;border-bottom:1px solid var(--g-line);margin-bottom:2px}.rv-fr.hd > b{font-size:11px;color:var(--s-muted)}
+.rv-fr.key > span,.rv-fr.key > b.t{color:var(--s-text);font-weight:600}
+.rv-fr.end{border-top:1px solid var(--g-line);margin-top:2px;padding-top:5px}.rv-fr.end > span,.rv-fr.end > b.t{color:#5DB98B;font-weight:600}
 @keyframes rvIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
 @media (max-width:860px){.rv-math{grid-template-columns:1fr}}
 @media (prefers-reduced-motion:reduce){.rv-fc,.rv-area,.rv-lbl,.rv-pill,.rv-dot,.rv-hl2,.rv-hdot,.rv-tip{transition:none}}
@@ -1453,7 +1465,13 @@ button.ls-nm:hover b{text-decoration:underline;text-underline-offset:3px}
         <sc-if value="{{ t5ByHint }}" hint-placeholder-val="{{ false }}"><span class="rv-hint"><em>{{ t5ByHintTx }}</em><button onClick="{{ t5ByUse }}">Use as deadline</button></span></sc-if>
       </div>
       <sc-if value="{{ t5MathOn }}" hint-placeholder-val="{{ false }}">
-        <div class="rv-math"><sc-for list="{{ t5Math }}" as="mt" hint-placeholder-count="3"><div class="rv-mr"><i>{{ mt.n }}</i><div><b>{{ mt.k }}</b><span>{{ mt.v }}</span></div></div></sc-for></div>
+        <div class="rv-math">
+          <div class="rv-mh">{{ t5FunHead }}</div>
+          <div class="rv-ft">
+            <div class="rv-fr hd"><span></span><b>Email</b><b>Cold calls</b><b>Total</b></div>
+            <sc-for list="{{ t5Fun }}" as="fr" hint-placeholder-count="8"><div class="{{ fr.cls }}"><span>{{ fr.label }}</span><b>{{ fr.e }}<em>{{ fr.er }}</em></b><b>{{ fr.c }}<em>{{ fr.cr }}</em></b><b class="t">{{ fr.t }}</b></div></sc-for>
+          </div>
+        </div>
       </sc-if>
     </div>
 
@@ -4513,7 +4531,23 @@ class Component extends DCLogic {
     const maxLabels = Math.max(3, Math.floor(chartW / 70));
     const every = [1, 2, 3, 4, 6, 12].find(e => END / e <= maxLabels) || 12;
     const monthTicks = [];
-    for (let i = 0; i <= END; i++) {
+    /* 1107q: point i is today + i months; short ranges get day ticks (1, 8, 15, 22 or 1 and 15 of each month) */
+    const T0 = new Date(this._todayIso() + 'T12:00:00');
+    const addMo = (n) => { const d = new Date(T0); d.setMonth(d.getMonth() + n); return d; };
+    const dAt = (t) => { const kk = Math.floor(t), a = addMo(kk), b = addMo(kk + 1); return new Date(+a + (t - kk) * (b - a)); };
+    const tOf = (d) => { let kk = 0; while (kk < END + 1 && addMo(kk + 1) <= d) kk++; const a = addMo(kk), b = addMo(kk + 1); return kk + (d - a) / (b - a); };
+    const dTxt = (d, y) => d.toLocaleDateString('en-GB', y ? { day: 'numeric', month: 'short', year: 'numeric' } : { day: 'numeric', month: 'short' });
+    const dayTicks = END <= 2 ? [1, 8, 15, 22] : END <= 4 ? [1, 15] : null;
+    if (dayTicks) {
+      L(0, 266, dTxt(T0), 'var(--s-faint)', 'translate(0,-50%)');
+      const end = addMo(END);
+      for (let d = new Date(T0.getFullYear(), T0.getMonth(), 1, 12); d <= end; d.setMonth(d.getMonth() + 1)) dayTicks.forEach(dd => {
+        const x = new Date(d.getFullYear(), d.getMonth(), dd, 12), t = tOf(x);
+        if (t < 0.12 || t > END - 0.02 || (left <= END && Math.abs(X(t) - X(left)) < 70)) return;
+        L(X(t), 266, dd === 1 ? x.toLocaleDateString('en-GB', { month: 'short' }) : String(dd), dd === 1 ? 'var(--s-muted)' : 'var(--s-faint)', 'translate(-50%,-50%)', { w: dd === 1 ? 600 : 400 });
+      });
+    }
+    for (let i = 0; !dayTicks && i <= END; i++) {
       const ym = ymAdd(start, i), [yy, mm] = ym.split('-').map(Number);
       if (!(i === 0 || i === END || i % every === 0) || (i === END && END % every && END - Math.floor(END / every) * every < every / 2)) continue;
       const txt = new Date(yy, mm - 1, 1).toLocaleDateString('en-GB', { month: 'short' }) + (mm === 1 || i === 0 ? ' ' + String(yy).slice(2) : '');
@@ -4525,7 +4559,7 @@ class Component extends DCLogic {
     const tone = ok ? 'ok' : 'bad';
     const side = (x, up) => x > 760 ? 'translate(calc(-100% - 12px), ' + (up ? 'calc(-100% - 8px))' : '8px)') : 'translate(12px, ' + (up ? 'calc(-100% - 8px))' : '8px)');
     L(1000, Y(GOAL), 'Goal ' + k(GOAL), '#5DB98B', 'translate(10px, -50%)', { w: 600 });
-    if (left <= END && left > 0) L(X(left), 266, 'Deadline ' + ml(BY), 'var(--s-text)', left === END ? 'translate(-100%,-50%)' : 'translate(-50%,-50%)', { w: 600 });
+    if (left <= END && left > 0) L(X(left), 266, 'Deadline ' + (dayTicks ? dTxt(dAt(left)) : ml(BY)), 'var(--s-text)', left === END ? 'translate(-100%,-50%)' : 'translate(-50%,-50%)', { w: 600 });
     Dt(X(NOW), Y(now), 'now');
     Pl(X(NOW), Y(now), 'Today ' + k(now), 'now', 'translate(12px, 8px)');
     const tHit = (() => { const i = hitIn(plan.M); if (i <= 0) return -1; let a = i - 1, b = i; for (let j = 0; j < 30; j++) { const mid = (a + b) / 2; curve.at(mid) >= GOAL ? b = mid : a = mid; } return b; })();
@@ -4633,20 +4667,30 @@ class Component extends DCLogic {
           t5Yr: yr, t5YrPrev: () => ui({ yr: Math.max(+todayM.slice(0, 4), yr - 1) }), t5YrNext: () => ui({ yr: yr + 1 }),
           t5Months: MS.map((m, i) => { const ym = yr + '-' + String(i + 1).padStart(2, '0'), past = ym <= todayM; return { label: m, cls: (ym === BY ? 'on' : '') + (past ? ' off' : ''), pick: () => { if (past) return; setP({ by: ym }); ui({ pick: null }); } }; }),
           t5PlanTone: 'rv-plan ' + pt, t5PlanVerdict: pv,
-          t5PlanText: now >= GOAL ? '' : perMo + ' new client' + (perMo === 1 ? '' : 's') + ' a month · about ' + calls + ' booked calls a month' + (out ? ' · ' + out + ' a week' : ''),
+          ...(() => {
+            /* 1107q: work back from new clients a month through every Goals & KPIs step, per channel */
+            const sh = eRate && cRate ? shareE : eRate ? 1 : 0;
+            const ST = { email: ['reply', 'prr', 'prtbr', 'ins', 'i2p', 'pns', 'pclose'], cold: ['pickup', 'owner', 'book', 'ins', 'i2p', 'pns', 'pclose'] };
+            const fun = (ch, cl) => { const r = ST[ch].map(kk => rateOf(ch, kk)), y = r.reduce((a, x) => a * x, 1); const v = [y ? cl / y : 0]; r.forEach(x => v.push(v[v.length - 1] * x)); return { v, r }; };
+            const E = fun('email', perMo * sh), C = fun('cold', perMo * (1 - sh));
+            const n = (x) => x >= 100 ? Math.round(x).toLocaleString() : x >= 10 ? String(Math.round(x)) : (Math.round(x * 10) / 10).toString();
+            const pc = (x) => Math.round(x * 1000) / 10 + '%';
+            const rows = [['Outreach', 'emails', 'dials'], ['Replies', 'Pick-ups'], ['Positive replies', 'Owners reached'], ['Intro booked'], ['Intro held'], ['Proposal booked'], ['Proposal held'], ['New clients']];
+            const iB = E.v[3] + C.v[3], pB = E.v[5] + C.v[5];
+            return {
+              t5PlanText: now >= GOAL ? '' : perMo + ' new client' + (perMo === 1 ? '' : 's') + ' · ' + Math.ceil(iB - 1e-6) + ' intro + ' + Math.ceil(pB - 1e-6) + ' proposal calls a month' + (() => { const w = [sh ? Math.round(E.v[0] / 4.33 / 10) * 10 : 0, sh < 1 ? Math.round(C.v[0] / 4.33 / 10) * 10 : 0]; const o = [w[0] ? w[0].toLocaleString() + ' emails' : '', w[1] ? w[1].toLocaleString() + ' dials' : ''].filter(Boolean).join(' + '); return o ? ' · ' + o + ' a week' : ''; })(),
+              t5Fun: rows.map((rw, i) => ({
+                label: i === 0 ? 'Outreach a month' : rw.length > 1 ? rw[0] + ' · ' + rw[1] : rw[0],
+                e: sh ? n(E.v[i]) : '–', er: i && sh ? pc(E.r[i - 1]) : '',
+                c: sh < 1 ? n(C.v[i]) : '–', cr: i && sh < 1 ? pc(C.r[i - 1]) : '',
+                t: i >= 3 ? n(E.v[i] + C.v[i]) : '', cls: i === 0 ? 'rv-fr top' : i === 7 ? 'rv-fr end' : i === 3 || i === 5 ? 'rv-fr key' : 'rv-fr',
+              })),
+              t5FunHead: fm(Math.max(0, GOAL - now)) + ' to go ÷ ' + left + ' month' + (left === 1 ? '' : 's') + ' ÷ ' + fm(P.ret) + ' retainer = ' + (Math.max(0, GOAL - now) / left / (P.ret || 1)).toFixed(1) + ' → ' + perMo + ' new clients a month. Worked back through your ' + (useAct ? 'actual rates' : 'Goals & KPIs') + ', split ' + Math.round(sh * 100) + '% email, ' + (100 - Math.round(sh * 100)) + '% cold calls.',
+            };
+          })(),
           t5TeamOpen: !!U.team, t5TeamToggle: () => ui({ team: !U.team }),
           /* 1107q: the math behind the plan line, folded under a "How" button */
           t5MathOn: !!U.math && now < GOAL, t5MathToggle: () => ui({ math: !U.math }), t5MathCls: 'rv-how' + (U.math ? ' on' : ''), t5HasMath: now < GOAL,
-          t5Math: (() => {
-            const gap = Math.max(0, GOAL - now), raw = gap / left / (P.ret || 1), oneIn = showClose ? Math.round(1 / showClose) : 0;
-            const perE = eRate ? Math.round(1 / eRate) : 0, perD = cRate ? Math.round(1 / cRate) : 0, sh = Math.round(shareE * 100);
-            const mo = left + ' month' + (left === 1 ? '' : 's');
-            return [
-              { n: '1', k: perMo + ' new clients a month', v: fm(gap) + ' to go ÷ ' + mo + ' left ÷ ' + fm(P.ret) + ' average retainer = ' + raw.toFixed(1) + ', rounded up' },
-              { n: '2', k: 'about ' + calls + ' booked calls a month', v: 'About 1 in ' + oneIn + ' booked calls becomes a client (your show-up, proposal and close KPIs), so ' + perMo + ' × ' + oneIn },
-              { n: '3', k: out ? out + ' a week' : 'outreach', v: (perE ? '1 client takes about ' + perE.toLocaleString() + ' emails' : '') + (perE && perD ? ' or ' : perD ? '1 client takes about ' : '') + (perD ? perD.toLocaleString() + ' dials' : '') + '. Split like your levers (' + sh + '% of clients from email, ' + (100 - sh) + '% from dials), spread over 4.33 weeks a month' },
-            ];
-          })(),
           t5TeamSum: np > onb + 0.05 ? 'Full: takes ' + onb + ' new a month, outreach brings ' + Math.ceil(np - 1e-6) : P.team + (P.team === 1 ? ' person' : ' people') + ' · ' + P.perPerson + ' clients each · ' + P.onboard + ' new a month',
           t5TeamCls: 'rv-tm' + (U.team ? ' on' : '') + (np > onb + 0.05 ? ' full' : ''),
         };
@@ -4654,13 +4698,14 @@ class Component extends DCLogic {
       ...(() => {
         const h = this._revHover;
         const on = h != null && h >= 0 && h <= END;
-        const i = on ? h : 0, v = plan.M[i] || 0, c = plan.C[i] || 0; /* 1107p */
+        /* 1107q: hover follows the line smoothly and names the day */
+        const i = on ? h : 0, v = curve.at(i), kk = Math.min(END - 1, Math.floor(i)), c = (plan.C[kk] || 0) + ((plan.C[kk + 1] || 0) - (plan.C[kk] || 0)) * (i - kk);
         return {
-          t5Move: (e) => { const r = e.currentTarget.getBoundingClientRect(); const idx = Math.round(Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * END); if (idx !== this._revHover) { this._revHover = idx; this._revRaf(); } },
+          t5Move: (e) => { const r = e.currentTarget.getBoundingClientRect(); const idx = Math.round(Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * END * 60) / 60; if (idx !== this._revHover) { this._revHover = idx; this._revRaf(); } },
           t5Leave: () => { this._revHover = null; this._revRaf(); },
           t5HovOn: on, t5HovX: pct(X(i)), t5HovY: topP(Y(v)),
           t5HovTf: i > END / 2 ? 'translate(calc(-100% - 12px), -50%)' : 'translate(12px, -50%)',
-          t5HovMonth: ml(ymAdd(todayM, i), true), t5HovVal: fm(v) + ' / mo',
+          t5HovMonth: dTxt(dAt(i), true), t5HovVal: fm(v) + ' / mo',
           t5HovSub: Math.round(c) + ' clients · ' + Math.round(Math.min(100, v / GOAL * 100)) + '% of goal',
         };
       })(),
