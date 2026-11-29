@@ -680,7 +680,7 @@ window.SR = window.SR || {};
   SR.BfMark = function (f, size, isClient, key) {
     var z = size || 22, k = key || (isClient ? (SR.clientIcons([f])[f.id]) : SR.frontIcon(f));
     if (!BF_ICONS[k]) k = isClient ? 'briefcase' : 'target';
-    return html`<span class="sr-bfm" style=${'--cc:' + (isClient && f.color ? f.color : '#9AA1AC') + ';width:' + z + 'px;height:' + z + 'px;border-radius:' + Math.round(z / 3.2) + 'px'} aria-hidden="true">${SR.SfIcon(k, Math.round(z * 0.64))}</span>`;
+    return html`<span class="sr-bfm" style=${'--cc:' + (f.color || '#8E96A3') + ';width:' + z + 'px;height:' + z + 'px;border-radius:' + Math.round(z / 3.2) + 'px'} aria-hidden="true">${SR.SfIcon(k, Math.round(z * 0.64))}</span>`;
   };
   /* 1106h: slide the segmented-control pill under the chosen button. The first placement jumps, later ones spring. */
   SR.segInd = function (root) {
