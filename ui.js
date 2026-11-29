@@ -420,22 +420,23 @@ window.SR = window.SR || {};
     var R2 = React, team = SR.TEAM || [];
     var live = (p.clients || []).filter(function (c) { return !c.ended; }), cid = {}; live.forEach(function (c) { cid[c.id] = 1; });
     var areas = SR.fronts([]).filter(function (f) { return !cid[f.id]; });
-    var qs = R2.useState(''), q = qs[0], setQ = qs[1];
+    var qs = R2.useState(''), q = qs[0], setQ = qs[1], stS = R2.useState(null), step = stS[0], setStep = stS[1];
     var ids = p.ids, rows = ids.map(function (id) { return p.tasks.filter(function (t) { return t.id === id; })[0]; }).filter(Boolean);
     var ss = R2.useState(function () { return rows.filter(function (t) { return !t.clientId; }).map(function (t) { return t.id; }); }), sel = ss[0], setSel = ss[1];
     var inp = R2.useRef(null);
     R2.useEffect(function () { if (inp.current) inp.current.focus(); }, []);
     R2.useEffect(function () { var k = function (e) { if (e.key === 'Escape') p.onClose(); }; document.addEventListener('keydown', k); return function () { document.removeEventListener('keydown', k); }; }, []);
     var ql = q.trim().toLowerCase(), hit = function (n) { return !ql || String(n).toLowerCase().indexOf(ql) > -1; };
-    var aList = areas.filter(function (f) { return hit(f.name); }), cList = live.filter(function (c) { return hit(c.name) || (c.projects || [c.type]).some(function (t) { return hit(SR.projLabel(t)); }); });
+    var aList = areas.filter(function (f) { return hit(f.name); }), cList = live.filter(function (c) { return hit(c.name); });
     var apply = function (id, proj) {
       var target = sel.length ? sel : rows.filter(function (t) { return !t.clientId; }).map(function (t) { return t.id; });
       if (!target.length) target = ids;
       p.onSet(target, { clientId: id, proj: proj || '' });
       var left = rows.filter(function (t) { return !t.clientId && target.indexOf(t.id) < 0; }).map(function (t) { return t.id; });
-      setSel(left); setQ(''); if (!left.length) p.onClose(); else if (inp.current) inp.current.focus();
+      setSel(left); setQ(''); setStep(null); if (!left.length) p.onClose(); else if (inp.current) inp.current.focus();
     };
-    var first = function () { if (aList.length) return apply(aList[0].id); if (cList.length) apply(cList[0].id); };
+    var pickC = function (c) { var pj = c.projects || [c.type]; if (pj.length > 1) { setStep(c); setQ(''); } else apply(c.id, ''); };
+    var first = function () { if (aList.length) return apply(aList[0].id); if (cList.length) pickC(cList[0]); };
     var missing = rows.filter(function (t) { return !t.clientId; }).length;
     var tog = function (id) { setSel(function (a) { return a.indexOf(id) > -1 ? a.filter(function (x) { return x !== id; }) : a.concat([id]); }); };
     var allOwn = rows.length && rows.every(function (t) { return t.owner === rows[0].owner; }) ? rows[0].owner : '';
@@ -444,14 +445,15 @@ window.SR = window.SR || {};
       <div class="qa3-top"><b>${rows.length === 1 ? 'Where does it go?' : 'Where do these ' + rows.length + ' go?'}</b><button type="button" class="qa3-x" onClick=${p.onClose} aria-label="Close">${SR.Icon('close', 13)}</button></div>
       ${rows.length > 1 ? html`<div class="qa3-rows">${rows.map(function (t) { var on = sel.indexOf(t.id) > -1, w = where(t);
         return html`<button type="button" key=${t.id} class=${'qa3-row' + (on ? ' on' : '')} onClick=${function () { tog(t.id); }}><span class="qa3-ck">${on ? '✓' : ''}</span><span class="qa3-nm">${t.name}</span><span class=${'qa3-w' + (w ? '' : ' none')}>${w || 'Not placed'}</span></button>`; })}</div>` : html`<div class="qa3-one">${rows[0] && rows[0].name}</div>`}
-      <label class="qa3-s">${SR.NavIcon ? SR.NavIcon('search', 14) : null}<input ref=${inp} type="text" placeholder="Find a battlefront or project" value=${q} onInput=${function (e) { setQ(e.target.value); }} onKeyDown=${function (e) { if (e.key === 'Enter') { e.preventDefault(); first(); } }} /></label>
+      ${step ? html`<div class="qa3-step"><button type="button" class="qa3-back" aria-label="Back to battlefronts" onClick=${function () { setStep(null); }}>‹</button>${SR.ClientMark ? SR.ClientMark(step, 22) : null}<b>${step.name}</b><span>Which project?</span></div>
+        <div class="qa3-list">${(step.projects || [step.type]).map(function (t) { return html`<button type="button" key=${t} class="qa3-f qa3-p" style=${'--pc:' + SR.projColor(t)} onClick=${function () { apply(step.id, t); }}><i></i><span class="qa3-n">${SR.projLabel(t)}</span><span class="qa3-go">›</span></button>`; })}</div>`
+      : html`<label class="qa3-s">${SR.NavIcon ? SR.NavIcon('search', 14) : null}<input ref=${inp} type="text" placeholder="Find a battlefront" value=${q} onInput=${function (e) { setQ(e.target.value); }} onKeyDown=${function (e) { if (e.key === 'Enter') { e.preventDefault(); first(); } }} /></label>
       <div class="qa3-list">
         ${aList.length ? html`<div class="qa3-g">Business</div>${aList.map(function (f) { return html`<button type="button" key=${f.id} class="qa3-f" onClick=${function () { apply(f.id); }}>${SR.FrontMark ? SR.FrontMark(f, 22) : null}<span class="qa3-n">${f.name}</span></button>`; })}` : null}
         ${cList.length ? html`<div class="qa3-g">Clients</div>${cList.map(function (c) { var pj = c.projects || [c.type];
-          return html`<div key=${c.id} class="qa3-f qa3-c" role="button" tabindex="0" onClick=${function () { apply(c.id, pj.length > 1 ? pj[0] : ''); }} onKeyDown=${function (e) { if (e.key === 'Enter' && e.target === e.currentTarget) apply(c.id, pj.length > 1 ? pj[0] : ''); }}>${SR.ClientMark ? SR.ClientMark(c, 22) : null}<span class="qa3-n">${c.name}</span>
-            <span class="qa3-pj">${pj.map(function (t) { return html`<button type="button" key=${t} style=${'--pc:' + SR.projColor(t)} title=${'Add to ' + c.name + ' · ' + SR.projLabel(t)} onClick=${function (e) { e.stopPropagation(); apply(c.id, pj.length > 1 ? t : ''); }}><i></i>${SR.projLabel(t)}</button>`; })}</span></div>`; })}` : null}
+          return html`<button type="button" key=${c.id} class="qa3-f" onClick=${function () { pickC(c); }}>${SR.ClientMark ? SR.ClientMark(c, 22) : null}<span class="qa3-n">${c.name}</span><span class="qa3-sub">${pj.length > 1 ? pj.length + ' projects' : SR.projLabel(pj[0])}</span>${pj.length > 1 ? html`<span class="qa3-go">›</span>` : null}</button>`; })}` : null}
         ${aList.length || cList.length ? null : html`<div class="qa3-none">No match</div>`}
-      </div>
+      </div>`}
       <div class="qa3-foot"><span class="qa3-own">${team.map(function (n) { return html`<button type="button" key=${n} class=${'sr-owner' + (allOwn === n ? ' on' : '')} onClick=${function () { p.onSet(ids, { owner: n }); }}>${SR.Avatar ? SR.Avatar(n, 16) : null}${n}</button>`; })}</span>
         <button type="button" class="qa3-done" onClick=${p.onClose}>${missing ? 'Skip' : 'Done'}</button></div>
     </div></div>`;

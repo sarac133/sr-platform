@@ -2969,7 +2969,6 @@ window.SR = window.SR || {};
     var rs = useState(0), re = function () { rs[1](rs[0] + 1); rs[0]++; };
     var vS = useState(function () { try { return localStorage.getItem('sr_goalsview') || 'cards'; } catch (e) { return 'cards'; } }), view = vS[0];
     var setView = function (v) { vS[1](v); try { localStorage.setItem('sr_goalsview', v); } catch (e) {} };
-    var fS = useState('all'), fil = fS[0], setFil = fS[1];
     var hr = React.useRef(null); React.useLayoutEffect(function () { if (SR.segInd) SR.segInd(hr.current); });
     var G = SR.uiprefs.goals || { missions: [] }, BF = G.bf || {}, ms = G.missions || [];
     var live = (p.clients || []).filter(function (c) { return !c.ended; }), cid = {}; live.forEach(function (c) { cid[c.id] = 1; });
@@ -2999,31 +2998,40 @@ window.SR = window.SR || {};
       }
       return r;
     });
-    var cnt = { all: rows.length, ok: 0, warn: 0, bad: 0, none: 0 }; rows.forEach(function (r) { cnt[r.st === 'warn' || r.st === 'bad' ? 'warn' : r.st]++; });
-    var shown = rows.filter(function (r) { return fil === 'all' || (fil === 'warn' ? (r.st === 'warn' || r.st === 'bad') : r.st === fil); });
+    /* 1107j: groups ("fronts") you make yourself; each battlefront sits in one. Saved in SR.uiprefs.goalGroups / goalGroupOf */
+    var GG = (SR.uiprefs.goalGroups && SR.uiprefs.goalGroups.length) ? SR.uiprefs.goalGroups : [{ id: 'g_business', name: 'Business' }, { id: 'g_clients', name: 'Clients' }];
+    var GOF = SR.uiprefs.goalGroupOf || {}, gids = {}; GG.forEach(function (g) { gids[g.id] = 1; });
+    var grpOf = function (r) { var g = GOF[r.F.id]; return g && gids[g] ? g : (r.cl ? (gids.g_clients ? 'g_clients' : GG[0].id) : (gids.g_business ? 'g_business' : GG[0].id)); };
+    var saveG = function (list, of) { SR.uiprefs.goalGroups = list; if (of) SR.uiprefs.goalGroupOf = of; re(); };
+    var nS = useState(null), naming = nS[0], setNaming = nS[1];
+    var moveTo = function (r, gid) { var of = Object.assign({}, GOF); of[r.F.id] = gid; saveG(GG.slice(), of); };
+    var rowMenu = function (e, r) { e.preventDefault(); e.stopPropagation(); var cur = grpOf(r), pos = e.type === 'contextmenu' ? [e.clientX, e.clientY] : (function () { var b = e.currentTarget.getBoundingClientRect(); return [b.right - 180, b.bottom + 4]; })();
+      SR.openMenuAt(pos[0], pos[1], [{ label: 'Open', fn: function () { open(r); } }, { head: 'Move to group' }].concat(GG.map(function (g) { return { label: (g.id === cur ? '✓ ' : '') + g.name, fn: function () { if (g.id !== cur) moveTo(r, g.id); } }; }))); };
+    var grpMenu = function (e, g) { e.preventDefault(); e.stopPropagation(); var b = e.currentTarget.getBoundingClientRect();
+      SR.openMenuAt(b.left, b.bottom + 4, [{ label: 'Rename group', fn: function () { setNaming({ id: g.id, v: g.name }); } }].concat(GG.length > 1 ? [{ sep: true }, { label: 'Delete group', danger: true, fn: function () { var left = GG.filter(function (x) { return x.id !== g.id; }), of = Object.assign({}, GOF); Object.keys(of).forEach(function (k) { if (of[k] === g.id) delete of[k]; }); saveG(left, of); } }] : [])); };
+    var commitName = function () { if (!naming) return; var v = String(naming.v || '').trim(); if (v) { if (naming.id === '__new') saveG(GG.concat([{ id: 'g_' + Date.now().toString(36), name: v }])); else saveG(GG.map(function (g) { return g.id === naming.id ? Object.assign({}, g, { name: v }) : g; })); } setNaming(null); };
+    var nameIn = function () { return html`<input class="gt-in" autofocus value=${naming.v} placeholder="Group name" onInput=${function (e) { var v = e.target.value; setNaming(function (o) { return Object.assign({}, o, { v: v }); }); }} onKeyDown=${function (e) { if (e.key === 'Enter') commitName(); if (e.key === 'Escape') setNaming(null); }} onBlur=${commitName} />`; };
     var open = function (r) { if (r.cl && p.openTarget) p.openTarget(r.F.id); else p.openFront(r.F.id); };
-    var card = function (r) { var F = r.F;
-      return html`<button key=${F.id} type="button" class=${'gh-c ' + r.st} onClick=${function () { open(r); }}>
-        <div class="gh-top">${r.cl ? (SR.ClientMark ? SR.ClientMark(F, 28) : null) : (SR.FrontMark ? SR.FrontMark(F, 28) : null)}<div class="gh-id"><b>${F.name}</b><span>${r.cl ? 'Client' : 'Business'}${r.T ? ' · ' + r.title : ''}</span></div>${r.T ? html`<span class=${'gh-pace ' + r.st}>${r.pace}</span>` : null}</div>
-        ${r.T ? html`<div class="gh-num"><b>${r.val}</b><span>of ${r.goal}</span><em>${r.pc}%</em></div>
-          <div class="gh-bar"><i style=${'width:' + r.pc + '%'}></i>${r.el != null && r.pc < 100 ? html`<s style=${'left:' + r.el + '%'} title="Where you should be today"></s>` : null}</div>`
-        : html`<div class="gh-empty">No target yet. Open to set one.</div>`}
-        <div class="gh-meta">
-          ${r.T && r.ms ? html`<span>${r.msDone}/${r.ms} milestones</span>` : null}
-          ${r.kpis ? html`<span>${r.kpis} KPI${r.kpis === 1 ? '' : 's'}</span>` : null}
-          <span>${r.open} open task${r.open === 1 ? '' : 's'}</span>
-          ${r.late ? html`<span class="late">${r.late} late</span>` : null}
-          ${r.T && r.d != null ? html`<span class="due">${r.d < 0 ? Math.abs(r.d) + ' days over' : r.d + ' days left'}</span>` : null}
-        </div></button>`; };
-    var seg = function (v, l, n) { return html`<button key=${v} type="button" class=${fil === v ? 'on' : ''} aria-pressed=${fil === v} onClick=${function () { setFil(v); }}>${l}<span class="gh-n">${n}</span></button>`; };
+    var row = function (r) { var F = r.F;
+      return html`<div key=${F.id} class=${'gt-r ' + r.st} role="button" tabindex="0" onClick=${function () { open(r); }} onKeyDown=${function (e) { if (e.key === 'Enter') open(r); }} onContextMenu=${function (e) { rowMenu(e, r); }}>
+        <span class="gt-nm">${r.cl ? (SR.ClientMark ? SR.ClientMark(F, 22) : null) : (SR.FrontMark ? SR.FrontMark(F, 22) : null)}<b>${F.name}</b></span>
+        <span class="gt-tg">${r.T ? r.title : html`<em>No target</em>`}</span>
+        <span class="gt-pg">${r.T ? html`<span class="gt-bar"><i style=${'width:' + r.pc + '%'}></i>${r.el != null && r.pc < 100 ? html`<s style=${'left:' + r.el + '%'}></s>` : null}</span><b>${r.pc}%</b>` : null}</span>
+        <span class="gt-v">${r.T ? html`${r.val}<em> / ${r.goal}</em>` : null}</span>
+        <span class="gt-pc">${r.T ? html`<span class=${'gh-pace ' + r.st}>${r.pace}</span>` : null}</span>
+        <span class="gt-tk">${r.open}${r.late ? html`<em class="late"> · ${r.late} late</em>` : null}</span>
+        <button type="button" class="gt-more" aria-label=${'Options for ' + F.name} onClick=${function (e) { rowMenu(e, r); }}>⋯</button></div>`; };
     return html`<div ref=${hr} class="gh">
       <div class="gh-head"><h1>Goals</h1>
-        <div class="hm-seg" role="tablist" aria-label="View">${[['cards', 'Battlefronts'], ['map', 'Map']].map(function (v) { return html`<button key=${v[0]} type="button" role="tab" aria-selected=${view === v[0]} class=${view === v[0] ? 'on' : ''} onClick=${function () { setView(v[0]); }}>${v[1]}</button>`; })}</div></div>
-      ${view === 'map' ? html`<${SR.Hub} tasks=${p.tasks} clients=${p.clients} me=${p.me} openFront=${p.openFront} />` : html`
-        <div class="gh-bar0"><div class="hm-seg gh-fil" role="group" aria-label="Filter">${seg('all', 'All', cnt.all)}${seg('ok', 'On track', cnt.ok)}${seg('warn', 'Behind', cnt.warn)}${seg('none', 'No target', cnt.none)}</div></div>
-        ${['Business', 'Clients'].map(function (g) { var list = shown.filter(function (r) { return (g === 'Clients') === r.cl; }); if (!list.length) return null;
-          return html`<section key=${g} class="gh-sec"><div class="gh-sh">${g}<span>${list.length}</span></div><div class="gh-grid">${list.map(card)}</div></section>`; })}
-        ${shown.length ? null : html`<div class="gh-none">Nothing here.</div>`}`}
+        <div class="gh-acts">${view === 'map' ? null : html`<button type="button" class="gt-add" onClick=${function () { setNaming({ id: '__new', v: '' }); }}>+ New group</button>`}
+        <div class="hm-seg" role="tablist" aria-label="View">${[['cards', 'Table'], ['map', 'Map']].map(function (v) { return html`<button key=${v[0]} type="button" role="tab" aria-selected=${view === v[0]} class=${view === v[0] ? 'on' : ''} onClick=${function () { setView(v[0]); }}>${v[1]}</button>`; })}</div></div></div>
+      ${view === 'map' ? html`<${SR.Hub} tasks=${p.tasks} clients=${p.clients} me=${p.me} openFront=${p.openFront} />` : html`<div class="gt">
+        <div class="gt-h"><span>Battlefront</span><span>Target</span><span>Progress</span><span>Now / goal</span><span>Pace</span><span>Open tasks</span><span></span></div>
+        ${GG.map(function (g) { var list = rows.filter(function (r) { return grpOf(r) === g.id; });
+          return html`<section key=${g.id} class="gt-g"><div class="gt-gh">${naming && naming.id === g.id ? nameIn() : html`<b onDblClick=${function () { setNaming({ id: g.id, v: g.name }); }}>${g.name}</b>`}<span>${list.length}</span><button type="button" class="gt-more" aria-label=${'Options for ' + g.name} onClick=${function (e) { grpMenu(e, g); }}>⋯</button></div>
+            ${list.length ? list.map(row) : html`<div class="gt-empty">Nothing here yet. Right-click a battlefront to move it here.</div>`}</section>`; })}
+        ${naming && naming.id === '__new' ? html`<section class="gt-g"><div class="gt-gh">${nameIn()}</div></section>` : null}
+      </div>`}
     </div>`;
   };
 
