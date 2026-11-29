@@ -783,6 +783,23 @@ button.ls-nm:hover b{text-decoration:underline;text-underline-offset:3px}
 .rv-note{border-top:0;padding-top:4px}
 .rv-plot.bad + .rv-legend .f::before{background:#D9A35B}
 @media (max-width:640px){.rv-plot{margin-right:56px}}
+/* ===== 1107q: lever hints, plan math, MRR log hint ===== */
+.rv-hint{display:flex;align-items:center;gap:8px;margin-top:7px;font-size:11.5px;color:#D9A35B;min-width:0}
+.rv-hint::before{content:"";width:5px;height:5px;border-radius:50%;background:currentColor;flex:none;opacity:.8}
+.rv-hint > em{font-style:normal;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rv-hint > button{flex:none;border:0;cursor:pointer;font-family:inherit;font-size:11px;font-weight:600;padding:3px 9px;border-radius:999px;background:var(--g-field);color:var(--s-text);box-shadow:inset 0 0 0 1px var(--g-line);transition:background .2s var(--ease),transform .2s var(--spring)}
+.rv-hint > button:hover{background:var(--g-hover,var(--g-pop))}.rv-hint > button:active{transform:scale(.95)}
+.rv-plan .rv-hint{margin:0 0 0 auto}
+.rv-how{display:inline-flex;align-items:center;gap:4px;border:0;background:transparent;color:var(--s-muted);font-family:inherit;font-size:12px;font-weight:600;cursor:pointer;padding:2px 4px;border-radius:6px}
+.rv-how:hover{color:var(--s-text)}.rv-how svg{transition:transform .35s var(--spring)}.rv-how.on svg{transform:rotate(180deg)}
+.rv-math{flex:1 1 100%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:2px;animation:rvIn .35s var(--ease)}
+.rv-mr{display:flex;gap:9px;padding:10px 12px;border-radius:12px;background:var(--g-field);box-shadow:inset 0 0 0 1px var(--g-line)}
+.rv-mr > i{font-style:normal;flex:none;width:18px;height:18px;border-radius:50%;display:grid;place-items:center;font-size:10.5px;font-weight:700;background:var(--g-pop);color:var(--s-muted);box-shadow:inset 0 0 0 1px var(--g-line)}
+.rv-mr b{display:block;font-size:12.5px;font-weight:600;color:var(--s-text);margin-bottom:2px}
+.rv-mr span{display:block;font-size:11.5px;line-height:1.45;color:var(--s-muted)}
+.rv-dh{font-size:11.5px;color:var(--s-muted);margin:2px 0 4px;line-height:1.45}.rv-dh:empty{display:none}
+@keyframes rvIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+@media (max-width:860px){.rv-math{grid-template-columns:1fr}}
 @media (prefers-reduced-motion:reduce){.rv-fc,.rv-area,.rv-lbl,.rv-pill,.rv-dot,.rv-hl2,.rv-hdot,.rv-tip{transition:none}}
 </style>
 <script>
@@ -1431,7 +1448,13 @@ button.ls-nm:hover b{text-decoration:underline;text-underline-offset:3px}
         <button class="rv-add" onClick="{{ t5OpenLog }}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5.5v13M5.5 12h13"></path></svg>{{ t5LogLabel }}</button>
       </div>
       <div class="rv-prog"><div class="rv-bar"><i style="width: {{ t5Pct }};"></i></div></div>
-      <div class="{{ t5PlanTone }}"><i></i><b>{{ t5PlanVerdict }}</b><span>{{ t5PlanText }}</span></div>
+      <div class="{{ t5PlanTone }}"><i></i><b>{{ t5PlanVerdict }}</b><span>{{ t5PlanText }}</span>
+        <sc-if value="{{ t5HasMath }}" hint-placeholder-val="{{ false }}"><button class="{{ t5MathCls }}" onClick="{{ t5MathToggle }}">How?<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"></path></svg></button></sc-if>
+        <sc-if value="{{ t5ByHint }}" hint-placeholder-val="{{ false }}"><span class="rv-hint"><em>{{ t5ByHintTx }}</em><button onClick="{{ t5ByUse }}">Use as deadline</button></span></sc-if>
+      </div>
+      <sc-if value="{{ t5MathOn }}" hint-placeholder-val="{{ false }}">
+        <div class="rv-math"><sc-for list="{{ t5Math }}" as="mt" hint-placeholder-count="3"><div class="rv-mr"><i>{{ mt.n }}</i><div><b>{{ mt.k }}</b><span>{{ mt.v }}</span></div></div></sc-for></div>
+      </sc-if>
     </div>
 
     <div class="rv-grid">
@@ -1442,9 +1465,11 @@ button.ls-nm:hover b{text-decoration:underline;text-underline-offset:3px}
             <div class="rv-sl">
               <div class="rv-slh"><span>{{ sl.label }}</span><b>{{ sl.display }}</b></div>
               <input class="rv-range" type="range" min="{{ sl.min }}" max="{{ sl.max }}" step="{{ sl.step }}" value="{{ sl.value }}" onChange="{{ sl.onChange }}" style="--p: {{ sl.pct }};">
+              <sc-if value="{{ sl.hasHint }}" hint-placeholder-val="{{ false }}"><span class="rv-hint"><em>{{ sl.hint }}</em><button onClick="{{ sl.useHint }}">Use</button></span></sc-if>
             </div>
           </sc-for>
           <button class="{{ t5TeamCls }}" onClick="{{ t5TeamToggle }}"><b>Team</b><span>{{ t5TeamSum }}</span><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"></path></svg></button>
+          <sc-if value="{{ t5TeamHint }}" hint-placeholder-val="{{ false }}"><span class="rv-hint"><em>{{ t5TeamHintTx }}</em><button onClick="{{ t5TeamUse }}">Use</button></span></sc-if>
           <sc-if value="{{ t5TeamOpen }}" hint-placeholder-val="{{ false }}">
             <div class="rv-tmb">
               <sc-for list="{{ t5Cap }}" as="c" hint-placeholder-count="3">
@@ -1455,15 +1480,6 @@ button.ls-nm:hover b{text-decoration:underline;text-underline-offset:3px}
             </div>
           </sc-if>
           <sc-if value="{{ t5OutChanged }}" hint-placeholder-val="{{ false }}"><div class="rv-note"><button class="rv-link" onClick="{{ t5ResetOut }}">Reset to plan</button></div></sc-if>
-        </div>
-        <div class="rv-card rv-pad">
-          <div class="rv-ch"><b>Ways to get there</b></div>
-          <sc-for list="{{ t5Sugg }}" as="sg" hint-placeholder-count="2">
-            <div class="rv-way">
-              <div><b>{{ sg.title }}</b><span>{{ sg.sub }}</span></div>
-              <sc-if value="{{ sg.canApply }}" hint-placeholder-val="{{ false }}"><button class="rv-try" onClick="{{ sg.apply }}">Try it</button></sc-if>
-            </div>
-          </sc-for>
         </div>
       </div>
 
@@ -1522,6 +1538,7 @@ button.ls-nm:hover b{text-decoration:underline;text-underline-offset:3px}
             <div class="pc-f"><label>{{ d.label }}</label><input type="{{ d.type }}" value="{{ d.value }}" onChange="{{ d.onChange }}"></div>
           </sc-for>
         </div>
+        <div class="rv-dh">{{ t5DraftHint }}</div>
         <div class="pc-foot2"><button class="c" onClick="{{ t5OpenLog }}">Cancel</button><button class="pc-main" onClick="{{ t5SaveLog }}">Save</button></div>
       </div>
     </div>
@@ -4414,7 +4431,8 @@ class Component extends DCLogic {
     const last = snaps.filter(x => x.m <= todayM).slice(-1)[0] || snaps[snaps.length - 1] || { m: todayM, ret: 0, comm: 0, clients: 0 };
     const commAvg = snaps.length ? snaps.slice(-3).reduce((a, x) => a + (+x.comm || 0), 0) / Math.min(3, snaps.length) : 0;
     /* 1107p: retainers come live from Eclipse Clients (ended clients and contracts that ran out are left out); the log only adds commission */
-    const CL = this._clientMrr();
+    const CL0 = this._clientMrr(), mine = snaps.find(x => x.m === todayM);
+    const CL = CL0 && !mine ? CL0 : null; /* 1107q: a log for this month wins over the Clients sync */
     const now = (CL ? CL.mrr : (+last.ret || 0)) + commAvg, c0 = CL ? CL.n : (+last.clients || 0);
     const left = Math.max(1, ymDiff(todayM, BY));
     const newOf = (e, d) => (e * eRate + d * cRate) * 4.33;
@@ -4546,16 +4564,17 @@ class Component extends DCLogic {
     else if (limitedBy === 'onboarding') diag = 'Main bottleneck: taking on new clients. Outreach brings ' + Math.ceil(np - 1e-6) + ' a month, but the team can only take on ' + onb + '.';
     else diag = 'Main bottleneck: team size. The team fills up at ' + cap + ' clients, which tops out at about ' + k(capMrr) + ' / mo.';
     const sugg = [];
-    const pushOut = () => { if (!ok && outE !== null && (noOut || limitedBy === 'outreach')) sugg.push({ title: 'Increase outreach to ' + outE.toLocaleString() + ' emails + ' + outD.toLocaleString() + ' dials / wk', sub: 'Keeps ' + fm(P.ret) + ' retainers and your team as it is', canApply: true, apply: () => this.setState({ revOut: { emails: outE, dials: outD } }) }); };
+    const pushOut = () => { if (!ok && outE !== null && (noOut || limitedBy === 'outreach')) sugg.push({ lever: 'out', hint: [outE ? outE.toLocaleString() + ' emails' : '', outD ? outD.toLocaleString() + ' dials' : ''].filter(Boolean).join(' + ') + ' a week hits the goal', title: 'Increase outreach to ' + outE.toLocaleString() + ' emails + ' + outD.toLocaleString() + ' dials / wk', sub: 'Keeps ' + fm(P.ret) + ' retainers and your team as it is', canApply: true, apply: () => this.setState({ revOut: { emails: outE, dials: outD } }) }); };
     if (noOut) pushOut();
-    if (!ok && retNeed && retNeed > P.ret && !noOut) sugg.push({ title: 'Raise the average retainer to ' + fm(retNeed), sub: 'Hits the goal with your current outreach and team', canApply: true, apply: () => setP({ ret: retNeed }) });
+    if (!ok && retNeed && retNeed > P.ret && !noOut) sugg.push({ lever: 'ret', hint: fm(retNeed) + ' hits the goal with your outreach and team', title: 'Raise the average retainer to ' + fm(retNeed), sub: 'Hits the goal with your current outreach and team', canApply: true, apply: () => setP({ ret: retNeed }) });
     if (!ok && !retNeed && retNeedMax && !noOut && (eRate || cRate)) {
       const e2 = eRate ? Math.ceil(onb * shareE / (eRate * 4.33) / 50) * 50 : 0, d2 = cRate ? Math.ceil(onb * (1 - shareE) / (cRate * 4.33) / 25) * 25 : 0;
-      sugg.push({ title: 'Charge ' + fm(retNeedMax) + ' and fill every slot (' + onb + ' new / month)', sub: 'Needs about ' + e2.toLocaleString() + ' emails + ' + d2.toLocaleString() + ' dials / wk', canApply: true, apply: () => { setP({ ret: retNeedMax }); this.setState({ revOut: { emails: e2, dials: d2 } }); } });
+      sugg.push({ lever: 'ret', hint: fm(retNeedMax) + ' and ' + onb + ' new a month hits the goal', title: 'Charge ' + fm(retNeedMax) + ' and fill every slot (' + onb + ' new / month)', sub: 'Needs about ' + e2.toLocaleString() + ' emails + ' + d2.toLocaleString() + ' dials / wk', canApply: true, apply: () => { setP({ ret: retNeedMax }); this.setState({ revOut: { emails: e2, dials: d2 } }); } });
     }
     if (!noOut) pushOut();
-    if (!ok && teamNeed && teamNeed > P.team && !noOut && !sugg.length) sugg.push({ title: 'Grow the team to ' + teamNeed + ' people', sub: 'Only if raising prices isn\'t an option · room for ' + teamNeed * P.perPerson + ' clients', canApply: true, apply: () => setP({ team: teamNeed }) });
-    if (!ok && goalDate) sugg.push({ title: 'Or keep everything and move the goal to ' + goalDate, sub: 'This is where the current plan lands', canApply: false, apply: () => {} });
+    if (!ok && teamNeed && teamNeed > P.team && !noOut && !sugg.length) sugg.push({ lever: 'team', hint: teamNeed + ' people hit the goal', title: 'Grow the team to ' + teamNeed + ' people', sub: 'Only if raising prices isn\'t an option · room for ' + teamNeed * P.perPerson + ' clients', canApply: true, apply: () => setP({ team: teamNeed }) });
+    const hitM = hitIn(plan.M) >= 0 ? ymAdd(todayM, hitIn(plan.M)) : '';
+    if (!ok && goalDate) sugg.push({ lever: 'by', hint: 'Plan lands ' + goalDate, title: 'Or keep everything and move the goal to ' + goalDate, sub: 'This is where the current plan lands', canApply: true, apply: () => setP({ by: hitM }) });
     if (!ok && !sugg.length) sugg.push({ title: 'No single change gets there by ' + ml(BY, true), sub: 'Combine a higher retainer with more outreach, or extend the date', canApply: false, apply: () => {} });
     const draft = S.draft;
     const setD = (o) => this.setState(st => ({ revPlan: { ...(st.revPlan || {}), draft: { ...((st.revPlan || {}).draft || {}), ...o } } }));
@@ -4568,15 +4587,16 @@ class Component extends DCLogic {
       t5Goal: GOAL, t5OnGoal: (e) => setP({ goal: +e.target.value || 0 }),
       t5By: BY, t5OnBy: (e) => e.target.value && setP({ by: e.target.value }),
       t5Empty: snaps.length === 0,
-      t5OpenLog: () => setP({ draft: draft ? null : { m: todayM, ret: CL ? CL.mrr : (+last.ret || 0), comm: +last.comm || 0, clients: CL ? CL.n : (+last.clients || 0) } }),
+      t5OpenLog: () => setP({ draft: draft ? null : { m: todayM, ret: mine ? +mine.ret || 0 : CL0 ? CL0.mrr : (+last.ret || 0), comm: mine ? +mine.comm || 0 : +last.comm || 0, clients: mine ? +mine.clients || 0 : CL0 ? CL0.n : (+last.clients || 0) } }),
       t5HasDraft: !!draft,
       t5DraftFields: draft ? [
         { label: 'Month', type: 'month', value: draft.m, onChange: (e) => setD({ m: e.target.value }) },
-        ...(CL ? [] : [{ label: 'Retainers ($ a month)', type: 'number', value: draft.ret, onChange: (e) => setD({ ret: +e.target.value }) }]),
+        { label: 'MRR from retainers ($ a month)', type: 'number', value: draft.ret, onChange: (e) => setD({ ret: +e.target.value }) },
         { label: 'Commission ($ a month)', type: 'number', value: draft.comm, onChange: (e) => setD({ comm: +e.target.value }) },
-        ...(CL ? [] : [{ label: 'Clients', type: 'number', value: draft.clients, onChange: (e) => setD({ clients: +e.target.value }) }]),
+        { label: 'Paying clients', type: 'number', value: draft.clients, onChange: (e) => setD({ clients: +e.target.value }) },
       ] : [],
-      t5SaveLog: () => { if (!draft || !draft.m) return; const d = CL ? { ...draft, ret: CL.mrr, clients: CL.n } : draft; setP({ draft: null, snaps: [...snaps.filter(x => x.m !== d.m), d] }); },
+      t5DraftHint: draft && CL ? 'Filled in from Clients (' + fm(CL.mrr) + ', ' + CL.n + ' clients). Change it if it is different; this month then uses your number.' : '',
+      t5SaveLog: () => { if (!draft || !draft.m) return; setP({ draft: null, snaps: [...snaps.filter(x => x.m !== draft.m), draft] }); },
       t5Log: snaps.slice().reverse().slice(0, 6).map((x, i) => ({ date: ml(x.m, true), ret: fm(+x.ret || 0), comm: +x.comm ? fm(x.comm) : '—', clients: x.clients, color: i === 0 ? 'var(--s-text)' : 'var(--s-faint)' })),
       t5Result: res, t5ResultSub: resSub, t5ResColor: ok ? 'var(--s-green)' : 'var(--s-orange)',
       t5Grid: Array.from({ length: Math.round((ymax - ymin) / step) + 1 }, (_, i) => ({ y: Y(ymin + i * step).toFixed(1) })),
@@ -4588,8 +4608,8 @@ class Component extends DCLogic {
       t5Scen: curve.line, t5ScenArea: curve.line + ' L1000 250 L0 250 Z',
       t5AfterX: X(Math.min(left, END)).toFixed(1), t5AfterW: Math.max(0, 1000 - X(Math.min(left, END))).toFixed(1), t5AfterOp: left < END ? 1 : 0,
       t5ViewsOn: viewOpts.length > 1,
-      t5Sync: CL ? 'From Clients · ' + CL.n + ' client' + (CL.n === 1 ? '' : 's') + (commAvg ? ' + commission' : '') + (CL.outN ? ' · ' + CL.outN + ' contract' + (CL.outN === 1 ? '' : 's') + ' ran out (' + fm(CL.out) + '), not counted' : '') : (snaps.length ? 'From your log · ' + ml(last.m, true) : 'Nothing logged yet'),
-      t5LogLabel: CL ? 'Log commission' : 'Update MRR',
+      t5Sync: CL ? 'From Clients · ' + CL.n + ' client' + (CL.n === 1 ? '' : 's') + (commAvg ? ' + commission' : '') + (CL.outN ? ' · ' + CL.outN + ' contract' + (CL.outN === 1 ? '' : 's') + ' ran out (' + fm(CL.out) + '), not counted' : '') : (snaps.length ? 'Logged for ' + ml(last.m, true) + (mine && CL0 ? ' · Clients says ' + fm(CL0.mrr) : '') : 'Nothing logged yet'),
+      t5LogLabel: 'Update MRR',
       t5EndLabel: ml(ymAdd(todayM, END), true),
       t5NeedOld: pth(Array.from({ length: END + 1 }, (_, i) => i <= left ? now + (GOAL - now) * i / left : GOAL), NOW),
       t5Views: viewOpts.map(([kk, lb]) => ({ label: lb, pick: () => setP({ view: kk }), cls: view === kk ? 'on' : '', bg: view === kk ? 'rgba(140,187,232,0.14)' : 'transparent', border: view === kk ? 'var(--s-blue)' : 'var(--s-border)', color: view === kk ? 'var(--s-blue)' : 'var(--s-muted)' })),
@@ -4615,6 +4635,18 @@ class Component extends DCLogic {
           t5PlanTone: 'rv-plan ' + pt, t5PlanVerdict: pv,
           t5PlanText: now >= GOAL ? '' : perMo + ' new client' + (perMo === 1 ? '' : 's') + ' a month · about ' + calls + ' booked calls a month' + (out ? ' · ' + out + ' a week' : ''),
           t5TeamOpen: !!U.team, t5TeamToggle: () => ui({ team: !U.team }),
+          /* 1107q: the math behind the plan line, folded under a "How" button */
+          t5MathOn: !!U.math && now < GOAL, t5MathToggle: () => ui({ math: !U.math }), t5MathCls: 'rv-how' + (U.math ? ' on' : ''), t5HasMath: now < GOAL,
+          t5Math: (() => {
+            const gap = Math.max(0, GOAL - now), raw = gap / left / (P.ret || 1), oneIn = showClose ? Math.round(1 / showClose) : 0;
+            const perE = eRate ? Math.round(1 / eRate) : 0, perD = cRate ? Math.round(1 / cRate) : 0, sh = Math.round(shareE * 100);
+            const mo = left + ' month' + (left === 1 ? '' : 's');
+            return [
+              { n: '1', k: perMo + ' new clients a month', v: fm(gap) + ' to go ÷ ' + mo + ' left ÷ ' + fm(P.ret) + ' average retainer = ' + raw.toFixed(1) + ', rounded up' },
+              { n: '2', k: 'about ' + calls + ' booked calls a month', v: 'About 1 in ' + oneIn + ' booked calls becomes a client (your show-up, proposal and close KPIs), so ' + perMo + ' × ' + oneIn },
+              { n: '3', k: out ? out + ' a week' : 'outreach', v: (perE ? '1 client takes about ' + perE.toLocaleString() + ' emails' : '') + (perE && perD ? ' or ' : perD ? '1 client takes about ' : '') + (perD ? perD.toLocaleString() + ' dials' : '') + '. Split like your levers (' + sh + '% of clients from email, ' + (100 - sh) + '% from dials), spread over 4.33 weeks a month' },
+            ];
+          })(),
           t5TeamSum: np > onb + 0.05 ? 'Full: takes ' + onb + ' new a month, outreach brings ' + Math.ceil(np - 1e-6) : P.team + (P.team === 1 ? ' person' : ' people') + ' · ' + P.perPerson + ' clients each · ' + P.onboard + ' new a month',
           t5TeamCls: 'rv-tm' + (U.team ? ' on' : '') + (np > onb + 0.05 ? ' full' : ''),
         };
@@ -4636,7 +4668,7 @@ class Component extends DCLogic {
         { key: 'emails', label: 'Emails per week', min: 0, max: 3000, step: 50, display: (+P.emails).toLocaleString(), note: '≈ ' + (P.emails * eRate * 4.33).toFixed(1) + ' new clients a month · KPI plan ' + D.emails.toLocaleString(), accent: 'var(--s-blue)' },
         { key: 'dials', label: 'Dials per week', min: 0, max: 3000, step: 25, display: (+P.dials).toLocaleString(), note: '≈ ' + (P.dials * cRate * 4.33).toFixed(1) + ' new clients a month · KPI plan ' + D.dials.toLocaleString(), accent: 'var(--s-orange)' },
         { key: 'ret', label: 'Average retainer', min: 500, max: 10000, step: 100, display: fm(P.ret), note: 'per client per month', accent: 'var(--s-green)' },
-      ].map(x => ({ ...x, value: P[x.key], pct: Math.max(0, Math.min(100, (P[x.key] - x.min) / (x.max - x.min) * 100)).toFixed(1) + '%', onChange: (e) => this._revSlide(x.key, +e.target.value), hasInfo: !!x.hasInfo, showInfo: !!x.hasInfo && !!S.info, infoBg: S.info ? 'var(--s-border)' : 'transparent', toggleInfo: () => setP({ info: !S.info }) })),
+      ].map(x => { const g = sugg.find(q => q.lever === (x.key === 'ret' ? 'ret' : x.key === 'dials' ? 'out' : '-')); return { ...x, hasHint: !!g, hint: g ? g.hint : '', useHint: g ? g.apply : () => {} }; }).map(x => ({ ...x, value: P[x.key], pct: Math.max(0, Math.min(100, (P[x.key] - x.min) / (x.max - x.min) * 100)).toFixed(1) + '%', onChange: (e) => this._revSlide(x.key, +e.target.value), hasInfo: !!x.hasInfo, showInfo: !!x.hasInfo && !!S.info, infoBg: S.info ? 'var(--s-border)' : 'transparent', toggleInfo: () => setP({ info: !S.info }) })),
       t5LifeFromLog: 'Tip: once a client leaves, count the months they stayed and update this.',
       t5Kpis: [{ ch: '✉', color: 'var(--s-blue)', text: kp('email') }, { ch: '☎', color: 'var(--s-orange)', text: kp('cold') }],
       t5Cap: [
@@ -4671,6 +4703,7 @@ class Component extends DCLogic {
       t5RateNote: useAct ? 'Using your real conversion rates from the last 3 months. Any stage with fewer than 5 data points uses its KPI instead.' : 'Using the KPI % from Goals & KPIs.',
       t5Formula: (() => { const gap = Math.max(0, GOAL - now), pm = gap / left; const t = fm(gap) + ' gap ÷ ' + left + ' month' + (left === 1 ? '' : 's') + ' = ' + fm(pm) + ' a month ÷ ' + fm(P.ret) + ' retainer = ' + (pm / P.ret).toFixed(1) + ' → ' + Math.ceil((pm / P.ret) - 1e-6) + ' new clients a month (rounded up)'; this._revFormula = t; return t; })(),
       t5Diag: diag, t5DiagColor: dc, t5DiagBg: db, t5Sugg: sugg, t5NeedN: nNeed,
+      ...(() => { const t = sugg.find(q => q.lever === 'team'), b = sugg.find(q => q.lever === 'by'); return { t5TeamHint: !!t, t5TeamHintTx: t ? t.hint : '', t5TeamUse: t ? t.apply : () => {}, t5ByHint: !!b, t5ByHintTx: b ? b.hint : '', t5ByUse: b ? b.apply : () => {} }; })(),
     };
   }
 

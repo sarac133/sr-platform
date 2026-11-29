@@ -6,10 +6,10 @@
 <title>Sarac Ramsay Eclipse</title>
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet" />
-<script>/* 1107p: paint the right theme colour before anything loads, so there is no white or navy flash */
+<script>/* 1107q: paint the right theme colour before anything loads, so there is no white or navy flash */
 (function(){var t='';try{t=localStorage.getItem('sr_theme')||'';}catch(e){}if(t!=='dark'&&t!=='light')t=window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';var d=document.documentElement;d.setAttribute('data-boot',t);d.style.background=t==='dark'?'#141415':'#F4F4F1';d.style.colorScheme=t;})();</script>
 <style>
-/* 1107p: splash. Frosted veil over the same blurred background as the app, the logo's moon slides in to make the eclipse. */
+/* 1107q: splash. Frosted veil over the same blurred background as the app, the logo's moon slides in to make the eclipse. */
 #sr-splash{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;background:linear-gradient(180deg,rgba(244,244,241,.86),rgba(244,244,241,.92)),url(bg-mountain.webp) center/cover no-repeat,#F4F4F1;transition:opacity .45s cubic-bezier(.25,.9,.3,1),visibility 0s .45s}
 html[data-boot=dark] #sr-splash{background:linear-gradient(180deg,rgba(15,15,17,.70),rgba(13,13,15,.80)),url(bg-mountain.webp) center/cover no-repeat,#141415}
 #sr-splash.out{opacity:0;visibility:hidden}
@@ -29,10 +29,10 @@ html[data-boot=dark] #sr-splash b{color:#ECECEA}
 @keyframes spBar{0%{transform:translateX(-110%)}100%{transform:translateX(260%)}}
 @media (prefers-reduced-motion:reduce){#sr-splash *{animation:none!important;opacity:1!important}}
 </style>
-<link rel="icon" type="image/svg+xml" href="./favicon.svg?v=1107p">
+<link rel="icon" type="image/svg+xml" href="./favicon.svg?v=1107q">
 <link rel="apple-touch-icon" href="./apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="32x32" href="./favicon-32.png">
-<link rel="stylesheet" href="styles.css?v=1107p" />
+<link rel="stylesheet" href="styles.css?v=1107q" />
 </head>
 <body>
 <div id="sr-splash" aria-hidden="true"><div class="sp-c"><svg width="68" height="68" viewBox="0 0 200 200"><defs><linearGradient id="spT" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#121318"/><stop offset="1" stop-color="#07080A"/></linearGradient><linearGradient id="spR" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#FBF5E6"/><stop offset="1" stop-color="#CDBE98"/></linearGradient><filter id="spG" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="9"/></filter><clipPath id="spC"><rect x="5" y="5" width="190" height="190" rx="44"/></clipPath></defs><rect x="5" y="5" width="190" height="190" rx="44" fill="url(#spT)" stroke="#24262C" stroke-width="2"/><g clip-path="url(#spC)"><circle class="sp-glow" cx="97" cy="103" r="53" fill="#E9DDBE" opacity=".5" filter="url(#spG)"/><circle cx="97" cy="103" r="53" fill="url(#spR)"/><circle class="sp-moon" cx="102" cy="99" r="52" fill="#07080A"/></g></svg><b>Eclipse</b><span class="sp-bar"><i></i></span></div></div>
@@ -70,12 +70,12 @@ window.SR_CONFIG = { SUPABASE_URL: 'https://nufzfyifftrgypphrnlo.supabase.co', S
   window.SR = { html: htm.bind(React.createElement) };
 })();
 </script>
-<script src="data.js?v=1107p"></script>
-<script src="ui.js?v=1107p"></script>
-<script src="screens.js?v=1107p"></script>
-<script src="grid.js?v=1107p"></script>
-<script src="screens2.js?v=1107p"></script>
-<script src="drive.js?v=1107p"></script>
-<script src="app.js?v=1107p"></script>
+<script src="data.js?v=1107q"></script>
+<script src="ui.js?v=1107q"></script>
+<script src="screens.js?v=1107q"></script>
+<script src="grid.js?v=1107q"></script>
+<script src="screens2.js?v=1107q"></script>
+<script src="drive.js?v=1107q"></script>
+<script src="app.js?v=1107q"></script>
 </body>
 </html>
