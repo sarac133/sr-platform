@@ -624,6 +624,64 @@ window.SR = window.SR || {};
     var z = size || 18, I = NAV_ICONS[name], body = I ? '<g class="ni-s">' + I.s + '</g><g class="ni-p">' + I.p + '</g>' : (ICONS[name] || ICONS.list);
     return html`<svg key=${'ni-' + name} class=${'ni ni-' + name} viewBox="0 0 24 24" width=${z} height=${z} fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none" dangerouslySetInnerHTML=${{ __html: body }}></svg>`;
   };
+  /* 1107k: battlefront and finance icons in the same SF Symbols manner as the menu (original drawings):
+     1.7 rounded stroke plus a soft second layer (s). Keys match the client and battlefront icon picks. */
+  var BF_ICONS = {
+    bed: { s: '<path d="M3.5 13h17v4.5h-17z"/>', p: '<path d="M3.5 6.5v12M20.5 18.5v-5.2a2.8 2.8 0 00-2.8-2.8H11v3h9.5M3.5 13H11"/><circle cx="7.2" cy="10.4" r="1.7"/>' },
+    bolt: { s: '<path d="M13.2 3L5.2 13.4h6.2l-.8 7.6 8.2-10.6h-6.3z"/>', p: '<path d="M13.2 3L5.2 13.4h6.2l-.8 7.6 8.2-10.6h-6.3z"/>' },
+    building: { s: '<rect x="5" y="3.5" width="14" height="17" rx="2"/>', p: '<rect x="5" y="3.5" width="14" height="17" rx="2"/><path d="M9 7.6h1.6M13.4 7.6H15M9 11.2h1.6M13.4 11.2H15M9 14.8h1.6M13.4 14.8H15M10.6 20.5v-2.6h2.8v2.6"/>' },
+    car: { s: '<path d="M4.2 11.5l1.6-4.3a2 2 0 011.9-1.3h8.6a2 2 0 011.9 1.3l1.6 4.3v5H4.2z"/>', p: '<path d="M4.2 16.5v-5l1.6-4.3a2 2 0 011.9-1.3h8.6a2 2 0 011.9 1.3l1.6 4.3v5M4.2 11.5h15.6M4.2 16.5h15.6M6 16.5v1.8M18 16.5v1.8"/><path d="M7.4 14h.01M16.6 14h.01" stroke-width="2.2"/>' },
+    cart: { s: '<path d="M6.4 7h14l-1.6 7.2a1.6 1.6 0 01-1.6 1.3H8.4z"/>', p: '<path d="M3 4.5h2.2l2.3 11h10a1.6 1.6 0 001.6-1.3L20.4 7H6.1"/><circle cx="9.2" cy="19.2" r="1.4"/><circle cx="16.8" cy="19.2" r="1.4"/>' },
+    crown: { s: '<path d="M4 8l4 3.5L12 5l4 6.5L20 8l-1.6 9H5.6z"/>', p: '<path d="M4 8l4 3.5L12 5l4 6.5L20 8l-1.6 9H5.6z"/><path d="M5.8 20h12.4"/>' },
+    cup: { s: '<path d="M4.5 8.5h12v4.7a4.8 4.8 0 01-4.8 4.8H9.3a4.8 4.8 0 01-4.8-4.8z"/>', p: '<path d="M4.5 8.5h12v4.7a4.8 4.8 0 01-4.8 4.8H9.3a4.8 4.8 0 01-4.8-4.8z"/><path d="M16.5 9.6h1.3a2.4 2.4 0 010 4.8h-1.5M8 3.6v2M12 3.6v2M4 20.5h13"/>' },
+    handshake: { s: '<path d="M3 10.5l3.8-3.7 3.7 1 2.8-1.6 3.6.9 4.1 3.8-6 6.1z"/>', p: '<path d="M3 10.5l3.8-3.7 3.7 1M21 10.9l-4.1-3.8-3.6-.9-4 2.6a1.4 1.4 0 001.6 2.3l2.2-1.3 4.4 4.1"/><path d="M7 14.3l1.6 1.6a1.3 1.3 0 001.9-1.9M9.7 16.8l1 1a1.3 1.3 0 001.9-1.9M12.4 18.4l.4.4a1.3 1.3 0 001.9-1.9l-.6-.6M5.3 12.6l1.6 1.6a1.3 1.3 0 001.9-1.9"/>' },
+    heart: { s: '<path d="M12 19.6s-7.6-4.5-7.6-10.2A4.3 4.3 0 0112 6.6a4.3 4.3 0 017.6 2.8c0 5.7-7.6 10.2-7.6 10.2z"/>', p: '<path d="M12 19.6s-7.6-4.5-7.6-10.2A4.3 4.3 0 0112 6.6a4.3 4.3 0 017.6 2.8c0 5.7-7.6 10.2-7.6 10.2z"/>' },
+    house: { s: '<path d="M5.8 9.6L12 4.6l6.2 5V19a1.5 1.5 0 01-1.5 1.5H7.3A1.5 1.5 0 015.8 19z"/>', p: '<path d="M3.8 11.2L12 4.6l8.2 6.6"/><path d="M5.8 9.6V19a1.5 1.5 0 001.5 1.5h9.4a1.5 1.5 0 001.5-1.5V9.6"/><path d="M10 20.5v-4.6h4v4.6"/>' },
+    leaf: { s: '<path d="M5.2 18.8C4.6 10.6 9.6 5.1 19.4 4.6c.4 9.8-4.9 15-13.4 14.6z"/>', p: '<path d="M5.2 18.8C4.6 10.6 9.6 5.1 19.4 4.6c.4 9.8-4.9 15-13.4 14.6z"/><path d="M4 20l9-9"/>' },
+    pin: { s: '<path d="M12 21s-6.5-5.6-6.5-11.2a6.5 6.5 0 0113 0C18.5 15.4 12 21 12 21z"/>', p: '<path d="M12 21s-6.5-5.6-6.5-11.2a6.5 6.5 0 0113 0C18.5 15.4 12 21 12 21z"/><circle cx="12" cy="9.8" r="2.4"/>' },
+    sun: { s: '<circle cx="12" cy="12" r="4"/>', p: '<circle cx="12" cy="12" r="4"/><path d="M12 2.8v1.7M12 19.5v1.7M5.5 5.5l1.2 1.2M17.3 17.3l1.2 1.2M2.8 12h1.7M19.5 12h1.7M5.5 18.5l1.2-1.2M17.3 6.7l1.2-1.2"/>' },
+    umbrella: { s: '<path d="M3.2 12a8.8 8.8 0 0117.6 0z"/>', p: '<path d="M3.2 12a8.8 8.8 0 0117.6 0zM12 3.2v-.4M12 12v6a2 2 0 004 0"/>' },
+    users: { s: '<circle cx="9" cy="8.2" r="3.3"/><path d="M3.6 19.1c0-3.1 2.4-5.3 5.4-5.3s5.4 2.2 5.4 5.3a.9.9 0 01-.9.9H4.5a.9.9 0 01-.9-.9z"/>', p: '<circle cx="9" cy="8.2" r="3.3"/><path d="M3.6 19.1c0-3.1 2.4-5.3 5.4-5.3s5.4 2.2 5.4 5.3a.9.9 0 01-.9.9H4.5a.9.9 0 01-.9-.9z"/><path d="M15.3 5.1a3.2 3.2 0 010 6.2"/><path d="M16.9 14.1c2.1.5 3.6 2.4 3.6 4.9a1 1 0 01-1 1h-2"/>' },
+    waves: { s: '<path d="M3 9.2c2-1.6 3.6-1.6 5.4 0s3.6 1.6 5.4 0 3.6-1.6 5.4 0V18H3z" opacity=".7"/>', p: '<path d="M3 9.2c2-1.6 3.6-1.6 5.4 0s3.6 1.6 5.4 0 3.6-1.6 5.4 0M3 14.6c2-1.6 3.6-1.6 5.4 0s3.6 1.6 5.4 0 3.6-1.6 5.4 0"/>' },
+    gem: { s: '<path d="M7 4h10l4 5.2L12 20 3 9.2z"/>', p: '<path d="M7 4h10l4 5.2L12 20 3 9.2z"/><path d="M3 9.2h18M9.6 4L8 9.2 12 20l4-10.8L14.4 4"/>' },
+    rocket: { s: '<path d="M14.5 4.6c2.8-1 5.6-1.1 5.6-1.1s-.1 2.8-1.1 5.6l-5.8 5.8-4.5-4.5z"/>', p: '<path d="M14.5 4.6c2.8-1 5.6-1.1 5.6-1.1s-.1 2.8-1.1 5.6l-5.8 5.8-4.5-4.5z"/><path d="M8.7 10.4l-3.4.6-1.9 2.5 3.6 1M13.2 15l-.6 3.4-2.5 1.9-1-3.6M6.6 17.4l-2.2 2.2"/><circle cx="15.6" cy="8.4" r="1.2"/>' },
+    star: { s: '<path d="M12 3.6l2.5 5.2 5.7.8-4.1 4 1 5.6-5.1-2.7-5.1 2.7 1-5.6-4.1-4 5.7-.8z"/>', p: '<path d="M12 3.6l2.5 5.2 5.7.8-4.1 4 1 5.6-5.1-2.7-5.1 2.7 1-5.6-4.1-4 5.7-.8z"/>' },
+    anchor: { s: '<circle cx="12" cy="5.4" r="2"/>', p: '<circle cx="12" cy="5.4" r="2"/><path d="M12 7.4V20.5M5 12.6a7 7 0 0014 0M8.4 10.6h7.2M3.6 12.6H6.4M17.6 12.6h2.8"/>' },
+    spark: { s: '<path d="M12 3.5l1.9 5.6 5.6 1.9-5.6 1.9L12 18.5l-1.9-5.6L4.5 11l5.6-1.9z"/>', p: '<path d="M12 3.5l1.9 5.6 5.6 1.9-5.6 1.9L12 18.5l-1.9-5.6L4.5 11l5.6-1.9z"/><path d="M18.5 16.5v3.4M16.8 18.2h3.4"/>' },
+    globe: { s: '<circle cx="12" cy="12" r="8.6"/>', p: '<circle cx="12" cy="12" r="8.6"/><path d="M3.4 12h17.2M12 3.4c2.4 2.4 3.6 5.3 3.6 8.6s-1.2 6.2-3.6 8.6c-2.4-2.4-3.6-5.3-3.6-8.6S9.6 5.8 12 3.4z"/>' },
+    target: { s: '<circle cx="12" cy="12" r="8.6"/>', p: '<circle cx="12" cy="12" r="8.6"/><circle cx="12" cy="12" r="4.7"/><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/>' },
+    compass: { s: '<path d="M15.6 8.4l-2 5.2-5.2 2 2-5.2z"/>', p: '<circle cx="12" cy="12" r="8.6"/><path d="M15.6 8.4l-2 5.2-5.2 2 2-5.2z"/>' },
+    shield: { s: '<path d="M12 3.4L5 6.2v5.3c0 4.2 2.9 7.6 7 9.1 4.1-1.5 7-4.9 7-9.1V6.2z"/>', p: '<path d="M12 3.4L5 6.2v5.3c0 4.2 2.9 7.6 7 9.1 4.1-1.5 7-4.9 7-9.1V6.2z"/><path d="M9 12.1l2.1 2.1 4-4.1"/>' },
+    briefcase: { s: '<rect x="3.4" y="7.4" width="17.2" height="12" rx="2.4"/>', p: '<rect x="3.4" y="7.4" width="17.2" height="12" rx="2.4"/><path d="M8.8 7.4V5.8a1.6 1.6 0 011.6-1.6h3.2a1.6 1.6 0 011.6 1.6v1.6M3.4 12.6h17.2M12 11.4v2.4"/>' },
+    gear: { s: '<circle cx="12" cy="12" r="7.4"/>', p: '<path d="M10.6 3.3h2.8l.5 2.2c.6.2 1.2.5 1.7.9l2.2-.7 1.4 2.4-1.7 1.6c.1.6.1 1.2 0 1.8l1.7 1.6-1.4 2.4-2.2-.7c-.5.4-1.1.7-1.7.9l-.5 2.2h-2.8l-.5-2.2c-.6-.2-1.2-.5-1.7-.9l-2.2.7-1.4-2.4 1.7-1.6a5.4 5.4 0 010-1.8L4.8 8.1l1.4-2.4 2.2.7c.5-.4 1.1-.7 1.7-.9z" transform="translate(0 0.9) scale(1 .925)"/><circle cx="12" cy="12" r="2.6"/>' },
+    trend: { s: '<path d="M8 15.2l3.2-3.6 2.7 2.5L19.3 8v11.2H8z"/>', p: '<path d="M4 4.2v14a1.8 1.8 0 001.8 1.8H20"/><path d="M8 15.2l3.2-3.6 2.7 2.5L19.3 8"/><path d="M15.7 8h3.6v3.6"/>' },
+    wallet: { s: '<path d="M4 7.6h14.6A1.9 1.9 0 0120.5 9.5v8.6a1.9 1.9 0 01-1.9 1.9H5.9A1.9 1.9 0 014 18.1z"/>', p: '<path d="M4 7.6h14.6A1.9 1.9 0 0120.5 9.5v8.6a1.9 1.9 0 01-1.9 1.9H5.9A1.9 1.9 0 014 18.1V6.1a2 2 0 012-2h10.6"/><path d="M20.5 11.4h-3.4a1.9 1.9 0 000 3.8h3.4"/><path d="M17.2 13.3h.01" stroke-width="2.2"/>' },
+    /* finance */
+    mail: { s: '<rect x="3" y="5.6" width="18" height="12.8" rx="2.7"/>', p: '<rect x="3" y="5.6" width="18" height="12.8" rx="2.7"/><path d="M3.8 7.4l7 5.1a2 2 0 002.4 0l7-5.1"/>' },
+    phone: { s: '<path d="M6.6 3.6h2.2a1 1 0 01.9.6l1.3 3.2a1 1 0 01-.3 1.1L9.2 9.8a11 11 0 005 5l1.3-1.5a1 1 0 011.1-.3l3.2 1.3a1 1 0 01.6.9v2.2a2 2 0 01-2.1 2A15.6 15.6 0 014.6 5.7a2 2 0 012-2.1z"/>', p: '<path d="M6.6 3.6h2.2a1 1 0 01.9.6l1.3 3.2a1 1 0 01-.3 1.1L9.2 9.8a11 11 0 005 5l1.3-1.5a1 1 0 011.1-.3l3.2 1.3a1 1 0 01.6.9v2.2a2 2 0 01-2.1 2A15.6 15.6 0 014.6 5.7a2 2 0 012-2.1z"/>' },
+    web: { s: '<rect x="3" y="4.6" width="18" height="14.8" rx="2.7"/>', p: '<rect x="3" y="4.6" width="18" height="14.8" rx="2.7"/><path d="M3 9h18"/><path d="M6.2 6.8h.01M8.6 6.8h.01" stroke-width="2.2"/>' },
+    laptop: { s: '<rect x="5" y="5" width="14" height="10.4" rx="1.8"/>', p: '<rect x="5" y="5" width="14" height="10.4" rx="1.8"/><path d="M2.8 18.6h18.4"/>' },
+    coins: { s: '<circle cx="12" cy="12" r="8.6"/>', p: '<circle cx="12" cy="12" r="8.6"/><path d="M14.6 9.2c-.4-1-1.4-1.6-2.6-1.6-1.5 0-2.6.8-2.6 2s1.1 1.6 2.6 2 2.6.8 2.6 2.1-1.1 2-2.6 2c-1.3 0-2.3-.6-2.7-1.7M12 6v1.6M12 16.4V18"/>' },
+    receipt: { s: '<path d="M6 3.5h12v17l-2-1.3-2 1.3-2-1.3-2 1.3-2-1.3-2 1.3z"/>', p: '<path d="M6 3.5h12v17l-2-1.3-2 1.3-2-1.3-2 1.3-2-1.3-2 1.3z"/><path d="M9 8h6M9 11.5h6M9 15h3.4"/>' },
+    stack: { s: '<path d="M12 3.8l8.6 4.4-8.6 4.4-8.6-4.4z"/>', p: '<path d="M12 3.8l8.6 4.4-8.6 4.4-8.6-4.4z"/><path d="M3.4 12.2l8.6 4.4 8.6-4.4M3.4 16.1l8.6 4.4 8.6-4.4"/>' },
+    piggy: { s: '<path d="M5.4 12.2a6.6 5.8 0 0111.9-3.5l2.4-.9v3.6l1 .6v2.8l-1.8.5a6.6 5.8 0 01-2.3 2.4v2.4h-2.8v-1.3a7.6 7.6 0 01-2.8 0v1.3H8.2v-2.1a5.8 5.8 0 01-2.8-5.8z"/>', p: '<path d="M5.4 12.2a6.6 5.8 0 0111.9-3.5l2.4-.9v3.6l1 .6v2.8l-1.8.5a6.6 5.8 0 01-2.3 2.4v2.4h-2.8v-1.3a7.6 7.6 0 01-2.8 0v1.3H8.2v-2.1a5.8 5.8 0 01-2.8-5.8zM5.4 12.2H3.6"/><path d="M10 7.8h3.4"/><path d="M16.2 11.2h.01" stroke-width="2.2"/>' },
+    mega: { s: '<path d="M4 9.8v4.4h3l7.6 4.4V5.4L7 9.8z"/>', p: '<path d="M4 9.8v4.4h3l7.6 4.4V5.4L7 9.8z"/><path d="M7 14.2l1.2 4.8h2.2M18 9.4a3.4 3.4 0 010 5.2"/>' },
+    plane: { s: '<path d="M20.6 3.4L3.4 10.6l6.8 3.2 3.2 6.8z"/>', p: '<path d="M20.6 3.4L3.4 10.6l6.8 3.2 3.2 6.8z"/><path d="M10.2 13.8l10.4-10.4"/>' },
+    in: { s: '<path d="M4 13.8h4.2l1.4 2.4h4.8l1.4-2.4H20V18a2 2 0 01-2 2H6a2 2 0 01-2-2z"/>', p: '<path d="M4 13.8h4.2l1.4 2.4h4.8l1.4-2.4H20M4 13.8V18a2 2 0 002 2h12a2 2 0 002-2v-4.2M12 3.6v7.8M8.6 8l3.4 3.4L15.4 8"/>' },
+    out: { s: '<rect x="3" y="5.6" width="18" height="12.8" rx="2.7"/>', p: '<rect x="3" y="5.6" width="18" height="12.8" rx="2.7"/><path d="M3 9.9h18M6.6 14.8h3.4M14.6 14.8h2.6"/>' },
+    pro: { s: '<path d="M3.8 19.5v-2.2L9 12l3.4 3.4 7.8-7.8v11.9z"/>', p: '<path d="M3.8 17.3L9 12l3.4 3.4 7.8-7.8"/><path d="M15 7.6h5.2v5.2"/>' }
+  };
+  SR.BF_ICONS = BF_ICONS;
+  SR.SfIcon = function (name, size, cls) {
+    var z = size || 18, I = BF_ICONS[name] || NAV_ICONS[name] || BF_ICONS.target;
+    return html`<svg class=${'ni sfi' + (cls ? ' ' + cls : '')} viewBox="0 0 24 24" width=${z} height=${z} fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none" dangerouslySetInnerHTML=${{ __html: '<g class="ni-s">' + I.s + '</g><g class="ni-p">' + I.p + '</g>' }}></svg>`;
+  };
+  /* one tile for any battlefront (business area or client): neutral glass square, duotone icon */
+  SR.BfMark = function (f, size, isClient, key) {
+    var z = size || 22, k = key || (isClient ? (SR.clientIcons([f])[f.id]) : SR.frontIcon(f));
+    if (!BF_ICONS[k]) k = isClient ? 'briefcase' : 'target';
+    return html`<span class="sr-bfm" style=${'--cc:' + (isClient && f.color ? f.color : '#9AA1AC') + ';width:' + z + 'px;height:' + z + 'px;border-radius:' + Math.round(z / 3.2) + 'px'} aria-hidden="true">${SR.SfIcon(k, Math.round(z * 0.64))}</span>`;
+  };
   /* 1106h: slide the segmented-control pill under the chosen button. The first placement jumps, later ones spring. */
   SR.segInd = function (root) {
     (root || document).querySelectorAll('.hm-seg').forEach(function (el) {

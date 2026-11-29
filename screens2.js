@@ -2045,7 +2045,7 @@ window.SR = window.SR || {};
     var CATS = [['Sales tools', 'target', ''], ['Outreach', 'mail', 'b'], ['Calling', 'phone', 'o'], ['Website', 'web', 'n'], ['Equipment', 'laptop', 'n'], ['Other', 'coins', 'n']];
     /* 1107d: own duotone icon set for Finance (stroke plus a soft fill layer) */
     var FI = {target:'<circle fill="currentColor" stroke="none" opacity=".22" cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><path d="M12 12l6.5-6.5M16 5.5h2.5V8"/>',mail:'<rect fill="currentColor" stroke="none" opacity=".22" x="3" y="5.5" width="18" height="13" rx="2.5"/><rect x="3" y="5.5" width="18" height="13" rx="2.5"/><path d="m3.5 7 8.5 6 8.5-6"/>',phone:'<path fill="currentColor" stroke="none" opacity=".22" d="M6.2 3.5h2.6l1.6 4.2-2 1.3a10.5 10.5 0 0 0 5.6 5.6l1.3-2 4.2 1.6v2.6a2 2 0 0 1-2 2A15.4 15.4 0 0 1 4.2 5.5a2 2 0 0 1 2-2Z"/><path d="M6.2 3.5h2.6l1.6 4.2-2 1.3a10.5 10.5 0 0 0 5.6 5.6l1.3-2 4.2 1.6v2.6a2 2 0 0 1-2 2A15.4 15.4 0 0 1 4.2 5.5a2 2 0 0 1 2-2Z"/><path d="M15 3.5a5.5 5.5 0 0 1 5.5 5.5M15 7a2 2 0 0 1 2 2"/>',web:'<rect fill="currentColor" stroke="none" opacity=".22" x="3" y="4.5" width="18" height="15" rx="2.5"/><rect x="3" y="4.5" width="18" height="15" rx="2.5"/><path d="M3 9h18M6 6.8h.01M8.5 6.8h.01M7 13h5M7 16h8"/>',laptop:'<rect fill="currentColor" stroke="none" opacity=".22" x="5" y="5" width="14" height="10" rx="1.8"/><rect x="5" y="5" width="14" height="10" rx="1.8"/><path d="M2.5 18.5h19"/>',coins:'<ellipse fill="currentColor" stroke="none" opacity=".22" cx="10" cy="7" rx="6" ry="2.5"/><ellipse cx="10" cy="7" rx="6" ry="2.5"/><path d="M4 7v4c0 1.4 2.7 2.5 6 2.5s6-1.1 6-2.5V7M4 11v4c0 1.4 2.7 2.5 6 2.5 1 0 2-.1 2.8-.3"/><circle cx="17.5" cy="16.5" r="3.5"/>',receipt:'<path fill="currentColor" stroke="none" opacity=".22" d="M6 3h12v18l-2-1.4-2 1.4-2-1.4-2 1.4-2-1.4L6 21Z"/><path d="M6 3h12v18l-2-1.4-2 1.4-2-1.4-2 1.4-2-1.4L6 21Z"/><path d="M9 8h6M9 12h6M9 16h3"/>',shield:'<path fill="currentColor" stroke="none" opacity=".22" d="M12 3 5 6v5.5c0 4.3 2.9 7.8 7 9.5 4.1-1.7 7-5.2 7-9.5V6Z"/><path d="M12 3 5 6v5.5c0 4.3 2.9 7.8 7 9.5 4.1-1.7 7-5.2 7-9.5V6Z"/><path d="m9 12 2.2 2.2L15.2 10"/>',stack:'<path fill="currentColor" stroke="none" opacity=".22" d="m12 3.5 9 4.5-9 4.5L3 8Z"/><path d="m12 3.5 9 4.5-9 4.5L3 8Z"/><path d="m3 12 9 4.5 9-4.5M3 16l9 4.5 9-4.5"/>',wallet:'<path fill="currentColor" stroke="none" opacity=".22" d="M4 7.5h15.5A1.5 1.5 0 0 1 21 9v9.5a1.5 1.5 0 0 1-1.5 1.5h-14A1.5 1.5 0 0 1 4 18.5Z"/><path d="M4 7.5h15.5A1.5 1.5 0 0 1 21 9v9.5a1.5 1.5 0 0 1-1.5 1.5h-14A1.5 1.5 0 0 1 4 18.5V6a2 2 0 0 1 2-2h11"/><path d="M16.5 13.8h.01"/>',piggy:'<path fill="currentColor" stroke="none" opacity=".22" d="M5 11.5a7 6 0 0 1 12.6-3.4L20 7.5v4l1 .5v3l-2 .5a7 6 0 0 1-2.5 2.6V20h-3v-1.2a8 8 0 0 1-3 0V20h-3v-2a6 6 0 0 1-2.5-6.5Z"/><path d="M5 11.5a7 6 0 0 1 12.6-3.4L20 7.5v4l1 .5v3l-2 .5a7 6 0 0 1-2.5 2.6V20h-3v-1.2a8 8 0 0 1-3 0V20h-3v-2a6 6 0 0 1-2.5-6.5Z"/><path d="M10 7.2h3.5M16 11h.01"/>',mega:'<path fill="currentColor" stroke="none" opacity=".22" d="M4 10v4h3l8 4.5V5.5L7 10Z"/><path d="M4 10v4h3l8 4.5V5.5L7 10Z"/><path d="M7 14l1.2 5H10M18.5 9.5a3 3 0 0 1 0 5"/>',plane:'<path fill="currentColor" stroke="none" opacity=".22" d="M21 4 3 11l7 2.5L12.5 21Z"/><path d="M21 4 3 11l7 2.5L12.5 21Z"/><path d="M10 13.5 21 4"/>',in:'<path fill="currentColor" stroke="none" opacity=".22" d="M4 14h4l1.5 2.5h5L16 14h4v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2Z"/><path d="M4 14h4l1.5 2.5h5L16 14h4M4 14v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4M12 3.5v8M8.5 8l3.5 3.5L15.5 8"/>',out:'<rect fill="currentColor" stroke="none" opacity=".22" x="3" y="5.5" width="18" height="13" rx="2.5"/><rect x="3" y="5.5" width="18" height="13" rx="2.5"/><path d="M3 10h18M7 15h3"/>',pro:'<path fill="currentColor" stroke="none" opacity=".22" d="M3.5 20V17.5L9 12l3.5 3.5 8-8V20Z"/><path d="M3.5 17.5 9 12l3.5 3.5 8-8"/><path d="M15 7.5h5.5V13"/>'};
-    var fiSvg = function (k, sz) { return html`<svg width=${sz || 18} height=${sz || 18} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" dangerouslySetInnerHTML=${{ __html: FI[k] || FI.coins }}></svg>`; };
+    var fiSvg = function (k, sz) { return SR.SfIcon(FI[k] ? k : 'coins', sz || 18); }; /* 1107k: same SF style set as the menu */
     var potIc = function (pt) { var n = String(pt.name || '').toLowerCase();
       if (/tax|vat|mva|invoice/.test(n)) return 'receipt'; if (/buffer|emergenc|safety|reserve/.test(n)) return 'shield'; if (/tool|software|saas|app/.test(n)) return 'stack';
       if (/salar|wage|pay|owner/.test(n)) return 'wallet'; if (/sav|goal|fund/.test(n)) return 'piggy'; if (/market|ads|advert/.test(n)) return 'mega'; if (/travel|trip/.test(n)) return 'plane';
@@ -2127,7 +2127,7 @@ window.SR = window.SR || {};
       var bump = function () { setTick(function (x) { return x + 1; }); };
       var today = SR.TODAY || new Date().toISOString().slice(0, 10);
       var ms = useState(today.slice(0, 7)), mo = ms[0], setMo = ms[1];
-      var ts = useState('all'), tab = ts[0], setTab = ts[1];
+      var hvS = useState(-1), hv = hvS[0], setHv = hvS[1];
       var mdS = useState(null), md = mdS[0], setMd = mdS[1];
       var close = function () { setMd(null); };
       var cname = function (id) { for (var i = 0; i < clients.length; i++) if (clients[i].id === id) return clients[i].name; return ''; };
@@ -2142,7 +2142,7 @@ window.SR = window.SR || {};
       var recs = F.spends.filter(function (s) { return s.kind !== 'one'; });
       var subTot = recs.reduce(function (a, s) { return a + monthlyCost(s); }, 0);
       var potsHeld = F.pots.reduce(function (a, pt) { return a + (Number(pt.bal) || 0); }, 0);
-      var shown = F.spends.filter(function (s) { return tab === 'all' ? true : tab === 'rec' ? s.kind !== 'one' : s.kind === 'one'; });
+      var shown = F.spends;
       var byClient = {}; inc.forEach(function (x) { var k = x.client || ''; byClient[k] = (byClient[k] || 0) + (Number(x.amt) || 0); });
       var clientRows = Object.keys(byClient).map(function (k) { return { k: k, n: k ? cname(k) || 'Client' : 'Other', v: byClient[k] }; }).sort(function (a, b) { return b.v - a.v; });
       var where = recs.map(function (s) { return { n: s.name, v: monthlyCost(s) }; }).sort(function (a, b) { return b.v - a.v; });
@@ -2150,6 +2150,7 @@ window.SR = window.SR || {};
       var whereTot = where.reduce(function (a, x) { return a + x.v; }, 0);
 
       var ic = function (name, cls) { return html`<span class=${'fin-ic' + (cls ? ' ' + cls : '')}>${FI[name] ? fiSvg(name, 18) : SR.Icon(name, 18)}</span>`; };
+      var PLUS = html`<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5.5v13M5.5 12h13"/></svg>`;
       var btn = function (label, fn, primary) { return html`<button type="button" class=${'fin-btn' + (primary ? ' pri' : '')} onClick=${fn}>${label}</button>`; };
 
       /* ---- modals ---- */
@@ -2210,7 +2211,7 @@ window.SR = window.SR || {};
           ${field('Name', html`<input style=${inp} placeholder="Owner pay" value=${q.name || ''} onInput=${function (e) { setM('name', e.target.value); }} autofocus />`)}
           <div class="fin-g2">${field('Held now ($)', html`<input style=${inp} type="number" min="0" step="0.01" value=${q.bal == null ? '' : q.bal} onInput=${function (e) { setM('bal', e.target.value); }} />`)}${field('Goal ($, optional)', html`<input style=${inp} type="number" min="0" step="1" value=${q.goal || ''} onInput=${function (e) { setM('goal', e.target.value); }} />`)}</div>
           <div class="fin-g2">${field('Monthly rule', html`<${SR.Select} cls="fin-sel" value=${q.rt || 'none'} options=${[{ v: 'none', l: 'No rule' }, { v: 'pct', l: '% of money in' }, { v: 'fix', l: 'Fixed amount each month' }]} onChange=${function (v) { setM('rt', v); }} />`)}${q.rt === 'pct' || q.rt === 'fix' ? field(q.rt === 'pct' ? 'Percent' : 'Amount ($)', html`<input style=${inp} type="number" min="0" step="0.01" value=${q.rv == null ? '' : q.rv} onInput=${function (e) { setM('rv', e.target.value); }} />`) : null}</div>
-        </div>`, html`${q.id ? delBtn('pot', delPot) : null}${btn('Cancel', close)}${btn('Save', savePot, true)}`);
+        </div>`, html`${q.id ? delBtn('pot', delPot) : null}${q.id && !md.ask ? btn('Add or take out', function () { var cur = null; F.pots.forEach(function (x) { if (x.id === q.id) cur = x; }); if (cur) setMd({ t: 'move', pot: cur, amt: '' }); }) : null}${btn('Cancel', close)}${btn('Save', savePot, true)}`);
       } else if (md && md.t === 'move') {
         var pt0 = md.pot;
         var doMove = function (sign) { var a = parseFloat(md.amt); if (!(a > 0)) return; F.pots = F.pots.map(function (x) { return x.id === pt0.id ? Object.assign({}, x, { bal: Math.max(0, (Number(x.bal) || 0) + sign * a) }) : x; }); close(); bump(); };
@@ -2248,7 +2249,7 @@ window.SR = window.SR || {};
           <div><${SR.Ed} tag="h1" id="finance.title" def="Finance" style="margin:0;font-family:'DM Sans',system-ui,sans-serif;font-size:32px" ph="Add a title" /></div>
           <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
             <div class="fin-mnav"><button type="button" aria-label="Previous month" onClick=${function () { setMo(shift(mo, -1)); }}>‹</button><span>${mlabel(mo)}</span><button type="button" aria-label="Next month" onClick=${function () { setMo(shift(mo, 1)); }}>›</button></div>
-            ${btn('Import from Wise', function () { setMd({ t: 'import', text: '' }); })}${btn('+ Income', function () { openIncome(); })}${btn('+ Spend', function () { openSpend(); }, true)}
+            <button type="button" class="fin-add" aria-label="Add" onClick=${function (e) { var b = e.currentTarget.getBoundingClientRect(); SR.openMenuAt(b.right - 190, b.bottom + 6, [{ label: 'Spend', fn: function () { openSpend(); } }, { label: 'Money in', fn: function () { openIncome(); } }, { sep: true }, { label: 'Import from Wise', fn: function () { setMd({ t: 'import', text: '' }); } }]); }}><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5.5v13M5.5 12h13"/></svg>Add</button>
           </div>
         </div>
         <div class="fin-kpis">
@@ -2260,7 +2261,7 @@ window.SR = window.SR || {};
         <div class="fin-cols">
           <div class="fin-main">
             <div class="fin-card" style="overflow:hidden">
-              <div class="fin-ch"><b><${SR.Ed} id="finance.h1" def="Spend and tools" /></b><div class="fin-seg sm">${[['all', 'All'], ['rec', 'Recurring'], ['one', 'One-off']].map(function (t) { return html`<button key=${t[0]} type="button" class=${tab === t[0] ? 'on' : ''} onClick=${function () { setTab(t[0]); }}>${t[1]}</button>`; })}</div></div>
+              <div class="fin-ch"><b><${SR.Ed} id="finance.h1" def="Spend and tools" /></b><button type="button" class="fin-plus" aria-label="Add spend" onClick=${function () { openSpend(); }}>${PLUS}</button></div>
               <div class="fsp">
                 ${shown.map(function (s) {
                   var c = catOf(s.cat), nx = nextCharge(s, today);
@@ -2277,7 +2278,7 @@ window.SR = window.SR || {};
               </div>
             </div>
             <div class="fin-card" style="overflow:hidden;margin-top:16px">
-              <div class="fin-ch"><b><${SR.Ed} id="finance.h2" def="Money in" />, ${mlabel(mo)}</b><button type="button" class="fin-link" onClick=${function () { openIncome(); }}>+ Add payment</button></div>
+              <div class="fin-ch"><b><${SR.Ed} id="finance.h2" def="Money in" />, ${mlabel(mo)}</b><button type="button" class="fin-plus" aria-label="Add money in" onClick=${function () { openIncome(); }}>${PLUS}</button></div>
               ${inc.slice().sort(function (a, b) { return b.date < a.date ? -1 : 1; }).map(function (x) {
                 var cc = null; clients.forEach(function (c) { if (c.id === x.client) cc = c; });
                 return html`<button key=${x.id} type="button" class="fin-pay" onClick=${function () { openIncome(x); }}>${cc ? SR.ClientMark(cc, 32) : html`<span class="fin-av">${(cname(x.client) || 'O').slice(0, 2).toUpperCase()}</span>`}<span style="flex:1;min-width:0;text-align:left"><b>${cname(x.client) || 'Other'}</b><em>${dlabel(x.date)}${x.note ? ' · ' + x.note : ''}</em></span><b class="fin-amt">+${fm(x.amt)}${x.cur && x.cur !== 'USD' ? ' ' + x.cur : ''}</b></button>`;
@@ -2287,24 +2288,24 @@ window.SR = window.SR || {};
           </div>
           <div class="fin-side">
             <div class="fin-card" style="padding:18px">
-              <div class="fin-ch" style="padding:0 0 12px"><b><${SR.Ed} id="finance.h3" def="Where it goes" /></b><span style="font-size:12px;color:var(--muted)">per month</span></div>
-              ${whereTot > 0 ? html`<div class="fin-split">${where.map(function (w, i) { return html`<i key=${i} style=${'width:' + (w.v / whereTot * 100) + '%;background:' + SPLITC[i % 6]}></i>`; })}</div>
-              <div style="margin-top:10px">${where.map(function (w, i) { return html`<div key=${i} class="fin-lg"><span><span class="fin-dot" style=${'background:' + SPLITC[i % 6]}></span>${w.n}</span><span class="fin-pc">${Math.round(w.v / whereTot * 100)}%</span><b>${fm(w.v)}</b></div>`; })}</div>` : html`<div style="font-size:14px;color:var(--muted)">Add a subscription to see the split.</div>`}
+              <div class="fin-ch" style="padding:0 0 6px"><b><${SR.Ed} id="finance.h3" def="Where it goes" /></b></div>
+              ${whereTot > 0 ? (function () { var acc = 0, W0 = where[hv];
+                return html`<div class="fdn" onMouseLeave=${function () { setHv(-1); }}><svg viewBox="0 0 140 140" width="168" height="168" aria-label="Where the money goes">${where.map(function (w, i) { var len = w.v / whereTot * 100, st = acc; acc += len; var g = where.length > 1 ? Math.min(1.4, len / 3) : 0;
+                  return html`<circle key=${i} cx="70" cy="70" r="56" pathLength="100" class=${'fdn-s' + (hv === i ? ' on' : hv > -1 ? ' dim' : '')} stroke=${SPLITC[i % 6]} stroke-dasharray=${Math.max(0.2, len - g) + ' ' + (100 - len + g)} stroke-dashoffset=${-st} transform="rotate(-90 70 70)" onMouseEnter=${function () { setHv(i); }} onClick=${function () { setHv(hv === i ? -1 : i); }}><title>${w.n}</title></circle>`; })}</svg>
+                  <div class="fdn-c">${W0 ? html`<span>${W0.n}</span><b>${fm(W0.v)}</b><em>${Math.round(W0.v / whereTot * 100)}%</em>` : html`<span>Per month</span><b>${fm(whereTot)}</b><em>${where.length} ${where.length === 1 ? 'thing' : 'things'}</em>`}</div></div>`; })() : html`<div style="font-size:14px;color:var(--muted)">Add a subscription to see the split.</div>`}
             </div>
             <div class="fin-card" style="padding:18px;margin-top:16px">
-              <div class="fin-ch" style="padding:0 0 6px"><b><${SR.Ed} id="finance.h4" def="Pots" /></b><span style="display:flex;gap:12px;align-items:center"><span style="font-size:12px;color:var(--muted)">Held ${fm(potsHeld)}</span><button type="button" class="fin-link" onClick=${function () { openPot(); }}>+ New pot</button></span></div>
+              <div class="fin-ch" style="padding:0 0 6px"><b><${SR.Ed} id="finance.h4" def="Pots" /></b><span style="display:flex;gap:8px;align-items:center"><span style="font-size:12px;color:var(--muted)">Held ${fm(potsHeld)}</span><button type="button" class="fin-plus" aria-label="New pot" onClick=${function () { openPot(); }}>${PLUS}</button></span></div>
               ${F.pots.map(function (pt) {
                 var pc = pt.goal > 0 ? Math.min(100, (pt.bal || 0) / pt.goal * 100) : 0, ru = pt.rt === 'pct' ? pt.rv + '% of money in' : pt.rt === 'fix' ? fm(pt.rv) + ' each month' : 'No rule yet';
                 var paid = F.spends.filter(function (s) { return s.pot === pt.id && s.kind !== 'one'; }).length;
-                return html`<div key=${pt.id} class="fpot" style=${'--pc:' + SPLITC[F.pots.indexOf(pt) % 6]}>
-                  <div class="fpot-h">
-                    <span class="fpot-ic">${fiSvg(potIc(pt), 18)}</span>
-                    <button type="button" class="fpot-n" onClick=${function () { openPot(pt); }}><b>${pt.name}</b><em>${ru}${setAside(pt, moneyIn) > 0 ? ' · ' + fm(setAside(pt, moneyIn)) + ' this month' : ''}${paid ? ' · pays ' + paid + ' subscription' + (paid === 1 ? '' : 's') : ''}</em></button>
-                    <b class="fpot-v">${fm(pt.bal)}</b>
-                  </div>
-                  ${pt.goal > 0 ? html`<div class="fpot-g"><div class="fpot-bar"><i style=${'width:' + pc + '%'}></i></div><span>${Math.round(pc)}% of ${fm(pt.goal)}</span></div>` : null}
-                  <div class="fpot-f"><button type="button" onClick=${function () { setMd({ t: 'move', pot: pt, amt: '' }); }}><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Add</button><button type="button" onClick=${function () { setMd({ t: 'move', pot: pt, amt: '' }); }}><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14"/></svg>Take out</button><button type="button" class="fpot-ed" aria-label="Edit pot" title="Edit pot" onClick=${function () { openPot(pt); }}><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16Z"/><path d="m13.5 6.5 4 4"/></svg></button></div>
-                </div>`;
+                var sub = pt.rt === 'pct' ? pt.rv + '% of money in' : pt.rt === 'fix' ? fm(pt.rv) + ' a month' : pt.goal > 0 ? Math.round(pc) + '% of ' + fm(pt.goal) : '';
+                return html`<button key=${pt.id} type="button" class="fpot2" style=${'--pc:' + SPLITC[F.pots.indexOf(pt) % 6]} onClick=${function () { openPot(pt); }}>
+                  <span class="fpot-ic">${fiSvg(potIc(pt), 17)}</span>
+                  <span class="fpot2-n"><b>${pt.name}</b>${sub ? html`<em>${sub}</em>` : null}</span>
+                  <b class="fpot2-v">${fm(pt.bal)}</b>
+                  ${pt.goal > 0 ? html`<span class="fpot2-bar"><i style=${'width:' + pc + '%'}></i></span>` : null}
+                </button>`;
               })}
             </div>
           </div>
@@ -3006,15 +3007,19 @@ window.SR = window.SR || {};
     var nS = useState(null), naming = nS[0], setNaming = nS[1];
     var moveTo = function (r, gid) { var of = Object.assign({}, GOF); of[r.F.id] = gid; saveG(GG.slice(), of); };
     var rowMenu = function (e, r) { e.preventDefault(); e.stopPropagation(); var cur = grpOf(r), pos = e.type === 'contextmenu' ? [e.clientX, e.clientY] : (function () { var b = e.currentTarget.getBoundingClientRect(); return [b.right - 180, b.bottom + 4]; })();
-      SR.openMenuAt(pos[0], pos[1], [{ label: 'Open', fn: function () { open(r); } }, { head: 'Move to group' }].concat(GG.map(function (g) { return { label: (g.id === cur ? '✓ ' : '') + g.name, fn: function () { if (g.id !== cur) moveTo(r, g.id); } }; }))); };
+      SR.openMenuAt(pos[0], pos[1], [{ label: 'Open', fn: function () { open(r); } }, { head: 'Move to front' }].concat(GG.map(function (g) { return { label: (g.id === cur ? '✓ ' : '') + g.name, fn: function () { if (g.id !== cur) moveTo(r, g.id); } }; }))); };
     var grpMenu = function (e, g) { e.preventDefault(); e.stopPropagation(); var b = e.currentTarget.getBoundingClientRect();
-      SR.openMenuAt(b.left, b.bottom + 4, [{ label: 'Rename group', fn: function () { setNaming({ id: g.id, v: g.name }); } }].concat(GG.length > 1 ? [{ sep: true }, { label: 'Delete group', danger: true, fn: function () { var left = GG.filter(function (x) { return x.id !== g.id; }), of = Object.assign({}, GOF); Object.keys(of).forEach(function (k) { if (of[k] === g.id) delete of[k]; }); saveG(left, of); } }] : [])); };
-    var commitName = function () { if (!naming) return; var v = String(naming.v || '').trim(); if (v) { if (naming.id === '__new') saveG(GG.concat([{ id: 'g_' + Date.now().toString(36), name: v }])); else saveG(GG.map(function (g) { return g.id === naming.id ? Object.assign({}, g, { name: v }) : g; })); } setNaming(null); };
-    var nameIn = function () { return html`<input class="gt-in" autofocus value=${naming.v} placeholder="Group name" onInput=${function (e) { var v = e.target.value; setNaming(function (o) { return Object.assign({}, o, { v: v }); }); }} onKeyDown=${function (e) { if (e.key === 'Enter') commitName(); if (e.key === 'Escape') setNaming(null); }} onBlur=${commitName} />`; };
+      SR.openMenuAt(b.left, b.bottom + 4, [{ label: 'Rename front', fn: function () { setNaming({ id: g.id, v: g.name }); } }].concat(GG.length > 1 ? [{ sep: true }, { label: 'Delete front', danger: true, fn: function () { var left = GG.filter(function (x) { return x.id !== g.id; }), of = Object.assign({}, GOF); Object.keys(of).forEach(function (k) { if (of[k] === g.id) delete of[k]; }); saveG(left, of); } }] : [])); };
+    var commitName = function () { if (!naming) return; var v = String(naming.v || '').trim(); if (v && naming.id === '__bf') { var nid = SR.act && SR.act.addFront ? SR.act.addFront(v) : null; if (nid) { var of = Object.assign({}, GOF); of[nid] = naming.g; saveG(GG.slice(), of); } setNaming(null); return; } if (v) { if (naming.id === '__new') saveG(GG.concat([{ id: 'g_' + Date.now().toString(36), name: v }])); else saveG(GG.map(function (g) { return g.id === naming.id ? Object.assign({}, g, { name: v }) : g; })); } setNaming(null); };
+    var nameIn = function () { return html`<input class="gt-in" autofocus value=${naming.v} placeholder=${naming.id === '__bf' ? 'Battlefront name' : 'Front name'} onInput=${function (e) { var v = e.target.value; setNaming(function (o) { return Object.assign({}, o, { v: v }); }); }} onKeyDown=${function (e) { if (e.key === 'Enter') commitName(); if (e.key === 'Escape') setNaming(null); }} onBlur=${commitName} />`; };
+    var cIc = SR.clientIcons(p.clients || []);
+    /* 1107k: + on a front adds a battlefront straight into it (or onboards a client there) */
+    var addIn = function (e, g) { e.preventDefault(); e.stopPropagation(); var b = e.currentTarget.getBoundingClientRect();
+      SR.openMenuAt(b.left, b.bottom + 4, [{ label: 'New battlefront', fn: function () { setNaming({ id: '__bf', g: g.id, v: '' }); } }, { label: 'Onboard a client', fn: function () { if (SR.act && SR.act.onboard) SR.act.onboard(g.id); } }]); };
     var open = function (r) { if (r.cl && p.openTarget) p.openTarget(r.F.id); else p.openFront(r.F.id); };
     var row = function (r) { var F = r.F;
       return html`<div key=${F.id} class=${'gt-r ' + r.st} role="button" tabindex="0" onClick=${function () { open(r); }} onKeyDown=${function (e) { if (e.key === 'Enter') open(r); }} onContextMenu=${function (e) { rowMenu(e, r); }}>
-        <span class="gt-nm">${r.cl ? (SR.ClientMark ? SR.ClientMark(F, 22) : null) : (SR.FrontMark ? SR.FrontMark(F, 22) : null)}<b>${F.name}</b></span>
+        <span class="gt-nm">${SR.BfMark(F, 24, r.cl, r.cl ? cIc[F.id] : '')}<b>${F.name}</b></span>
         <span class="gt-tg">${r.T ? r.title : html`<em>No target</em>`}</span>
         <span class="gt-pg">${r.T ? html`<span class="gt-bar"><i style=${'width:' + r.pc + '%'}></i>${r.el != null && r.pc < 100 ? html`<s style=${'left:' + r.el + '%'}></s>` : null}</span><b>${r.pc}%</b>` : null}</span>
         <span class="gt-v">${r.T ? html`${r.val}<em> / ${r.goal}</em>` : null}</span>
@@ -3023,15 +3028,65 @@ window.SR = window.SR || {};
         <button type="button" class="gt-more" aria-label=${'Options for ' + F.name} onClick=${function (e) { rowMenu(e, r); }}>⋯</button></div>`; };
     return html`<div ref=${hr} class="gh">
       <div class="gh-head"><h1>Goals</h1>
-        <div class="gh-acts">${view === 'map' ? null : html`<button type="button" class="gt-add" onClick=${function () { setNaming({ id: '__new', v: '' }); }}>+ New group</button>`}
+        <div class="gh-acts">${view === 'map' ? null : html`<button type="button" class="gt-add" onClick=${function () { setNaming({ id: '__new', v: '' }); }}>+ New front</button>`}
         <div class="hm-seg" role="tablist" aria-label="View">${[['cards', 'Table'], ['map', 'Map']].map(function (v) { return html`<button key=${v[0]} type="button" role="tab" aria-selected=${view === v[0]} class=${view === v[0] ? 'on' : ''} onClick=${function () { setView(v[0]); }}>${v[1]}</button>`; })}</div></div></div>
-      ${view === 'map' ? html`<${SR.Hub} tasks=${p.tasks} clients=${p.clients} me=${p.me} openFront=${p.openFront} />` : html`<div class="gt">
+      ${view === 'map' ? html`<${SR.GoalsMap} groups=${GG.map(function (g) { return { g: g, list: rows.filter(function (r) { return grpOf(r) === g.id; }) }; })} icons=${cIc} open=${open} />` : html`<div class="gt">
         <div class="gt-h"><span>Battlefront</span><span>Target</span><span>Progress</span><span>Now / goal</span><span>Pace</span><span>Open tasks</span><span></span></div>
         ${GG.map(function (g) { var list = rows.filter(function (r) { return grpOf(r) === g.id; });
-          return html`<section key=${g.id} class="gt-g"><div class="gt-gh">${naming && naming.id === g.id ? nameIn() : html`<b onDblClick=${function () { setNaming({ id: g.id, v: g.name }); }}>${g.name}</b>`}<span>${list.length}</span><button type="button" class="gt-more" aria-label=${'Options for ' + g.name} onClick=${function (e) { grpMenu(e, g); }}>⋯</button></div>
-            ${list.length ? list.map(row) : html`<div class="gt-empty">Nothing here yet. Right-click a battlefront to move it here.</div>`}</section>`; })}
+          return html`<section key=${g.id} class="gt-g"><div class="gt-gh">${naming && naming.id === g.id ? nameIn() : html`<b onDblClick=${function () { setNaming({ id: g.id, v: g.name }); }}>${g.name}</b>`}<span>${list.length}</span><button type="button" class="gt-plus" aria-label=${'Add a battlefront to ' + g.name} onClick=${function (e) { addIn(e, g); }}><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5.5v13M5.5 12h13"/></svg></button><button type="button" class="gt-more" aria-label=${'Options for ' + g.name} onClick=${function (e) { grpMenu(e, g); }}>⋯</button></div>
+            ${list.map(row)}${naming && naming.id === '__bf' && naming.g === g.id ? html`<div class="gt-r gt-newr"><span class="gt-nm"><span class="sr-bfm gt-ph" style="width:24px;height:24px;border-radius:8px"></span>${nameIn()}</span></div>` : null}
+            ${!list.length && !(naming && naming.g === g.id) ? html`<div class="gt-empty">Empty. Press + to add a battlefront, or right-click one to move it here.</div>` : null}</section>`; })}
         ${naming && naming.id === '__new' ? html`<section class="gt-g"><div class="gt-gh">${nameIn()}</div></section>` : null}
       </div>`}
+    </div>`;
+  };
+
+  /* 1107k: Goals map. Each front is a frosted circle, its battlefronts sit on a ring as dots coloured by pace.
+     Click a front to zoom in (the whole map scales around it), click a battlefront for its card. Esc steps back. */
+  SR.GoalsMap = function (p) {
+    var boxR = React.useRef(null), szS = useState([900, 560]), sz = szS[0];
+    var fS = useState(null), foc = fS[0], setFoc = fS[1], sS = useState(null), sel = sS[0], setSel = sS[1];
+    React.useLayoutEffect(function () {
+      var el = boxR.current; if (!el) return;
+      var m = function () { var w = el.clientWidth, h = el.clientHeight; szS[1](function (o) { return o[0] === w && o[1] === h ? o : [w, h]; }); };
+      m(); var ro = window.ResizeObserver ? new ResizeObserver(m) : null; if (ro) ro.observe(el); else window.addEventListener('resize', m);
+      return function () { if (ro) ro.disconnect(); else window.removeEventListener('resize', m); };
+    }, []);
+    React.useEffect(function () { var k = function (e) { if (e.key !== 'Escape' || document.querySelector('.ctx,.sr-navmenu')) return; if (sel) setSel(null); else if (foc) setFoc(null); }; window.addEventListener('keydown', k); return function () { window.removeEventListener('keydown', k); }; }, [sel, foc]);
+    var W = sz[0], H = sz[1], G = p.groups || [], n = Math.max(1, G.length);
+    var narrow = W < 640, cols = narrow ? 1 : n <= 3 ? n : Math.min(n, Math.ceil(Math.sqrt(n * W / H))), rowsN = Math.ceil(n / cols);
+    var cw = W / cols, ch = H / rowsN, R = Math.max(50, Math.min(cw * 0.42, ch * 0.4));
+    var lay = G.map(function (x, i) { var c = i % cols, r = Math.floor(i / cols), inRow = r === rowsN - 1 ? n - cols * (rowsN - 1) : cols; return { x: (cols - inRow) * cw / 2 + cw * (c + 0.5), y: ch * (r + 0.5) }; });
+    var fi = -1; G.forEach(function (x, i) { if (x.g.id === foc) fi = i; });
+    var selR = null; if (fi > -1) G[fi].list.forEach(function (r) { if (r.F.id === sel) selR = r; });
+    var side = selR && W > 1000 ? 330 : 0, s = 1, T = function (pt) { return pt; };
+    if (fi > -1) { var Rf = Math.min((W - side) * 0.46, H * 0.43), c0 = lay[fi], fx = (W - side) / 2, fy = H / 2; s = Rf / R; T = function (pt) { return { x: fx + (pt.x - c0.x) * s, y: fy + (pt.y - c0.y) * s }; }; }
+    var spot = function (i, j, m) { var two = m > 10, ring = two ? (j % 2 ? 0.5 : 0.78) : 0.7, k = two ? Math.floor(j / 2) : j, cnt = two ? Math.ceil((m - (j % 2)) / 2) : m, off = two && j % 2 ? Math.PI / Math.max(1, cnt) : 0;
+      var a = -Math.PI / 2 + off + 2 * Math.PI * k / Math.max(1, cnt); return { x: lay[i].x + Math.cos(a) * R * ring, y: lay[i].y + Math.sin(a) * R * ring }; };
+    var avg = function (list) { var t = list.filter(function (r) { return r.T; }); return t.length ? Math.round(t.reduce(function (a, r) { return a + r.pc; }, 0) / t.length) : null; };
+    var bg = function (e) { if (e.target !== e.currentTarget) return; if (sel) setSel(null); else if (foc) setFoc(null); };
+    var px = function (v) { return Math.round(v * 10) / 10 + 'px'; };
+    var nodes = [];
+    G.forEach(function (x, i) { var m = x.list.length; x.list.forEach(function (r, j) { var q = T(spot(i, j, m)), on = fi === i, hid = fi > -1 && !on, pc = r.T ? Math.min(100, r.pc) : 0;
+      nodes.push(html`<button key=${r.F.id} type="button" class=${'gm-n ' + r.st + (on ? ' big' : '') + (sel === r.F.id ? ' sel' : '') + (hid ? ' hid' : '')} tabindex=${hid ? -1 : 0} aria-label=${r.F.name + (r.T ? ', ' + r.pc + '%, ' + r.pace : ', no target')} style=${'transform:translate(' + px(q.x) + ',' + px(q.y) + ')'} onClick=${function (e) { e.stopPropagation(); setFoc(x.g.id); setSel(sel === r.F.id && on ? null : r.F.id); }}>
+        <i class="gm-dot"></i>
+        <span class="gm-t"><svg viewBox="0 0 56 56" width="56" height="56" aria-hidden="true"><circle cx="28" cy="28" r="25.5" class="gm-tr"/>${r.T ? html`<circle cx="28" cy="28" r="25.5" class="gm-ta" pathLength="100" stroke-dasharray=${Math.max(0.5, pc) + ' 100'} transform="rotate(-90 28 28)"/>` : null}</svg>${SR.BfMark(r.F, 36, r.cl, r.cl ? (p.icons || {})[r.F.id] : '')}</span>
+        <span class="gm-l"><b>${r.F.name}</b><em>${r.T ? r.pc + '%' : 'No target'}</em></span></button>`); }); });
+    var C = selR;
+    return html`<div class=${'gm' + (fi > -1 ? ' foc' : '')} ref=${boxR} onClick=${bg}>
+      ${G.map(function (x, i) { var c = T(lay[i]), r = R * s, hid = fi > -1 && fi !== i, a = avg(x.list);
+        return html`<div key=${'f' + x.g.id} class=${'gm-f' + (hid ? ' hid' : '') + (fi === i ? ' on' : '')} style=${'left:' + px(c.x - r) + ';top:' + px(c.y - r) + ';width:' + px(2 * r) + ';height:' + px(2 * r)} onClick=${function (e) { if (fi === i) { bg(e); return; } e.stopPropagation(); setSel(null); setFoc(x.g.id); }}></div>`; })}
+      ${G.map(function (x, i) { var c = T(lay[i]), hid = fi > -1 && fi !== i, a = avg(x.list);
+        return html`<div key=${'c' + x.g.id} class=${'gm-c' + (hid ? ' hid' : '') + (fi === i ? ' on' : '')} style=${'left:' + px(c.x) + ';top:' + px(c.y)}><b>${x.g.name}</b><strong>${a == null ? '–' : a + '%'}</strong><span>${x.list.length} battlefront${x.list.length === 1 ? '' : 's'}</span></div>`; })}
+      ${nodes}
+      <button type="button" class=${'gm-back' + (fi > -1 ? ' on' : '')} tabindex=${fi > -1 ? 0 : -1} onClick=${function (e) { e.stopPropagation(); setSel(null); setFoc(null); }}><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 6 8.5 12l6 6"/></svg>All fronts</button>
+      <div class="gm-key"><span class="ok">On track</span><span class="warn">A bit behind</span><span class="bad">Behind</span><span class="none">No target</span></div>
+      <aside class=${'gm-card' + (C ? ' on' : '')} onClick=${function (e) { e.stopPropagation(); }}>${C ? html`
+        <div class="gm-ch">${SR.BfMark(C.F, 34, C.cl, C.cl ? (p.icons || {})[C.F.id] : '')}<div><b>${C.F.name}</b><em>${C.T ? C.title : 'No target yet'}</em></div><button type="button" class="gm-x" aria-label="Close" onClick=${function () { setSel(null); }}>×</button></div>
+        ${C.T ? html`<div class="gm-big"><strong>${C.pc}%</strong><span class=${'gh-pace ' + C.st}>${C.pace}</span></div>
+          <div class=${'gt-bar gm-bar ' + C.st}><i style=${'width:' + Math.min(100, C.pc) + '%'}></i>${C.el != null && C.pc < 100 ? html`<s style=${'left:' + C.el + '%'}></s>` : null}</div>
+          <div class="gm-rows"><div><span>Now</span><b>${C.val} <em>of ${C.goal}</em></b></div>${C.d != null ? html`<div><span>Time left</span><b>${C.d < 0 ? Math.abs(C.d) + ' days over' : C.d + ' days'}</b></div>` : null}${C.ms ? html`<div><span>Milestones</span><b>${C.msDone} of ${C.ms}</b></div>` : null}<div><span>Open tasks</span><b>${C.open}${C.late ? html` <em class="late">· ${C.late} late</em>` : null}</b></div></div>` : html`<div class="gm-rows"><div><span>Open tasks</span><b>${C.open}</b></div></div>`}
+        <button type="button" class="gm-open" onClick=${function () { p.open(C); }}>${C.T ? 'Open' : 'Set a target'}</button>` : null}</aside>
     </div>`;
   };
 
