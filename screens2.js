@@ -1472,8 +1472,8 @@ window.SR = window.SR || {};
         var dl = function (now, base, good) { if (now == null || base == null) return null; var d = Math.round((now - base) * 10) / 10; if (!d) return html`<small class="sn-d">same as start</small>`; return html`<small class=${'sn-d ' + ((d * good) > 0 ? 'up' : 'down')}>${(d > 0 ? '+' : '') + d.toLocaleString()} since start</small>`; };
         var tile = function (l, v, d, suf) { return html`<div class="sn-t"><span>${l}</span><b>${f1(v)}${v != null && suf ? suf : ''}</b>${d}</div>`; };
         return html`<section class="sn-card"><div class="sn-h"><b>SEO numbers</b></div>
-          <div class="sn-g">${tile('Calls from Google Business Profile', N && N.calls, dl(N && N.calls, N && N.callsB, 1))}${tile('Heatmap: cells in top 3', N && N.top3, dl(N && N.top3, N && N.top3B, 1), '%')}${tile('Avg GMB rank', N && N.gmb, null)}${tile('New reviews, last 30 days', N && N.reviews, dl(N && N.reviews, N && N.reviewsB, 1))}${tile('Website leads', N && N.leads, dl(N && N.leads, N && N.leadsB, 1))}${tile('Keywords in top 3', N && N.kwTop3, N && N.kwTotal ? html`<small class="sn-d">of ${N.kwTotal} tracked</small>` : null)}</div>
-          <div class="sn-f">Use these as your target or KPIs: pick them under "This client · SEO numbers".</div></section>`;
+          <div class="sn-g">${tile('GBP calls', N && N.calls, dl(N && N.calls, N && N.callsB, 1))}${tile('Heatmap top 3', N && N.top3, dl(N && N.top3, N && N.top3B, 1), '%')}${tile('Avg GMB rank', N && N.gmb, null)}${tile('New reviews, 30d', N && N.reviews, dl(N && N.reviews, N && N.reviewsB, 1))}${tile('Website leads', N && N.leads, dl(N && N.leads, N && N.leadsB, 1))}${tile('Keywords in top 3', N && N.kwTop3, N && N.kwTotal ? html`<small class="sn-d">of ${N.kwTotal} tracked</small>` : null)}</div>
+</section>`;
       })() : null;
       return html`<div class="cl-ms">${tsw}${seoN}<${SR.Goals} key=${'ms-' + pk} front=${c} bfKey=${pk} proj=${pt} me=${p.me} clients=${p.clients || []} allTasks=${p.tasks} onToggle=${p.onToggle} onOpen=${p.onOpen} onPatch=${p.onPatch} goTasks=${function () { setTab('overview'); }} /></div>`;
     };
