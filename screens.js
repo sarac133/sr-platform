@@ -9,7 +9,7 @@ window.SR = window.SR || {};
 
   /* Notion helpers: contract end, health, simple icons */
   SR.contractEnd = function (c) {
-    var A = SR.acct && SR.acct[c.id]; if (A && A.renewal) return A.renewal;
+    var A = SR.acct && SR.acct[c.id]; if ((A ? A.plan : c.plan) === 'setup') return ''; if (A && A.renewal) return A.renewal;
     if (c.renewTo) return c.renewTo;
     var st = (A && A.start) || c.start || ''; if (!st) return '';
     var d = new Date(st + 'T00:00:00Z'); d.setUTCMonth(d.getUTCMonth() + (parseInt((A && A.term) || c.term) || 3)); return d.toISOString().slice(0, 10);
@@ -19,7 +19,7 @@ window.SR = window.SR || {};
     var mine = (tasks || []).filter(function (x) { return x.clientId === c.id && !x.done && !x.milestone; });
     var over = mine.filter(function (x) { return x.date && x.date < SR.TODAY; });
     var A = SR.acct && SR.acct[c.id];
-    var payOver = A ? A.payments.filter(function (q) { return !q.paid && q.date < SR.TODAY; }).length : 0;
+    var payOver = A && A.plan !== 'setup' ? A.payments.filter(function (q) { return !q.paid && q.date < SR.TODAY; }).length : 0;
     var end = SR.contractEnd(c), dl = SR.daysTo(end);
     var h = payOver || over.length >= 3 ? 'risk' : (over.length || (dl != null && dl <= 45 && dl >= -3)) ? 'watch' : 'ok';
     return { h: h, over: over.length, payOver: payOver, end: end, dl: dl, next: mine.filter(function (x) { return x.date; }).sort(function (a, b) { return a.date.localeCompare(b.date); })[0] || null, A: A };

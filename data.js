@@ -311,7 +311,7 @@ window.SR = window.SR || {};
   SR.CP_COLORS = ['#2383E2', '#0F7B6C', '#D9730D', '#9065B0', '#C14C8A', '#CB912F', '#D44C47', '#448361'];
   SR.isCustom = function (t) { return typeof t === 'string' && t.indexOf('cp_') === 0; };
   SR.TEMPLATES = new Proxy(SR.TEMPLATES, { get: function (t, k) {
-    if (typeof k === 'string' && k.indexOf('cp_') === 0) { var d0 = ((SR.uiprefs || {}).customProj || {})[k] || {}; return { label: d0.label || 'Project', kind: 'custom', days: 0, color: d0.color || '#2383E2', phases: [], maintenance: [], milestones: [], custom: true }; }
+    if (typeof k === 'string' && k.indexOf('cp_') === 0) { var d0 = ((SR.uiprefs || {}).customProj || {})[k] || {}; return { label: d0.label || (k === 'cp_sale' ? 'Choose project' : 'Project'), kind: 'custom', days: 0, color: d0.color || '#2383E2', phases: [], maintenance: [], milestones: [], custom: true }; }
     return t[k]; }, has: function (t, k) { return k in t || (typeof k === 'string' && k.indexOf('cp_') === 0); } });
   SR.genTasks = function (client, startId) {
     var tp = SR.TEMPLATES[client.type]; var out = []; var id = startId;

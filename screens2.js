@@ -988,9 +988,11 @@ window.SR = window.SR || {};
     var fs = useState(0), setN = fs[1], force = function () { setN(function (x) { return x + 1; }); };
     var A = SR.acct[c.id];
     if (!A) {
-      A = { contact: c.contact || '', email: c.email || '', phone: c.phone || '', region: c.region || '', updates: c.updates || 'Weekly', owner: c.owner || SR.TEAM[0] || '', retainer: c.retainer || 0, setup: c.setup || 0, term: c.term || '3 months', start: c.start || SR.TODAY, renewal: '', notice: '', billing: '', signed: '', remindOn: true, remindDays: 30, upsell: {}, payments: [] };
-      var tm = parseInt(A.term) || 3;
-      for (var i = 0; i < tm; i++) { var dd = addM(A.start, i); A.payments.push({ id: i + 1, date: dd, amount: (+A.retainer) + (i === 0 ? (+A.setup) : 0), note: i === 0 ? 'Set-up + month 1' : 'Month ' + (i + 1), paid: dd <= SR.TODAY }); }
+      A = { contact: c.contact || '', email: c.email || '', phone: c.phone || '', domain: c.domain || '', promise: c.promise || '', region: c.region || '', updates: c.updates || 'Weekly', owner: c.owner || SR.TEAM[0] || '', retainer: c.retainer || 0, setup: c.setup || 0, term: c.term || '3 months', start: c.start || SR.TODAY, renewal: '', notice: '', billing: '', signed: '', remindOn: true, remindDays: 30, upsell: {}, payments: [] };
+      if (c.plan) A.plan = c.plan;
+      /* 1108e: a set-up only deal has no monthly payments; deals from Sales start unpaid */
+      var tm = A.plan === 'setup' ? 0 : parseInt(A.term) || 3;
+      for (var i = 0; i < tm; i++) { var dd = addM(A.start, i); A.payments.push({ id: i + 1, date: dd, amount: (+A.retainer) + (i === 0 ? (+A.setup) : 0), note: i === 0 ? (+A.setup ? 'Set-up + month 1' : 'Month 1') : 'Month ' + (i + 1), paid: c.fromSale ? false : dd <= SR.TODAY }); }
       SR.acct[c.id] = A;
     }
     var projs = c.projects || [c.type];
@@ -998,7 +1000,23 @@ window.SR = window.SR || {};
     projs.forEach(function (t, i) { if (!A.pf[t]) A.pf[t] = i === 0 ? { fee: +A.retainer || 0, setup: +A.setup || 0, mode: 'Main service' } : { fee: 0, setup: 0, mode: 'Upsell add-on' }; });
     A.retainer = projs.reduce(function (t, k) { return t + (+A.pf[k].fee || 0); }, 0);
     A.setup = projs.reduce(function (t, k) { return t + (+A.pf[k].setup || 0); }, 0);
-    var setPf = function (t, k) { return function (v) { A.pf[t][k] = v; if (k !== 'mode') { var tot = projs.reduce(function (a, q) { return a + (+A.pf[q].fee || 0); }, 0); A.payments.forEach(function (q) { if (!q.paid && /^Month \d+/.test(q.note)) q.amount = tot; }); } force(); }; };
+    /* 1108e: deal type. retainer = monthly only, setup = one-off set-up only, both = set-up then monthly */
+    var plan = A.plan || (+A.retainer > 0 ? (+A.setup > 0 ? 'both' : 'retainer') : +A.setup > 0 ? 'setup' : 'retainer'), isSetup = plan === 'setup';
+    var setPlan = function (np) {
+      if (np === plan) return;
+      projs.forEach(function (t) { var f = A.pf[t];
+        if (np === 'setup') { if (!+f.setup && +f.fee) f.setup = f.fee; f.fee = 0; }
+        else if (np === 'retainer' && !+f.fee && +f.setup) { f.fee = f.setup; f.setup = 0; } });
+      A.retainer = projs.reduce(function (t, k) { return t + (+A.pf[k].fee || 0); }, 0);
+      A.setup = projs.reduce(function (t, k) { return t + (+A.pf[k].setup || 0); }, 0);
+      A.plan = np;
+      if (np === 'setup') { if (A.term !== 'One-off') { A.termWas = A.term; A.term = 'One-off'; } }
+      else { if (A.term === 'One-off') A.term = A.termWas || '3 months';
+        A.payments.forEach(function (q) { if (!q.paid && /^Month \d+/.test(q.note)) q.amount = A.retainer; });
+        if (!A.payments.some(function (q) { return /^(Month|Set-up)/.test(q.note); })) { var n0 = parseInt(A.term) || 3; for (var j = 0; j < n0; j++) { var d0 = addM(A.start, j); A.payments.push({ id: Date.now() + j, date: d0, amount: (+A.retainer) + (j === 0 && np === 'both' ? (+A.setup) : 0), note: j === 0 && np === 'both' ? 'Set-up + month 1' : 'Month ' + (j + 1), paid: false }); } } }
+      force();
+    };
+    var setPf = function (t, k) { return function (v) { A.pf[t][k] = v; if (k !== 'mode') { var tot = projs.reduce(function (a, q) { return a + (+A.pf[q].fee || 0); }, 0); var stt = projs.reduce(function (a, q) { return a + (+A.pf[q].setup || 0); }, 0); A.payments.forEach(function (q) { if (!q.paid && /^Month \d+/.test(q.note)) q.amount = tot; else if (!q.paid && /^Set-up \+ month 1/.test(q.note)) q.amount = tot + stt; }); } force(); }; };
     var set = function (k) { return function (v) { A[k] = v; force(); }; };
     var money = function (v) { return SR.money(+v || 0); };
     var termM = parseInt(A.term) || 3;
@@ -1006,8 +1024,8 @@ window.SR = window.SR || {};
     var daysLeft = dayDiff(SR.TODAY, end);
     var pays = A.payments.slice().sort(function (x, y) { return x.date.localeCompare(y.date); });
     var eff = function (q) { return q.paid ? 'paid' : (q.date < SR.TODAY ? 'overdue' : 'scheduled'); };
-    var ltv = pays.filter(function (q) { return q.paid; }).reduce(function (t, q) { return t + (+q.amount || 0); }, 0);
-    var contractVal = (+A.setup) + (+A.retainer) * termM;
+    var ltv = isSetup ? (A.setupPaid ? +A.setup || 0 : 0) : pays.filter(function (q) { return q.paid; }).reduce(function (t, q) { return t + (+q.amount || 0); }, 0);
+    var contractVal = isSetup ? +A.setup || 0 : (+A.setup) + (+A.retainer) * termM;
     var next = pays.filter(function (q) { return !q.paid; })[0];
     var lastPaid = pays.filter(function (q) { return q.paid; }).slice(-1)[0];
     var remDate = SR.addDays(end, -(+A.remindDays || 30)), toRem = dayDiff(SR.TODAY, remDate);
@@ -1046,49 +1064,57 @@ window.SR = window.SR || {};
       else ctl = v ? html`<b>${o.fmt ? o.fmt(v) : v}</b>` : html`<button type="button" class="ac-add" onClick=${function () { setEditC(true); }}>Add</button>`;
       return html`<div class=${'ac-cr' + (o.opt ? ' opt' : '')} key=${k}><span>${label}</span>${ctl}</div>`;
     };
+    var feeTx = function (fee, st) { return isSetup ? money(st) + ' set-up, one-off' : plan === 'both' ? money(fee) + ' a month, set-up ' + money(st) : money(fee) + ' a month'; };
     var remTxt = A.remindOn ? (A.remindDays || 30) + ' days before · ' + fmtLong(remDate) : 'Off';
     var nx = next ? due(next) : null;
     return html`<div class=${'acx' + (showAll || editC ? ' all' : '')}>
       <div class="ac-top">
-        <div class="ac-s"><span>Pays us</span><b><${SR.CountUp} value=${+A.retainer} fmt=${money} /><small>/ month</small></b></div>
+        ${isSetup ? html`<div class="ac-s"><span>Set-up fee</span><b><${SR.CountUp} value=${+A.setup} fmt=${money} /><small>one-off</small></b></div>
+          <div class="ac-s"><span>Payment</span><b class=${A.setupPaid ? 'ac-ok' : 'ac-due'}>${A.setupPaid ? 'Paid' : 'Not paid yet'}</b></div>
+          <div class="ac-s"><span>Work started</span><b>${fmtLong(A.start)}</b></div>`
+        : html`<div class="ac-s"><span>Pays us</span><b><${SR.CountUp} value=${+A.retainer} fmt=${money} /><small>/ month</small></b>${+A.setup ? html`<small>+ ${money(A.setup)} set-up</small>` : null}</div>
         <div class="ac-s"><span>Next invoice</span><b>${next ? fmtLong(next.date) : 'All paid'}</b></div>
-        <div class="ac-s"><span>Contract ends</span><b>${fmtLong(end)}</b>${daysLeft <= 45 && A.remindOn ? html`<small class=${daysLeft < 0 ? 'r' : 'y'}>${daysLeft < 0 ? 'Past the minimum term' : daysLeft + ' days left'}</small>` : null}</div>
+        <div class="ac-s"><span>Contract ends</span><b>${fmtLong(end)}</b>${daysLeft <= 45 && A.remindOn ? html`<small class=${daysLeft < 0 ? 'r' : 'y'}>${daysLeft < 0 ? 'Past the minimum term' : daysLeft + ' days left'}</small>` : null}</div>`}
         <div class="ac-s"><span>Account owner</span><b class="ac-own">${A.owner ? SR.Avatar(A.owner, 26) : null}${A.owner || 'Unassigned'}</b></div>
       </div>
       <div class="ac-two">
         <section class="ac-card">
           <div class="ac-ch">${SR.Icon('coin', 16)}<b>Billing</b></div>
-          ${next ? html`<div class="ac-next"><div class="ac-nl"><div class="ac-k">Next invoice</div><div class="ac-amt">${money(next.amount)}</div><div class="ac-sub">${fmtLong(next.date)} · ${next.note}</div>
+          <div class="ac-plan" role="radiogroup" aria-label="Deal type">${[['retainer', 'Monthly retainer'], ['setup', 'One-off set-up'], ['both', 'Set-up + retainer']].map(function (o) { return html`<button key=${o[0]} type="button" role="radio" aria-checked=${plan === o[0]} class=${plan === o[0] ? 'on' : ''} onClick=${function () { setPlan(o[0]); }}>${o[1]}</button>`; })}</div>
+          ${isSetup ? html`<div class="ac-next"><div class="ac-nl"><div class="ac-k">Set-up fee · one-off</div><div class="ac-amt">${money(A.setup)}</div><div class="ac-sub">No monthly fee${A.start ? ' · work started ' + fmtLong(A.start) : ''}</div>
+            <button type="button" class="ac-btn" onClick=${function () { A.setupPaid = !A.setupPaid; force(); if (SR.toast) SR.toast(A.setupPaid ? 'Set-up marked as paid' : 'Set-up marked as not paid'); }}>${A.setupPaid ? 'Mark as not paid' : 'Mark as paid'}</button></div><span class=${'ac-chip ' + (A.setupPaid ? 'g' : 'y')}>${A.setupPaid ? 'Paid' : 'Not paid yet'}</span></div>`
+          : next ? html`<div class="ac-next"><div class="ac-nl"><div class="ac-k">Next invoice</div><div class="ac-amt">${money(next.amount)}</div><div class="ac-sub">${fmtLong(next.date)} · ${next.note}</div>
             <button type="button" class="ac-btn" onClick=${function () { next.paid = true; force(); if (SR.toast) SR.toast('Marked as paid'); }}>Mark as paid</button></div><span class=${'ac-chip ' + nx[1]}>${nx[0]}</span></div>`
             : html`<div class="ac-next ok"><div class="ac-k">Next invoice</div><div class="ac-sub">All invoices are paid.</div></div>`}
-          <div class="ac-sec"><span>Payments</span><button type="button" class="ac-link" onClick=${function () { setPayEd(payEd === 'new' ? null : 'new'); }}>+ Log payment</button></div>
+          ${isSetup ? null : html`<div class="ac-sec"><span>Payments</span><button type="button" class="ac-link" onClick=${function () { setPayEd(payEd === 'new' ? null : 'new'); }}>+ Log payment</button></div>
           ${pays.map(function (q) { if (payEd === q.id) return payEdit(q); var ch = chipOf(q); return html`<div class=${'ac-pr' + (q.paid && q.id !== lastPaidId ? ' opt' : '')} key=${q.id} role="button" tabindex="0" title="Click to edit" onClick=${function () { setPayEd(q.id); }} onKeyDown=${function (e) { if (e.key === 'Enter') setPayEd(q.id); }}><span>${fmtLong(q.date)}</span><span class="ac-pn">${q.note}</span><span class="ac-num">${money(q.amount)}</span><button type="button" class=${'ac-chip ' + ch[1]} title="Click to switch paid / not paid" onClick=${function (e) { e.stopPropagation(); q.paid = !q.paid; force(); }}>${ch[0]}</button></div>`; })}
           ${payEd === 'new' ? payEdit(null, true) : null}
-          ${pays.length || payEd === 'new' ? null : html`<div class="ac-empty">No payments yet.</div>`}
-          <div class="ac-sec opt"><span>Fees</span><button type="button" class="ac-link" onClick=${function () { setFeeEd(!feeEd); }}>${feeEd ? 'Done' : 'Edit'}</button></div>
+          ${pays.length || payEd === 'new' ? null : html`<div class="ac-empty">No payments yet.</div>`}`}
+          <div class="ac-sec"><span>Fees</span><button type="button" class="ac-link" onClick=${function () { setFeeEd(!feeEd); }}>${feeEd ? 'Done' : 'Edit'}</button></div>
           ${projs.map(function (t) { var T = SR.TEMPLATES[t] || { label: t }, f = A.pf[t];
-            return feeEd ? html`<div class="ac-fe" key=${t}><span class="ac-fn">${T.label}</span><${SR.Select} value=${f.mode} w=${190} label="How we charge" options=${opts(['Main service', 'Upsell add-on', 'Charged separately', 'Included free'])} onChange=${setPf(t, 'mode')} /><${SR.NumField} cls="sm" pre="$" suf="/ mo" value=${f.fee} label="Monthly fee" onChange=${setPf(t, 'fee')} /><${SR.NumField} cls="sm" pre="$" suf="set-up" value=${f.setup} label="Set-up fee" onChange=${setPf(t, 'setup')} /></div>`
-              : html`<div class="ac-fr opt" key=${t}><span>${T.label}</span><b>${money(f.fee)} a month, set-up ${money(f.setup)}${f.mode && f.mode !== 'Main service' ? html`<small> · ${f.mode}</small>` : null}</b></div>`; })}
-          ${projs.length > 1 && !feeEd ? html`<div class="ac-fr tot opt"><span>Total</span><b>${money(A.retainer)} a month, set-up ${money(A.setup)}</b></div>` : null}
-          ${feeEd ? html`<div class="ac-hint">Changing a fee also updates the unpaid "Month" payments.</div>` : null}
+            return feeEd ? html`<div class="ac-fe" key=${t}><span class="ac-fn">${T.label}</span><${SR.Select} value=${f.mode} w=${190} label="How we charge" options=${opts(['Main service', 'Upsell add-on', 'Charged separately', 'Included free'])} onChange=${setPf(t, 'mode')} />${isSetup ? null : html`<${SR.NumField} cls="sm" pre="$" suf="/ mo" value=${f.fee} label="Monthly fee" onChange=${setPf(t, 'fee')} />`}${plan === 'retainer' ? null : html`<${SR.NumField} cls="sm" pre="$" suf="set-up" value=${f.setup} label="Set-up fee" onChange=${setPf(t, 'setup')} />`}</div>`
+              : html`<div class="ac-fr" key=${t}><span>${T.label}</span><b>${feeTx(f.fee, f.setup)}${f.mode && f.mode !== 'Main service' ? html`<small> · ${f.mode}</small>` : null}</b></div>`; })}
+          ${projs.length > 1 && !feeEd ? html`<div class="ac-fr tot opt"><span>Total</span><b>${feeTx(A.retainer, A.setup)}</b></div>` : null}
+          ${feeEd && !isSetup ? html`<div class="ac-hint">Changing a fee also updates the unpaid "Month" payments.</div>` : null}
           <div class="ac-foot opt"><span>Received so far <b>${money(ltv)}</b></span><span>Contract value <b>${money(contractVal)}</b></span></div>
         </section>
         <section class="ac-card">
           <div class="ac-ch">${SR.Icon('users', 16)}<b>Client and contract</b><span style="flex:1"></span><button type="button" class=${'ac-ed' + (editC ? ' on' : '')} onClick=${function () { setEditC(!editC); }}>${editC ? 'Done' : 'Edit'}</button></div>
           ${crow('Main contact', 'contact')}
           ${crow('Email', 'email', { ph: 'name@company.com' })}
-          ${crow('Phone', 'phone', { opt: 1 })}
-          ${crow('Website', 'domain', { ph: 'example.com', opt: 1 })}
-          ${crow('Market', 'region', { opt: 1 })}
-          ${crow('Client updates', 'updates', { type: 'select', options: ['Weekly', 'Fortnightly', 'Monthly'], opt: 1 })}
+          ${crow('What we promised', 'promise', { ph: 'e.g. 30 leads a month' })}
+          ${crow('Phone', 'phone')}
+          ${crow('Website', 'domain', { ph: 'example.com' })}
+          ${crow('Market', 'region')}
+          ${crow('Client updates', 'updates', { type: 'select', options: ['Weekly', 'Fortnightly', 'Monthly'] })}
           ${crow('Account owner', 'owner', { type: 'select', options: SR.TEAM.slice() })}
-          ${crow('Minimum term', 'term', { type: 'select', options: ['1 month', '3 months', '6 months', '12 months', 'Rolling monthly'], opt: 1 })}
-          ${crow('Start date', 'start', { type: 'date', fmt: fmtLong, opt: 1 })}
-          ${crow('Ends', 'renewal', { type: 'date', fmt: fmtLong, show: end, ph: 'Start + term' })}
-          ${crow('Notice period', 'notice', { ph: 'e.g. 30 days', opt: 1 })}
+          ${isSetup ? null : crow('Minimum term', 'term', { type: 'select', options: ['1 month', '3 months', '6 months', '12 months', 'Rolling monthly'] })}
+          ${crow('Start date', 'start', { type: 'date', fmt: fmtLong, opt: isSetup ? 0 : 1 })}
+          ${isSetup ? null : crow('Ends', 'renewal', { type: 'date', fmt: fmtLong, show: end, ph: 'Start + term' })}
+          ${isSetup ? null : crow('Notice period', 'notice', { ph: 'e.g. 30 days', opt: 1 })}
           ${crow('Contract signed', 'signed', { ph: 'e.g. 8 Oct 2026', opt: 1 })}
           ${A.billing || editC ? crow('Billing', 'billing', { ph: 'e.g. Invoice on the 8th', opt: 1 }) : null}
-          <div class="ac-cr opt"><span>Renewal reminder</span>${editC ? html`<${SR.Select} value=${A.remindOn ? String(A.remindDays || 30) : 'off'} w=${200} label="Renewal reminder" options=${[{ v: 'off', l: 'Off' }].concat([30, 45, 60, 90].map(function (x) { return { v: String(x), l: x + ' days before the end' }; }))} onChange=${function (x) { if (x === 'off') A.remindOn = false; else { A.remindOn = true; A.remindDays = +x; } force(); }} />` : html`<b class=${A.remindOn && toRem <= 0 ? 'ac-warn' : ''}>${A.remindOn && toRem <= 0 ? 'Time to talk renewal' : remTxt}</b>`}</div>
+          ${isSetup ? null : html`<div class="ac-cr opt"><span>Renewal reminder</span>${editC ? html`<${SR.Select} value=${A.remindOn ? String(A.remindDays || 30) : 'off'} w=${200} label="Renewal reminder" options=${[{ v: 'off', l: 'Off' }].concat([30, 45, 60, 90].map(function (x) { return { v: String(x), l: x + ' days before the end' }; }))} onChange=${function (x) { if (x === 'off') A.remindOn = false; else { A.remindOn = true; A.remindDays = +x; } force(); }} />` : html`<b class=${A.remindOn && toRem <= 0 ? 'ac-warn' : ''}>${A.remindOn && toRem <= 0 ? 'Time to talk renewal' : remTxt}</b>`}</div>`}
         </section>
       </div>
       <button type="button" class="ac-more" onClick=${function () { setShowAll(!showAll); }}>${showAll ? 'Show less' : 'Show all details'}</button>
@@ -1382,6 +1408,7 @@ window.SR = window.SR || {};
       </div>`;
     };
     var overview = function () {
+      if (pt === 'cp_sale') return pickView();
       if (pt === 'seo') return html`<div style="display:flex;flex-direction:column;gap:18px"><${SR.SeoWorkspace} client=${c} /></div>`;
       if (!edit) return workView();
             var promiseBlock = html`<${SR.GoalCard} key=${pk} client=${c} goal=${goalOf} gkey=${pk} label=${tp.label} color=${tp.color} latest=${latestOf()} supports=${supportsOf()} onGoal=${function (g) { p.setGoal(c.id, pt, g); }} goResults=${p.goResults} />`;
@@ -1463,6 +1490,19 @@ window.SR = window.SR || {};
     };
 
     var account = function () { return html`<${SR.AccountTab} client=${c} tasks=${tasks} />`; };
+    /* 1108e: a client made from a won sale starts with an empty project. Pick which one it is. */
+    var pickView = function () {
+      var A0 = SR.acct && SR.acct[c.id], pl = (A0 && A0.plan) || c.plan;
+      var fee = A0 ? (pl === 'setup' ? SR.money(+A0.setup || 0) + ' one-off set-up' : SR.money(+A0.retainer || 0) + ' a month' + (+A0.setup ? ' + ' + SR.money(+A0.setup) + ' set-up' : ''))
+        : pl === 'setup' ? SR.money(+c.setup || 0) + ' one-off set-up' : SR.money(+c.retainer || 0) + ' a month' + (+c.setup ? ' + ' + SR.money(+c.setup) + ' set-up' : '');
+      var opts = SR.PROJ_TYPES.filter(function (t) { return projs.indexOf(t) < 0 && SR.TEMPLATES[t]; });
+      return html`<section class="pk-card">
+        <div class="pk-h"><b>Which project is this?</b><span>${c.name} came from Sales${c.fromSale && c.fromSale.date ? ', closed ' + SR.fmtDay(c.fromSale.date) : ''} · ${fee}${c.promise ? ' · promised: ' + c.promise : ''}</span></div>
+        <div class="pk-g">${opts.map(function (t) { var T = SR.TEMPLATES[t]; return html`<button key=${t} type="button" class="pk-o" style=${'--pc:' + (T.color || '#8F99AA')} onClick=${function () { SR.act.pickProject(c.id, t); }}><i></i><b>${T.label}</b><small>${t === 'seo' ? 'Opens the SEO workspace' : T.phases && T.phases.length ? 'Adds the set-up and routine tasks' : 'Empty task list'}</small></button>`; })}</div>
+        <form class="pk-own" onSubmit=${function (e) { e.preventDefault(); var v = e.currentTarget.elements.n.value; if (String(v || '').trim()) SR.act.pickProject(c.id, null, v); }}>
+          <input name="n" type="text" placeholder="Or type your own, e.g. Website build" aria-label="Own project name" autocomplete="off" /><button type="submit">Use this name</button></form>
+      </section>`;
+    };
 
     /* 1106w: Target tab. Each project has its own target, KPIs and missions (its tasks). SEO / AEO shows its numbers here. */
     var targetTab = function () {
@@ -1520,7 +1560,7 @@ window.SR = window.SR || {};
         ${det && detRef.current ? html`<${SR.Pop} anchor=${detRef.current} w=${280} onClose=${function () { setDet(false); }}><div class="cp-det">
           ${drow('Contact', c.contact || 'No contact yet', c.email || '')}
           ${drow('Owner', html`<span class="cp-own">${c.owner ? SR.Avatar(c.owner, 18) : null}${c.owner || 'Unassigned'}</span>`)}
-          ${drow('Pays us', money0(fee) + ' a month')}
+          ${HA && HA.plan === 'setup' ? drow('Set-up fee', money0(+HA.setup || 0) + ' one-off', HA.setupPaid ? 'paid' : 'not paid yet') : drow('Pays us', money0(fee) + ' a month')}
           ${drow('Contract ends', HH.end ? SR.fmtDay(HH.end) : 'No end date', HH.dl != null ? (HH.dl < 0 ? 'ended ' + Math.abs(HH.dl) + ' days ago' : HH.dl + ' days left') : '')}
           <button type="button" class="cp-dl" onClick=${function () { setDet(false); setTab('account'); }}>Open account ›</button></div><//>` : null}
       </div>

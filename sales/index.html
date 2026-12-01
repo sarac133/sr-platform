@@ -980,6 +980,20 @@ button.ls-nm:hover b{text-decoration:underline;text-underline-offset:3px}
 .cb-act .pc-main{margin:0;flex:1}
 .cb-modal{overflow:visible;max-height:none}
 @media (max-height:700px){.cb-modal{overflow-y:auto;max-height:94vh}}
+/* 1108e: Closed Won pop-up and pipeline Week | Month switch */
+.wn-modal{width:520px}
+.wn-sub{font-size:13px;color:var(--s-muted);margin-top:4px}
+.wn-sum{margin-top:12px;padding:10px 12px;border-radius:11px;background:color-mix(in srgb,var(--s-green) 9%,transparent);border:1px solid color-mix(in srgb,var(--s-green) 28%,transparent);color:var(--s-text);font-size:13px;font-weight:600}
+.pc-wm{margin-right:6px;padding:2px;gap:2px;border-radius:10px}
+.pc-wm button{padding:5px 12px;border:0;border-radius:8px;background:transparent;color:var(--s-muted);font-family:inherit;font-size:12px;font-weight:650;cursor:pointer;transition:background-color .15s,color .15s,transform .35s var(--spring)}
+.pc-wm button:hover{color:var(--s-text)}
+.pc-wm button.on{background:var(--g-pop,var(--s-card3));color:var(--s-text);box-shadow:0 1px 3px rgba(0,0,0,.16),var(--g-hi)}
+.pc-wm button:active{transform:scale(.95)}
+.wn-modal .pc-f label{margin-bottom:4px}
+.wn-modal .pc-g2{margin-top:10px}
+.pc-cdl{display:flex;align-items:center;gap:10px;margin-top:12px;padding:10px 12px;border-radius:11px;background:var(--pc-field);border:1px solid var(--pc-line);font-size:12.5px;color:var(--s-text2)}
+.pc-cdl span{flex:1;min-width:0}
+.pc-cdl button{border:0;background:var(--pc-btn);color:var(--pc-btnt);font-family:inherit;font-size:12px;font-weight:700;padding:6px 12px;border-radius:9px;cursor:pointer}
 </style>
 <script>
 (function(){function t(){var v=null;try{v=localStorage.getItem('sr_theme')}catch(e){}if(v!=='dark'&&v!=='light')v=(window.matchMedia&&matchMedia('(prefers-color-scheme: light)').matches)?'light':'dark';document.documentElement.setAttribute('data-theme',v)}t();window.addEventListener('storage',t);if(window.matchMedia)matchMedia('(prefers-color-scheme: dark)').addEventListener('change',t)})();
@@ -1774,7 +1788,7 @@ button.ls-nm:hover b{text-decoration:underline;text-underline-offset:3px}
     <div class="pc-bar">
       <h2>Pipeline</h2>
       <div class="pc-mnav">
-        <button class="pc-mb" title="Previous month" onClick="{{ pipelinePrevMonth }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 6-6 6 6 6"></path></svg></button>
+        <button class="pc-mb" title="{{ pipePrevTitle }}" onClick="{{ pipelinePrevMonth }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 6-6 6 6 6"></path></svg></button>
         <div class="pc-ml" title="Pick a month">
           <div><b>{{ pipeMonthLabel }}</b><span>{{ pipeRangeLabel }}</span></div>
           <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"></path></svg>
@@ -1785,9 +1799,9 @@ button.ls-nm:hover b{text-decoration:underline;text-underline-offset:3px}
             </sc-for>
           </select>
         </div>
-        <button class="pc-mb" title="Next month" onClick="{{ pipelineNextMonth }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"></path></svg></button>
+        <button class="pc-mb" title="{{ pipeNextTitle }}" onClick="{{ pipelineNextMonth }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"></path></svg></button>
       </div>
-      <sc-if value="{{ pipeNotNow }}" hint-placeholder-val="{{ false }}"><button class="pc-today" onClick="{{ pipelineToday }}">This month</button></sc-if>
+      <sc-if value="{{ pipeNotNow }}" hint-placeholder-val="{{ false }}"><button class="pc-today" onClick="{{ pipelineToday }}">{{ pipeTodayLabel }}</button></sc-if>
       <div class="pc-sep"></div>
       <div class="pc-stat"><b style="color: var(--s-green);">{{ totalPipelineValue }}</b><span>Active pipeline value</span></div>
       <div class="pc-stat"><b style="color: var(--s-text);">{{ totalClosedWonValue }}</b><span>Closed won</span></div>
@@ -2553,6 +2567,36 @@ button.ls-nm:hover b{text-decoration:underline;text-underline-offset:3px}
   </div>
 </sc-if>
 
+<!-- 1108e: CLOSED WON pop-up. How the deal is paid, so the new client gets the right billing -->
+<sc-if value="{{ hasWon }}" hint-placeholder-val="{{ false }}">
+  <div class="pc-ov" onClick="{{ wn.skip }}" style="z-index: 2950;">
+    <div class="pc-modal pc-compact wn-modal" onClick="{{ stopPropagation }}">
+      <div class="pc-mh"><span class="pc-pill" style="color: var(--s-green);"><span class="pc-dot" style="background: var(--s-green);"></span>Closed Won</span><div style="flex: 1;"></div><button class="pc-ib" title="Skip for now" onClick="{{ wn.skip }}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6 6 18"></path></svg></button></div>
+      <div class="pc-mn" style="font-size: 22px;">{{ wn.title }}</div>
+      <div class="wn-sub">How is this deal paid? The new client in Eclipse gets these terms.</div>
+      <div class="pc-f" style="margin-top: 12px;"><label>Deal type</label><div class="pc-seg"><sc-for list="{{ wn.types }}" as="o" hint-placeholder-count="3"><button onClick="{{ o.pick }}" style="background: {{ o.bg }}; color: {{ o.color }};">{{ o.label }}</button></sc-for></div></div>
+      <div class="pc-g2 pc-f">
+        <sc-if value="{{ wn.showSetup }}" hint-placeholder-val="{{ false }}"><div><label>Set-up fee, one-off ($)</label><input type="number" min="0" value="{{ wn.setup }}" onInput="{{ wn.onSetup }}" placeholder="0"></div></sc-if>
+        <sc-if value="{{ wn.showMonthly }}" hint-placeholder-val="{{ true }}"><div><label>Monthly fee ($ a month)</label><input type="number" min="0" value="{{ wn.monthly }}" onInput="{{ wn.onMonthly }}" placeholder="0"></div></sc-if>
+      </div>
+      <sc-if value="{{ wn.showTerm }}" hint-placeholder-val="{{ true }}"><div class="pc-f" style="margin-top: 10px;"><label>Minimum term</label><div class="pc-seg"><sc-for list="{{ wn.terms }}" as="o" hint-placeholder-count="5"><button onClick="{{ o.pick }}" style="background: {{ o.bg }}; color: {{ o.color }};">{{ o.label }}</button></sc-for></div></div></sc-if>
+      <div class="pc-g2 pc-f">
+        <div><label>Closed on</label><input type="date" value="{{ wn.date }}" onChange="{{ wn.onDate }}"></div>
+        <div><label>Work starts</label><input type="date" value="{{ wn.start }}" onChange="{{ wn.onStart }}"></div>
+      </div>
+      <div class="pc-g2 pc-f">
+        <div><label>What we promised</label><input type="text" value="{{ wn.promise }}" onInput="{{ wn.onPromise }}" placeholder="e.g. 30 leads a month"></div>
+        <div><label>Website</label><input type="text" value="{{ wn.website }}" onInput="{{ wn.onWebsite }}" placeholder="example.com"></div>
+      </div>
+      <div class="wn-sum">{{ wn.summary }}</div>
+      <div class="pc-foot2">
+        <button class="c" onClick="{{ wn.skip }}">{{ wn.skipTx }}</button>
+        <button class="pc-main" onClick="{{ wn.save }}">{{ wn.btn }}</button>
+      </div>
+    </div>
+  </div>
+</sc-if>
+
 <!-- CARD POP-UP (1105m, global since 1105p) -->
     <sc-if value="{{ pcHas }}" hint-placeholder-val="{{ false }}">
       <div class="pc-ov" data-pipe-menu="1" onClick="{{ pc.closeMenu }}">
@@ -2621,7 +2665,13 @@ button.ls-nm:hover b{text-decoration:underline;text-underline-offset:3px}
               <sc-if value="{{ pc.eValueOpen }}" hint-placeholder-val="{{ false }}"><div><label>Deal value ($)</label><input type="number" value="{{ pc.eValue }}" onChange="{{ pc.onEValue }}" style="color: var(--s-green); font-weight: 700;"></div></sc-if>
             </div>
             <sc-if value="{{ pc.eIsClosed }}" hint-placeholder-val="{{ false }}">
-              <div class="pc-f" style="margin-top: 12px;"><label>Close reason</label><input type="text" value="{{ pc.eCloseReason }}" onChange="{{ pc.onECloseReason }}" placeholder="Why won or lost..."></div>
+              <div class="pc-g2 pc-f" style="margin-top: 12px;">
+                <div><label>{{ pc.eClosedLabel }}</label><input type="date" value="{{ pc.eClosed }}" onChange="{{ pc.onEClosed }}"></div>
+                <div><label>Close reason</label><input type="text" value="{{ pc.eCloseReason }}" onChange="{{ pc.onECloseReason }}" placeholder="Why won or lost..."></div>
+              </div>
+            </sc-if>
+            <sc-if value="{{ pc.isWon }}" hint-placeholder-val="{{ false }}">
+              <div class="pc-cdl"><span>Deal terms: how it is paid, set-up or retainer, term and what we promised.</span><button onClick="{{ pc.editTerms }}">Edit deal terms</button></div>
             </sc-if>
             <div class="pc-box pc-f">
               <div class="h">Call booking</div>
@@ -4631,13 +4681,43 @@ class Component extends DCLogic {
     }, 450);
   }
 
-  /* 1107x: a won deal becomes a client in Eclipse (only if it isn't there yet) */
+  /* 1107x: a won deal becomes a client in Eclipse (only if it isn't there yet).
+     1108e: it carries the deal terms from the Closed Won pop-up: deal type, set-up and monthly fee, term, start, promise */
   _toClients(l, region) {
     try {
       const P = window.parent && window.parent !== window ? window.parent.SR : null;
       if (!P || !P.act || !P.act.addFromSale) return;
-      P.act.addFromSale({ name: l.company || l.name, contact: l.company ? l.name : '', email: l.email || '', region: region || '', owner: l.person || '', retainer: Component.valueOpen(l) ? (+l.value || 0) : 0, leadId: l.id });
+      const plan = l.dealType || 'retainer', val = Component.valueOpen(l) ? (+l.value || 0) : 0;
+      const monthly = plan === 'setup' ? 0 : (l.monthlyFee != null && l.monthlyFee !== '' ? +l.monthlyFee || 0 : val);
+      const setup = plan === 'retainer' ? 0 : (+l.setupFee || (plan === 'setup' ? val : 0));
+      P.act.addFromSale({ name: l.company || l.name, contact: l.company ? l.name : '', email: l.email || '', phone: l.phone || '', domain: l.website || '', region: region || '', owner: l.person || '',
+        plan, retainer: monthly, setup, term: plan === 'setup' ? 'One-off' : (l.contractTerm || '3 months'), start: l.clientStart || l.closedWonDate || this._todayIso(), promise: l.promise || '', closed: l.closedWonDate || this._todayIso(), leadId: l.id });
     } catch (e) {}
+  }
+  // 1108e: Closed Won asks how the deal is paid before the client is made. Skip keeps the old behaviour.
+  _openWon(rid, leadId, edit) {
+    const l = (this.state.crmData?.[rid]?.pipeline || []).find(x => x.id === leadId); if (!l) return;
+    const d = (l.closedWonDate || this._todayIso()).slice(0, 10), v = +l.value || 0;
+    this.setState({ pipelineMenu: null, pcEdit: null, wonPrompt: { edit: !!edit, rid, leadId, name: l.company || l.name || '', date: d, type: l.dealType || 'retainer',
+      setup: l.setupFee != null && l.setupFee !== '' ? l.setupFee : (l.dealType === 'setup' ? (v || '') : ''), monthly: l.monthlyFee != null && l.monthlyFee !== '' ? l.monthlyFee : (v || ''),
+      term: l.contractTerm || '3 months', start: (l.clientStart || d).slice(0, 10), promise: l.promise || '', website: l.website || '' } });
+  }
+  _saveWon(P, skip) {
+    if (!P) return;
+    if (skip && P.edit) { this.setState({ wonPrompt: null }); return; }
+    const rn = (this.state.crmRegions || []).find(r => r.id === P.rid);
+    let merged = null;
+    this.setState(st => {
+      const data = JSON.parse(JSON.stringify(st.crmData || {}));
+      const x = (data[P.rid]?.pipeline || []).find(y => y.id === P.leadId); if (!x) return { wonPrompt: null };
+      if (!skip) {
+        const num = (v) => v === '' || v == null ? '' : Math.max(0, +v || 0);
+        Object.assign(x, { closedWonDate: P.date || x.closedWonDate, dealType: P.type, setupFee: P.type === 'retainer' ? '' : num(P.setup), monthlyFee: P.type === 'setup' ? '' : num(P.monthly),
+          contractTerm: P.type === 'setup' ? '' : P.term, clientStart: P.start || P.date, promise: (P.promise || '').trim(), website: (P.website || '').trim() });
+      }
+      merged = Object.assign({}, x);
+      return { crmData: data, wonPrompt: null };
+    }, () => { if (merged) this._toClients(merged, rn ? rn.name : ''); });
   }
 
   /* 1107w: real sales cycle in work days, from the stamped dates (last 90 days). ch: 'cold', 'email' or 'all' */
@@ -5136,6 +5216,35 @@ class Component extends DCLogic {
         };
       })(),
       hasDatePrompt: !!P,
+      ...(() => {
+        const W = s.wonPrompt;
+        if (!W) return { hasWon: false, wn: {} };
+        const set = (o) => this.setState(st => ({ wonPrompt: { ...st.wonPrompt, ...o } }));
+        const seg = (on) => ({ bg: on ? 'var(--s-card3)' : 'transparent', color: on ? 'var(--s-text)' : 'var(--s-muted)' });
+        const n = (v) => +v || 0, money = (v) => '$' + n(v).toLocaleString();
+        const tm = parseInt(W.term) || 0;
+        const sum = W.type === 'setup' ? money(W.setup) + ' one-off set-up, no monthly fee'
+          : W.type === 'both' ? money(W.setup) + ' set-up, then ' + money(W.monthly) + ' a month' + (tm ? ' for ' + W.term : '')
+          : money(W.monthly) + ' a month' + (tm ? ' for ' + W.term : ', rolling');
+        return { hasWon: true, wn: {
+          title: W.name,
+          types: [['retainer', 'Monthly retainer'], ['setup', 'One-off set-up'], ['both', 'Set-up + retainer']].map(([k, l]) => ({ label: l, ...seg(W.type === k), pick: () => { const e0 = (v) => v === '' || v == null; const o = { type: k };
+            if (k === 'setup' && e0(W.setup)) o.setup = W.monthly;
+            if (k === 'retainer' && e0(W.monthly)) o.monthly = W.setup;
+            if (k === 'both' && e0(W.monthly) && W.type === 'setup') o.monthly = '';
+            set(o); } })),
+          showSetup: W.type !== 'retainer', showMonthly: W.type !== 'setup', showTerm: W.type !== 'setup',
+          setup: W.setup, monthly: W.monthly, onSetup: (e) => set({ setup: e.target.value }), onMonthly: (e) => set({ monthly: e.target.value }),
+          terms: ['1 month', '3 months', '6 months', '12 months', 'Rolling monthly'].map(t => ({ label: t === 'Rolling monthly' ? 'Rolling' : t.replace(/ months?$/, ' mo'), ...seg(W.term === t), pick: () => set({ term: t }) })),
+          date: W.date, onDate: (e) => set({ date: e.target.value, start: W.start === W.date ? e.target.value : W.start }),
+          start: W.start, onStart: (e) => set({ start: e.target.value }),
+          promise: W.promise, onPromise: (e) => set({ promise: e.target.value }),
+          website: W.website, onWebsite: (e) => set({ website: e.target.value }),
+          summary: sum,
+          btn: W.edit ? 'Save deal terms' : 'Save and add client', skipTx: W.edit ? 'Cancel' : 'Skip for now',
+          save: () => this._saveWon(this.state.wonPrompt), skip: () => this._saveWon(this.state.wonPrompt, true),
+        } };
+      })(),
       ...(() => {
         const R = s.rcPrompt;
         const setR = (o) => this.setState(st => ({ rcPrompt: { ...st.rcPrompt, ...o } }));
@@ -6018,7 +6127,7 @@ class Component extends DCLogic {
         const arr = data[regionId][group];
         const byEmail = {};
         arr.forEach((l, i) => { if (l.email) byEmail[l.email.toLowerCase()] = i; });
-        const month = prev.pipelineMonth && prev.pipelineMonth !== 'all' ? prev.pipelineMonth : this._curMonthKey();
+        const month = this._boardMonth(prev.pipelineMonth);
         let added = 0, updated = 0;
         rows.forEach((r, n) => {
           const name = col(r, 'name');
@@ -6478,6 +6587,13 @@ class Component extends DCLogic {
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
   }
   _pipeCurMonth() { return this._pipeMonthOf(new Date()); }
+  // 1108e: week helpers for the board's week view
+  _monIso(dt) { const d = new Date(dt.getFullYear(), dt.getMonth(), dt.getDate(), 12); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+  _isoAdd(iso, n) { const d = new Date(iso + 'T12:00:00'); d.setDate(d.getDate() + n); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+  _isoWeekNo(iso) { const d = new Date(iso + 'T12:00:00'); d.setDate(d.getDate() + 3 - ((d.getDay() + 6) % 7)); const j = new Date(d.getFullYear(), 0, 4, 12); return 1 + Math.round(((d - j) / 86400000 - 3 + ((j.getDay() + 6) % 7)) / 7); }
+  // A month key for new cards from the board's view (a week view gives its own calendar month)
+  _boardMonth(v) { if (!this._pipeNav) v = this._pipeCurMonth(); if (!v || v === 'all') return this._curMonthKey(); if (v.startsWith('w:')) { const t = this._isoAdd(v.slice(2), 3); return t.slice(0, 7); } return v; }
+  _oneWeek(mon) { const lb = (iso) => new Date(iso + 'T12:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }); const to = this._isoAdd(mon, 6); return { from: mon, to, label: lb(mon) + ' to ' + lb(to) }; }
   _pipeWeeks(mk) {
     const [y, m] = mk.split('-').map(Number);
     const a = new Date(y, m - 1, 1, 12), b = new Date(y, m, 0, 12);
@@ -7031,7 +7147,7 @@ class Component extends DCLogic {
       delete toSave.crmFilterVia;
       delete toSave.eiBook;
       delete toSave.datePrompt;
-      delete toSave.rcPrompt; delete toSave.pcEdit; delete toSave.pcCopied; delete toSave.pcTab; delete toSave.kpiRange; delete toSave.pipeAnim; delete toSave.kpiSince; delete toSave.kgEdit; delete toSave.ccEdit;
+      delete toSave.rcPrompt; delete toSave.wonPrompt; delete toSave.pcEdit; delete toSave.pcCopied; delete toSave.pcTab; delete toSave.kpiRange; delete toSave.pipeAnim; delete toSave.kpiSince; delete toSave.kgEdit; delete toSave.ccEdit;
       delete toSave.ncModal;
       delete toSave.sqPop;
       delete toSave.revPrompt;
@@ -7346,7 +7462,15 @@ class Component extends DCLogic {
     // Board month. Cards carry an optional pipelineMonth; anything unassigned
     // shows in every month so a card can never hide by accident.
     const pipeCur = this._pipeCurMonth();
-    const pipeMonth = s.pipelineMonth || pipeCur;
+    // 1108e: the board opens on this week (Mon to Sun). Week views are 'w:<monday>', months 'YYYY-MM'.
+    const curWk = 'w:' + this._monIso(new Date());
+    // 1108e: month only. The board opens on the month that owns this week's Monday (1 Dec 2026 opens November);
+    // a month picked earlier (or saved by another screen) only counts after the board's own month controls were used this session.
+    const pm0 = this._pipeNav ? s.pipelineMonth : null;
+    const pipeSel = pm0 && !String(pm0).startsWith('w:') ? pm0 : pipeCur;
+    const isWk = false;
+    const pipeMonth = isWk ? this._pipeMonthOf(new Date(pipeSel.slice(2) + 'T12:00:00')) : pipeSel;
+    const isCurPeriod = isWk ? pipeSel === curWk : pipeMonth === pipeCur;
     const leadMonth = (l) => l.pipelineMonth || (l.pipelineDate || '').substring(0, 7) || '';
     // Board options: the rolling window plus any month a card's date actually
     // falls in, so a date outside the window is never unreachable.
@@ -7359,19 +7483,21 @@ class Component extends DCLogic {
     // 1108a: a month view runs in whole weeks, Monday to Sunday, and each week belongs to
     // 1 month only: the month its Monday is in (week 49 = 30 Nov to 6 Dec counts as November).
     // Dated cards match by week; month-only cards still match by month.
-    const _wk = pipeMonth === 'all' ? null : this._pipeWeeks(pipeMonth);
+    const _wk = isWk ? this._oneWeek(pipeSel.slice(2)) : pipeMonth === 'all' ? null : this._pipeWeeks(pipeMonth);
     this._pipeRangeLabel = _wk ? _wk.label : '';
     // Open deals roll forward: on the current month they show until they are closed.
     const isOpenDeal = (l) => { const st = l.pipelineStage || l.dealStage || ''; return st !== 'Closed Won' && st !== 'Closed Lost'; };
     const inPipeMonth = (l) => {
       if (pipeMonth === 'all') return true;
-      const d = (l.pipelineDate || '').slice(0, 10);
+      // 1108e: closed cards sit in the week they were closed (falls back to the call date)
+      const st0 = l.pipelineStage || l.dealStage || '';
+      const d = ((st0 === 'Closed Won' && l.closedWonDate) || (st0 === 'Closed Lost' && l.closedLostDate) || l.pipelineDate || '').slice(0, 10);
       if (d) {
         if (d >= _wk.from && d <= _wk.to) return true;
-        return pipeMonth === pipeCur && d < _wk.from && isOpenDeal(l);
+        return isCurPeriod && d < _wk.from && isOpenDeal(l);
       }
       if (!leadMonth(l) || leadMonth(l) === pipeMonth) return true;
-      return pipeMonth === pipeCur && leadMonth(l) < pipeMonth && isOpenDeal(l);
+      return isCurPeriod && leadMonth(l) < pipeMonth && isOpenDeal(l);
     };
     const monthPipelineLeads = allPipelineLeads.filter(inPipeMonth);
     const mkCard = (item, st) => {
@@ -7554,10 +7680,11 @@ class Component extends DCLogic {
               isWon: stg === 'Closed Won', modalValue: vo && item.value ? '$' + Number(item.value).toLocaleString() : '',
               // Edit mode works on a draft; nothing is written until Save changes
               editing: !!E, viewing: !E,
-              startEdit: () => this.setState({ pcEdit: { key, name: item.name || '', company: item.company || '', email: item.email || '', phone: item.phone || '', rid, person: item.person || 'Josh', chan: this._chanOf(item), booked: item[bookedField] || '', date: item.pipelineDate || '', time: item.pipelineTime || '', value: item.value || 0, closeReason: item.closeReason || '' } }),
+              startEdit: () => this.setState({ pcEdit: { key, name: item.name || '', company: item.company || '', email: item.email || '', phone: item.phone || '', rid, person: item.person || 'Josh', chan: this._chanOf(item), booked: item[bookedField] || '', date: item.pipelineDate || '', time: item.pipelineTime || '', value: item.value || 0, closeReason: item.closeReason || '', closed: ((stg === 'Closed Won' ? item.closedWonDate : stg === 'Closed Lost' ? item.closedLostDate : '') || '').slice(0, 10) } }),
               cancelEdit: () => this.setState({ pcEdit: null }),
               eName: E ? E.name : '', eCompany: E ? E.company : '', eEmail: E ? E.email : '', ePhone: E ? E.phone : '',
-              eRid: E ? E.rid : rid, eBooked: E ? E.booked : '', eDate: E ? E.date : '', eTime: E ? E.time : '', eValue: E ? E.value : 0, eCloseReason: E ? E.closeReason : '',
+              eRid: E ? E.rid : rid, eBooked: E ? E.booked : '', eDate: E ? E.date : '', eTime: E ? E.time : '', eValue: E ? E.value : 0, eCloseReason: E ? E.closeReason : '', eClosed: E ? E.closed : '', onEClosed: (e) => setE({ closed: e.target.value }),
+              eClosedLabel: stg === 'Closed Won' ? 'Closed won on' : 'Closed lost on', editTerms: () => this._openWon(rid, item.id, true),
               onEName: (e) => setE({ name: e.target.value }), onECompany: (e) => setE({ company: e.target.value }),
               onEEmail: (e) => setE({ email: e.target.value }), onEPhone: (e) => setE({ phone: e.target.value }),
               onERid: (e) => setE({ rid: e.target.value }), onEBooked: (e) => setE({ booked: e.target.value }),
@@ -7566,7 +7693,7 @@ class Component extends DCLogic {
               eOwners: ['Josh', 'Matt'].map(p => ({ label: p, ...segOn(E && E.person === p), pick: () => setE({ person: p }) })),
               eChans: [['cold', 'Cold call'], ['email', 'Email']].map(([v, lb]) => ({ label: lb, ...segOn(E && E.chan === v), pick: () => setE({ chan: v }) })),
               eBookedLabel: bookedField === 'salesBookedOn' ? 'Proposal call booked on' : 'Booked on',
-              eHasCall: stg === 'Disc Call Booked' || stg === 'Sales Call Booked' || colOf(item) === 'noshow' || colOf(item) === 'cancelled' || !!item.pipelineDate,
+              eHasCall: stg !== 'Closed Won' && stg !== 'Closed Lost' && (stg === 'Disc Call Booked' || stg === 'Sales Call Booked' || colOf(item) === 'noshow' || colOf(item) === 'cancelled' || !!item.pipelineDate),
               eCallLabel: (stg === 'Sales Call Booked' ? 'Proposal' : 'Intro') + ' call date',
               eValueOpen: vo, eIsClosed: stg === 'Closed Won' || stg === 'Closed Lost',
               saveEdit: () => {
@@ -7574,6 +7701,7 @@ class Component extends DCLogic {
                 const up = (f, v) => { if ((item[f] || '') !== v) this.crmUpdateLead(rid, 'pipeline', idx, f, v); };
                 up('name', D.name); up('company', D.company); up('email', D.email); up('phone', D.phone);
                 up('person', D.person); up(bookedField, D.booked); up('closeReason', D.closeReason);
+                if (D.closed && (stg === 'Closed Won' || stg === 'Closed Lost')) up(stg === 'Closed Won' ? 'closedWonDate' : 'closedLostDate', D.closed);
                 if (this._chanOf(item) !== D.chan) this.crmUpdateLead(rid, 'pipeline', idx, 'channel', D.chan);
                 if (vo && (item.value || 0) !== D.value) this.crmUpdateLead(rid, 'pipeline', idx, 'value', D.value);
                 if ((item.pipelineDate || '') !== D.date || (item.pipelineTime || '') !== D.time) {
@@ -7835,15 +7963,20 @@ class Component extends DCLogic {
       pipelineMonthLabel: this._monthLabel(pipeMonth),
       pipelineMonthIsAll: pipeMonth === 'all',
       pipelineMonthOptions: pipeMonthOpts,
-      pipelineMonthValue: pipeMonth,
-      onPipelineMonthChange: (e) => { const v = e.target.value; this.setState(st => ({ pipelineMonth: v, pipeAnim: (v < (st.pipelineMonth || pipeMonth) ? 'pc-inL' : 'pc-inR') + (st.pipeAnim && st.pipeAnim.endsWith('1') ? '2' : '1') })); },
-      pipelinePrevMonth: () => this.setState(st => ({ pipelineMonth: this._shiftMonth(pipeMonth, -1), pipeAnim: 'pc-inL' + (st.pipeAnim === 'pc-inL1' ? '2' : '1') })),
-      pipelineNextMonth: () => this.setState(st => ({ pipelineMonth: this._shiftMonth(pipeMonth, 1), pipeAnim: 'pc-inR' + (st.pipeAnim === 'pc-inR1' ? '2' : '1') })),
-      pipelineToday: () => { const cur = this._pipeCurMonth(); this.setState(st => ({ pipelineMonth: cur, pipeAnim: (cur < pipeMonth ? 'pc-inL' : 'pc-inR') + (st.pipeAnim && st.pipeAnim.endsWith('1') ? '2' : '1') })); },
-      pipeNotNow: pipeMonth !== pipeCur,
+      pipelineMonthValue: isWk ? pipeMonth : pipeMonth,
+      onPipelineMonthChange: (e) => { this._pipeNav = true; const v = e.target.value; this.setState(st => ({ pipelineMonth: v, pipeAnim: (v < pipeMonth ? 'pc-inL' : 'pc-inR') + (st.pipeAnim && st.pipeAnim.endsWith('1') ? '2' : '1') })); },
+      pipelinePrevMonth: () => (this._pipeNav = true, this.setState(st => ({ pipelineMonth: isWk ? 'w:' + this._isoAdd(pipeSel.slice(2), -7) : this._shiftMonth(pipeMonth, -1), pipeAnim: 'pc-inL' + (st.pipeAnim === 'pc-inL1' ? '2' : '1') }))),
+      pipelineNextMonth: () => (this._pipeNav = true, this.setState(st => ({ pipelineMonth: isWk ? 'w:' + this._isoAdd(pipeSel.slice(2), 7) : this._shiftMonth(pipeMonth, 1), pipeAnim: 'pc-inR' + (st.pipeAnim === 'pc-inR1' ? '2' : '1') }))),
+      pipelineToday: () => { this._pipeNav = true; const cur = isWk ? curWk : this._pipeCurMonth(); this.setState(st => ({ pipelineMonth: cur, pipeAnim: (cur < pipeSel ? 'pc-inL' : 'pc-inR') + (st.pipeAnim && st.pipeAnim.endsWith('1') ? '2' : '1') })); },
+      pipeNotNow: !isCurPeriod && pipeSel !== 'all',
+      pipeTodayLabel: isWk ? 'This week' : 'This month',
+      pipeIsWk: isWk, pipeWkCls: isWk ? 'on' : '', pipeMoCls: isWk ? '' : 'on',
+      pipeSetWk: () => { if (!isWk) this.setState({ pipelineMonth: curWk }); },
+      pipeSetMo: () => { if (isWk) this.setState({ pipelineMonth: pipeMonth }); },
+      pipePrevTitle: isWk ? 'Previous week' : 'Previous month', pipeNextTitle: isWk ? 'Next week' : 'Next month',
       pipeAnim: s.pipeAnim || '',
-      pipeMonthLabel: pipeMonth === 'all' ? 'All months' : new Date(pipeMonth + '-01T12:00:00').toLocaleDateString('en-GB', { month: 'long', year: 'numeric' }),
-      pipelineShowAll: () => this.setState({ pipelineMonth: 'all' }),
+      pipeMonthLabel: isWk ? (pipeSel === curWk ? 'This week' : 'Week ' + this._isoWeekNo(pipeSel.slice(2))) : pipeMonth === 'all' ? 'All months' : new Date(pipeMonth + '-01T12:00:00').toLocaleDateString('en-GB', { month: 'long', year: 'numeric' }),
+      pipelineShowAll: () => (this._pipeNav = true, this.setState({ pipelineMonth: 'all' })),
       pipelineUnassignedCount: allPipelineLeads.filter(l => !leadMonth(l)).length,
       ...this.buildLegacyCardMigration(s),
       needsRebookCount: allPipelineLeads.filter(l => (l.pipelineStage || l.dealStage || '') === 'Cancelled / Re-book').length,
@@ -8523,7 +8656,7 @@ class Component extends DCLogic {
         pipelineDate: N.date, pipelineTime: N.time, pipelineMonth: N.date.slice(0, 7), discDate: N.date, discMonth: N.date.slice(0, 7),
         firstResponseDate: '', firstFollowUpDate: '', closeReason: '', lastContactDate: '', nextContactDate: '', recycleReason: '',
       }];
-      return { crmData: data, ncModal: null, pipelineMonth: 'all' };
+      this._pipeNav = true; return { crmData: data, ncModal: null, pipelineMonth: 'all' };
     });
   }
 
@@ -8546,7 +8679,7 @@ class Component extends DCLogic {
         dealStage: '', pipelineStage: stage, response: '', leadStatus: '', nextStep: '', nextStepDate: '',
         leadStage: '', recycleDate: '', person: 'Josh', notes: '', activity: [],
         pipelineDate: '',
-        pipelineMonth: s.pipelineMonth && s.pipelineMonth !== 'all' ? s.pipelineMonth : this._curMonthKey(),
+        pipelineMonth: this._boardMonth(s.pipelineMonth),
         firstResponseDate: '', firstFollowUpDate: '', closeReason: '', lastContactDate: '', nextContactDate: '', recycleReason: '',
       });
       return { crmData: data, pipelineAddStage: null, pipelineAddName: '', pipelineAddCompany: '', pipelineAddValue: '' };
@@ -8988,7 +9121,7 @@ class Component extends DCLogic {
       if (group === 'pipeline' && (field === 'pipelineStage' || field === 'dealStage')) {
         lead.pipelineStage = value; lead.dealStage = value;
         // Stamp the win so it lands in this month's Closed Deals
-        if (value === 'Closed Won' && (prev.pipelineStage || prev.dealStage || '') !== 'Closed Won') { lead.closedWonDate = this._todayIso(); const rn = (this.state.crmRegions || []).find(r => r.id === regionId); setTimeout(() => this._toClients(lead, rn ? rn.name : ''), 0); }
+        if (value === 'Closed Won' && (prev.pipelineStage || prev.dealStage || '') !== 'Closed Won') { lead.closedWonDate = this._todayIso(); const rn = (this.state.crmRegions || []).find(r => r.id === regionId); setTimeout(() => this._openWon(regionId, lead.id), 0); }
         if (value !== 'Closed Won') delete lead.closedWonDate;
         if (value === 'Disc Call Booked' || value === 'Sales Call Booked') { lead.callOutcome = ''; }
       }
@@ -9069,7 +9202,7 @@ class Component extends DCLogic {
         attempts: 0, nurture: false, nurtureReason: '', nurtureWarmth: '', nurtureNextTouch: '',
         pipelineStage: group === 'pipeline' ? 'Disc Call Booked' : '',
         pipelineDate: '',
-        pipelineMonth: group === 'pipeline' ? (s.pipelineMonth && s.pipelineMonth !== 'all' ? s.pipelineMonth : this._curMonthKey()) : '',
+        pipelineMonth: group === 'pipeline' ? this._boardMonth(s.pipelineMonth) : '',
       });
       return { crmData: data };
     });
@@ -11013,7 +11146,8 @@ class Component extends DCLogic {
     const regionsToShow = regionFilter === 'all' ? (s.crmRegions || []) : (s.crmRegions || []).filter(r => r.id === regionFilter);
     // The Pipeline group follows the board's month selector, so both views show
     // the same set of deals. Undated cards show in every month.
-    const pipeMonth = s.pipelineMonth || this._curMonthKey();
+    const pm0 = s.pipelineMonth || this._curMonthKey();
+    const pipeMonth = pm0.startsWith('w:') ? this._pipeMonthOf(new Date(pm0.slice(2) + 'T12:00:00')) : pm0;
     const pipeMonthLabel = pipeMonth === 'all' ? 'All months' : this._monthLabel(pipeMonth);
     // One person lives in one CRM list. Nurture beats Pipeline, Pipeline beats Recycle, Recycle beats Leads.
     // Display only: nothing is deleted, and the Pipeline board keeps its own view.

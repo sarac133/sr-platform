@@ -3243,3 +3243,31 @@ button.fin-tr:hover,.fin-pay:hover{background:var(--g-hover)}
 .gm-x{background:var(--g-field);color:var(--muted)}.gm-x:hover{color:var(--text)}
 .gm-card .gt-bar{background:var(--g-line)}
 .gm-open{background:var(--text);color:var(--bg)}
+
+/* 1108e: deal type switch in Billing, set-up paid state, project picker for clients made from a sale */
+.ac-plan{display:flex;gap:2px;padding:3px;margin:2px 0 12px;border-radius:11px;background:var(--g-field);border:1px solid var(--g-line);box-shadow:var(--g-hi)}
+.ac-plan button{flex:1;min-width:0;height:30px;border:0;border-radius:8px;background:transparent;color:var(--muted);font:inherit;font-size:12.5px;font-weight:650;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:background-color .15s,color .15s,transform .35s var(--spring)}
+.ac-plan button:hover{color:var(--text)}
+.ac-plan button.on{background:var(--g-pop);color:var(--text);box-shadow:0 1px 3px rgba(0,0,0,.18),var(--g-hi)}
+.ac-plan button:active{transform:scale(.97)}
+.ac-s>b.ac-ok{color:#6FD39A;font-size:19px}.ac-s>b.ac-due{color:#E8B04B;font-size:19px}
+.pk-card{padding:22px;border-radius:18px;background:var(--g-surf);border:1px solid var(--g-line);box-shadow:var(--g-sh),var(--g-hi);-webkit-backdrop-filter:blur(var(--g-blur)) saturate(160%);backdrop-filter:blur(var(--g-blur)) saturate(160%)}
+.pk-h{display:flex;flex-direction:column;gap:5px;margin-bottom:16px}
+.pk-h b{font-size:19px;letter-spacing:-.3px}
+.pk-h span{font-size:13px;color:var(--muted)}
+.pk-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px}
+.pk-o{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:3px 10px;padding:14px;border-radius:14px;border:1px solid var(--g-line);background:var(--g-field);color:var(--text);font:inherit;text-align:left;cursor:pointer;box-shadow:var(--g-hi);transition:border-color .15s,background-color .15s,transform .35s var(--spring)}
+.pk-o:hover{border-color:color-mix(in srgb,var(--pc) 55%,transparent);background:color-mix(in srgb,var(--pc) 9%,var(--g-field))}
+.pk-o:active{transform:scale(.98)}
+.pk-o i{grid-row:span 2;width:10px;height:10px;border-radius:50%;background:var(--pc)}
+.pk-o b{font-size:14.5px}
+.pk-o small{font-size:12px;color:var(--muted)}
+.pk-own{display:flex;gap:8px;margin-top:12px}
+.pk-own input{flex:1;min-width:0;height:38px;padding:0 12px;border-radius:11px;border:1px solid var(--g-line);background:var(--g-field);color:var(--text);font:inherit;font-size:13.5px;outline:none}
+.pk-own input:focus{border-color:var(--g-line2)}
+.pk-own button{height:38px;padding:0 16px;border-radius:11px;border:1px solid var(--g-line2);background:var(--g-hover);color:var(--text);font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+@media (max-width:600px){.ac-plan button{font-size:11.5px}.pk-own{flex-direction:column}}
+/* 1108e: confirm pop-ups (Delete client etc.) are solid, with a darker scrim, so the page behind never shows through */
+.nsb .mdl.sm{background:#fff!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;border-color:var(--border)!important}
+.nsb.nsbd .mdl.sm{background:#232325!important;border-color:rgba(255,255,255,.1)!important}
+.nsb .mdl-bg:has(> .mdl.sm){background:rgba(0,0,0,.45)!important}
