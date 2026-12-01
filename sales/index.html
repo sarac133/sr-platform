@@ -879,6 +879,29 @@ button.ls-nm:hover b{text-decoration:underline;text-underline-offset:3px}
 .pc-tl.fold .pc-ti:nth-child(6):before{display:none}
 .pc-more{display:block;margin:2px 0 0 20px;padding:3px 0;border:0;background:none;color:var(--s-muted);font-family:inherit;font-size:12px;font-weight:600;cursor:pointer}
 .pc-more:hover{color:var(--s-text)}
+/* 1108b: Call Out Box pop-up is real frosted glass: see-through panel with a strong blur, light rim, glass tiles and chips */
+.cb-ov{background:rgba(6,6,8,.26)!important;-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
+.cb-sheet{--fg-t:linear-gradient(180deg,rgba(255,255,255,.075),rgba(255,255,255,.02));--fg-l:rgba(255,255,255,.1);--fg-hi:inset 0 1px 0 rgba(255,255,255,.08);
+  background:linear-gradient(180deg,rgba(255,255,255,.12),rgba(255,255,255,.03) 40%),rgba(32,32,38,.42)!important;border:1px solid rgba(255,255,255,.14)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 2px 8px rgba(0,0,0,.2),0 30px 80px rgba(0,0,0,.42)!important;-webkit-backdrop-filter:blur(44px) saturate(185%)!important;backdrop-filter:blur(44px) saturate(185%)!important}
+:root[data-theme="light"] .cb-ov{background:rgba(30,30,34,.12)!important}
+:root[data-theme="light"] .cb-sheet{--fg-t:linear-gradient(180deg,rgba(255,255,255,.62),rgba(255,255,255,.32));--fg-l:rgba(0,0,0,.07);--fg-hi:inset 0 1px 0 rgba(255,255,255,.9);
+  background:linear-gradient(180deg,rgba(255,255,255,.7),rgba(255,255,255,.45) 45%),rgba(246,246,243,.42)!important;border-color:rgba(255,255,255,.75)!important;
+  box-shadow:inset 0 1px 0 #fff,0 2px 8px rgba(0,0,0,.05),0 30px 70px rgba(0,0,0,.14)!important}
+.cb-sheet .cb-sl{border-right-color:var(--fg-l)}
+.cb-sheet .cb-foot{border-top-color:var(--fg-l)!important}
+.cb-sheet .cb-choice button,.cb-sheet .cb-opt{background:color-mix(in srgb,var(--c) 7%,transparent),var(--fg-t)!important;background:var(--fg-t),color-mix(in srgb,var(--c) 7%,transparent)!important;
+  border:1px solid var(--fg-l)!important;box-shadow:var(--fg-hi)}
+.cb-sheet .cb-choice button:hover,.cb-sheet .cb-opt:hover{background:var(--fg-t),color-mix(in srgb,var(--c) 15%,transparent)!important;border-color:color-mix(in srgb,var(--c) 45%,transparent)!important}
+.cb-sheet .cb-opt.on{background:var(--fg-t),color-mix(in srgb,var(--c) 20%,transparent)!important;border-color:color-mix(in srgb,var(--c) 70%,transparent)!important;box-shadow:var(--fg-hi),0 0 0 3px color-mix(in srgb,var(--c) 16%,transparent)}
+.cb-sheet .cb-choice .ic,.cb-sheet .cb-opt .oi,.cb-sheet .cb-crumb .ic{background:color-mix(in srgb,var(--c) 18%,transparent);box-shadow:inset 0 1px 0 rgba(255,255,255,.1),inset 0 0 0 1px color-mix(in srgb,var(--c) 22%,transparent)}
+.cb-sheet .cb-chips .cbk,.cb-sheet .cb-fld input,.cb-sheet .cb-chips input,.cb-sheet .cb-bk,.cb-sheet .cb-x,.cb-sheet .sv-ghost{background:var(--fg-t)!important;border:1px solid var(--fg-l)!important;box-shadow:var(--fg-hi)}
+.cb-sheet .cb-chips .cbk:hover,.cb-sheet .cb-bk:hover,.cb-sheet .cb-x:hover,.cb-sheet .sv-ghost:hover{background:var(--g-hover)!important}
+.cb-sheet .cb-chips .cbk.on{background:var(--pc-btn)!important;border-color:transparent!important}
+.cb-sheet .cb-tick .sw{background:var(--fg-t);border-color:var(--fg-l)}
+.cb-sheet .cb-tick.on .sw{background:var(--s-green)}
+.cb-sheet .cb-goal{background:color-mix(in srgb,currentColor 12%,transparent);border:1px solid color-mix(in srgb,currentColor 35%,transparent)}
+.cb-sheet .cb-full{box-shadow:0 1px 0 rgba(255,255,255,.2) inset,0 6px 18px rgba(0,0,0,.18)}
 </style>
 <script>
 (function(){function t(){var v=null;try{v=localStorage.getItem('sr_theme')}catch(e){}if(v!=='dark'&&v!=='light')v=(window.matchMedia&&matchMedia('(prefers-color-scheme: light)').matches)?'light':'dark';document.documentElement.setAttribute('data-theme',v)}t();window.addEventListener('storage',t);if(window.matchMedia)matchMedia('(prefers-color-scheme: dark)').addEventListener('change',t)})();
