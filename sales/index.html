@@ -902,6 +902,42 @@ button.ls-nm:hover b{text-decoration:underline;text-underline-offset:3px}
 .cb-sheet .cb-tick.on .sw{background:var(--s-green)}
 .cb-sheet .cb-goal{background:color-mix(in srgb,currentColor 12%,transparent);border:1px solid color-mix(in srgb,currentColor 35%,transparent)}
 .cb-sheet .cb-full{box-shadow:0 1px 0 rgba(255,255,255,.2) inset,0 6px 18px rgba(0,0,0,.18)}
+/* 1108c: Call Out Box pop-up = the full details card (.pc-modal). Choices are 1 grouped list: tinted icon, label, chevron or tick */
+.cb-pov{z-index:2800}
+.cb-modal{width:460px}
+.cb-phone .tx{font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:.2px}
+.cb-last{display:flex;gap:10px;margin-top:12px;font-size:12px;line-height:1.45;color:var(--s-text2)}
+.cb-last > span{flex:none;color:var(--s-faint)}
+.cb-div{border-top:1px solid var(--pc-line2);margin:14px 0 12px}
+.cb-sec{display:flex;align-items:center;gap:8px;margin:0 2px 8px;font-size:12px;font-weight:600;color:var(--s-muted)}
+.cb-crumb2{--c:var(--s-muted)}
+.cb-crumb2 .cb-bk{width:26px;height:26px}
+.cb-crumb2 .ic{width:24px;height:24px;border-radius:7px;display:flex;align-items:center;justify-content:center;color:var(--c);background:color-mix(in srgb,var(--c) 16%,transparent)}
+.cb-crumb2 .ic svg{width:14px;height:14px}
+.cb-crumb2 b{font-size:13px;font-weight:700;color:var(--s-text)}
+.cb-crumb2 .cb-qs{font-size:12px;font-weight:500;color:var(--s-faint)}
+.cb-list{display:flex;flex-direction:column;border-radius:14px;background:var(--pc-field);border:1px solid var(--pc-line);overflow:hidden}
+.cb-li{--c:var(--s-muted);position:relative;display:flex;align-items:center;gap:12px;width:100%;padding:9px 12px;border:0;background:transparent;color:var(--s-text);font-family:inherit;text-align:left;cursor:pointer;transition:background-color .15s var(--ease)}
+.cb-li + .cb-li::before{content:"";position:absolute;top:0;left:54px;right:0;height:1px;background:var(--pc-line2)}
+.cb-li:hover{background:var(--g-hover)}
+.cb-li:active{background:color-mix(in srgb,var(--c) 10%,transparent)}
+.cb-li .ic{flex:none;width:30px;height:30px;border-radius:9px;display:flex;align-items:center;justify-content:center;color:var(--c);background:color-mix(in srgb,var(--c) 16%,transparent)}
+.cb-li .ic svg{width:17px;height:17px}
+.cb-li .t{flex:1;min-width:0;font-size:14px;font-weight:600;line-height:1.3}
+.cb-li .chv{flex:none;color:var(--s-faint);transition:transform .3s var(--spring),color .15s}
+.cb-li:hover .chv{color:var(--s-muted);transform:translateX(2px)}
+.cb-li .rd{flex:none;width:20px;height:20px;box-sizing:border-box;border-radius:50%;border:1.5px solid var(--pc-line);display:flex;align-items:center;justify-content:center;color:transparent;transition:background-color .2s var(--ease),border-color .2s var(--ease),transform .35s var(--spring)}
+.cb-li.on{background:color-mix(in srgb,var(--c) 9%,transparent)}
+.cb-li.on .rd{background:var(--c);border-color:var(--c);color:#fff;transform:scale(1.05)}
+.cb-li.cbc-none,.cb-crumb2.cbc-none{--c:var(--s-muted)}
+.cb-li.cbc-other,.cb-crumb2.cbc-other{--c:var(--s-gold)}
+.cb-li.cbc-owner,.cb-crumb2.cbc-owner{--c:var(--s-green)}
+.cb-li.t-good{--c:var(--s-green)}.cb-li.t-bad{--c:var(--s-red)}.cb-li.t-later{--c:#8CBBE8}.cb-li.t-flag{--c:var(--s-orange)}
+:root[data-theme="light"] .cb-li.t-later{--c:#2F5C99}
+.cb-flds .cb-fld{margin-top:12px}
+.cb-flds .cb-chips{gap:6px}
+.cb-save2.off{opacity:.4;cursor:default}
+@media (max-width:560px){.cb-modal{width:100%}}
 </style>
 <script>
 (function(){function t(){var v=null;try{v=localStorage.getItem('sr_theme')}catch(e){}if(v!=='dark'&&v!=='light')v=(window.matchMedia&&matchMedia('(prefers-color-scheme: light)').matches)?'light':'dark';document.documentElement.setAttribute('data-theme',v)}t();window.addEventListener('storage',t);if(window.matchMedia)matchMedia('(prefers-color-scheme: dark)').addEventListener('change',t)})();
@@ -1447,40 +1483,44 @@ button.ls-nm:hover b{text-decoration:underline;text-underline-offset:3px}
       </div>
 
       <sc-if value="{{ cbSheet }}" hint-placeholder-val="{{ false }}">
-        <div class="cb-ov" onClick="{{ cbClose }}"></div>
-        <div class="cb-sheet">
-          <div class="cb-sl">
-            <div style="display: flex; gap: 10px; align-items: flex-start; justify-content: space-between;">
-              <div style="min-width: 0;"><div class="nm">{{ cbS.name }}</div><div class="co">{{ cbS.company }}</div></div>
+        <!-- 1108c: Call Out Box pop-up on the same card as the full details pop-up; the call flow sits where Activity and Notes are -->
+        <div class="pc-ov cb-pov" onClick="{{ cbClose }}">
+          <div class="pc-modal cb-modal" onClick="{{ stopPropagation }}">
+            <div class="pc-mh">
+              <span class="pc-pill" style="color: {{ cbS.color }};"><span class="pc-dot" style="background: {{ cbS.color }};"></span>{{ cbS.objective }}</span>
+              <div style="flex: 1;"></div>
+              <button class="pc-ib" title="Open full details" onClick="{{ cbS.openDetails }}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M20 4l-7.5 7.5M10 5H6.5A2.5 2.5 0 0 0 4 7.5v10A2.5 2.5 0 0 0 6.5 20h10a2.5 2.5 0 0 0 2.5-2.5V14"></path></svg></button>
+              <button class="pc-ib" title="Close" onClick="{{ cbClose }}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6 6 18"></path></svg></button>
             </div>
-            <div class="cb-kv">
-              <span>Goal</span><b><span class="pc-pill cb-goal" style="color: {{ cbS.color }};"><span class="pc-dot" style="background: currentColor;"></span>{{ cbS.objective }}</span></b>
-              <span>Phone</span><b>{{ cbS.phoneTxt }}</b>
-              <span>Email</span><b>{{ cbS.emailTxt }}</b>
-              <span>Last note</span><b>{{ cbS.note }}</b>
+            <div style="display: flex; align-items: flex-end; gap: 12px;">
+              <div style="flex: 1; min-width: 0;">
+                <div class="pc-mn">{{ cbS.name }}</div>
+                <div style="font-size: 15px; color: var(--s-muted); margin-top: 4px;">{{ cbS.company }}</div>
+              </div>
+              <div class="pc-own"><i>{{ cbS.ownerInitial }}</i>{{ cbS.person }}</div>
             </div>
-            <button class="pc-main cb-full" onClick="{{ cbS.openDetails }}">Open full details</button>
-          </div>
-          <div class="cb-sr">
-            <sc-if value="{{ cbS.stepPick }}" hint-placeholder-val="{{ false }}">
-              <div class="cb-q">Who did you reach?</div>
-              <div class="cb-choice">
-                <sc-for list="{{ cbS.pickCols }}" as="c" hint-placeholder-count="3"><button class="{{ c.cls }}" onClick="{{ c.pick }}"><span class="ic"><sc-if value="{{ c.i_missed }}" hint-placeholder-val="{{ false }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path fill="currentColor" stroke="none" opacity=".22" d="M6.2 3.5h2.6l1.6 4.2-2 1.3a10.5 10.5 0 0 0 5.6 5.6l1.3-2 4.2 1.6v2.6a2 2 0 0 1-2 2A15.4 15.4 0 0 1 4.2 5.5a2 2 0 0 1 2-2Z"/><path d="M6.2 3.5h2.6l1.6 4.2-2 1.3a10.5 10.5 0 0 0 5.6 5.6l1.3-2 4.2 1.6v2.6a2 2 0 0 1-2 2A15.4 15.4 0 0 1 4.2 5.5a2 2 0 0 1 2-2Z"/><path d="M14.5 3.8l3 3 3.7-3.7"/><path d="M14.5 6.4V3.8h2.6"/></svg></sc-if><sc-if value="{{ c.i_headset }}" hint-placeholder-val="{{ false }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle fill="currentColor" stroke="none" opacity=".22" cx="12" cy="10" r="3.4"/><path fill="currentColor" stroke="none" opacity=".22" d="M5.5 20.5a6.5 6.5 0 0 1 13 0Z"/><circle cx="12" cy="10" r="3.4"/><path d="M5.5 20.5a6.5 6.5 0 0 1 13 0"/><path d="M6.6 11V9.6a5.4 5.4 0 0 1 10.8 0V11"/><rect x="5.6" y="9.4" width="2" height="3.4" rx="1"/><rect x="16.4" y="9.4" width="2" height="3.4" rx="1"/><path d="M17.4 12.8c0 1.5-1.2 2.4-2.9 2.4h-1"/></svg></sc-if><sc-if value="{{ c.i_owner }}" hint-placeholder-val="{{ false }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle fill="currentColor" stroke="none" opacity=".22" cx="10" cy="8.5" r="3.6"/><circle fill="currentColor" stroke="none" opacity=".22" cx="17.5" cy="16.5" r="3.8"/><circle cx="10" cy="8.5" r="3.6"/><path d="M3.5 20a6.5 6.5 0 0 1 9.6-5.7"/><circle cx="17.5" cy="16.5" r="3.8"/><path d="M15.9 16.6l1.1 1.1 2.2-2.3"/></svg></sc-if></span><b>{{ c.title }}</b></button></sc-for>
+            <div class="pc-cnt"><b style="color: {{ cbS.cntColor }};">{{ cbS.cntText }}</b><span style="color: var(--s-faint);">{{ cbS.cntNote }}</span></div>
+            <div style="margin-top: 14px;">
+              <sc-if value="{{ cbS.hasPhone }}" hint-placeholder-val="{{ true }}"><div class="pc-row cb-phone" title="Click to copy" onClick="{{ cbS.copyPhone }}"><span class="ic"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 3.5h3l1.6 4.2-2 1.3a11 11 0 0 0 6.9 6.9l1.3-2 4.2 1.6v3a2 2 0 0 1-2.2 2A16.5 16.5 0 0 1 3.5 5.7a2 2 0 0 1 2-2.2Z"></path></svg></span><span class="tx">{{ cbS.phone }}</span><sc-if value="{{ cbS.phoneCopied }}" hint-placeholder-val="{{ false }}"><span class="ok">Copied</span></sc-if><sc-if value="{{ cbS.phoneNotCopied }}" hint-placeholder-val="{{ true }}"><span class="cp"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2.5"></rect><path d="M5 15V6a2 2 0 0 1 2-2h9"></path></svg></span></sc-if></div></sc-if>
+              <sc-if value="{{ cbS.hasEmail }}" hint-placeholder-val="{{ false }}"><div class="pc-row" title="Click to copy" onClick="{{ cbS.copyEmail }}"><span class="ic"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.5"></rect><path d="m3.5 7 8.5 6 8.5-6"></path></svg></span><span class="tx">{{ cbS.email }}</span><sc-if value="{{ cbS.emailCopied }}" hint-placeholder-val="{{ false }}"><span class="ok">Copied</span></sc-if><sc-if value="{{ cbS.emailNotCopied }}" hint-placeholder-val="{{ true }}"><span class="cp"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2.5"></rect><path d="M5 15V6a2 2 0 0 1 2-2h9"></path></svg></span></sc-if></div></sc-if>
+            </div>
+            <sc-if value="{{ cbS.hasLast }}" hint-placeholder-val="{{ true }}"><div class="cb-last"><span>Last</span>{{ cbS.lastTxt }}</div></sc-if>
+            <div class="cb-div"></div>
+            <sc-if value="{{ cbS.stepPick }}" hint-placeholder-val="{{ true }}">
+              <div class="cb-sec">Who did you reach?</div>
+              <div class="cb-list">
+                <sc-for list="{{ cbS.pickCols }}" as="c" hint-placeholder-count="3"><button class="cb-li {{ c.cls }}" onClick="{{ c.pick }}"><span class="ic"><sc-if value="{{ c.i_missed }}" hint-placeholder-val="{{ false }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path fill="currentColor" stroke="none" opacity=".22" d="M6.2 3.5h2.6l1.6 4.2-2 1.3a10.5 10.5 0 0 0 5.6 5.6l1.3-2 4.2 1.6v2.6a2 2 0 0 1-2 2A15.4 15.4 0 0 1 4.2 5.5a2 2 0 0 1 2-2Z"/><path d="M6.2 3.5h2.6l1.6 4.2-2 1.3a10.5 10.5 0 0 0 5.6 5.6l1.3-2 4.2 1.6v2.6a2 2 0 0 1-2 2A15.4 15.4 0 0 1 4.2 5.5a2 2 0 0 1 2-2Z"/><path d="M14.5 3.8l3 3 3.7-3.7"/><path d="M14.5 6.4V3.8h2.6"/></svg></sc-if><sc-if value="{{ c.i_headset }}" hint-placeholder-val="{{ false }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle fill="currentColor" stroke="none" opacity=".22" cx="12" cy="10" r="3.4"/><path fill="currentColor" stroke="none" opacity=".22" d="M5.5 20.5a6.5 6.5 0 0 1 13 0Z"/><circle cx="12" cy="10" r="3.4"/><path d="M5.5 20.5a6.5 6.5 0 0 1 13 0"/><path d="M6.6 11V9.6a5.4 5.4 0 0 1 10.8 0V11"/><rect x="5.6" y="9.4" width="2" height="3.4" rx="1"/><rect x="16.4" y="9.4" width="2" height="3.4" rx="1"/><path d="M17.4 12.8c0 1.5-1.2 2.4-2.9 2.4h-1"/></svg></sc-if><sc-if value="{{ c.i_owner }}" hint-placeholder-val="{{ false }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle fill="currentColor" stroke="none" opacity=".22" cx="10" cy="8.5" r="3.6"/><circle fill="currentColor" stroke="none" opacity=".22" cx="17.5" cy="16.5" r="3.8"/><circle cx="10" cy="8.5" r="3.6"/><path d="M3.5 20a6.5 6.5 0 0 1 9.6-5.7"/><circle cx="17.5" cy="16.5" r="3.8"/><path d="M15.9 16.6l1.1 1.1 2.2-2.3"/></svg></sc-if></span><span class="t">{{ c.title }}</span><svg class="chv" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"></path></svg></button></sc-for>
               </div>
             </sc-if>
             <sc-if value="{{ cbS.stepOpts }}" hint-placeholder-val="{{ false }}">
-              <div class="cb-crumb {{ cbS.colCls }}">
-                <button class="cb-bk" onClick="{{ cbS.back }}" title="Back"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
-                <span class="ic"><sc-if value="{{ cbS.i_missed }}" hint-placeholder-val="{{ false }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path fill="currentColor" stroke="none" opacity=".22" d="M6.2 3.5h2.6l1.6 4.2-2 1.3a10.5 10.5 0 0 0 5.6 5.6l1.3-2 4.2 1.6v2.6a2 2 0 0 1-2 2A15.4 15.4 0 0 1 4.2 5.5a2 2 0 0 1 2-2Z"/><path d="M6.2 3.5h2.6l1.6 4.2-2 1.3a10.5 10.5 0 0 0 5.6 5.6l1.3-2 4.2 1.6v2.6a2 2 0 0 1-2 2A15.4 15.4 0 0 1 4.2 5.5a2 2 0 0 1 2-2Z"/><path d="M14.5 3.8l3 3 3.7-3.7"/><path d="M14.5 6.4V3.8h2.6"/></svg></sc-if><sc-if value="{{ cbS.i_headset }}" hint-placeholder-val="{{ false }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle fill="currentColor" stroke="none" opacity=".22" cx="12" cy="10" r="3.4"/><path fill="currentColor" stroke="none" opacity=".22" d="M5.5 20.5a6.5 6.5 0 0 1 13 0Z"/><circle cx="12" cy="10" r="3.4"/><path d="M5.5 20.5a6.5 6.5 0 0 1 13 0"/><path d="M6.6 11V9.6a5.4 5.4 0 0 1 10.8 0V11"/><rect x="5.6" y="9.4" width="2" height="3.4" rx="1"/><rect x="16.4" y="9.4" width="2" height="3.4" rx="1"/><path d="M17.4 12.8c0 1.5-1.2 2.4-2.9 2.4h-1"/></svg></sc-if><sc-if value="{{ cbS.i_owner }}" hint-placeholder-val="{{ false }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle fill="currentColor" stroke="none" opacity=".22" cx="10" cy="8.5" r="3.6"/><circle fill="currentColor" stroke="none" opacity=".22" cx="17.5" cy="16.5" r="3.8"/><circle cx="10" cy="8.5" r="3.6"/><path d="M3.5 20a6.5 6.5 0 0 1 9.6-5.7"/><circle cx="17.5" cy="16.5" r="3.8"/><path d="M15.9 16.6l1.1 1.1 2.2-2.3"/></svg></sc-if></span><b>{{ cbS.colTitle }}</b><span class="cb-qs">{{ cbS.stepQ }}</span>
+              <div class="cb-sec cb-crumb2 {{ cbS.colCls }}">
+                <button class="cb-bk" onClick="{{ cbS.back }}" title="Back"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
+                <span class="ic"><sc-if value="{{ cbS.i_missed }}" hint-placeholder-val="{{ false }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path fill="currentColor" stroke="none" opacity=".22" d="M6.2 3.5h2.6l1.6 4.2-2 1.3a10.5 10.5 0 0 0 5.6 5.6l1.3-2 4.2 1.6v2.6a2 2 0 0 1-2 2A15.4 15.4 0 0 1 4.2 5.5a2 2 0 0 1 2-2Z"/><path d="M6.2 3.5h2.6l1.6 4.2-2 1.3a10.5 10.5 0 0 0 5.6 5.6l1.3-2 4.2 1.6v2.6a2 2 0 0 1-2 2A15.4 15.4 0 0 1 4.2 5.5a2 2 0 0 1 2-2Z"/><path d="M14.5 3.8l3 3 3.7-3.7"/><path d="M14.5 6.4V3.8h2.6"/></svg></sc-if><sc-if value="{{ cbS.i_headset }}" hint-placeholder-val="{{ false }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle fill="currentColor" stroke="none" opacity=".22" cx="12" cy="10" r="3.4"/><path fill="currentColor" stroke="none" opacity=".22" d="M5.5 20.5a6.5 6.5 0 0 1 13 0Z"/><circle cx="12" cy="10" r="3.4"/><path d="M5.5 20.5a6.5 6.5 0 0 1 13 0"/><path d="M6.6 11V9.6a5.4 5.4 0 0 1 10.8 0V11"/><rect x="5.6" y="9.4" width="2" height="3.4" rx="1"/><rect x="16.4" y="9.4" width="2" height="3.4" rx="1"/><path d="M17.4 12.8c0 1.5-1.2 2.4-2.9 2.4h-1"/></svg></sc-if><sc-if value="{{ cbS.i_owner }}" hint-placeholder-val="{{ false }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle fill="currentColor" stroke="none" opacity=".22" cx="10" cy="8.5" r="3.6"/><circle fill="currentColor" stroke="none" opacity=".22" cx="17.5" cy="16.5" r="3.8"/><circle cx="10" cy="8.5" r="3.6"/><path d="M3.5 20a6.5 6.5 0 0 1 9.6-5.7"/><circle cx="17.5" cy="16.5" r="3.8"/><path d="M15.9 16.6l1.1 1.1 2.2-2.3"/></svg></sc-if></span><b>{{ cbS.colTitle }}</b><span class="cb-qs">· What happened?</span>
               </div>
-              <div class="cb-opts">
-                <sc-for list="{{ cbS.opts }}" as="o" hint-placeholder-count="3">
-                  <button class="{{ o.cls }}" onClick="{{ o.pick }}" title="{{ o.effect }}">
-                    <span class="oi"><sc-if value="{{ o.i_ring }}" hint-placeholder-val="{{ false }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path fill="currentColor" stroke="none" opacity=".22" d="M6.2 3.5h2.6l1.6 4.2-2 1.3a10.5 10.5 0 0 0 5.6 5.6l1.3-2 4.2 1.6v2.6a2 2 0 0 1-2 2A15.4 15.4 0 0 1 4.2 5.5a2 2 0 0 1 2-2Z"/><path d="M6.2 3.5h2.6l1.6 4.2-2 1.3a10.5 10.5 0 0 0 5.6 5.6l1.3-2 4.2 1.6v2.6a2 2 0 0 1-2 2A15.4 15.4 0 0 1 4.2 5.5a2 2 0 0 1 2-2Z"/><path d="M15.2 6.2h.01M18 6.2h.01M20.8 6.2h.01" stroke-width="2.6"/></svg></sc-if><sc-if value="{{ o.i_vm }}" hint-placeholder-val="{{ false }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle fill="currentColor" stroke="none" opacity=".22" cx="7" cy="12.5" r="3.6"/><circle fill="currentColor" stroke="none" opacity=".22" cx="17" cy="12.5" r="3.6"/><circle cx="7" cy="12.5" r="3.6"/><circle cx="17" cy="12.5" r="3.6"/><path d="M7 16.1h10"/></svg></sc-if><sc-if value="{{ o.i_dead }}" hint-placeholder-val="{{ false }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path fill="currentColor" stroke="none" opacity=".22" d="M6.2 3.5h2.6l1.6 4.2-2 1.3a10.5 10.5 0 0 0 5.6 5.6l1.3-2 4.2 1.6v2.6a2 2 0 0 1-2 2A15.4 15.4 0 0 1 4.2 5.5a2 2 0 0 1 2-2Z"/><path d="M6.2 3.5h2.6l1.6 4.2-2 1.3a10.5 10.5 0 0 0 5.6 5.6l1.3-2 4.2 1.6v2.6a2 2 0 0 1-2 2A15.4 15.4 0 0 1 4.2 5.5a2 2 0 0 1 2-2Z"/><path d="M3.5 3.5l17 17"/></svg></sc-if><sc-if value="{{ o.i_callback }}" hint-placeholder-val="{{ false }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path fill="currentColor" stroke="none" opacity=".22" d="M6.2 3.5h2.6l1.6 4.2-2 1.3a10.5 10.5 0 0 0 5.6 5.6l1.3-2 4.2 1.6v2.6a2 2 0 0 1-2 2A15.4 15.4 0 0 1 4.2 5.5a2 2 0 0 1 2-2Z"/><path d="M6.2 3.5h2.6l1.6 4.2-2 1.3a10.5 10.5 0 0 0 5.6 5.6l1.3-2 4.2 1.6v2.6a2 2 0 0 1-2 2A15.4 15.4 0 0 1 4.2 5.5a2 2 0 0 1 2-2Z"/><circle fill="currentColor" stroke="none" opacity=".22" cx="17.5" cy="6.5" r="3.7"/><circle cx="17.5" cy="6.5" r="3.7"/><path d="M17.5 4.8v1.9l1.2.8"/></svg></sc-if><sc-if value="{{ o.i_book }}" hint-placeholder-val="{{ false }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path fill="currentColor" stroke="none" opacity=".22" d="M3.5 10h17v8a2.5 2.5 0 0 1-2.5 2.5H6A2.5 2.5 0 0 1 3.5 18Z"/><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M16 3v4M8 3v4M3.5 10h17"/><path d="M9 15.2l2 2 4-4"/></svg></sc-if><sc-if value="{{ o.i_resched }}" hint-placeholder-val="{{ false }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path fill="currentColor" stroke="none" opacity=".22" d="M3.5 10h17v8a2.5 2.5 0 0 1-2.5 2.5H6A2.5 2.5 0 0 1 3.5 18Z"/><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M16 3v4M8 3v4M3.5 10h17"/><path d="M8.5 15.3h7M13.3 13l2.2 2.3-2.2 2.3"/></svg></sc-if><sc-if value="{{ o.i_deal }}" hint-placeholder-val="{{ false }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle fill="currentColor" stroke="none" opacity=".22" cx="12" cy="9" r="6"/><circle cx="12" cy="9" r="6"/><path d="M8.6 13.8 7.2 21l4.8-2.6 4.8 2.6-1.4-7.2"/><path d="M9.6 9l1.6 1.6 3.2-3.2"/></svg></sc-if><sc-if value="{{ o.i_ok }}" hint-placeholder-val="{{ false }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle fill="currentColor" stroke="none" opacity=".22" cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="9"/><path d="M8 12.4l2.7 2.7L16.2 9.4"/></svg></sc-if><sc-if value="{{ o.i_no }}" hint-placeholder-val="{{ false }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle fill="currentColor" stroke="none" opacity=".22" cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="8.5"/><path d="M6 6l12 12"/></svg></sc-if></span>
-                    <span class="lb">{{ o.label }}</span>
-                  </button>
-                </sc-for>
+              <div class="cb-list">
+                <sc-for list="{{ cbS.opts }}" as="o" hint-placeholder-count="3"><button class="cb-li {{ o.cls }}" onClick="{{ o.pick }}" title="{{ o.effect }}"><span class="ic"><sc-if value="{{ o.i_ring }}" hint-placeholder-val="{{ false }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path fill="currentColor" stroke="none" opacity=".22" d="M6.2 3.5h2.6l1.6 4.2-2 1.3a10.5 10.5 0 0 0 5.6 5.6l1.3-2 4.2 1.6v2.6a2 2 0 0 1-2 2A15.4 15.4 0 0 1 4.2 5.5a2 2 0 0 1 2-2Z"/><path d="M6.2 3.5h2.6l1.6 4.2-2 1.3a10.5 10.5 0 0 0 5.6 5.6l1.3-2 4.2 1.6v2.6a2 2 0 0 1-2 2A15.4 15.4 0 0 1 4.2 5.5a2 2 0 0 1 2-2Z"/><path d="M15.2 6.2h.01M18 6.2h.01M20.8 6.2h.01" stroke-width="2.6"/></svg></sc-if><sc-if value="{{ o.i_vm }}" hint-placeholder-val="{{ false }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle fill="currentColor" stroke="none" opacity=".22" cx="7" cy="12.5" r="3.6"/><circle fill="currentColor" stroke="none" opacity=".22" cx="17" cy="12.5" r="3.6"/><circle cx="7" cy="12.5" r="3.6"/><circle cx="17" cy="12.5" r="3.6"/><path d="M7 16.1h10"/></svg></sc-if><sc-if value="{{ o.i_dead }}" hint-placeholder-val="{{ false }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path fill="currentColor" stroke="none" opacity=".22" d="M6.2 3.5h2.6l1.6 4.2-2 1.3a10.5 10.5 0 0 0 5.6 5.6l1.3-2 4.2 1.6v2.6a2 2 0 0 1-2 2A15.4 15.4 0 0 1 4.2 5.5a2 2 0 0 1 2-2Z"/><path d="M6.2 3.5h2.6l1.6 4.2-2 1.3a10.5 10.5 0 0 0 5.6 5.6l1.3-2 4.2 1.6v2.6a2 2 0 0 1-2 2A15.4 15.4 0 0 1 4.2 5.5a2 2 0 0 1 2-2Z"/><path d="M3.5 3.5l17 17"/></svg></sc-if><sc-if value="{{ o.i_callback }}" hint-placeholder-val="{{ false }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path fill="currentColor" stroke="none" opacity=".22" d="M6.2 3.5h2.6l1.6 4.2-2 1.3a10.5 10.5 0 0 0 5.6 5.6l1.3-2 4.2 1.6v2.6a2 2 0 0 1-2 2A15.4 15.4 0 0 1 4.2 5.5a2 2 0 0 1 2-2Z"/><path d="M6.2 3.5h2.6l1.6 4.2-2 1.3a10.5 10.5 0 0 0 5.6 5.6l1.3-2 4.2 1.6v2.6a2 2 0 0 1-2 2A15.4 15.4 0 0 1 4.2 5.5a2 2 0 0 1 2-2Z"/><circle fill="currentColor" stroke="none" opacity=".22" cx="17.5" cy="6.5" r="3.7"/><circle cx="17.5" cy="6.5" r="3.7"/><path d="M17.5 4.8v1.9l1.2.8"/></svg></sc-if><sc-if value="{{ o.i_book }}" hint-placeholder-val="{{ false }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path fill="currentColor" stroke="none" opacity=".22" d="M3.5 10h17v8a2.5 2.5 0 0 1-2.5 2.5H6A2.5 2.5 0 0 1 3.5 18Z"/><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M16 3v4M8 3v4M3.5 10h17"/><path d="M9 15.2l2 2 4-4"/></svg></sc-if><sc-if value="{{ o.i_resched }}" hint-placeholder-val="{{ false }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path fill="currentColor" stroke="none" opacity=".22" d="M3.5 10h17v8a2.5 2.5 0 0 1-2.5 2.5H6A2.5 2.5 0 0 1 3.5 18Z"/><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M16 3v4M8 3v4M3.5 10h17"/><path d="M8.5 15.3h7M13.3 13l2.2 2.3-2.2 2.3"/></svg></sc-if><sc-if value="{{ o.i_deal }}" hint-placeholder-val="{{ false }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle fill="currentColor" stroke="none" opacity=".22" cx="12" cy="9" r="6"/><circle cx="12" cy="9" r="6"/><path d="M8.6 13.8 7.2 21l4.8-2.6 4.8 2.6-1.4-7.2"/><path d="M9.6 9l1.6 1.6 3.2-3.2"/></svg></sc-if><sc-if value="{{ o.i_ok }}" hint-placeholder-val="{{ false }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle fill="currentColor" stroke="none" opacity=".22" cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="9"/><path d="M8 12.4l2.7 2.7L16.2 9.4"/></svg></sc-if><sc-if value="{{ o.i_no }}" hint-placeholder-val="{{ false }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle fill="currentColor" stroke="none" opacity=".22" cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="8.5"/><path d="M6 6l12 12"/></svg></sc-if></span><span class="t">{{ o.label }}</span><span class="rd"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"></path></svg></span></button></sc-for>
               </div>
+              <div class="cb-flds">
               <sc-if value="{{ cbS.showMeeting }}" hint-placeholder-val="{{ false }}">
                 <div class="cb-fld"><span>Call date and time</span><input type="datetime-local" value="{{ cbS.meetingVal }}" onChange="{{ cbS.onMeeting }}"></div>
               </sc-if>
@@ -1504,14 +1544,10 @@ button.ls-nm:hover b{text-decoration:underline;text-underline-offset:3px}
               <sc-if value="{{ cbS.showEmail }}" hint-placeholder-val="{{ false }}">
                 <div onClick="{{ cbS.toggleEmail }}" class="{{ cbS.emailCls }}"><span class="sw"><i></i></span>Email sent too</div>
               </sc-if>
-              <div class="cb-foot">
-                <span class="cb-note">{{ cbS.trackerLine }}</span>
-                <button class="sv-ghost" onClick="{{ cbS.back }}" style="margin-left: auto;">Back</button>
-                <button class="{{ cbS.saveCls }}" onClick="{{ cbS.save }}" title="{{ cbS.saveTip }}">Save call</button>
               </div>
+              <button class="pc-main {{ cbS.saveCls }}" onClick="{{ cbS.save }}" title="{{ cbS.saveTip }}">Save call</button>
             </sc-if>
           </div>
-          <button class="cb-x" onClick="{{ cbClose }}" title="Close">✕</button>
         </div>
       </sc-if>
   </div>
@@ -9250,6 +9286,26 @@ class Component extends DCLogic {
     ];
   }
 
+  // 1108c: header of the Call Out Box pop-up, same as the full details card: owner, touches, click to copy phone and email
+  _cbHead(s, e) {
+    const l = e.lead, owner = l.person || 'Josh';
+    const copy = (t, what) => (ev) => { if (ev) ev.stopPropagation(); try { navigator.clipboard.writeText(t); } catch (err) {} this.setState({ pcCopied: what }); clearTimeout(this._pcCopyT); this._pcCopyT = setTimeout(() => this.setState({ pcCopied: null }), 1500); };
+    const lim = e.group !== 'pipeline' && !l.nurture, n = lim ? this._touches(l) : (l.attempts || 0), TL = Component.TOUCH_LIMIT;
+    const short = (d) => d ? new Date(String(d).slice(0, 10) + 'T12:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : '';
+    const last = (l.activity || [])[0];
+    const lastTxt = last ? (typeof last === 'string' ? last : (last.text || '')) + (last.date ? ' · ' + short(last.date) : '') : '';
+    return {
+      ownerInitial: owner.charAt(0).toUpperCase(), person: owner,
+      cntText: lim ? n + ' of ' + TL + ' touches' : n + ' call' + (n === 1 ? '' : 's'),
+      cntColor: lim && n >= TL ? 'var(--s-red)' : n ? 'var(--s-gold)' : 'var(--s-muted)',
+      cntNote: l.lastContactDate ? '· last call ' + short(l.lastContactDate) : '',
+      hasPhone: !!l.phone, phone: l.phone || '', hasEmail: !!l.email, email: l.email || '',
+      copyPhone: copy(l.phone || '', 'cbphone'), copyEmail: copy(l.email || '', 'cbemail'),
+      phoneCopied: s.pcCopied === 'cbphone', phoneNotCopied: s.pcCopied !== 'cbphone', emailCopied: s.pcCopied === 'cbemail', emailNotCopied: s.pcCopied !== 'cbemail',
+      hasLast: !!lastTxt, lastTxt,
+    };
+  }
+
   _cbEntries(s) {
     const person = (s.activePerson || 'josh').toLowerCase();
     const regionName = {}; (s.crmRegions || []).forEach(r => { regionName[r.id] = r.name; });
@@ -9474,7 +9530,7 @@ class Component extends DCLogic {
           const ic = x.act === 'wrong' ? 'dead' : x.label === 'Left voicemail' ? 'vm' : x.label === 'No answer' ? 'ring' : x.act === 'stay' ? 'callback'
             : ['bookDisc', 'rebooked', 'bookSales', 'followBooked'].includes(x.act) ? 'book' : x.act === 'won' ? 'deal' : x.act === 'confirm' ? 'ok' : x.act === 'toCancelled' ? 'resched' : 'no';
           const icOn = {}; icOn['i_' + ic] = true;
-          return { ...icOn, cls: 'cb-opt t-' + tone + (on ? ' on' : ''), label: x.label, effect: x.effect, labelColor: bad ? 'var(--s-red)' : good ? 'var(--s-green)' : 'var(--s-text)',
+          return { ...icOn, cls: 'cbo t-' + tone + (on ? ' on' : ''), label: x.label, effect: x.effect, labelColor: bad ? 'var(--s-red)' : good ? 'var(--s-green)' : 'var(--s-text)',
             bg: on ? 'rgba(90,147,201,0.12)' : 'var(--s-card)', border: on ? '#5A93C9' : 'var(--s-border)', dot: on ? '#5A93C9' : 'transparent', dotBorder: on ? '#5A93C9' : 'var(--s-faint)',
             pick: () => setL({ opt: oi, next: defNext(x.def), meeting: '', reason: '', email: false }) };
         }),
@@ -9489,7 +9545,7 @@ class Component extends DCLogic {
         back: () => setL(L && L.opt != null ? { opt: null } : { col: null }),
         trackerLine: opt ? 'Logged as a follow-up · cold-call numbers unchanged' : '',
         ...this._chanTag(lead),
-        saveOpacity: ready ? 1 : 0.4, saveCls: 'cb-save' + (ready ? '' : ' off'), saveTip: ready ? 'Save the call' : !opt ? 'Pick what happened first' : 'Fill in the date first',
+        saveOpacity: ready ? 1 : 0.4, saveCls: 'cb-save2' + (ready ? '' : ' off'), saveTip: ready ? 'Save the call' : !opt ? 'Pick what happened first' : 'Fill in the date first',
         save: () => { if (ready) this._cbSave(e, opt, L); },
       };
     };
@@ -9590,7 +9646,7 @@ class Component extends DCLogic {
         return 'Follow-ups this week: ' + calls + ' call' + (calls === 1 ? '' : 's') + ' · ' + booked + ' booked · not counted as cold calls';
       })(),
       cbTotal: entries.length, cbSections, cbFilters,
-      cbGroups, cbViewTabs, cbIsToday: cbv === 'today', cbSheet: !!selE, cbS: selE ? Object.assign(mkCard(selE), { openDetails: () => this.setState({ cbLog: null, cbExpanded: null, crmLeadDetail: { regionId: selE.rid, group: selE.group, leadIdx: selE.idx }, crmNewNote: '' }), phoneTxt: selE.lead.phone || 'No number yet', emailTxt: selE.lead.email || '—' }) : {}, cbClose: () => this.setState({ cbLog: null, cbExpanded: null }),
+      cbGroups, cbViewTabs, cbIsToday: cbv === 'today', cbSheet: !!selE, cbS: selE ? Object.assign(mkCard(selE), this._cbHead(s, selE), { openDetails: () => this.setState({ cbLog: null, cbExpanded: null, crmLeadDetail: { regionId: selE.rid, group: selE.group, leadIdx: selE.idx }, crmNewNote: '' }), phoneTxt: selE.lead.phone || 'No number yet', emailTxt: selE.lead.email || '—' }) : {}, cbClose: () => this.setState({ cbLog: null, cbExpanded: null }),
       cbTodayCount: cbTodayAll, cbHasToday: cbTodayAll > 0, cbPad: '0px',
       cbSetJosh: setP('josh'), cbSetMatt: setP('matt'), cbJoshCls: isJ ? 'on' : '', cbMattCls: !isJ ? 'on' : '',
       cbJoshBg: isJ ? 'var(--s-fill)' : 'transparent', cbJoshFg: isJ ? 'var(--s-filltx)' : 'var(--s-muted)',
