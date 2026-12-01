@@ -859,6 +859,26 @@ button.ls-nm:hover b{text-decoration:underline;text-underline-offset:3px}
 @keyframes rvIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
 @media (max-width:860px){.rv-math{grid-template-columns:1fr}}
 @media (prefers-reduced-motion:reduce){.rv-fc,.rv-area,.rv-lbl,.rv-pill,.rv-dot,.rv-hl2,.rv-hdot,.rv-tip{transition:none}}
+/* 1108a: Call Out Box compact: tighter cards and panels, next action and touches on 1 line */
+.cb-panel{padding:12px 14px 14px;margin-bottom:10px}
+.cb-ph{margin-bottom:10px}
+.cb-grid{grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px}
+.cb-pc{padding:10px 12px}
+.cb-pc .pc-foot{margin-top:8px;padding-top:7px;flex-wrap:nowrap}
+.cb-pc .pc-foot .l{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.cb-pc .pc-foot .pc-meta{margin:0;flex:none;white-space:nowrap;font-variant-numeric:tabular-nums}
+.cb-pc .pc-foot .cb-full-t{color:var(--s-red);font-weight:700}
+.cb-rc{margin-top:8px;width:100%;padding:6px 10px;border-radius:9px;border:1px solid color-mix(in srgb,var(--s-red) 40%,transparent);background:color-mix(in srgb,var(--s-red) 10%,transparent);color:var(--s-red);font-family:inherit;font-size:11.5px;font-weight:700;cursor:pointer;transition:background-color .15s var(--ease),transform .4s var(--spring)}
+.cb-rc:hover{background:color-mix(in srgb,var(--s-red) 18%,transparent)}
+.cb-rc:active{transform:scale(.97);transition-duration:.08s}
+/* 1108a: long activity lists fold to the newest 6, Show all opens the rest in a scroll box */
+.pc-tl.fold .pc-ti:nth-child(n+7){display:none}
+.pc-tl.all{max-height:min(38vh,340px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;padding-right:4px}
+.pc-ti{padding-top:3px;padding-bottom:6px}
+.pc-ti i{top:8px}.pc-ti:before{top:17px}
+.pc-tl.fold .pc-ti:nth-child(6):before{display:none}
+.pc-more{display:block;margin:2px 0 0 20px;padding:3px 0;border:0;background:none;color:var(--s-muted);font-family:inherit;font-size:12px;font-weight:600;cursor:pointer}
+.pc-more:hover{color:var(--s-text)}
 </style>
 <script>
 (function(){function t(){var v=null;try{v=localStorage.getItem('sr_theme')}catch(e){}if(v!=='dark'&&v!=='light')v=(window.matchMedia&&matchMedia('(prefers-color-scheme: light)').matches)?'light':'dark';document.documentElement.setAttribute('data-theme',v)}t();window.addEventListener('storage',t);if(window.matchMedia)matchMedia('(prefers-color-scheme: dark)').addEventListener('change',t)})();
@@ -1376,12 +1396,12 @@ button.ls-nm:hover b{text-decoration:underline;text-underline-offset:3px}
                 <div class="{{ c.cls }}" onClick="{{ c.open }}">
                   <div class="pc-top"><div class="pc-name">{{ c.name }}</div></div>
                   <div class="pc-co">{{ c.company }}</div>
-                  <div class="pc-meta">{{ c.line }}</div>
                   <div class="pc-foot">
                     <span class="pc-dot" style="background: {{ c.color }};"></span>
                     <span class="l" style="color: {{ c.color }};">{{ c.objective }}</span>
-                    <sc-if value="{{ c.late }}" hint-placeholder-val="{{ false }}"><span class="r" style="color: var(--s-red);">{{ c.lateLine }}</span></sc-if>
+                    <sc-if value="{{ c.hasLine }}" hint-placeholder-val="{{ true }}"><span class="{{ c.lineCls }}">{{ c.line }}</span></sc-if>
                   </div>
+                  <sc-if value="{{ c.full }}" hint-placeholder-val="{{ false }}"><button class="cb-rc" onClick="{{ c.recycle }}">Limit reached · Recycle</button></sc-if>
                 </div>
               </sc-for>
             </div>
@@ -1422,18 +1442,18 @@ button.ls-nm:hover b{text-decoration:underline;text-underline-offset:3px}
             <sc-if value="{{ cbS.stepPick }}" hint-placeholder-val="{{ false }}">
               <div class="cb-q">Who did you reach?</div>
               <div class="cb-choice">
-                <sc-for list="{{ cbS.pickCols }}" as="c" hint-placeholder-count="3"><button class="{{ c.cls }}" onClick="{{ c.pick }}"><span class="ic"><sc-if value="{{ c.k_none }}" hint-placeholder-val="{{ false }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path fill="currentColor" stroke="none" opacity=".22" d="M6.2 3.5h2.6l1.6 4.2-2 1.3a10.5 10.5 0 0 0 5.6 5.6l1.3-2 4.2 1.6v2.6a2 2 0 0 1-2 2A15.4 15.4 0 0 1 4.2 5.5a2 2 0 0 1 2-2Z"/><path d="M6.2 3.5h2.6l1.6 4.2-2 1.3a10.5 10.5 0 0 0 5.6 5.6l1.3-2 4.2 1.6v2.6a2 2 0 0 1-2 2A15.4 15.4 0 0 1 4.2 5.5a2 2 0 0 1 2-2Z"/><path d="M15.5 3.5l5 5M20.5 3.5l-5 5"/></svg></sc-if><sc-if value="{{ c.k_other }}" hint-placeholder-val="{{ false }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle fill="currentColor" stroke="none" opacity=".22" cx="9" cy="8.5" r="3.6"/><path fill="currentColor" stroke="none" opacity=".22" d="M2.8 19.5a6.2 6.2 0 0 1 12.4 0Z"/><circle cx="9" cy="8.5" r="3.6"/><path d="M2.8 19.5a6.2 6.2 0 0 1 12.4 0"/><path d="M15.5 5.2a3.4 3.4 0 0 1 0 6.6M18 14.2a5.6 5.6 0 0 1 3.2 5.3"/></svg></sc-if><sc-if value="{{ c.k_owner }}" hint-placeholder-val="{{ false }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle fill="currentColor" stroke="none" opacity=".22" cx="12" cy="11" r="3.6"/><path fill="currentColor" stroke="none" opacity=".22" d="M5.2 20.5a6.8 6.8 0 0 1 13.6 0Z"/><circle cx="12" cy="11" r="3.6"/><path d="M5.2 20.5a6.8 6.8 0 0 1 13.6 0"/><path d="M9 5.8 9.6 3l2.4 1.8L14.4 3l.6 2.8Z"/></svg></sc-if></span><b>{{ c.title }}</b></button></sc-for>
+                <sc-for list="{{ cbS.pickCols }}" as="c" hint-placeholder-count="3"><button class="{{ c.cls }}" onClick="{{ c.pick }}"><span class="ic"><sc-if value="{{ c.i_missed }}" hint-placeholder-val="{{ false }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path fill="currentColor" stroke="none" opacity=".22" d="M6.2 3.5h2.6l1.6 4.2-2 1.3a10.5 10.5 0 0 0 5.6 5.6l1.3-2 4.2 1.6v2.6a2 2 0 0 1-2 2A15.4 15.4 0 0 1 4.2 5.5a2 2 0 0 1 2-2Z"/><path d="M6.2 3.5h2.6l1.6 4.2-2 1.3a10.5 10.5 0 0 0 5.6 5.6l1.3-2 4.2 1.6v2.6a2 2 0 0 1-2 2A15.4 15.4 0 0 1 4.2 5.5a2 2 0 0 1 2-2Z"/><path d="M14.5 3.8l3 3 3.7-3.7"/><path d="M14.5 6.4V3.8h2.6"/></svg></sc-if><sc-if value="{{ c.i_headset }}" hint-placeholder-val="{{ false }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle fill="currentColor" stroke="none" opacity=".22" cx="12" cy="10" r="3.4"/><path fill="currentColor" stroke="none" opacity=".22" d="M5.5 20.5a6.5 6.5 0 0 1 13 0Z"/><circle cx="12" cy="10" r="3.4"/><path d="M5.5 20.5a6.5 6.5 0 0 1 13 0"/><path d="M6.6 11V9.6a5.4 5.4 0 0 1 10.8 0V11"/><rect x="5.6" y="9.4" width="2" height="3.4" rx="1"/><rect x="16.4" y="9.4" width="2" height="3.4" rx="1"/><path d="M17.4 12.8c0 1.5-1.2 2.4-2.9 2.4h-1"/></svg></sc-if><sc-if value="{{ c.i_owner }}" hint-placeholder-val="{{ false }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle fill="currentColor" stroke="none" opacity=".22" cx="10" cy="8.5" r="3.6"/><circle fill="currentColor" stroke="none" opacity=".22" cx="17.5" cy="16.5" r="3.8"/><circle cx="10" cy="8.5" r="3.6"/><path d="M3.5 20a6.5 6.5 0 0 1 9.6-5.7"/><circle cx="17.5" cy="16.5" r="3.8"/><path d="M15.9 16.6l1.1 1.1 2.2-2.3"/></svg></sc-if></span><b>{{ c.title }}</b></button></sc-for>
               </div>
             </sc-if>
             <sc-if value="{{ cbS.stepOpts }}" hint-placeholder-val="{{ false }}">
               <div class="cb-crumb {{ cbS.colCls }}">
                 <button class="cb-bk" onClick="{{ cbS.back }}" title="Back"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
-                <span class="ic"><sc-if value="{{ cbS.ck_none }}" hint-placeholder-val="{{ false }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path fill="currentColor" stroke="none" opacity=".22" d="M6.2 3.5h2.6l1.6 4.2-2 1.3a10.5 10.5 0 0 0 5.6 5.6l1.3-2 4.2 1.6v2.6a2 2 0 0 1-2 2A15.4 15.4 0 0 1 4.2 5.5a2 2 0 0 1 2-2Z"/><path d="M6.2 3.5h2.6l1.6 4.2-2 1.3a10.5 10.5 0 0 0 5.6 5.6l1.3-2 4.2 1.6v2.6a2 2 0 0 1-2 2A15.4 15.4 0 0 1 4.2 5.5a2 2 0 0 1 2-2Z"/><path d="M15.5 3.5l5 5M20.5 3.5l-5 5"/></svg></sc-if><sc-if value="{{ cbS.ck_other }}" hint-placeholder-val="{{ false }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle fill="currentColor" stroke="none" opacity=".22" cx="9" cy="8.5" r="3.6"/><path fill="currentColor" stroke="none" opacity=".22" d="M2.8 19.5a6.2 6.2 0 0 1 12.4 0Z"/><circle cx="9" cy="8.5" r="3.6"/><path d="M2.8 19.5a6.2 6.2 0 0 1 12.4 0"/><path d="M15.5 5.2a3.4 3.4 0 0 1 0 6.6M18 14.2a5.6 5.6 0 0 1 3.2 5.3"/></svg></sc-if><sc-if value="{{ cbS.ck_owner }}" hint-placeholder-val="{{ false }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle fill="currentColor" stroke="none" opacity=".22" cx="12" cy="11" r="3.6"/><path fill="currentColor" stroke="none" opacity=".22" d="M5.2 20.5a6.8 6.8 0 0 1 13.6 0Z"/><circle cx="12" cy="11" r="3.6"/><path d="M5.2 20.5a6.8 6.8 0 0 1 13.6 0"/><path d="M9 5.8 9.6 3l2.4 1.8L14.4 3l.6 2.8Z"/></svg></sc-if></span><b>{{ cbS.colTitle }}</b><span class="cb-qs">{{ cbS.stepQ }}</span>
+                <span class="ic"><sc-if value="{{ cbS.i_missed }}" hint-placeholder-val="{{ false }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path fill="currentColor" stroke="none" opacity=".22" d="M6.2 3.5h2.6l1.6 4.2-2 1.3a10.5 10.5 0 0 0 5.6 5.6l1.3-2 4.2 1.6v2.6a2 2 0 0 1-2 2A15.4 15.4 0 0 1 4.2 5.5a2 2 0 0 1 2-2Z"/><path d="M6.2 3.5h2.6l1.6 4.2-2 1.3a10.5 10.5 0 0 0 5.6 5.6l1.3-2 4.2 1.6v2.6a2 2 0 0 1-2 2A15.4 15.4 0 0 1 4.2 5.5a2 2 0 0 1 2-2Z"/><path d="M14.5 3.8l3 3 3.7-3.7"/><path d="M14.5 6.4V3.8h2.6"/></svg></sc-if><sc-if value="{{ cbS.i_headset }}" hint-placeholder-val="{{ false }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle fill="currentColor" stroke="none" opacity=".22" cx="12" cy="10" r="3.4"/><path fill="currentColor" stroke="none" opacity=".22" d="M5.5 20.5a6.5 6.5 0 0 1 13 0Z"/><circle cx="12" cy="10" r="3.4"/><path d="M5.5 20.5a6.5 6.5 0 0 1 13 0"/><path d="M6.6 11V9.6a5.4 5.4 0 0 1 10.8 0V11"/><rect x="5.6" y="9.4" width="2" height="3.4" rx="1"/><rect x="16.4" y="9.4" width="2" height="3.4" rx="1"/><path d="M17.4 12.8c0 1.5-1.2 2.4-2.9 2.4h-1"/></svg></sc-if><sc-if value="{{ cbS.i_owner }}" hint-placeholder-val="{{ false }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle fill="currentColor" stroke="none" opacity=".22" cx="10" cy="8.5" r="3.6"/><circle fill="currentColor" stroke="none" opacity=".22" cx="17.5" cy="16.5" r="3.8"/><circle cx="10" cy="8.5" r="3.6"/><path d="M3.5 20a6.5 6.5 0 0 1 9.6-5.7"/><circle cx="17.5" cy="16.5" r="3.8"/><path d="M15.9 16.6l1.1 1.1 2.2-2.3"/></svg></sc-if></span><b>{{ cbS.colTitle }}</b><span class="cb-qs">{{ cbS.stepQ }}</span>
               </div>
               <div class="cb-opts">
                 <sc-for list="{{ cbS.opts }}" as="o" hint-placeholder-count="3">
                   <button class="{{ o.cls }}" onClick="{{ o.pick }}" title="{{ o.effect }}">
-                    <span class="oi"><sc-if value="{{ o.k_good }}" hint-placeholder-val="{{ false }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle fill="currentColor" stroke="none" opacity=".22" cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="9"/><path d="M8 12.4l2.7 2.7L16.2 9.4"/></svg></sc-if><sc-if value="{{ o.k_bad }}" hint-placeholder-val="{{ false }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle fill="currentColor" stroke="none" opacity=".22" cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="9"/><path d="M9.2 9.2l5.6 5.6M14.8 9.2l-5.6 5.6"/></svg></sc-if><sc-if value="{{ o.k_later }}" hint-placeholder-val="{{ false }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle fill="currentColor" stroke="none" opacity=".22" cx="12" cy="13" r="8"/><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.6 1.6M9.5 2.8h5M19 5.5l1.5 1.5"/></svg></sc-if><sc-if value="{{ o.k_flag }}" hint-placeholder-val="{{ false }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path fill="currentColor" stroke="none" opacity=".22" d="M5.5 4h12l-2.4 4.5 2.4 4.5h-12Z"/><path d="M5.5 21V4h12l-2.4 4.5 2.4 4.5h-12"/></svg></sc-if></span>
+                    <span class="oi"><sc-if value="{{ o.i_ring }}" hint-placeholder-val="{{ false }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path fill="currentColor" stroke="none" opacity=".22" d="M6.2 3.5h2.6l1.6 4.2-2 1.3a10.5 10.5 0 0 0 5.6 5.6l1.3-2 4.2 1.6v2.6a2 2 0 0 1-2 2A15.4 15.4 0 0 1 4.2 5.5a2 2 0 0 1 2-2Z"/><path d="M6.2 3.5h2.6l1.6 4.2-2 1.3a10.5 10.5 0 0 0 5.6 5.6l1.3-2 4.2 1.6v2.6a2 2 0 0 1-2 2A15.4 15.4 0 0 1 4.2 5.5a2 2 0 0 1 2-2Z"/><path d="M15.2 6.2h.01M18 6.2h.01M20.8 6.2h.01" stroke-width="2.6"/></svg></sc-if><sc-if value="{{ o.i_vm }}" hint-placeholder-val="{{ false }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle fill="currentColor" stroke="none" opacity=".22" cx="7" cy="12.5" r="3.6"/><circle fill="currentColor" stroke="none" opacity=".22" cx="17" cy="12.5" r="3.6"/><circle cx="7" cy="12.5" r="3.6"/><circle cx="17" cy="12.5" r="3.6"/><path d="M7 16.1h10"/></svg></sc-if><sc-if value="{{ o.i_dead }}" hint-placeholder-val="{{ false }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path fill="currentColor" stroke="none" opacity=".22" d="M6.2 3.5h2.6l1.6 4.2-2 1.3a10.5 10.5 0 0 0 5.6 5.6l1.3-2 4.2 1.6v2.6a2 2 0 0 1-2 2A15.4 15.4 0 0 1 4.2 5.5a2 2 0 0 1 2-2Z"/><path d="M6.2 3.5h2.6l1.6 4.2-2 1.3a10.5 10.5 0 0 0 5.6 5.6l1.3-2 4.2 1.6v2.6a2 2 0 0 1-2 2A15.4 15.4 0 0 1 4.2 5.5a2 2 0 0 1 2-2Z"/><path d="M3.5 3.5l17 17"/></svg></sc-if><sc-if value="{{ o.i_callback }}" hint-placeholder-val="{{ false }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path fill="currentColor" stroke="none" opacity=".22" d="M6.2 3.5h2.6l1.6 4.2-2 1.3a10.5 10.5 0 0 0 5.6 5.6l1.3-2 4.2 1.6v2.6a2 2 0 0 1-2 2A15.4 15.4 0 0 1 4.2 5.5a2 2 0 0 1 2-2Z"/><path d="M6.2 3.5h2.6l1.6 4.2-2 1.3a10.5 10.5 0 0 0 5.6 5.6l1.3-2 4.2 1.6v2.6a2 2 0 0 1-2 2A15.4 15.4 0 0 1 4.2 5.5a2 2 0 0 1 2-2Z"/><circle fill="currentColor" stroke="none" opacity=".22" cx="17.5" cy="6.5" r="3.7"/><circle cx="17.5" cy="6.5" r="3.7"/><path d="M17.5 4.8v1.9l1.2.8"/></svg></sc-if><sc-if value="{{ o.i_book }}" hint-placeholder-val="{{ false }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path fill="currentColor" stroke="none" opacity=".22" d="M3.5 10h17v8a2.5 2.5 0 0 1-2.5 2.5H6A2.5 2.5 0 0 1 3.5 18Z"/><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M16 3v4M8 3v4M3.5 10h17"/><path d="M9 15.2l2 2 4-4"/></svg></sc-if><sc-if value="{{ o.i_resched }}" hint-placeholder-val="{{ false }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path fill="currentColor" stroke="none" opacity=".22" d="M3.5 10h17v8a2.5 2.5 0 0 1-2.5 2.5H6A2.5 2.5 0 0 1 3.5 18Z"/><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M16 3v4M8 3v4M3.5 10h17"/><path d="M8.5 15.3h7M13.3 13l2.2 2.3-2.2 2.3"/></svg></sc-if><sc-if value="{{ o.i_deal }}" hint-placeholder-val="{{ false }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle fill="currentColor" stroke="none" opacity=".22" cx="12" cy="9" r="6"/><circle cx="12" cy="9" r="6"/><path d="M8.6 13.8 7.2 21l4.8-2.6 4.8 2.6-1.4-7.2"/><path d="M9.6 9l1.6 1.6 3.2-3.2"/></svg></sc-if><sc-if value="{{ o.i_ok }}" hint-placeholder-val="{{ false }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle fill="currentColor" stroke="none" opacity=".22" cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="9"/><path d="M8 12.4l2.7 2.7L16.2 9.4"/></svg></sc-if><sc-if value="{{ o.i_no }}" hint-placeholder-val="{{ false }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle fill="currentColor" stroke="none" opacity=".22" cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="8.5"/><path d="M6 6l12 12"/></svg></sc-if></span>
                     <span class="lb">{{ o.label }}</span>
                   </button>
                 </sc-for>
@@ -2455,12 +2475,13 @@ button.ls-nm:hover b{text-decoration:underline;text-underline-offset:3px}
               <button onClick="{{ pc.showNotes }}" style="background: {{ pc.tabNotesBg }}; color: {{ pc.tabNotesColor }};">Notes</button>
             </div>
             <sc-if value="{{ pc.tabAct }}" hint-placeholder-val="{{ true }}">
-              <div class="pc-tl">
+              <div class="{{ pc.tlCls }}">
                 <sc-for list="{{ pc.timeline }}" as="t" hint-placeholder-count="3">
                   <div class="pc-ti"><i style="background: {{ t.color }};"></i><span>{{ t.text }}</span><span class="d">{{ t.when }}</span></div>
                 </sc-for>
                 <sc-if value="{{ pc.noTimeline }}" hint-placeholder-val="{{ false }}"><div style="font-size: 12px; color: var(--s-faint); padding: 6px 0;">Nothing logged yet.</div></sc-if>
               </div>
+<sc-if value="{{ pc.tlMore }}" hint-placeholder-val="{{ false }}"><button class="pc-more" onClick="{{ pc.tlToggle }}">{{ pc.tlMoreLabel }}</button></sc-if>
             </sc-if>
             <sc-if value="{{ pc.tabNotes }}" hint-placeholder-val="{{ false }}">
               <div class="pc-f" style="margin-top: 12px;"><textarea value="{{ pc.notes }}" onChange="{{ pc.onNotesChange }}" placeholder="Notes about this lead..." rows="5" style="resize: vertical;"></textarea></div>
@@ -2544,12 +2565,13 @@ button.ls-nm:hover b{text-decoration:underline;text-underline-offset:3px}
           <button onClick="{{ cc.showNotes }}" style="background: {{ cc.tabNotesBg }}; color: {{ cc.tabNotesColor }};">Notes</button>
         </div>
         <sc-if value="{{ cc.tabAct }}" hint-placeholder-val="{{ true }}">
-          <div class="pc-tl">
+          <div class="{{ cc.tlCls }}">
             <sc-for list="{{ cc.timeline }}" as="t" hint-placeholder-count="3">
               <div class="pc-ti"><i style="background: {{ t.color }};"></i><span>{{ t.text }}</span><span class="d">{{ t.when }}</span></div>
             </sc-for>
             <sc-if value="{{ cc.noTimeline }}" hint-placeholder-val="{{ false }}"><div style="font-size: 12px; color: var(--s-faint); padding: 6px 0;">Nothing logged yet.</div></sc-if>
           </div>
+<sc-if value="{{ cc.tlMore }}" hint-placeholder-val="{{ false }}"><button class="pc-more" onClick="{{ cc.tlToggle }}">{{ cc.tlMoreLabel }}</button></sc-if>
         </sc-if>
         <sc-if value="{{ cc.tabNotes }}" hint-placeholder-val="{{ false }}">
           <div class="pc-f" style="margin-top: 12px;"><textarea value="{{ cc.notes }}" onChange="{{ cc.onNotesChange }}" placeholder="Notes about this lead..." rows="4" style="resize: vertical;"></textarea></div>
@@ -3275,13 +3297,13 @@ class Component extends DCLogic {
     };
     const fromWhere = (v) => v || 'Lead';
     if (kind === 'lead') {
-      const n = l.attempts || 0;
+      const n = this._touches(l), TL = Component.TOUCH_LIMIT, full = n >= TL;
       Object.assign(C, { pillLabel: g === 'prospects' ? 'Prospect' : 'Lead', pillColor: 'var(--s-text2)',
-        keyText: n + ' attempt' + (n === 1 ? '' : 's'), keyColor: n ? 'var(--s-gold)' : 'var(--s-muted)',
+        keyText: n + ' of ' + TL + ' touches', keyColor: full ? 'var(--s-red)' : n ? 'var(--s-gold)' : 'var(--s-muted)',
         keyMuted: [l.lastContactDate ? 'last call ' + short(l.lastContactDate) : '', l.nextStepDate ? 'next ' + short(l.nextStepDate) : ''].filter(Boolean).map(x => '· ' + x).join(' '),
         mainLabel: 'Log a call attempt', mainIcon: 'phone',
-        main: () => this._ccPatch(rid, g, id, (x) => ({ attempts: (x.attempts || 0) + 1, lastContactDate: today, firstCallDate: x.firstCallDate || today }), 'Call attempt ' + (n + 1)),
-        links: [{ label: 'Intro call booked', color: 'var(--s-blue)', act: book }, { label: 'Nurture', color: 'var(--s-orange)', act: () => this._ccPatch(rid, g, id, { nurture: true, nurtureNextTouch: l.nurtureNextTouch || this._isoPlus(14) }, 'Moved to Nurture') }, { label: 'Not a fit', act: notFit }] });
+        main: () => { this._ccPatch(rid, g, id, (x) => ({ attempts: (x.attempts || 0) + 1, lastContactDate: today, firstCallDate: x.firstCallDate || today }), 'Call attempt ' + ((l.attempts || 0) + 1)); if (!l.nurture && n + 1 >= TL) setTimeout(() => this._openRecycle(rid, id, g, true), 0); },
+        links: [{ label: 'Intro call booked', color: 'var(--s-blue)', act: book }, { label: 'Recycle', color: full ? 'var(--s-red)' : 'var(--s-blue)', act: () => this._openRecycle(rid, id, g) }, { label: 'Nurture', color: 'var(--s-orange)', act: () => this._ccPatch(rid, g, id, { nurture: true, nurtureNextTouch: l.nurtureNextTouch || this._isoPlus(14) }, 'Moved to Nurture') }, { label: 'Not a fit', act: notFit }] });
     } else if (kind === 'recycle') {
       const due = l.nextContactDate || '';
       const from = l.recycleDate || l.lostAt && l.closedLostDate || l.lastContactDate || '';
@@ -3339,7 +3361,7 @@ class Component extends DCLogic {
         showAct: () => this.setState({ pcTab: 'activity' }), showNotes: () => this.setState({ pcTab: 'notes' }),
         tabActBg: tab === 'activity' ? 'var(--s-card3)' : 'transparent', tabActColor: tab === 'activity' ? 'var(--s-text)' : 'var(--s-muted)',
         tabNotesBg: tab === 'notes' ? 'var(--s-card3)' : 'transparent', tabNotesColor: tab === 'notes' ? 'var(--s-text)' : 'var(--s-muted)',
-        timeline: tl.slice(0, 12), noTimeline: tl.length === 0,
+        timeline: tl, noTimeline: tl.length === 0, ...this._tlFold(tl, id),
         notes: l.notes || '', onNotesChange: (e) => this.crmUpdateLead(rid, g, d.leadIdx, 'notes', e.target.value),
         newNote: s.crmNewNote || '', onNewNote: (e) => this.setState({ crmNewNote: e.target.value }),
         postNote: () => { const t = (this.state.crmNewNote || '').trim(); if (!t) return; this.addActivity(rid, g, d.leadIdx, t); this.setState({ crmNewNote: '' }); },
@@ -4280,6 +4302,12 @@ class Component extends DCLogic {
   }
 
   // Activity timeline for the card pop-up, newest first. Built from what is already saved.
+  // 1108a: long activity lists show the newest 6; Show all opens the rest in a scroll box. Screen only.
+  _tlFold(tl, id) {
+    const all = !!(this._tlAll && this._tlAll === id), many = tl.length > 6;
+    return { tlCls: 'pc-tl' + (many ? (all ? ' all' : ' fold') : ''), tlMore: many, tlMoreLabel: all ? 'Show less' : 'Show all ' + tl.length,
+      tlToggle: () => { this._tlAll = all ? null : id; this.forceUpdate(); } };
+  }
   _pcTimeline(l) {
     const out = [];
     const short = (d) => new Date(String(d).slice(0, 10) + 'T12:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
@@ -4338,12 +4366,22 @@ class Component extends DCLogic {
 
   // Recycle: take a pipeline card off the board into Recycle with a reason, a note and a
   // reach-out date (default 3 months). Saves the stage it was lost at for the KPIs.
-  static RECYCLE_REASONS = ['Not interested', 'Price too high', 'No budget right now', 'Chose a competitor', 'Happy with current provider', 'Wants to do it in-house', 'Decision maker not reached', 'No-show twice', 'Cancelled 3 times', 'Lost momentum after intro', 'Went quiet after proposal', 'Bad timing', 'Other'];
+  static RECYCLE_REASONS = ['No answer after 17 touches', 'Not interested', 'Price too high', 'No budget right now', 'Chose a competitor', 'Happy with current provider', 'Wants to do it in-house', 'Decision maker not reached', 'No-show twice', 'Cancelled 3 times', 'Lost momentum after intro', 'Went quiet after proposal', 'Bad timing', 'Other'];
   _plusMonths(n) {
     const d = new Date(); d.setMonth(d.getMonth() + n);
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   }
-  _openRecycle(rid, leadId) {
+  // 1108a: 17 touch points per lead. Touches count from the last recycle (touchBase).
+  static TOUCH_LIMIT = 17;
+  _touches(l) { return Math.max(0, (l.attempts || 0) - (l.touchBase || 0)); }
+  _openRecycle(rid, leadId, group, auto) {
+    if (group && group !== 'pipeline') {
+      const x = (this.state.crmData?.[rid]?.[group] || []).find(y => y.id === leadId);
+      if (!x) return;
+      const n = this._touches(x);
+      this.setState({ pipelineMenu: null, crmLeadDetail: null, cbLog: null, cbExpanded: null, rcPrompt: { rid, leadId, group, auto: !!auto, touches: n, name: x.name || '', reason: n >= Component.TOUCH_LIMIT ? 'No answer after ' + Component.TOUCH_LIMIT + ' touches' : 'Not interested', note: '', date: this._plusMonths(3) } });
+      return;
+    }
     const l = (this.state.crmData?.[rid]?.pipeline || []).find(x => x.id === leadId);
     if (!l) return;
     const st = l.pipelineStage || l.dealStage || '';
@@ -4372,6 +4410,17 @@ class Component extends DCLogic {
         if (src !== 'recycle') rd.recycle = (rd.recycle || []).concat([l]);
         return { crmData: data, rcPrompt: null };
       }
+      // 1108a: Recycle from Leads (moves) or from Recycle (new date), e.g. after 17 touches
+      if (src !== 'pipeline') {
+        const l = src === 'recycle' ? rd.recycle[i] : rd[src].splice(i, 1)[0];
+        const at = src === 'recycle' ? 'Recycle' : src === 'leads' ? 'Lead' : 'Prospect';
+        Object.assign(l, { recycleReason: P.reason || 'Not interested', recycleNote: (P.note || '').trim(), recycleDate: today, nextContactDate: P.date, nextStepDate: '', calloutClosed: false, nurture: false, touchBase: l.attempts || 0 });
+        if (src !== 'recycle') { l.lostAt = l.lostAt || at; l.recycledFrom = l.recycledFrom || at; }
+        const text = (src === 'recycle' ? 'Recycled again: ' : 'Recycled from ' + at + ': ') + l.recycleReason + (l.recycleNote ? ' · ' + l.recycleNote : '') + ' · reach out ' + new Date(P.date + 'T12:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+        l.activity = [{ date: today, time: new Date().toTimeString().slice(0, 5), text }].concat(l.activity || []);
+        if (src !== 'recycle') rd.recycle = (rd.recycle || []).concat([l]);
+        return { crmData: data, rcPrompt: null };
+      }
       const [l] = rd.pipeline.splice(i, 1);
       const known = ['Disc Call Booked', 'Cancelled / Re-book', 'Sales Call Being Booked', 'Sales Call Booked', 'In Negotiation', 'Closed Won', 'Closed Lost'];
       // Unknown or blank stages sit in the first board column, so they count as lost at intro
@@ -4392,7 +4441,7 @@ class Component extends DCLogic {
       Object.assign(l, {
         notFit: false,
         lostStage: st, lostAt: at, recycleReason: P.reason || 'Not interested', recycleNote: (P.note || '').trim(),
-        recycleDate: today, lastContactDate: today, nextContactDate: P.date, nextStepDate: '', calloutClosed: false,
+        recycleDate: today, lastContactDate: today, nextContactDate: P.date, nextStepDate: '', calloutClosed: false, touchBase: l.attempts || 0,
       });
       const text = 'Recycled from ' + at + ': ' + l.recycleReason + (l.recycleNote ? ' · ' + l.recycleNote : '') + ' · reach out ' + new Date(P.date + 'T12:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
       l.activity = [{ date: today, time: new Date().toTimeString().slice(0, 5), text }].concat(l.activity || []);
@@ -4982,7 +5031,8 @@ class Component extends DCLogic {
         return {
           hasRecycle: !!R,
           rcTitle: R ? (R.mode === 'notfit' ? 'Not a fit: ' : 'Recycle ') + R.name : '',
-          rcSub: R && R.mode === 'notfit' ? 'Moves to the Not a fit list. No reminder is set, so nobody chases them.' : 'Moves to Recycle and shows up in the call-out box on the reach-out date.',
+          rcSub: R && R.mode === 'notfit' ? 'Moves to the Not a fit list. No reminder is set, so nobody chases them.'
+            : (R && R.auto ? R.touches + ' of ' + Component.TOUCH_LIMIT + ' touches used. ' : '') + (R && R.group === 'recycle' ? 'Stays in Recycle and comes back in the call-out box on the new date.' : 'Moves to Recycle and shows up in the call-out box on the reach-out date.'),
           rcHasDate: !!R && R.mode !== 'notfit', rcBtn: R && R.mode === 'notfit' ? 'Mark not a fit' : 'Recycle',
           rcNotePh: R && R.mode === 'notfit' ? 'Why they are not a fit, and if they could be later' : 'What to bring up when we reach out again',
           rcReason: R ? R.reason : '', onRcReason: (e) => setR({ reason: e.target.value }),
@@ -6309,6 +6359,23 @@ class Component extends DCLogic {
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
   }
 
+  // 1108a: pipeline months are whole weeks. A week belongs to the month its Monday is in.
+  _pipeMonthOf(dt) {
+    const d = new Date(dt.getFullYear(), dt.getMonth(), dt.getDate(), 12);
+    d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+  }
+  _pipeCurMonth() { return this._pipeMonthOf(new Date()); }
+  _pipeWeeks(mk) {
+    const [y, m] = mk.split('-').map(Number);
+    const a = new Date(y, m - 1, 1, 12), b = new Date(y, m, 0, 12);
+    a.setDate(a.getDate() + (8 - a.getDay()) % 7);          // first Monday in the month
+    b.setDate(b.getDate() - ((b.getDay() + 6) % 7) + 6);    // Sunday after the last Monday
+    const iso = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    const lb = (d) => d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+    return { from: iso(a), to: iso(b), label: lb(a) + ' to ' + lb(b) };
+  }
+
   // One date on the card is the source of truth; the board month is derived
   // from it, so there is no separate month to keep in sync.
   setPipelineDate(regionId, idx, dateStr) {
@@ -7166,7 +7233,8 @@ class Component extends DCLogic {
     };
     // Board month. Cards carry an optional pipelineMonth; anything unassigned
     // shows in every month so a card can never hide by accident.
-    const pipeMonth = s.pipelineMonth || this._curMonthKey();
+    const pipeCur = this._pipeCurMonth();
+    const pipeMonth = s.pipelineMonth || pipeCur;
     const leadMonth = (l) => l.pipelineMonth || (l.pipelineDate || '').substring(0, 7) || '';
     // Board options: the rolling window plus any month a card's date actually
     // falls in, so a date outside the window is never unreachable.
@@ -7176,22 +7244,22 @@ class Component extends DCLogic {
       if (k && !optMap.has(k)) optMap.set(k, { key: k, label: new Date(k + '-01').toLocaleDateString('en-GB', { month: 'short', year: 'numeric' }) });
     });
     const pipeMonthOpts = [...optMap.values()].sort((a, b) => a.key.localeCompare(b.key));
-    // 1105n: a month view runs in whole weeks, Monday to Sunday, so the week a month
-    // starts or ends in shows in both months. Month-only cards still match by month.
-    const _wk = (() => {
-      if (pipeMonth === 'all') return null;
-      const [y, m] = pipeMonth.split('-').map(Number);
-      const a = new Date(y, m - 1, 1, 12), b = new Date(y, m, 0, 12);
-      a.setDate(a.getDate() - ((a.getDay() + 6) % 7)); b.setDate(b.getDate() + (7 - b.getDay()) % 7);
-      const iso = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
-      const lb = (d) => d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
-      return { from: iso(a), to: iso(b), label: lb(a) + ' to ' + lb(b) };
-    })();
+    // 1108a: a month view runs in whole weeks, Monday to Sunday, and each week belongs to
+    // 1 month only: the month its Monday is in (week 49 = 30 Nov to 6 Dec counts as November).
+    // Dated cards match by week; month-only cards still match by month.
+    const _wk = pipeMonth === 'all' ? null : this._pipeWeeks(pipeMonth);
     this._pipeRangeLabel = _wk ? _wk.label : '';
+    // Open deals roll forward: on the current month they show until they are closed.
+    const isOpenDeal = (l) => { const st = l.pipelineStage || l.dealStage || ''; return st !== 'Closed Won' && st !== 'Closed Lost'; };
     const inPipeMonth = (l) => {
-      if (pipeMonth === 'all' || !leadMonth(l) || leadMonth(l) === pipeMonth) return true;
+      if (pipeMonth === 'all') return true;
       const d = (l.pipelineDate || '').slice(0, 10);
-      return !!d && d >= _wk.from && d <= _wk.to;
+      if (d) {
+        if (d >= _wk.from && d <= _wk.to) return true;
+        return pipeMonth === pipeCur && d < _wk.from && isOpenDeal(l);
+      }
+      if (!leadMonth(l) || leadMonth(l) === pipeMonth) return true;
+      return pipeMonth === pipeCur && leadMonth(l) < pipeMonth && isOpenDeal(l);
     };
     const monthPipelineLeads = allPipelineLeads.filter(inPipeMonth);
     const mkCard = (item, st) => {
@@ -7369,7 +7437,7 @@ class Component extends DCLogic {
               tabActBg: segOn(tab === 'activity').bg, tabActColor: segOn(tab === 'activity').color,
               tabNotesBg: segOn(tab === 'notes').bg, tabNotesColor: segOn(tab === 'notes').color,
               showAct: () => this.setState({ pcTab: 'activity' }), showNotes: () => this.setState({ pcTab: 'notes' }),
-              timeline: tl, hasTimeline: tl.length > 0, noTimeline: tl.length === 0,
+              timeline: tl, hasTimeline: tl.length > 0, noTimeline: tl.length === 0, ...this._tlFold(tl, item.id || key),
               hasMain: !!main, mainIcon: main ? main[0] : '', mainCal: !!main && main[0] !== '✓', mainCheck: !!main && main[0] === '✓', mainLabel: main ? main[1] : '', mainAction: main ? main[2] : () => {},
               isWon: stg === 'Closed Won', modalValue: vo && item.value ? '$' + Number(item.value).toLocaleString() : '',
               // Edit mode works on a draft; nothing is written until Save changes
@@ -7476,7 +7544,7 @@ class Component extends DCLogic {
       (s.crmRegions || []).forEach(region => (((s.crmData || {})[region.id] || {}).recycle || []).forEach((l, idx) => {
         if (!l.notFit || l.nurture) return;
         const d = (l.notFitDate || l.lostAt || '').slice(0, 10);
-        if (pipeMonth !== 'all' && d && d.slice(0, 7) !== pipeMonth && !(_wk && d >= _wk.from && d <= _wk.to)) return;
+        if (pipeMonth !== 'all' && d && !(d >= _wk.from && d <= _wk.to)) return;
         nfCards.push({ l, idx, region });
       }));
       nfCards.sort((a, b) => (b.l.notFitDate || '').localeCompare(a.l.notFitDate || ''));
@@ -7659,8 +7727,8 @@ class Component extends DCLogic {
       onPipelineMonthChange: (e) => { const v = e.target.value; this.setState(st => ({ pipelineMonth: v, pipeAnim: (v < (st.pipelineMonth || pipeMonth) ? 'pc-inL' : 'pc-inR') + (st.pipeAnim && st.pipeAnim.endsWith('1') ? '2' : '1') })); },
       pipelinePrevMonth: () => this.setState(st => ({ pipelineMonth: this._shiftMonth(pipeMonth, -1), pipeAnim: 'pc-inL' + (st.pipeAnim === 'pc-inL1' ? '2' : '1') })),
       pipelineNextMonth: () => this.setState(st => ({ pipelineMonth: this._shiftMonth(pipeMonth, 1), pipeAnim: 'pc-inR' + (st.pipeAnim === 'pc-inR1' ? '2' : '1') })),
-      pipelineToday: () => { const cur = this._curMonthKey(); this.setState(st => ({ pipelineMonth: cur, pipeAnim: (cur < pipeMonth ? 'pc-inL' : 'pc-inR') + (st.pipeAnim && st.pipeAnim.endsWith('1') ? '2' : '1') })); },
-      pipeNotNow: pipeMonth !== this._curMonthKey(),
+      pipelineToday: () => { const cur = this._pipeCurMonth(); this.setState(st => ({ pipelineMonth: cur, pipeAnim: (cur < pipeMonth ? 'pc-inL' : 'pc-inR') + (st.pipeAnim && st.pipeAnim.endsWith('1') ? '2' : '1') })); },
+      pipeNotNow: pipeMonth !== pipeCur,
       pipeAnim: s.pipeAnim || '',
       pipeMonthLabel: pipeMonth === 'all' ? 'All months' : new Date(pipeMonth + '-01T12:00:00').toLocaleDateString('en-GB', { month: 'long', year: 'numeric' }),
       pipelineShowAll: () => this.setState({ pipelineMonth: 'all' }),
@@ -9256,10 +9324,10 @@ class Component extends DCLogic {
         case 'lost': lead.closeReason = L.reason || lead.closeReason || ''; lead.nextStepDate = ''; break;
         case 'confirm': lead.nextStepDate = ''; break;
         case 'toCancelled': lead.nextStepDate = L.next; break;
-        case 'toRecycle': lead.recycleReason = L.reason || 'Not interested'; lead.nextContactDate = L.next; lead.recycleDate = today; lead.nextStepDate = ''; break;
+        case 'toRecycle': lead.recycleReason = L.reason || 'Not interested'; lead.nextContactDate = L.next; lead.recycleDate = today; lead.nextStepDate = ''; lead.touchBase = lead.attempts; break;
         case 'rebookLost':
           lead.calloutClosed = true; lead.nextStepDate = '';
-          data[rid].recycle = (data[rid].recycle || []).concat([Object.assign({}, lead, { id: 'rec' + Date.now(), recycledFrom: lead.id, calloutClosed: false, recycleReason: L.reason || 'Not interested after cancelled discovery', nextContactDate: L.next, recycleDate: today })]);
+          data[rid].recycle = (data[rid].recycle || []).concat([Object.assign({}, lead, { id: 'rec' + Date.now(), recycledFrom: lead.id, calloutClosed: false, recycleReason: L.reason || 'Not interested after cancelled discovery', nextContactDate: L.next, recycleDate: today, touchBase: lead.attempts })]);
           break;
         case 'recycleStay': lead.nextContactDate = L.next; if (L.reason) lead.recycleReason = L.reason; break;
       }
@@ -9270,6 +9338,8 @@ class Component extends DCLogic {
     if (stageTo && group === 'pipeline') this.crmUpdateLead(rid, 'pipeline', idx, 'pipelineStage', stageTo);
     if (opt.act === 'bookDisc' && group !== 'pipeline') this.crmMoveLead(rid, group, idx, rid, 'pipeline');
     if (opt.act === 'toRecycle') this.crmMoveLead(rid, group, idx, rid, 'recycle');
+    // 1108a: at 17 touch points the Recycle pop-up opens
+    if (opt.act === 'stay' && group !== 'pipeline' && !orig.nurture && this._touches(orig) + 1 >= Component.TOUCH_LIMIT) setTimeout(() => this._openRecycle(rid, orig.id, group, true), 0);
 
     const person = (s0.activePerson || 'josh').toLowerCase();
     const slot = this._cbTrackerSlot();
@@ -9370,14 +9440,18 @@ class Component extends DCLogic {
         start: (ev) => { if (ev) ev.stopPropagation(); this.setState({ cbExpanded: key, cbLog: { key, col: null, opt: null } }); },
         cancel: () => this.setState({ cbLog: null, cbExpanded: null }),
         stepPick: logging && L.col == null, stepOpts: logging && L.col != null,
-        pickCols: cols.map((c, ci) => ({ title: c.title, sub: c.sub, cls: 'cbc-' + ['none', 'other', 'owner'][ci], k_none: ci === 0, k_other: ci === 1, k_owner: ci === 2, pick: () => setL({ col: ci, opt: null, next: '', meeting: '', reason: '', email: false, value: '', phone: '' }) })),
-        colTitle: col ? col.title : '', colCls: col ? 'cbc-' + ['none', 'other', 'owner'][L.col] : '', ck_none: !!col && L.col === 0, ck_other: !!col && L.col === 1, ck_owner: !!col && L.col === 2, stepQ: opt ? '' : 'What happened?',
+        pickCols: cols.map((c, ci) => ({ title: c.title, sub: c.sub, cls: 'cbc-' + ['none', 'other', 'owner'][ci], i_missed: ci === 0, i_headset: ci === 1, i_owner: ci === 2, pick: () => setL({ col: ci, opt: null, next: '', meeting: '', reason: '', email: false, value: '', phone: '' }) })),
+        colTitle: col ? col.title : '', colCls: col ? 'cbc-' + ['none', 'other', 'owner'][L.col] : '', i_missed: !!col && L.col === 0, i_headset: !!col && L.col === 1, i_owner: !!col && L.col === 2, stepQ: opt ? '' : 'What happened?',
         opts: (col ? col.opts : []).map((x, oi) => {
           const on = logging && L.opt === oi;
           const bad = /lost|Not interested/i.test(x.label);
           const good = /booked|agreement|re-booked|Confirmed/i.test(x.label);
           const tone = good ? 'good' : bad ? 'bad' : x.act === 'wrong' ? 'flag' : 'later';
-          return { cls: 'cb-opt t-' + tone + (on ? ' on' : ''), k_good: tone === 'good', k_bad: tone === 'bad', k_later: tone === 'later', k_flag: tone === 'flag', label: x.label, effect: x.effect, labelColor: bad ? 'var(--s-red)' : good ? 'var(--s-green)' : 'var(--s-text)',
+          /* 1108a: 1 icon per outcome */
+          const ic = x.act === 'wrong' ? 'dead' : x.label === 'Left voicemail' ? 'vm' : x.label === 'No answer' ? 'ring' : x.act === 'stay' ? 'callback'
+            : ['bookDisc', 'rebooked', 'bookSales', 'followBooked'].includes(x.act) ? 'book' : x.act === 'won' ? 'deal' : x.act === 'confirm' ? 'ok' : x.act === 'toCancelled' ? 'resched' : 'no';
+          const icOn = {}; icOn['i_' + ic] = true;
+          return { ...icOn, cls: 'cb-opt t-' + tone + (on ? ' on' : ''), label: x.label, effect: x.effect, labelColor: bad ? 'var(--s-red)' : good ? 'var(--s-green)' : 'var(--s-text)',
             bg: on ? 'rgba(90,147,201,0.12)' : 'var(--s-card)', border: on ? '#5A93C9' : 'var(--s-border)', dot: on ? '#5A93C9' : 'transparent', dotBorder: on ? '#5A93C9' : 'var(--s-faint)',
             pick: () => setL({ opt: oi, next: defNext(x.def), meeting: '', reason: '', email: false }) };
         }),
@@ -9457,9 +9531,12 @@ class Component extends DCLogic {
     const shortD = (iso) => new Date(iso + 'T00:00').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
     const cbCard = (e) => {
       const o = O[e.obj], lead = e.lead, key = keyOf(e), n = lead.attempts || 0, late = !!e.next && e.next < todayIso, sel = !!(L && L.key === key);
+      /* 1108a: no due dates on the card, just the next action. Leads and Recycle show touches out of 17. */
+      const tch = this._touches(lead), lim = e.group !== 'pipeline' && !lead.nurture, full = lim && tch >= Component.TOUCH_LIMIT;
       return { name: lead.name || '(no name)', company: lead.company || '—', objective: o.label, color: o.color,
-        line: n + ' attempt' + (n === 1 ? '' : 's') + (lead.lastContactDate ? ' · last ' + this._cbFmt(lead.lastContactDate) : ''),
-        late, lateLine: late ? 'Was due ' + this._cbFmt(e.next) : '', cls: 'pc-card cb-pc' + (sel ? ' sel' : ''),
+        line: lim ? tch + ' of ' + Component.TOUCH_LIMIT + ' touches' : n ? n + ' attempt' + (n === 1 ? '' : 's') : '', hasLine: lim || n > 0, lineCls: 'pc-meta' + (full ? ' cb-full-t' : ''),
+        full, recycle: (ev) => { if (ev) ev.stopPropagation(); this._openRecycle(e.rid, lead.id, e.group, true); },
+        late: false, lateLine: '', cls: 'pc-card cb-pc' + (sel ? ' sel' : ''),
         open: () => this.setState(sel ? { cbExpanded: null, cbLog: null } : { cbExpanded: key, cbLog: { key, col: null, opt: null } }) };
     };
     const grp = (title, sub, list, empty) => ({ title, sub, count: list.length, cards: sortE(list).map(cbCard), isEmpty: !list.length, empty: empty || 'Nothing scheduled.' });
