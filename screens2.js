@@ -212,7 +212,7 @@ window.SR = window.SR || {};
       var list = customs().slice(), ph = S.work[S.phase].n;
       lines.forEach(function (l, j) { list.push({ id: 'c' + Date.now().toString(36) + j, text: l, rep: 'Does not repeat', ph: ph, sec: '' }); });
       save(list); render(); toast(lines.length > 1 ? lines.length + ' tasks added' : 'Task added');
-      setTimeout(function () { var el = document.querySelector('[data-fa="line"]'); if (el) el.focus(); }, 30);
+      setTimeout(function () { var el = document.querySelector('[data-fa="line"][data-ph="' + S.phase + '"]') || document.querySelector('[data-fa="line"]'); if (el) el.focus(); }, 30);
       return lines.length;
     };
     var gcal = function (t, m, c) {
@@ -445,6 +445,93 @@ window.SR = window.SR || {};
         }
       }
     };
+    /* 1108f: one Tasks card (Your tasks, then every phase folding open in place), Routine and Tools on the right. Edit checklist mode keeps the old layout. */
+    var NV_CAD = ['Daily', 'Every 3 days', 'Weekly', 'Fortnightly', 'Monthly', 'Every 90 days', 'Quarterly'], NV_LBL = { Fortnightly: 'Every 2 weeks' };
+    S._howIn = S._howIn || {};
+    var nvFold = function () { try { return JSON.parse(localStorage.getItem('srseo:fold:' + S.client.id)); } catch (e) { return null; } };
+    var nvClean = function (t) { var s = String(t || '').replace(/^(Daily|Weekly|Fortnightly|Monthly|Quarterly|Every \d+ days)\s*:\s*/i, ''); return s.charAt(0).toUpperCase() + s.slice(1); };
+    var nvAv = function (o) { if (!o) return ''; var i = String(o).trim().charAt(0).toUpperCase(); return '<span class="nv-av" data-o="' + esc(i) + '" title="' + esc(o) + '">' + esc(i) + '</span>'; };
+    var nvRow = function (it) {
+      var fin = isFin(it.id), m = meta(it.id), hw = (it.how || []).length, open = hw && S._howIn[it.id];
+      var h = '<div class="task nv-t' + (fin ? ' fin' : '') + (S.just === it.id ? ' just' : '') + (S.sel === it.id ? ' sel' : '') + '">' + check(it.id, it.text) +
+        '<button class="tx" data-pa="psel" data-k="' + esc(it.id) + '">' + (it.custom ? '' : '<span class="id">' + esc(it.id) + '</span>') + '<span class="t"><span class="tt">' + esc(it.text) + '</span></span></button>' +
+        (status(it.id) === 'na' ? '<span class="pill gray">N/A</span>' : '') +
+        (hw ? '<button class="nv-how' + (open ? ' on' : '') + '" data-nh="' + esc(it.id) + '" aria-expanded="' + !!open + '">How</button>' : '') + nvAv(m.owner) + '</div>';
+      if (open) { var tl = []; try { tl = taskLinks(it, S.client) || []; } catch (x) {} h += '<div class="nv-howb"><ol>' + it.how.map(function (x) { return '<li>' + esc(typeof x === 'string' ? x : (x && x.text) || '') + '</li>'; }).join('') + '</ol>' + (tl.length ? linkList(tl) : '') + '</div>'; }
+      return h;
+    };
+    var nvView = function () {
+      var tp = tasksPhase(), tpi = Math.max(0, S.work.indexOf(tp)), routine = [], yours = [], phs = [], open = 0, first = null, today = ymd(new Date());
+      var fin = function (x) { return isFin(x.id); };
+      S.work.forEach(function (p, i) {
+        var secs = [], cur = null;
+        (p.items || []).forEach(function (it) {
+          if (it.kind === 's') { cur = { head: it, rows: [] }; secs.push(cur); return; }
+          if (it._gone) return;
+          if (cadOf(it)) { routine.push(it); return; }
+          if (it.custom && p === tp) { yours.push(it); return; }
+          if (!cur) { cur = { head: null, rows: [] }; secs.push(cur); }
+          cur.rows.push(it);
+        });
+        var all = []; secs.forEach(function (s) { all = all.concat(s.rows); });
+        if (!all.length && p === tp) return;
+        var d = all.filter(fin).length; open += all.length - d;
+        if (first === null && d < all.length) first = p.n;
+        phs.push({ p: p, i: i, secs: secs, d: d, t: all.length });
+      });
+      open += yours.filter(function (x) { return !fin(x); }).length;
+      var fo = nvFold(); if (!fo) { fo = {}; fo[first === null ? (phs[0] && phs[0].p.n) : first] = true; } S._nvFo = fo;
+      var C = 2 * Math.PI * 7.5;
+      var phHtml = phs.map(function (x) {
+        var p = x.p, pc = x.t ? x.d / x.t : 0, on = !!fo[p.n];
+        var h = '<div class="nv-ph' + (on ? ' open' : '') + '" style="--pc:' + PC[x.i % PC.length] + '"><button class="nv-phh" data-nf="' + p.n + '" aria-expanded="' + on + '"><svg class="nv-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>' +
+          '<svg class="nv-ring" viewBox="0 0 20 20" aria-hidden="true"><circle class="rb" cx="10" cy="10" r="7.5"/><circle cx="10" cy="10" r="7.5" stroke-dasharray="' + C + '" stroke-dashoffset="' + C * (1 - pc) + '" transform="rotate(-90 10 10)"/></svg>' +
+          '<span class="nv-pn">' + p.n + '. ' + esc(p.name) + '</span><span class="nv-bar"><i style="width:' + Math.round(pc * 100) + '%"></i></span><span class="nv-ct">' + x.d + '/' + x.t + '</span></button>';
+        if (on) {
+          h += '<div class="nv-phb">';
+          x.secs.forEach(function (s) { if (!s.rows.length) return; if (s.head) h += '<div class="nv-sec"><span>' + esc(s.head.text) + '</span><b>' + s.rows.filter(fin).length + '/' + s.rows.length + '</b></div>'; h += s.rows.map(nvRow).join(''); });
+          h += '<div class="nv-add"><span aria-hidden="true">+</span><input data-fa="line" data-ph="' + x.i + '" autocomplete="off" placeholder="Add your own task" aria-label="Add a task to ' + esc(p.name) + '"></div></div>';
+        }
+        return h + '</div>';
+      }).join('');
+      var tasks = '<div class="sh-h"><h2>Tasks<span class="nv-n">' + open + ' open</span></h2></div><div class="sh-card nv-card"><div class="nv-addtop"><input class="nv-in" data-fa="line" data-ph="' + tpi + '" autocomplete="off" placeholder="Add a task, or paste a list" aria-label="Add a task"><button class="nv-addb" data-nadd="1">Add</button></div>' +
+        (yours.length ? '<div class="nv-sec nv-ys"><span>Your tasks</span></div>' + yours.map(nvRow).join('') : '') + '<div class="nv-phs">' + phHtml + '</div></div>';
+      var groups = {}, due = 0; routine.forEach(function (it) { var c = cadOf(it); (groups[c] = groups[c] || []).push(it); });
+      var rg = NV_CAD.concat(Object.keys(groups).filter(function (c) { return NV_CAD.indexOf(c) < 0; })).filter(function (c) { return groups[c]; }).map(function (c) {
+        var list = groups[c];
+        return '<div class="nv-rg"><div class="nv-rgh"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 0 1 13.7-5.6L20 8.5"/><path d="M20 4v4.5h-4.5"/><path d="M20 12a8 8 0 0 1-13.7 5.6L4 15.5"/><path d="M4 20v-4.5h4.5"/></svg><span>' + esc(NV_LBL[c] || c) + '</span><b>' + list.filter(fin).length + '/' + list.length + '</b></div>' + list.map(function (it) {
+          var f = fin(it), mk = S.client.marks[it.id], mt = meta(it.id), sub, cls = '';
+          if (f) sub = status(it.id) === 'na' ? 'Not needed' : 'Back ' + fmt(dueOf(c, (mk && mk.t) || new Date().toISOString()));
+          else if (mt.date && mt.date > today) sub = fmt(mt.date);
+          else { sub = 'Due today'; cls = ' due'; due++; }
+          return '<div class="task nv-t nv-rt' + (f ? ' fin' : '') + (S.just === it.id ? ' just' : '') + (S.sel === it.id ? ' sel' : '') + '">' + check(it.id, it.text) + '<button class="tx" data-pa="psel" data-k="' + esc(it.id) + '"><span class="t"><span class="tt">' + esc(nvClean(it.text)) + '</span><span class="nv-m' + cls + '">' + esc(sub) + '</span></span></button>' + nvAv(mt.owner) + '</div>';
+        }).join('') + '</div>';
+      }).join('');
+      return { tasks: tasks, routine: rg ? '<div class="nv-rcw"><div class="sh-h"><h2>Routine<span class="nv-n">' + (due ? due + ' due' : 'All done') + '</span></h2></div><div class="sh-card nv-card nv-rc">' + rg + '</div></div>' : '' };
+    };
+    var _cvN = clientView;
+    clientView = function () {
+      _cvN();
+      var sh = document.querySelector('.seo-shell'); if (!sh || !S.client || !S.work || S.edit) return;
+      var lc = sh.querySelector(':scope > .leftcol'); if (lc) lc.remove();
+      sh.classList.add('v2');
+      var wasWork = S._nvTab === 'work'; S._nvTab = S.tab;
+      if (S.tab !== 'work') return;
+      var main = sh.querySelector(':scope > .sh-main'), tc = sh.querySelector(':scope > .toolcol'); if (!main) return;
+      if (wasWork) main.classList.remove('swap');
+      var v = nvView(), bulk = main.querySelector('.pxbw');
+      main.innerHTML = v.tasks; if (bulk) main.appendChild(bulk);
+      if (tc) tc.insertAdjacentHTML('afterbegin', v.routine);
+    };
+    document.addEventListener('click', function (e) {
+      var t = e.target; if (!S.client || !t || !t.closest || S.edit) return;
+      var f = t.closest('[data-nf]');
+      if (f) { e.stopPropagation(); var fo = Object.assign({}, S._nvFo), n = f.getAttribute('data-nf'); if (fo[n]) delete fo[n]; else fo[n] = true; try { localStorage.setItem('srseo:fold:' + S.client.id, JSON.stringify(fo)); } catch (x) {} render(); return; }
+      var h = t.closest('[data-nh]');
+      if (h) { e.stopPropagation(); var k = h.getAttribute('data-nh'); S._howIn[k] = !S._howIn[k]; render(); return; }
+      if (t.closest('[data-nadd]')) { e.stopPropagation(); var inp = document.querySelector('.nv-addtop [data-fa="line"]'); if (!inp) return; if (inp.value.trim()) { S.phase = +inp.getAttribute('data-ph'); var val = inp.value; inp.value = ''; addLines(val); } else inp.focus(); }
+    }, true);
+    document.addEventListener('focusin', function (e) { var t = e.target; if (t && t.dataset && t.dataset.fa === 'line' && t.dataset.ph) S.phase = +t.dataset.ph; }, true);
     var tabPanel = function (tab) {
       var ed = edits(), SP = window.__SPECS, cust = ed.tabs.find(function (t) { return t.id === tab; }), name = cust ? cust.title : (ed.tabsRen[tab] || (SP && SP[tab] ? SP[tab]._t0 : (TABS0.find(function (t) { return t[0] === tab; }) || [0, tab])[1]));
       var cols = cust ? cust.cols : (SP && SP[tab] ? SP[tab].cols : null), gone = !!ed.tabsGone[tab];
@@ -924,6 +1011,27 @@ window.SR = window.SR || {};
     + '.gmenu{background:#232326!important;border-color:rgba(255,255,255,.1)!important;border-radius:12px!important;box-shadow:0 12px 36px rgba(0,0,0,.45)!important;padding:5px!important;-webkit-backdrop-filter:none;backdrop-filter:none}html:not([data-theme=dark]) .gmenu{background:#fff!important;border-color:rgba(0,0,0,.1)!important;box-shadow:0 12px 36px rgba(0,0,0,.16)!important}.gmenu button{border-radius:8px!important;padding:7px 10px!important}.gmenu button:hover{background:rgba(127,127,127,.14)!important}.sdp,.stip{background:color-mix(in srgb,var(--bg) 94%,transparent)!important}'
     // 1107a: clicking or selecting cells keeps the sheet look (no accent fill, no dark field, no coloured text)
     + '.sh-main table.sheet td.gs,.sh-main table.sheet td.ga,.sh-main table.sheet th.gh{outline:none!important}.sh-main .sheet:not([data-tab=baseline]) td.gs{background:color-mix(in srgb,var(--ink) 4%,transparent)!important}.sh-main table.sheet th.gh{background:transparent!important;color:var(--muted)!important}.sh-main table.sheet td.fx .cell{color:var(--ink)}.sh-main .cell:focus{background:color-mix(in srgb,var(--ink) 6%,transparent)!important;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ink) 22%,transparent)!important}.sh-main .sheet td.ga .cell{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ink) 22%,transparent)}';
+  /* 1108f: Tasks card with folding phases, Routine and Tools on the right */
+  SEO_CSS += '.seo-shell.v2{grid-template-columns:minmax(0,1fr) 330px!important;grid-template-rows:none!important;gap:20px!important}.seo-shell.v2.intool{grid-template-columns:minmax(0,1fr) 250px!important}.seo-shell.v2>.sh-main,.seo-shell.v2>.toolcol{grid-column:auto!important;grid-row:auto!important}.seo-shell.v2 .toolcol{display:flex!important;flex-direction:column;gap:18px}'
+    + '@media(max-width:900px){.seo-shell.v2{grid-template-columns:minmax(0,1fr)!important}.seo-shell.v2:not(.intool)>.sh-main{order:0!important}.seo-shell.v2:not(.intool)>.toolcol{order:1!important}}'
+    + '.sh-h h2 .nv-n{font-size:12.5px;font-weight:500;color:var(--muted);margin-left:9px;letter-spacing:0}.nv-card{padding:6px}'
+    + '.nv-addtop{display:flex;gap:6px;align-items:center;padding:2px 2px 6px}.nv-in{flex:1;min-width:0;height:34px;border-radius:10px;border:1px solid var(--g-line);background:var(--g-field);color:var(--ink);font:inherit;font-size:13.5px;padding:0 12px;outline:none;transition:border-color .15s}.nv-in:focus{border-color:var(--g-line2)}.nv-in::placeholder,.nv-add input::placeholder{color:var(--muted)}'
+    + '.nv-addb{height:34px;padding:0 15px;border-radius:10px;border:1px solid var(--g-line);background:var(--g-field);color:var(--ink);font:inherit;font-size:13px;font-weight:600;cursor:pointer;box-shadow:var(--g-hi);transition:background .15s,transform .12s}.nv-addb:hover{background:var(--g-hover)}.nv-addb:active{transform:scale(.96)}'
+    + '.nv-sec{display:flex;align-items:center;justify-content:center;position:relative;font-size:11.5px;font-weight:600;color:var(--muted);padding:10px 12px 4px}.nv-sec b{position:absolute;right:12px;font-weight:600}.nv-ys{justify-content:flex-start;padding-top:6px}'
+    + '.nv-t{display:flex;align-items:center;gap:6px;padding-right:8px}.nv-t .tx{flex:1;min-width:0}.nv-t.fin{display:flex!important}.nv-t.fin .tt{color:var(--muted)}'
+    + '.nv-how{flex:none;border:1px solid var(--g-line);background:var(--g-field);color:var(--muted);font:inherit;font-size:11px;font-weight:600;border-radius:999px;padding:1px 9px;cursor:pointer;transition:color .15s,border-color .15s}.nv-how.on,.nv-how:hover{color:var(--ink);border-color:var(--g-line2)}'
+    + '.nv-av{flex:none;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:10.5px;font-weight:700;color:#fff;background:#5F84B8}.nv-av[data-o=J]{background:#B8729A}'
+    + '.nv-howb{margin:0 10px 8px 58px;padding:8px 12px;border-radius:10px;background:var(--g-field);border:1px solid var(--g-line);font-size:13px;color:var(--muted);animation:nvIn .25s ease both}.nv-howb ol{margin:0;padding-left:18px}.nv-howb li{margin:2px 0}.nv-howb .links{margin-top:6px}'
+    + '.nv-phs{margin-top:2px}.nv-ph{border-top:1px solid var(--g-line)}.nv-addtop+.nv-phs .nv-ph:first-child{border-top:0}'
+    + '.nv-phh{display:grid;grid-template-columns:14px 18px minmax(0,1fr) minmax(60px,130px) 42px;align-items:center;gap:9px;width:100%;border:0;background:transparent;color:var(--ink);font:inherit;font-size:14px;font-weight:600;text-align:left;padding:9px 10px;border-radius:10px;cursor:pointer;transition:background .15s}.nv-phh:hover{background:var(--g-hover)}'
+    + '.nv-pn{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.nv-chev{width:14px;height:14px;fill:none;stroke:var(--muted);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;transition:transform .3s var(--spring,ease)}.nv-ph.open .nv-chev{transform:rotate(90deg)}'
+    + '.nv-ring{width:18px;height:18px;fill:none;stroke-width:2.4;stroke-linecap:round}.nv-ring circle{stroke:var(--pc);transition:stroke-dashoffset .4s}.nv-ring .rb{stroke:color-mix(in srgb,var(--pc) 25%,transparent)}'
+    + '.nv-bar{height:4px;border-radius:4px;background:color-mix(in srgb,var(--ink) 10%,transparent);overflow:hidden}.nv-bar i{display:block;height:100%;background:var(--pc);border-radius:4px;transition:width .4s}.nv-ct{font-size:12px;font-weight:600;color:var(--muted);text-align:right}'
+    + '.nv-phb{padding:0 0 6px;animation:nvIn .28s ease both}@keyframes nvIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}'
+    + '.nv-add{display:flex;align-items:center;gap:10px;padding:2px 10px 2px 15px;color:var(--muted)}.nv-add input{flex:1;min-width:0;border:0;background:transparent;color:var(--ink);font:inherit;font-size:13.5px;outline:none;height:30px}'
+    + '.nv-rg+.nv-rg{margin-top:4px;border-top:1px solid var(--g-line);padding-top:4px}.nv-rgh{display:flex;align-items:center;gap:8px;padding:8px 10px 4px;font-size:13px;font-weight:600;color:var(--ink)}.nv-rgh svg{width:15px;height:15px;fill:none;stroke:var(--muted);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.nv-rgh b{margin-left:auto;font-size:12px;color:var(--muted);font-weight:600}'
+    + '.nv-rt .t{display:flex;flex-direction:column;align-items:flex-start;gap:1px}.nv-m{font-size:11.5px;color:var(--muted);font-weight:500}.nv-m.due{color:#E0A33A}.nv-rt.fin .tt{text-decoration:line-through}'
+    + '@media(prefers-reduced-motion:reduce){.nv-phb,.nv-howb{animation:none}.nv-chev{transition:none}}';
   SR.seoEdit = function () {
     var f = document.querySelector('iframe[title="SEO / AEO workspace"]');
     if (f && f.contentWindow) f.contentWindow.postMessage({ sr: 'edit' }, '*'); else SR._seoEditPending = true;
