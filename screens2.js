@@ -452,8 +452,8 @@ window.SR = window.SR || {};
     var nvClean = function (t) { var s = String(t || '').replace(/^(Daily|Weekly|Fortnightly|Monthly|Quarterly|Every \d+ days)\s*:\s*/i, ''); return s.charAt(0).toUpperCase() + s.slice(1); };
     var nvAv = function (o) { if (!o) return ''; var i = String(o).trim().charAt(0).toUpperCase(); return '<span class="nv-av" data-o="' + esc(i) + '" title="' + esc(o) + '">' + esc(i) + '</span>'; };
     var nvRow = function (it) {
-      if (it.et) return '<div class="task nv-t' + (it.done ? ' fin' : '') + (S._etJust === it.eid ? ' just' : '') + '"><button class="cb' + (it.done ? ' done' : '') + '" data-et="' + it.eid + '" aria-label="' + (it.done ? 'Mark not done' : 'Mark done') + ': ' + esc(it.text) + '"><span>' + (it.done ? '✓' : '') + '</span></button>' +
-        '<button class="tx" data-eo="' + it.eid + '"><span class="t"><span class="tt">' + esc(it.text) + '</span>' + (it.sub ? '<span class="nv-m' + (it.late ? ' due' : '') + '">' + esc(it.sub) + '</span>' : '') + '</span></button>' + nvAv(it.owner) + '</div>';
+      if (it.et) return '<div class="task nv-t' + (it.done ? ' fin' : '') + (S._etJust === it.eid ? ' just' : '') + (it.sel ? ' picked' : '') + '"><button class="cb' + (it.done ? ' done' : '') + '" data-et="' + it.eid + '" aria-label="' + (it.done ? 'Mark not done' : 'Mark done') + ': ' + esc(it.text) + '"><span>' + (it.done ? '✓' : '') + '</span></button>' +
+        '<button class="tx" data-eo="' + it.eid + '"><span class="t"><span class="tt">' + esc(it.text) + '</span>' + (it.sub ? '<span class="nv-m' + (it.late ? ' due' : '') + '">' + esc(it.sub) + '</span>' : '') + '</span></button>' + nvAv(it.owner) + '<button class="nv-pick" data-es="' + it.eid + '" aria-pressed="' + !!it.sel + '" aria-label="Select task" title="Select (or Cmd/Ctrl + click the task)">✓</button></div>';
       var fin = isFin(it.id), m = meta(it.id), hw = (it.how || []).length, open = hw && S._howIn[it.id];
       var h = '<div class="task nv-t' + (fin ? ' fin' : '') + (S.just === it.id ? ' just' : '') + (S.sel === it.id ? ' sel' : '') + '">' + check(it.id, it.text) +
         '<button class="tx" data-pa="psel" data-k="' + esc(it.id) + '">' + (it.custom ? '' : '<span class="id">' + esc(it.id) + '</span>') + '<span class="t"><span class="tt">' + esc(it.text) + '</span></span></button>' +
@@ -465,7 +465,7 @@ window.SR = window.SR || {};
     var nvView = function () {
       var tp = tasksPhase(), tpi = Math.max(0, S.work.indexOf(tp)), routine = [], yours = [], phs = [], open = 0, first = null, today = ymd(new Date());
       var fin = function (x) { return x.et ? x.done : isFin(x.id); };
-      var ET = (S._et || []).map(function (t) { var late = !t.done && t.date && t.date < today; return { et: true, eid: t.id, id: 'e' + t.id, text: t.name, done: !!t.done, owner: t.owner, ph: t.ph, rep: t.repeat, late: late, sub: t.repeat || t.done || !t.date || t.date === today ? '' : (late ? 'Overdue · ' : '') + fmt(t.date) }; });
+      var ET = (S._et || []).map(function (t) { var late = !t.done && t.date && t.date < today; return { et: true, eid: t.id, id: 'e' + t.id, text: t.name, done: !!t.done, owner: t.owner, ph: t.ph, rep: t.repeat, sel: !!t.sel, late: late, sub: t.repeat || t.done || !t.date || t.date === today ? '' : (late ? 'Overdue · ' : '') + fmt(t.date) }; });
       var etPh = function (n) { return ET.filter(function (x) { return !x.rep && x.ph === n && (!tp || n !== tp.n); }); };
       ET.forEach(function (x) { if (x.rep) routine.push(x); else if (!S.work.some(function (q) { return q.n === x.ph; }) || (tp && x.ph === tp.n)) yours.push(x); });
       S.work.forEach(function (p, i) {
@@ -501,7 +501,7 @@ window.SR = window.SR || {};
         return h + '</div>';
       }).join('');
       var tasks = '<div class="sh-h"><h2>Tasks<span class="nv-n">' + open + ' open</span></h2></div><div class="sh-card nv-card"><div class="nv-addtop"><input class="nv-in" data-fa="line" data-ph="' + tpi + '" autocomplete="off" placeholder="Add a task, or paste a list" aria-label="Add a task"><button class="nv-addb" data-nadd="1">Add</button></div>' +
-        (yours.length ? '<div class="nv-sec nv-ys"><span>Your tasks</span></div>' + yours.map(nvRow).join('') : '') + '<div class="nv-phs">' + phHtml + '</div></div>';
+        (yours.length ? '<div class="nv-yl">' + yours.map(nvRow).join('') + '</div>' : '') + '<div class="nv-phs">' + phHtml + '</div></div>';
       var groups = {}, due = 0; routine.forEach(function (it) { var c = it.et ? it.rep : cadOf(it); (groups[c] = groups[c] || []).push(it); });
       var rg = NV_CAD.concat(Object.keys(groups).filter(function (c) { return NV_CAD.indexOf(c) < 0; })).filter(function (c) { return groups[c]; }).map(function (c) {
         var list = groups[c];
@@ -534,6 +534,9 @@ window.SR = window.SR || {};
     document.addEventListener('click', function (e) {
       var t = e.target; if (!S.client || !t || !t.closest || S.edit) return;
       var et = t.closest('[data-et]'); if (et) { e.stopPropagation(); var eid = +et.getAttribute('data-et'), x = (S._et || []).find(function (q) { return q.id === eid; }); if (x && !x.done) { try { chime(); } catch (z) {} S._etJust = eid; setTimeout(function () { S._etJust = null; }, 900); } parent.postMessage({ sr: 'etog', id: eid }, '*'); return; }
+      /* 1108k: select own tasks for the Eclipse bulk bar (circle on hover, or Cmd/Ctrl/Shift + click) */
+      var es = t.closest('[data-es]'); if (es) { e.stopPropagation(); parent.postMessage({ sr: 'esel', id: +es.getAttribute('data-es') }, '*'); return; }
+      var eo0 = t.closest('[data-eo]'); if (eo0 && (e.metaKey || e.ctrlKey || e.shiftKey)) { e.stopPropagation(); e.preventDefault(); parent.postMessage({ sr: 'esel', id: +eo0.getAttribute('data-eo') }, '*'); return; }
       var eo = t.closest('[data-eo]'); if (eo) { e.stopPropagation(); if (S.sel) { S.sel = null; render(); } parent.postMessage({ sr: 'eopen', id: +eo.getAttribute('data-eo') }, '*'); return; }
       var f = t.closest('[data-nf]');
       if (f) {
@@ -1091,6 +1094,7 @@ window.SR = window.SR || {};
     + '.nv-card .nv-sec{padding:7px 12px 2px;font-size:11px}.nv-card .nv-phh{padding:7px 10px;font-size:13.5px}.nv-card .nv-rgh{padding:6px 10px 2px;font-size:12.5px}.nv-card .nv-add{padding:0 10px 0 15px}.nv-card .nv-add input{height:28px;font-size:13px}.nv-howb{margin:0 10px 6px 50px;font-size:12.5px}'
     /* 1108j: section headers left, in their own colour; clearer phase colours */
     + '.nv-card .nv-sec{justify-content:flex-start;padding:8px 10px 3px 12px}.nv-sec span{display:inline-flex;align-items:center;gap:6px;padding:2px 9px 2px 8px;border-radius:999px;font-size:11px;font-weight:650;letter-spacing:.01em;color:color-mix(in srgb,var(--sc,var(--muted)) 72%,var(--ink));background:color-mix(in srgb,var(--sc,var(--muted)) 14%,transparent)}.nv-sec span:before{content:"";width:6px;height:6px;border-radius:50%;background:var(--sc,var(--muted))}.nv-ys span{color:var(--ink);background:color-mix(in srgb,var(--ink) 8%,transparent)}.nv-ys span:before{background:var(--ink)}.nv-sec b{font-size:11px;color:var(--muted)}'
+    + '.nv-yl{padding-bottom:4px}.nv-pick{all:unset;cursor:pointer;flex:none;width:17px;height:17px;margin-left:4px;border-radius:50%;border:1.5px solid var(--g-line2,var(--line2));display:inline-flex;align-items:center;justify-content:center;color:transparent;font-size:9.5px;font-weight:800;opacity:0;transition:opacity .15s,background .15s}.nv-t:hover .nv-pick,.nv-t.picked .nv-pick,.nv-pick:focus-visible{opacity:1}.nv-t.picked .nv-pick{background:var(--ink);border-color:var(--ink);color:var(--bg,#fff)}.nv-card .task.nv-t.picked{background:color-mix(in srgb,var(--ink) 7%,transparent)}'
     + '.nv-ring .rb{stroke:color-mix(in srgb,var(--pc) 32%,transparent)}.nv-bar{height:5px;background:color-mix(in srgb,var(--pc) 16%,transparent)}.nv-bar i{background:color-mix(in srgb,var(--pc) 85%,#fff)}';
   SR.seoEdit = function () {
     var f = document.querySelector('iframe[title="SEO / AEO workspace"]');
@@ -1115,7 +1119,7 @@ window.SR = window.SR || {};
     /* 1108g: this client's SEO tasks are normal Eclipse tasks (Home, battlefronts); the frame shows them and sends adds, ticks and opens back here */
     var pr = React.useRef(p); pr.current = p;
     var wk = SR.addDays(SR.TODAY, -7);
-    var et = (p.tasks || []).filter(function (t) { return t.clientId === c.id && (t.proj || c.type) === 'seo' && (!t.done || (t.doneDay && t.doneDay >= wk)); }).map(function (t) { return { id: t.id, name: t.name, done: !!t.done, owner: t.owner || '', date: t.date || '', ph: t.seoPh, repeat: t.repeat && t.repeat !== 'Does not repeat' ? t.repeat : '' }; });
+    var et = (p.tasks || []).filter(function (t) { return t.clientId === c.id && (t.proj || c.type) === 'seo' && (!t.done || (t.doneDay && t.doneDay >= wk)); }).map(function (t) { return { id: t.id, name: t.name, done: !!t.done, owner: t.owner || '', date: t.date || '', ph: t.seoPh, repeat: t.repeat && t.repeat !== 'Does not repeat' ? t.repeat : '', sel: !!(p.sel && p.sel[t.id]) }; });
     var etSig = JSON.stringify(et), etRef = React.useRef(et); etRef.current = et;
     var mkT = function (x) { return Object.assign({ clientId: c.id, proj: 'seo', custom: true, how: [] }, x); };
     var tkS = React.useState(null), tk = tkS[0], setTk = tkS[1], sdS = React.useState(''), subDraft = sdS[0], setSubDraft = sdS[1];
@@ -1127,6 +1131,7 @@ window.SR = window.SR || {};
         if (d0.sr === 'ready') f.contentWindow.postMessage({ sr: 'et', list: etRef.current }, '*');
         if (d0.sr === 'addT' && P.addCustom && (d0.names || []).length) { P.addCustom(d0.names.map(function (nm) { return mkT({ name: String(nm), seoPh: d0.ph }); })); return; }
         if (d0.sr === 'etog' && P.onToggle) { P.onToggle(d0.id); return; }
+        if (d0.sr === 'esel' && P.onSelect) { P.onSelect(d0.id); return; }
         if (d0.sr === 'eopen' && P.onOpen) { setTk(null); P.onOpen(d0.id); return; }
         if (d0.sr === 'migT' && P.addCustom && (d0.list || []).length) { P.addCustom(d0.list.map(function (x) { var o = mkT({ name: String(x.name || 'Task'), seoPh: x.ph, repeat: x.repeat || '', done: !!x.done, owner: own(x.owner) || P.me || '', date: x.date || SR.TODAY, deadline: x.deadline || '', subs: x.subs || [], how: x.how || [] }); if (x.done) o.doneDay = SR.TODAY; return o; })); return; }
         if (e.data.sr === 'ready' && SR._seoEditPending) { SR._seoEditPending = false; f.contentWindow.postMessage({ sr: 'edit' }, '*'); } if (e.data.sr === 'seo' && e.data.key) { try { SR.store.saveKV('seo:' + e.data.key, e.data.value); } catch (x) {} return; } if (e.data.sr === 'task') { setTk(e.data.task); return; } if (e.data.sr === 'chg') { SR._frameTop = { t: e.data.t, win: f.contentWindow }; return; } if (e.data.sr === 'undoReq') { if (SR.globalUndo) SR.globalUndo(); return; } if (e.data.sr === 'h') setHt(Math.max(420, e.data.h)); if (e.data.sr === 'h' || e.data.sr === 'ready') sendV(); };
@@ -1590,7 +1595,7 @@ window.SR = window.SR || {};
     };
     var overview = function () {
       if (pt === 'cp_sale') return pickView();
-      if (pt === 'seo') return html`<div style="display:flex;flex-direction:column;gap:18px"><${SR.SeoWorkspace} client=${c} tasks=${p.tasks} me=${p.me} addCustom=${p.addCustom} onToggle=${p.onToggle} onOpen=${p.onOpen} /></div>`;
+      if (pt === 'seo') return html`<div style="display:flex;flex-direction:column;gap:18px"><${SR.SeoWorkspace} client=${c} tasks=${p.tasks} sel=${p.sel} onSelect=${p.onSelect} me=${p.me} addCustom=${p.addCustom} onToggle=${p.onToggle} onOpen=${p.onOpen} /></div>`;
       if (!edit) return workView();
             var promiseBlock = html`<${SR.GoalCard} key=${pk} client=${c} goal=${goalOf} gkey=${pk} label=${tp.label} color=${tp.color} latest=${latestOf()} supports=${supportsOf()} onGoal=${function (g) { p.setGoal(c.id, pt, g); }} goResults=${p.goResults} />`;
 
