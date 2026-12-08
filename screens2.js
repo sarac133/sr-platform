@@ -1056,7 +1056,12 @@ window.SR = window.SR || {};
     + '.nv-add{display:flex;align-items:center;gap:10px;padding:2px 10px 2px 15px;color:var(--muted)}.nv-add input{flex:1;min-width:0;border:0;background:transparent;color:var(--ink);font:inherit;font-size:13.5px;outline:none;height:30px}'
     + '.nv-rg+.nv-rg{margin-top:4px;border-top:1px solid var(--g-line);padding-top:4px}.nv-rgh{display:flex;align-items:center;gap:8px;padding:8px 10px 4px;font-size:13px;font-weight:600;color:var(--ink)}.nv-rgh svg{width:15px;height:15px;fill:none;stroke:var(--muted);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.nv-rgh b{margin-left:auto;font-size:12px;color:var(--muted);font-weight:600}'
     + '.nv-rt .t{display:flex;flex-direction:column;align-items:flex-start;gap:1px}.nv-m{font-size:11.5px;color:var(--muted);font-weight:500}.nv-m.due{color:#E0A33A}.nv-rt.fin .tt{text-decoration:line-through}'
-    + '@media(prefers-reduced-motion:reduce){.nv-phb,.nv-howb{animation:none}.nv-chev{transition:none}}';
+    + '@media(prefers-reduced-motion:reduce){.nv-phb,.nv-howb{animation:none}.nv-chev{transition:none}}'
+    /* 1108i: compact rows, same size everywhere (phases, Your tasks, Routine) */
+    + '.nv-card .task.nv-t{min-height:28px!important;padding:0 8px 0 0!important;font-size:13.5px!important;border-radius:8px}.nv-card .nv-t .cb{padding:4px 4px 4px 8px}.nv-card .nv-t .cb span{width:15px;height:15px}'
+    + '.nv-card .nv-t .tx{padding:3px 8px 3px 4px!important;min-height:0;font-size:13.5px!important;gap:6px}.nv-card .nv-t .tt{font-size:13.5px!important;line-height:1.3}.nv-card .nv-t .id{font-size:10.5px;width:28px;flex:0 0 28px;color:var(--muted)}'
+    + '.nv-card .nv-how{font-size:10.5px;padding:0 7px;line-height:17px}.nv-card .nv-av{width:18px;height:18px;font-size:9.5px}.nv-card .nv-rt .tx{padding:4px 8px 4px 4px!important}.nv-card .nv-m{font-size:11px}'
+    + '.nv-card .nv-sec{padding:7px 12px 2px;font-size:11px}.nv-card .nv-phh{padding:7px 10px;font-size:13.5px}.nv-card .nv-rgh{padding:6px 10px 2px;font-size:12.5px}.nv-card .nv-add{padding:0 10px 0 15px}.nv-card .nv-add input{height:28px;font-size:13px}.nv-howb{margin:0 10px 6px 50px;font-size:12.5px}';
   SR.seoEdit = function () {
     var f = document.querySelector('iframe[title="SEO / AEO workspace"]');
     if (f && f.contentWindow) f.contentWindow.postMessage({ sr: 'edit' }, '*'); else SR._seoEditPending = true;
