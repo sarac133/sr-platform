@@ -3271,3 +3271,25 @@ button.fin-tr:hover,.fin-pay:hover{background:var(--g-hover)}
 .nsb .mdl.sm{background:#fff!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;border-color:var(--border)!important}
 .nsb.nsbd .mdl.sm{background:#232325!important;border-color:rgba(255,255,255,.1)!important}
 .nsb .mdl-bg:has(> .mdl.sm){background:rgba(0,0,0,.45)!important}
+
+/* 1108m: Settings pop-up: solid, compact, grouped cards (macOS settings feel) */
+.nsb .mdl-bg.st-bg{background:rgba(0,0,0,.42)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+.nsb .st-mdl{width:min(500px,100%);background:#F6F6F4!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;border:1px solid rgba(0,0,0,.08)!important;border-radius:14px!important;box-shadow:0 24px 60px rgba(0,0,0,.28),0 2px 8px rgba(0,0,0,.08)!important;overflow:hidden}
+.nsb.nsbd .st-mdl{background:#1C1C1E!important;border-color:rgba(255,255,255,.09)!important;box-shadow:0 24px 60px rgba(0,0,0,.6)!important}
+.st-mdl .mdl-top{padding:12px 14px 10px 18px;border-bottom:0}.st-mdl .mdl-top h2{font-size:15px;font-weight:650;letter-spacing:-.01em}
+.st-x{all:unset;box-sizing:border-box;cursor:pointer;width:26px;height:26px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;color:var(--muted);background:rgba(127,127,127,.12);transition:background .15s,color .15s}.st-x:hover{background:rgba(127,127,127,.22);color:var(--text)}
+.st-mdl .mdl-body{padding:0 14px 14px}
+.st-g+.st-g{margin-top:12px}.st-mdl .mdl-body h3{margin:0 0 5px 6px;font-size:11.5px;font-weight:600;letter-spacing:0;text-transform:none;color:var(--muted)}
+.st-grp{background:#fff;border:1px solid rgba(0,0,0,.07);border-radius:10px;padding:0 12px}.nsb.nsbd .st-grp{background:#2A2A2D;border-color:rgba(255,255,255,.06)}
+.st-mdl .st-row{min-height:44px;padding:7px 0;gap:14px;border-bottom:1px solid rgba(127,127,127,.16)}.st-mdl .st-row:last-child{border-bottom:0}
+.st-mdl .st-t b{font-size:13px;font-weight:550}.st-mdl .st-t span{font-size:11.5px;line-height:1.3}
+.st-me{display:flex;align-items:center;gap:10px;min-width:0}.st-me>span:last-child{display:flex;flex-direction:column;min-width:0}.st-me b{font-size:13px;font-weight:600}.st-me span span{font-size:11.5px;color:var(--muted);font-weight:400;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.st-mdl .st-segs{display:inline-flex;gap:2px;padding:2px;border:0;border-radius:8px;background:rgba(127,127,127,.14);overflow:visible}
+.st-mdl .st-seg{min-height:24px;padding:0 11px;border-radius:6px;font-size:12px;font-weight:550;color:var(--text);transition:background .15s,box-shadow .15s}.st-mdl .st-seg:hover:not(.on){background:rgba(127,127,127,.12)}
+.st-mdl .st-seg.on{background:#fff;color:var(--text);box-shadow:0 1px 2px rgba(0,0,0,.14),0 0 0 .5px rgba(0,0,0,.06)}.nsb.nsbd .st-mdl .st-seg.on{background:#5A5A5F;color:#fff;box-shadow:0 1px 2px rgba(0,0,0,.4)}
+.st-sws{display:flex;gap:7px;align-items:center}.st-mdl .st-sw2{all:unset;cursor:pointer;width:18px;height:18px;border-radius:50%;box-shadow:inset 0 0 0 .5px rgba(0,0,0,.18);transition:transform .12s}.st-mdl .st-sw2:hover{transform:scale(1.1)}.st-mdl .st-sw2.on{box-shadow:0 0 0 2px #fff,0 0 0 3.5px var(--sw)}.nsb.nsbd .st-mdl .st-sw2.on{box-shadow:0 0 0 2px #2A2A2D,0 0 0 3.5px var(--sw)}
+.st-mdl .st-sw{width:36px;height:22px}.st-mdl .st-sw i{border-radius:999px;background:rgba(127,127,127,.35)}.st-mdl .st-sw i:after{top:2px;left:2px;width:18px;height:18px;box-shadow:0 1px 3px rgba(0,0,0,.25)}.st-mdl .st-sw input:checked+i{background:#34C759}.st-mdl .st-sw input:checked+i:after{transform:translateX(14px)}
+.st-btn{all:unset;box-sizing:border-box;cursor:pointer;height:26px;padding:0 11px;border-radius:7px;font-size:12px;font-weight:550;color:var(--text);background:#fff;box-shadow:0 0 0 .5px rgba(0,0,0,.16),0 1px 2px rgba(0,0,0,.08);transition:background .15s}.st-btn:hover{background:#F2F2F2}.nsb.nsbd .st-btn{background:#48484C;box-shadow:0 0 0 .5px rgba(255,255,255,.08),0 1px 2px rgba(0,0,0,.3)}.nsb.nsbd .st-btn:hover{background:#56565B}.st-btn.st-red{color:#E5484D}
+.st-chip{font-size:11.5px;font-weight:550;color:var(--muted);padding:3px 9px;border-radius:999px;background:rgba(127,127,127,.14)}
+.st-mdl .st-sel{margin:0;max-width:220px;height:26px;font-size:12px;padding:0 26px 0 9px}
+@media (max-width:600px){.st-mdl .st-row{flex-wrap:wrap}.st-mdl .st-c{margin-left:auto}}

@@ -1018,22 +1018,24 @@ window.SR = window.SR || {};
     var seg = function (on, label, fn) { return html`<button type="button" class=${'st-seg' + (on ? ' on' : '')} aria-pressed=${on ? 'true' : 'false'} onClick=${fn}>${label}</button>`; };
     var row = function (t, d, c) { return html`<div class="st-row"><div class="st-t"><b>${t}</b>${d ? html`<span>${d}</span>` : null}</div><div class="st-c">${c}</div></div>`; };
     var g = p.gacc; var fu = R.useState(0), force = fu[1];
-    return html`<div class="mdl-bg" onMouseDown=${function (e) { if (e.target === e.currentTarget) p.onClose(); }}><div class="mdl st-mdl" role="dialog" aria-label="Settings">
-      <div class="mdl-top"><h2>Settings</h2><button type="button" class="edbtn" onClick=${p.onClose} aria-label="Close">${SR.Icon('close', 14)}</button></div>
+    /* 1108m: solid, compact settings in grouped cards */
+    var grp = function (t, rows) { return html`<section class="st-g"><h3>${t}</h3><div class="st-grp">${rows}</div></section>`; };
+    return html`<div class="mdl-bg st-bg" onMouseDown=${function (e) { if (e.target === e.currentTarget) p.onClose(); }}><div class="mdl st-mdl" role="dialog" aria-label="Settings">
+      <div class="mdl-top"><h2>Settings</h2><button type="button" class="st-x" onClick=${p.onClose} aria-label="Close">${SR.Icon('close', 13)}</button></div>
       <div class="mdl-body">
-        <h3>Profile</h3>
-        ${row(p.me || 'You', cloud && SR.store.user ? SR.store.user.email : 'Saved in this browser', html`<span style="display:flex;align-items:center;gap:10px">${SR.Avatar(p.me, 34)}<button type="button" class="edbtn" onClick=${p.onProfile}>Edit profile</button></span>`)}
-        <h3>Appearance</h3>
-        ${row('Theme', 'Light or dark', html`<span class="st-segs">${seg(p.theme === 'light', 'Light', function () { p.setTheme('light'); })}${seg(p.theme === 'dark', 'Dark', function () { p.setTheme('dark'); })}</span>`)}
-        ${row('Row density', 'How much space task rows take', html`<span class="st-segs">${[['compact', 'Compact'], ['comfortable', 'Comfortable'], ['spacious', 'Spacious']].map(function (d) { return seg(SR.getDensity() === d[0], d[1], function () { SR.setDensity(d[0]); force(function (x) { return x + 1; }); }); })}</span>`)}
-        ${row('Accent color', 'Your own color for buttons and highlights, saved for ' + (p.me || 'you'), html`<span style="display:flex;gap:8px;align-items:center">${[''].concat(SR.ACCENTS).map(function (a) { var on = SR.getAccent() === a; return html`<button type="button" key=${a || 'def'} class="st-sw2" aria-label=${a ? 'Accent ' + a : 'Default accent'} aria-pressed=${on ? 'true' : 'false'} title=${a ? a : 'Default'} style=${'background:' + (a || 'conic-gradient(#2F5C99,#DBBF69,#2F5C99)') + ';' + (on ? 'box-shadow:0 0 0 2px var(--card),0 0 0 4px ' + (a || 'var(--text)') : '')} onClick=${function () { SR.setAccent(a); force(function (x) { return x + 1; }); }}></button>`; })}</span>`)}
-        ${row('Sound', 'A soft chime when you tick a task', html`<span class="st-segs">${seg(p.soundOn, 'On', function () { p.setSound(true); SR.playTick(); })}${seg(!p.soundOn, 'Off', function () { p.setSound(false); })}</span>`)}
-        <h3>Time zone</h3>
-        ${row('Set automatically', 'Uses the time zone of this device: ' + SR.detectTz().replace(/_/g, ' '), html`<label class="st-sw"><input type="checkbox" checked=${auto} onChange=${function (e) { p.setTz(e.target.checked ? '' : SR.tz); }} /><i></i></label>`)}
-        ${auto ? null : row('Time zone', 'Used for dates, the calendar and Google sync', html`<select class="cal-in" style="margin:0;max-width:240px" value=${SR.tz} onChange=${function (e) { p.setTz(e.target.value); }}>${zones.map(function (z) { return html`<option key=${z} value=${z}>${z.replace(/_/g, ' ')}</option>`; })}</select>`)}
-        <h3>Integrations</h3>
-        ${row('Google Calendar', 'Sync is paused. Nothing is read from or written to Google.', html`<span class="cal-note">Paused</span>`)}
-        ${cloud ? html`<h3>Account</h3>${row('Sign out', 'You will need your email and password again', html`<button type="button" class="edbtn" style="color:#E5484D" onClick=${function () { SR.store.signOut(); }}>Sign out</button>`)}` : null}
+        ${grp('Profile', row(html`<span class="st-me">${SR.Avatar(p.me, 30)}<span><b>${p.me || 'You'}</b><span>${cloud && SR.store.user ? SR.store.user.email : 'Saved in this browser'}</span></span></span>`, null, html`<button type="button" class="st-btn" onClick=${p.onProfile}>Edit profile</button>`))}
+        ${grp('Appearance', [
+          row('Theme', null, html`<span class="st-segs">${seg(p.theme === 'light', 'Light', function () { p.setTheme('light'); })}${seg(p.theme === 'dark', 'Dark', function () { p.setTheme('dark'); })}</span>`),
+          row('Row density', 'Height of task rows', html`<span class="st-segs">${[['compact', 'Compact'], ['comfortable', 'Comfortable'], ['spacious', 'Spacious']].map(function (d) { return seg(SR.getDensity() === d[0], d[1], function () { SR.setDensity(d[0]); force(function (x) { return x + 1; }); }); })}</span>`),
+          row('Accent color', 'Buttons and highlights', html`<span class="st-sws">${[''].concat(SR.ACCENTS).map(function (a) { var on = SR.getAccent() === a; return html`<button type="button" key=${a || 'def'} class=${'st-sw2' + (on ? ' on' : '')} aria-label=${a ? 'Accent ' + a : 'Default accent'} aria-pressed=${on ? 'true' : 'false'} title=${a ? a : 'Default'} style=${'background:' + (a || 'conic-gradient(#2F5C99,#DBBF69,#2F5C99)') + ';--sw:' + (a || 'var(--text)')} onClick=${function () { SR.setAccent(a); force(function (x) { return x + 1; }); }}></button>`; })}</span>`),
+          row('Sound', 'Chime when you tick a task', html`<span class="st-segs">${seg(p.soundOn, 'On', function () { p.setSound(true); SR.playTick(); })}${seg(!p.soundOn, 'Off', function () { p.setSound(false); })}</span>`)
+        ])}
+        ${grp('Time zone', [
+          row('Set automatically', SR.detectTz().replace(/_/g, ' ') + ' (this device)', html`<label class="st-sw"><input type="checkbox" checked=${auto} onChange=${function (e) { p.setTz(e.target.checked ? '' : SR.tz); }} /><i></i></label>`),
+          auto ? null : row('Time zone', 'Dates, calendar and Google sync', html`<select class="cal-in st-sel" value=${SR.tz} onChange=${function (e) { p.setTz(e.target.value); }}>${zones.map(function (z) { return html`<option key=${z} value=${z}>${z.replace(/_/g, ' ')}</option>`; })}</select>`)
+        ])}
+        ${grp('Integrations', row('Google Calendar', 'Nothing is read from or written to Google', html`<span class="st-chip">Paused</span>`))}
+        ${cloud ? grp('Account', row('Sign out', 'You will need your email and password again', html`<button type="button" class="st-btn st-red" onClick=${function () { SR.store.signOut(); }}>Sign out</button>`)) : null}
       </div></div></div>`;
   };
 
