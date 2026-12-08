@@ -17,7 +17,7 @@ window.SR = window.SR || {};
   SR.daysTo = function (d) { return d ? Math.round((new Date(d + 'T00:00:00Z') - new Date(SR.TODAY + 'T00:00:00Z')) / 86400000) : null; };
   SR.clientHealth = function (c, tasks) {
     var mine = (tasks || []).filter(function (x) { return x.clientId === c.id && !x.done && !x.milestone; });
-    var over = mine.filter(function (x) { return x.date && x.date < SR.TODAY; });
+    var over = mine.filter(function (x) { return x.date && SR.dueDay(x) < SR.TODAY; });
     var A = SR.acct && SR.acct[c.id];
     var payOver = A && A.plan !== 'setup' ? A.payments.filter(function (q) { return !q.paid && q.date < SR.TODAY; }).length : 0;
     var end = SR.contractEnd(c), dl = SR.daysTo(end);
@@ -44,7 +44,7 @@ window.SR = window.SR || {};
     var lts = useState(false), later = lts[0], setLater = lts[1];
     var cbs = useState({}), colB = cbs[0], setColB = cbs[1];
     var T0 = SR.TODAY, T1 = SR.addDays(T0, 1), W7 = SR.addDays(T0, 7);
-    var dayOk = function (t, k) { var d = t.date || ''; if (k === 'all') return true; if (k === 'over') return !!d && d < T0 && !t.done; if (k === 'today') return d === T0; if (k === 'tom') return d === T1; if (k === 'week') return !!d && d >= T0 && d <= W7; if (k === 'none') return !d; if (k === 'pick') return !dpick || d === dpick; return true; };
+    var dayOk = function (t, k) { var d = SR.dueDay(t) || ''; if (k === 'all') return true; if (k === 'over') return !!d && d < T0 && !t.done; if (k === 'today') return d === T0; if (k === 'tom') return d === T1; if (k === 'week') return !!d && d >= T0 && d <= W7; if (k === 'none') return !d; if (k === 'pick') return !dpick || d === dpick; return true; };
     var dayCount = function (k) { return p.tasks.filter(function (t) { return !t.done && dayOk(t, k); }).length; };
     var base = p.tasks.filter(function (t) { return (showDone || !t.done || st0[t.id] || t.doneDay === SR.TODAY) && (who === 'all' || who === 'none' || t.owner === who) && dayOk(t, day) && (!cf || t.clientId === cf) && (!q.trim() || (String(t.name || '') + ' ' + String(t.owner || '')).toLowerCase().indexOf(q.trim().toLowerCase()) > -1); });
     /* only show what is due now or within the next 7 days. Later tasks and milestones waiting on a trigger stay hidden until you ask. */
@@ -53,7 +53,7 @@ window.SR = window.SR || {};
     var hiddenN = view === 'client' ? 0 : base.filter(function (t) { return !inWindow(t); }).length;
     var chipCount = function (w) { return p.tasks.filter(function (t) { return !t.done && (w === 'all' || (w === 'none' ? !t.owner : t.owner === w)); }).length; };
     var openTotal = p.tasks.filter(function (t) { return !t.done; }).length;
-    var overdueN = p.tasks.filter(function (t) { return !t.done && !t.milestone && t.date && t.date < SR.TODAY; }).length;
+    var overdueN = p.tasks.filter(function (t) { return !t.done && !t.milestone && t.date && SR.dueDay(t) < SR.TODAY; }).length;
     var hs = p.clients.map(function (c) { return { c: c, H: SR.clientHealth(c, p.tasks) }; });
     var renew = hs.filter(function (x) { return x.H.dl != null && x.H.dl >= -3 && x.H.dl <= 90; }).sort(function (a, b) { return a.H.dl - b.H.dl; });
     var attn = [];
@@ -99,8 +99,8 @@ window.SR = window.SR || {};
     var open = mine.filter(function (t) { return !t.done || (p.settling || {})[t.id]; });
     var byDate = function (a, b) { return String(a.date || '9999').localeCompare(String(b.date || '9999')); };
     var G = [
-      { k: 'over', label: 'Overdue', danger: true, items: open.filter(function (t) { return t.date && t.date < T0; }) },
-      { k: 'today', label: 'Today', date: T0, items: open.filter(function (t) { return t.date === T0; }) },
+      { k: 'over', label: 'Overdue', danger: true, items: open.filter(function (t) { return t.date && SR.dueDay(t) < T0; }) },
+      { k: 'today', label: 'Today', date: T0, items: open.filter(function (t) { return SR.dueDay(t) === T0; }) },
       { k: 'week', label: 'This week', items: open.filter(function (t) { return t.date && t.date > T0 && t.date <= W7; }) },
       { k: 'later', label: 'Later', items: open.filter(function (t) { return !t.date || t.date > W7; }) }
     ];
@@ -392,7 +392,7 @@ window.SR = window.SR || {};
     return html`<div style="margin-top:16px">
       <div class="wl">
         ${cols.map(function (c) {
-          var over = c.list.filter(function (t) { return t.date && t.date < T0; }).length, today = c.list.filter(function (t) { return t.date === T0; }).length, wk = c.list.filter(function (t) { return t.date && t.date > T0 && t.date <= W7; }).length;
+          var over = c.list.filter(function (t) { return t.date && SR.dueDay(t) < T0; }).length, today = c.list.filter(function (t) { return SR.dueDay(t) === T0; }).length, wk = c.list.filter(function (t) { return t.date && t.date > T0 && t.date <= W7; }).length;
           var pct = Math.min(100, Math.round(c.list.length / CAP * 100));
           return html`<section key=${c.label} class="wlc" aria-label=${c.label + ' workload'}
             onDragOver=${function (e) { if (SR._drag != null) { e.preventDefault(); e.currentTarget.classList.add('dover'); } }} onDragLeave=${function (e) { e.currentTarget.classList.remove('dover'); }}
@@ -407,7 +407,7 @@ window.SR = window.SR || {};
                 onDragStart=${function (e) { SR._drag = t.id; e.dataTransfer.effectAllowed = 'move'; try { e.dataTransfer.setData('text/plain', String(t.id)); } catch (x) {} }} onDragEnd=${function () { SR._drag = null; }}
                 onContextMenu=${function (e) { if (SR.taskMenu) SR.taskMenu(e, t); }}>
                 <button type="button" class="wc-t" onClick=${function () { p.onOpen(t.id); }}>${t.name}</button>
-                <div class="wc-m"><span style=${'width:8px;height:8px;border-radius:3px;background:' + cl.color}></span><span>${cl.name}</span>${t.date ? html`<span class=${t.date < T0 ? 'late' : ''}>${SR.fmtDeadline(t.date)}</span>` : null}</div>
+                <div class="wc-m"><span style=${'width:8px;height:8px;border-radius:3px;background:' + cl.color}></span><span>${cl.name}</span>${t.date ? html`<span class=${SR.dueDay(t) < T0 ? 'late' : ''}>${SR.fmtDeadline(t.date)}</span>` : null}</div>
               </div>`;
             })}${c.list.length ? null : html`<div class="wl0">Nothing assigned.</div>`}</div>
           </section>`;
@@ -506,7 +506,7 @@ window.SR = window.SR || {};
     var tag = function (h, txt) { var L = SR.HLAB[h]; return html`<span class=${'ntag ' + L[1]}>${txt || L[0]}</span>`; };
     var dot = function (c) { return html`<span class="nav" style=${'background:' + c.color}>${SR.ini ? SR.ini(c.name) : c.name.split(/\s+/).map(function (w) { return w[0]; }).join('').slice(0, 2).toUpperCase()}</span>`; };
     var open = function (c) { p.openClient(c.id); };
-    var nextTxt = function (r) { return r.nxt ? html`<span style=${r.nxt.date < SR.TODAY ? 'color:var(--red)' : ''}>${r.nxt.name.length > 34 ? r.nxt.name.slice(0, 32) + '…' : r.nxt.name}</span> <span class="m">${SR.fmtDay(r.nxt.date)}</span>` : html`<span class="m">Nothing scheduled</span>`; };
+    var nextTxt = function (r) { return r.nxt ? html`<span style=${r.SR.dueDay(nxt) < SR.TODAY ? 'color:var(--red)' : ''}>${r.nxt.name.length > 34 ? r.nxt.name.slice(0, 32) + '…' : r.nxt.name}</span> <span class="m">${SR.fmtDay(r.nxt.date)}</span>` : html`<span class="m">Nothing scheduled</span>`; };
     var table = html`<div role="table" aria-label="Clients" class="cl-table">
       <div class="nrow h" role="row"><span>Client</span><span>Projects</span><span>Health</span><span>Fee</span><span>Ends</span></div>
       ${vis.map(function (r) { var c = r.c;

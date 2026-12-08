@@ -109,7 +109,10 @@ window.SR = window.SR || {};
   SR.applyFrontEdits = function () { var e = (SR.uiprefs && SR.uiprefs.frontEdits) || {}; Object.keys(SR.FRONTS).forEach(function (k) { var b = SR.FRONTS_BASE[k], x = e[k] || {}; SR.FRONTS[k].name = x.name || b.name; SR.FRONTS[k].color = x.color || b.color; }); };
   SR.customFronts = function () { var o = (SR.uiprefs && SR.uiprefs.fronts) || {}; return Object.keys(o).map(function (k) { return o[k]; }); };
   SR.clientById = function (clients, id) { for (var i = 0; i < clients.length; i++) if (clients[i].id === id) return clients[i]; if (id === '' || id == null) return { id: '', name: 'No battlefront yet', color: '#B0B6C2' }; var cf = SR.uiprefs && SR.uiprefs.fronts && SR.uiprefs.fronts[id]; return SR.FRONTS[id] || cf || { id: 'agency', name: 'Agency', color: '#8F99AA' }; };
-  SR.isLate = function (t, today) { return !t.done && ((t.deadline && t.deadline < today) || (t.date && t.date < today) || (t.rolled || 0) >= 2); };
+  /* 1108l: recurring tasks are never overdue. A past date on a repeating task just means it is due today (screen only, saved date unchanged). */
+  SR.isRec = function (t) { return !!(t && t.repeat && t.repeat !== 'Does not repeat' && !t.milestone); };
+  SR.dueDay = function (t) { return t && t.date && !t.done && SR.isRec(t) && t.date < SR.TODAY ? SR.TODAY : (t && t.date); };
+  SR.isLate = function (t, today) { if (SR.isRec(t)) return false; return !t.done && ((t.deadline && t.deadline < today) || (t.date && t.date < today) || (t.rolled || 0) >= 2); };
   SR.frontGone = function (id) { return !!(SR.uiprefs && SR.uiprefs.frontsHidden && SR.uiprefs.frontsHidden[id]); };
   SR.fronts = function (clients) { return Object.keys(SR.FRONTS).filter(function (k) { return !SR.frontGone(k); }).map(function (k) { return SR.FRONTS[k]; }).concat(SR.customFronts(), clients); };
   SR.frontAlias = { admin: 'agency', ops: 'agency', operations: 'agency', agency: 'agency', internal: 'agency', hq: 'agency', sr: 'agency', sales: 'sales', outreach: 'sales', pipeline: 'sales', calls: 'sales', 'cold calling': 'sales', marketing: 'marketing', website: 'marketing', content: 'marketing', brand: 'marketing', social: 'marketing' };
@@ -724,7 +727,7 @@ window.SR = window.SR || {};
   /* next-due text for recurring tasks */
   SR.dueText = function (t) {
     if (!t.date) return '';
-    if (t.date < SR.TODAY) return 'Overdue ' + SR.fmtDay(t.date);
+    if (t.date < SR.TODAY) return SR.isRec(t) ? 'Due today' : 'Overdue ' + SR.fmtDay(t.date);
     if (t.date === SR.TODAY) return 'Due today';
     return 'Due ' + new Date(t.date + 'T00:00:00').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
   };
@@ -735,13 +738,13 @@ window.SR = window.SR || {};
     var late = t.deadline && t.deadline < SR.TODAY && !t.done;
     var meta = [];
     if (p.showClient && !p.hideChip) meta.push(html`<span key="c" class="chip"><span style=${'width:8px;height:8px;border-radius:3px;background:' + p.clientColor}></span>${p.clientName}</span>`);
-    if (t.repeat && !t.milestone) meta.push(html`<span key="r" class="chip" style=${'color:' + (t.date && t.date < SR.TODAY && !t.done ? 'var(--red)' : 'var(--accent)')}>${SR.Icon('repeat', 12)} ${t.repeat}${t.done && t.next ? ' · back ' + SR.fmtDay(t.next) : (t.date ? ' · ' + SR.dueText(t) : '')}</span>`);
+    if (t.repeat && !t.milestone) meta.push(html`<span key="r" class="chip" style=${'color:' + (t.date && t.date < SR.TODAY && !t.done && !SR.isRec(t) ? 'var(--red)' : 'var(--accent)')}>${SR.Icon('repeat', 12)} ${t.repeat}${t.done && t.next ? ' · back ' + SR.fmtDay(t.next) : (t.date ? ' · ' + SR.dueText(t) : '')}</span>`);
     if ((t.est || t.spent) && !t.done) meta.push(html`<span key="e" class="chip">${t.spent ? SR.dur(t.spent) + ' / ' : ''}${SR.dur(SR.estOf(t))}${t.slots && t.slots.length > 1 ? ' · ' + t.slots.length + ' chunks' : ''}</span>`);
     var bk = SR.blockers ? SR.blockers(t) : [];
     if (bk.length && !t.done) meta.push(html`<span key="b" class="chip" style="color:var(--red);font-weight:600" title=${'Waiting for: ' + bk[0].name}>Blocked · ${bk.length}</span>`);
     if (t.comments && t.comments.length) meta.push(html`<span key="cm" class="chip">${t.comments.length} comment${t.comments.length > 1 ? 's' : ''}</span>`);
     if (t.subs && t.subs.length) meta.push(html`<span key="s" class="chip">${t.subs.filter(function (s) { return s.done; }).length}/${t.subs.length} subitems</span>`);
-    if (t.rolled && !t.done) meta.push(html`<span key="r" class="chip" title=${'Carried over from ' + SR.fmtDeadline(t.was || t.date)} style="color:var(--muted)">\u21BB ${t.rolled}d</span>`);
+    if (t.rolled && !t.done && !SR.isRec(t)) meta.push(html`<span key="r" class="chip" title=${'Carried over from ' + SR.fmtDeadline(t.was || t.date)} style="color:var(--muted)">\u21BB ${t.rolled}d</span>`);
     if (t.deadline && (p.showClient || late)) meta.push(html`<span key="d" class="chip" style=${'font-weight:600;color:' + (late ? 'var(--red)' : (t.deadline === SR.TODAY || t.deadline === SR.addDays(SR.TODAY, 1) ? 'var(--gold)' : 'var(--muted)'))}>Deadline ${SR.fmtDeadline(t.deadline)}</span>`);
     var cls = 'task' + (t.done ? ' fin' : '') + (p.active ? ' sel' : '') + (p.just ? ' just' : '') + (sel ? ' picked' : '') + (p.rail ? ' fr' : '');
     var dnd = p.dnd && SR.dnd;
@@ -767,7 +770,7 @@ window.SR = window.SR || {};
     var g = {}, keys = [], tm = SR.addDays(SR.TODAY, 1), st = settling || {};
     var fin = function (t) { return t.done && !st[t.id]; };
     tasks.forEach(function (t) {
-      var d = t.date || '9999';
+      var d = SR.dueDay(t) || '9999';
       var k = d < SR.TODAY && !noOver ? '0' : d < SR.TODAY || d === SR.TODAY ? '1' : d === tm ? '2' : '3' + d;
       var label = k === '0' ? 'Overdue' : k === '1' ? 'Today · ' + new Date(SR.TODAY + 'T00:00:00').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }) : k === '2' ? 'Tomorrow · ' + new Date(tm + 'T00:00:00').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }) : d === '9999' ? 'No date' : new Date(d + 'T00:00:00').toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'short' });
       if (!g[k]) { g[k] = { label: label, danger: k === '0', items: [], open: 0, date: k === '0' ? null : k === '1' ? SR.TODAY : k === '2' ? tm : d === '9999' ? '' : d }; keys.push(k); }

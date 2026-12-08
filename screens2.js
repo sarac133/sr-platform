@@ -2250,7 +2250,7 @@ window.SR = window.SR || {};
             ${steps.map(function (st, i) { return html`<div key=${i} class=${'wm-step' + (st.done ? ' done' : '')}><input type="checkbox" checked=${st.done} aria-label=${'Waypoint ' + st.t} onChange=${function () { tickStep(i); }} /><span>${st.t}</span><button type="button" aria-label="Remove waypoint" onClick=${function () { setPlan({ steps: steps.filter(function (x, k) { return k !== i; }) }); }}>×</button></div>`; })}
             <input class="cal-in" type="text" placeholder="+ Add a waypoint, press Enter" value=${msDraft} onChange=${function (e) { setMsDraft(e.target.value); }} onKeyDown=${function (e) { if (e.key === 'Enter') { e.preventDefault(); addStep(); } }} style="margin:0;font-weight:400" /></div>
           <label class="wm-f">Notes<textarea class="cal-in" rows="3" placeholder="Plan, risks, who does what" value=${plan.note || ''} onChange=${function (e) { setPlan({ note: e.target.value }); }} style="resize:vertical;margin:0;font-weight:400"></textarea></label>
-          <div class="wm-f"><span>Next up</span>${seltasks.length ? seltasks.map(function (t) { return html`<div key=${t.id} class="wm-task"><span class=${t.date && t.date < T0 ? 'bad' : ''}>${t.date ? SR.fmtDeadline(t.date) : 'No date'}</span>${t.name}</div>`; }) : html`<div class="wm-line">Nothing open.</div>`}
+          <div class="wm-f"><span>Next up</span>${seltasks.length ? seltasks.map(function (t) { return html`<div key=${t.id} class="wm-task"><span class=${t.date && SR.dueDay(t) < T0 ? 'bad' : ''}>${t.date ? SR.fmtDeadline(t.date) : 'No date'}</span>${t.name}</div>`; }) : html`<div class="wm-line">Nothing open.</div>`}
             <input class="cal-in" type="text" placeholder=${'+ Task for ' + sel.name + ', press Enter'} value=${quick} onChange=${function (e) { setQuick(e.target.value); }} onKeyDown=${function (e) { if (e.key === 'Enter' && quick.trim()) { e.preventDefault(); p.onQuick(sel.id, quick.trim()); setQuick(''); } }} style="margin:6px 0 0;font-weight:400" /></div>
           ${isClient ? html`<button type="button" class="ar-go" onClick=${function () { p.onOpenClient(sel.id); }}>Open ${sel.name}</button>` : sel.id === 'sales' ? html`<button type="button" class="ar-go" onClick=${function () { p.onGo('sales'); }}>Open Sales</button>` : null}
         </aside>
@@ -3207,7 +3207,7 @@ window.SR = window.SR || {};
     React.useEffect(function () { var iv = setInterval(function () { SR.salesData(re, kRef.current); }, 20000); return function () { clearInterval(iv); }; }, []);
     var day = function (d) { return new Date(d + 'T12:00:00'); };
     var rows = fronts.map(function (x) {
-      var F = x.F, B = bOf(F), T = B.target, open = (p.tasks || []).filter(function (t) { return t.clientId === F.id && !t.done; }), late = open.filter(function (t) { return t.date && t.date < SR.TODAY; }).length;
+      var F = x.F, B = bOf(F), T = B.target, open = (p.tasks || []).filter(function (t) { return t.clientId === F.id && !t.done; }), late = open.filter(function (t) { return t.date && SR.dueDay(t) < SR.TODAY; }).length;
       var r = { F: F, cl: x.cl, B: B, T: T, open: open.length, late: late, kpis: (B.kpis || []).length, st: 'none' };
       if (T) {
         var pm = { id: 'bf', start: T.start, due: T.due, targets: [T], habits: [] }, cx = { sd: sd, M: pm, F: F, clients: p.clients, tasks: p.tasks, pid: F.id, proj: '' };
