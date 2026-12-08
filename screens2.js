@@ -135,7 +135,8 @@ window.SR = window.SR || {};
       return { items: e.items || {}, gone: e.gone || {}, sec: e.sec || {}, ph: e.ph || {}, secGone: e.secGone || {}, mv: e.mv || {}, ord: e.ord || {}, newPh: e.newPh || [], phGone: e.phGone || {}, addSec: e.addSec || {}, cols: e.cols || {}, tabsRen: e.tabsRen || {}, tabsGone: e.tabsGone || {}, tabs: e.tabs || [], tabOrd: e.tabOrd || [], dash: Object.assign({ ord: [], col: {}, gone: {}, kv: {} }, e.dash), view: e.view || {},
         acc: Object.assign({ gone: {}, ren: {}, add: [] }, e.acc), base: Object.assign({ gone: {}, ren: {}, add: [], secRen: {}, addSec: [] }, e.base) };
     };
-    var customs = function () { return (((S.client || {}).meta || {})._custom || {}).list || []; };
+    /* 1108g: own SEO tasks are Eclipse tasks now (Home, battlefronts). The old frame list is copied over once and then only kept as a backup (moved flag). */
+    var customs = function () { var cu = ((S.client || {}).meta || {})._custom || {}; return cu.moved ? [] : (cu.list || []); };
     var phN = function (c) { var t = tasksPhase(); return c.ph !== undefined ? c.ph : (t ? t.n : 0); };
     var allItems = function () { var out = []; (S.work || []).forEach(function (p) { (p._base || p.items).forEach(function (it) { if (it.kind !== 's') out.push(it); }); }); customs().forEach(function (c) { out.push({ id: c.id, text: c.text, rep: c.rep, custom: true }); }); return out; };
     var expire = function () {
@@ -194,6 +195,7 @@ window.SR = window.SR || {};
       keys.forEach(function (k) { api('/clients/' + S.client.id + '/meta', 'POST', { key: k, patch: patch }).catch(function (e) { toast('Could not save. ' + e.message); }); });
     };
     var save = function (list) {
+      if ((((S.client || {}).meta || {})._custom || {}).moved) return Promise.resolve();
       S.client.meta = S.client.meta || {}; S.client.meta._custom = { list: list };
       return api('/clients/' + S.client.id + '/meta', 'POST', { key: '_custom', patch: { list: list } }).catch(function (e) { toast('Could not save. ' + e.message); });
     };
@@ -209,9 +211,7 @@ window.SR = window.SR || {};
     };
     var addLines = function (txt) {
       var lines = cleanLines(txt); if (!lines.length || !S.work || !S.work[S.phase]) return 0;
-      var list = customs().slice(), ph = S.work[S.phase].n;
-      lines.forEach(function (l, j) { list.push({ id: 'c' + Date.now().toString(36) + j, text: l, rep: 'Does not repeat', ph: ph, sec: '' }); });
-      save(list); render(); toast(lines.length > 1 ? lines.length + ' tasks added' : 'Task added');
+      parent.postMessage({ sr: 'addT', names: lines, ph: S.work[S.phase].n }, '*');
       setTimeout(function () { var el = document.querySelector('[data-fa="line"][data-ph="' + S.phase + '"]') || document.querySelector('[data-fa="line"]'); if (el) el.focus(); }, 30);
       return lines.length;
     };
@@ -452,6 +452,8 @@ window.SR = window.SR || {};
     var nvClean = function (t) { var s = String(t || '').replace(/^(Daily|Weekly|Fortnightly|Monthly|Quarterly|Every \d+ days)\s*:\s*/i, ''); return s.charAt(0).toUpperCase() + s.slice(1); };
     var nvAv = function (o) { if (!o) return ''; var i = String(o).trim().charAt(0).toUpperCase(); return '<span class="nv-av" data-o="' + esc(i) + '" title="' + esc(o) + '">' + esc(i) + '</span>'; };
     var nvRow = function (it) {
+      if (it.et) return '<div class="task nv-t' + (it.done ? ' fin' : '') + (S._etJust === it.eid ? ' just' : '') + '"><button class="cb' + (it.done ? ' done' : '') + '" data-et="' + it.eid + '" aria-label="' + (it.done ? 'Mark not done' : 'Mark done') + ': ' + esc(it.text) + '"><span>' + (it.done ? '✓' : '') + '</span></button>' +
+        '<button class="tx" data-eo="' + it.eid + '"><span class="t"><span class="tt">' + esc(it.text) + '</span>' + (it.sub ? '<span class="nv-m' + (it.late ? ' due' : '') + '">' + esc(it.sub) + '</span>' : '') + '</span></button>' + nvAv(it.owner) + '</div>';
       var fin = isFin(it.id), m = meta(it.id), hw = (it.how || []).length, open = hw && S._howIn[it.id];
       var h = '<div class="task nv-t' + (fin ? ' fin' : '') + (S.just === it.id ? ' just' : '') + (S.sel === it.id ? ' sel' : '') + '">' + check(it.id, it.text) +
         '<button class="tx" data-pa="psel" data-k="' + esc(it.id) + '">' + (it.custom ? '' : '<span class="id">' + esc(it.id) + '</span>') + '<span class="t"><span class="tt">' + esc(it.text) + '</span></span></button>' +
@@ -462,7 +464,10 @@ window.SR = window.SR || {};
     };
     var nvView = function () {
       var tp = tasksPhase(), tpi = Math.max(0, S.work.indexOf(tp)), routine = [], yours = [], phs = [], open = 0, first = null, today = ymd(new Date());
-      var fin = function (x) { return isFin(x.id); };
+      var fin = function (x) { return x.et ? x.done : isFin(x.id); };
+      var ET = (S._et || []).map(function (t) { var late = !t.done && t.date && t.date < today; return { et: true, eid: t.id, id: 'e' + t.id, text: t.name, done: !!t.done, owner: t.owner, ph: t.ph, rep: t.repeat, late: late, sub: t.repeat || t.done || !t.date || t.date === today ? '' : (late ? 'Overdue · ' : '') + fmt(t.date) }; });
+      var etPh = function (n) { return ET.filter(function (x) { return !x.rep && x.ph === n && (!tp || n !== tp.n); }); };
+      ET.forEach(function (x) { if (x.rep) routine.push(x); else if (!S.work.some(function (q) { return q.n === x.ph; }) || (tp && x.ph === tp.n)) yours.push(x); });
       S.work.forEach(function (p, i) {
         var secs = [], cur = null;
         (p.items || []).forEach(function (it) {
@@ -473,6 +478,7 @@ window.SR = window.SR || {};
           if (!cur) { cur = { head: null, rows: [] }; secs.push(cur); }
           cur.rows.push(it);
         });
+        var mine = etPh(p.n); if (mine.length) secs.push({ head: { text: 'Your tasks' }, rows: mine });
         var all = []; secs.forEach(function (s) { all = all.concat(s.rows); });
         if (!all.length && p === tp) return;
         var d = all.filter(fin).length; open += all.length - d;
@@ -496,16 +502,18 @@ window.SR = window.SR || {};
       }).join('');
       var tasks = '<div class="sh-h"><h2>Tasks<span class="nv-n">' + open + ' open</span></h2></div><div class="sh-card nv-card"><div class="nv-addtop"><input class="nv-in" data-fa="line" data-ph="' + tpi + '" autocomplete="off" placeholder="Add a task, or paste a list" aria-label="Add a task"><button class="nv-addb" data-nadd="1">Add</button></div>' +
         (yours.length ? '<div class="nv-sec nv-ys"><span>Your tasks</span></div>' + yours.map(nvRow).join('') : '') + '<div class="nv-phs">' + phHtml + '</div></div>';
-      var groups = {}, due = 0; routine.forEach(function (it) { var c = cadOf(it); (groups[c] = groups[c] || []).push(it); });
+      var groups = {}, due = 0; routine.forEach(function (it) { var c = it.et ? it.rep : cadOf(it); (groups[c] = groups[c] || []).push(it); });
       var rg = NV_CAD.concat(Object.keys(groups).filter(function (c) { return NV_CAD.indexOf(c) < 0; })).filter(function (c) { return groups[c]; }).map(function (c) {
         var list = groups[c];
-        return '<div class="nv-rg"><div class="nv-rgh"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 0 1 13.7-5.6L20 8.5"/><path d="M20 4v4.5h-4.5"/><path d="M20 12a8 8 0 0 1-13.7 5.6L4 15.5"/><path d="M4 20v-4.5h4.5"/></svg><span>' + esc(NV_LBL[c] || c) + '</span><b>' + list.filter(fin).length + '/' + list.length + '</b></div>' + list.map(function (it) {
+        var lead = '<div class="nv-rg"><div class="nv-rgh"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 0 1 13.7-5.6L20 8.5"/><path d="M20 4v4.5h-4.5"/><path d="M20 12a8 8 0 0 1-13.7 5.6L4 15.5"/><path d="M4 20v-4.5h4.5"/></svg><span>' + esc(NV_LBL[c] || c) + '</span><b>' + list.filter(fin).length + '/' + list.length + '</b></div>' + list.map(function (it) {
+          if (it.et) { var dt = (S._et || []).find(function (t) { return t.id === it.eid; }) || {}; if (!it.done && (!dt.date || dt.date <= today)) due++; return nvRow(Object.assign({}, it, { sub: it.done ? 'Done' : !dt.date || dt.date <= today ? 'Due today' : fmt(dt.date), late: !it.done && (!dt.date || dt.date <= today) })).replace('class="task nv-t', 'class="task nv-t nv-rt'); }
           var f = fin(it), mk = S.client.marks[it.id], mt = meta(it.id), sub, cls = '';
           if (f) sub = status(it.id) === 'na' ? 'Not needed' : 'Back ' + fmt(dueOf(c, (mk && mk.t) || new Date().toISOString()));
           else if (mt.date && mt.date > today) sub = fmt(mt.date);
           else { sub = 'Due today'; cls = ' due'; due++; }
           return '<div class="task nv-t nv-rt' + (f ? ' fin' : '') + (S.just === it.id ? ' just' : '') + (S.sel === it.id ? ' sel' : '') + '">' + check(it.id, it.text) + '<button class="tx" data-pa="psel" data-k="' + esc(it.id) + '"><span class="t"><span class="tt">' + esc(nvClean(it.text)) + '</span><span class="nv-m' + cls + '">' + esc(sub) + '</span></span></button>' + nvAv(mt.owner) + '</div>';
         }).join('') + '</div>';
+        return lead;
       }).join('');
       return { tasks: tasks, routine: rg ? '<div class="nv-rcw"><div class="sh-h"><h2>Routine<span class="nv-n">' + (due ? due + ' due' : 'All done') + '</span></h2></div><div class="sh-card nv-card nv-rc">' + rg + '</div></div>' : '' };
     };
@@ -525,6 +533,8 @@ window.SR = window.SR || {};
     };
     document.addEventListener('click', function (e) {
       var t = e.target; if (!S.client || !t || !t.closest || S.edit) return;
+      var et = t.closest('[data-et]'); if (et) { e.stopPropagation(); var eid = +et.getAttribute('data-et'), x = (S._et || []).find(function (q) { return q.id === eid; }); if (x && !x.done) { try { chime(); } catch (z) {} S._etJust = eid; setTimeout(function () { S._etJust = null; }, 900); } parent.postMessage({ sr: 'etog', id: eid }, '*'); return; }
+      var eo = t.closest('[data-eo]'); if (eo) { e.stopPropagation(); if (S.sel) { S.sel = null; render(); } parent.postMessage({ sr: 'eopen', id: +eo.getAttribute('data-eo') }, '*'); return; }
       var f = t.closest('[data-nf]');
       if (f) { e.stopPropagation(); var fo = Object.assign({}, S._nvFo), n = f.getAttribute('data-nf'); if (fo[n]) delete fo[n]; else fo[n] = true; try { localStorage.setItem('srseo:fold:' + S.client.id, JSON.stringify(fo)); } catch (x) {} render(); return; }
       var h = t.closest('[data-nh]');
@@ -532,6 +542,21 @@ window.SR = window.SR || {};
       if (t.closest('[data-nadd]')) { e.stopPropagation(); var inp = document.querySelector('.nv-addtop [data-fa="line"]'); if (!inp) return; if (inp.value.trim()) { S.phase = +inp.getAttribute('data-ph'); var val = inp.value; inp.value = ''; addLines(val); } else inp.focus(); }
     }, true);
     document.addEventListener('focusin', function (e) { var t = e.target; if (t && t.dataset && t.dataset.fa === 'line' && t.dataset.ph) S.phase = +t.dataset.ph; }, true);
+    /* 1108g: Eclipse tasks for this client's SEO project come from the app; the old frame list moves over once */
+    window.addEventListener('message', function (e) {
+      var d = e.data; if (e.source !== parent || !d || d.sr !== 'et') return;
+      S._et = d.list || [];
+      if (S.client && S.work) render();
+    });
+    var migT = setInterval(function () {
+      if (!S.client || !S.client.meta && !S.client.marks) return;
+      clearInterval(migT);
+      var cu = (S.client.meta || {})._custom || {}, list = cu.list || [];
+      if (cu.moved || !list.length) return;
+      var out = list.map(function (c2) { var m = meta(c2.id), st = status(c2.id); return { name: c2.text, ph: c2.ph, repeat: c2.rep && c2.rep !== 'Does not repeat' ? c2.rep : '', done: st === 'done', owner: m.owner || '', date: m.date || '', deadline: m.deadline || '', subs: m.subs || [], how: (c2.how || []).map(function (h) { return typeof h === 'string' ? h : (h && h.text) || ''; }) }; });
+      parent.postMessage({ sr: 'migT', list: out }, '*');
+      setM(['_custom'], { moved: true });
+    }, 300);
     var tabPanel = function (tab) {
       var ed = edits(), SP = window.__SPECS, cust = ed.tabs.find(function (t) { return t.id === tab; }), name = cust ? cust.title : (ed.tabsRen[tab] || (SP && SP[tab] ? SP[tab]._t0 : (TABS0.find(function (t) { return t[0] === tab; }) || [0, tab])[1]));
       var cols = cust ? cust.cols : (SP && SP[tab] ? SP[tab].cols : null), gone = !!ed.tabsGone[tab];
@@ -1052,16 +1077,29 @@ window.SR = window.SR || {};
         '<script>' + B.tabs.replace('return { setup, render, dashStats', 'window.__SPECS = SPECS; window.__SX = { D, rowOf, realize, markDirty, send, setValue, refreshRow, idsOf, uid, num, blank, pad, padRows }; return { setup, render, dashStats').replace(/<\/script/g, '<\\/script') + '<\/script><script>' + B.app.replace(/route\(\);\s*\}\)\(\);\s*$/, function () { return B.embed + SEO_JS + '\nroute();\n})();'; }).replace(/<\/script/g, '<\\/script') + '<\/script></body></html>';
     }, [id, dark, SR.getAccent(), c.name, c.domain, SR.acct && SR.acct[c.id] && SR.acct[c.id].domain]);
     var fr = React.useRef(null), hs = React.useState(900), ht = hs[0], setHt = hs[1];
+    /* 1108g: this client's SEO tasks are normal Eclipse tasks (Home, battlefronts); the frame shows them and sends adds, ticks and opens back here */
+    var pr = React.useRef(p); pr.current = p;
+    var wk = SR.addDays(SR.TODAY, -7);
+    var et = (p.tasks || []).filter(function (t) { return t.clientId === c.id && (t.proj || c.type) === 'seo' && (!t.done || (t.doneDay && t.doneDay >= wk)); }).map(function (t) { return { id: t.id, name: t.name, done: !!t.done, owner: t.owner || '', date: t.date || '', ph: t.seoPh, repeat: t.repeat && t.repeat !== 'Does not repeat' ? t.repeat : '' }; });
+    var etSig = JSON.stringify(et), etRef = React.useRef(et); etRef.current = et;
+    var mkT = function (x) { return Object.assign({ clientId: c.id, proj: 'seo', custom: true, how: [] }, x); };
     var tkS = React.useState(null), tk = tkS[0], setTk = tkS[1], sdS = React.useState(''), subDraft = sdS[0], setSubDraft = sdS[1];
     var toF = function (m) { var f = fr.current; if (f && f.contentWindow) f.contentWindow.postMessage(m, '*'); };
     React.useEffect(function () {
       var f = fr.current;
       var sendV = function () { if (!f || !f.contentWindow) return; var r = f.getBoundingClientRect(); f.contentWindow.postMessage({ sr: 'v', t: Math.max(0, -r.top), h: window.innerHeight - Math.max(0, r.top) }, '*'); };
-      var onMsg = function (e) { if (!f || e.source !== f.contentWindow || !e.data) return; if (e.data.sr === 'ready' && SR._seoEditPending) { SR._seoEditPending = false; f.contentWindow.postMessage({ sr: 'edit' }, '*'); } if (e.data.sr === 'seo' && e.data.key) { try { SR.store.saveKV('seo:' + e.data.key, e.data.value); } catch (x) {} return; } if (e.data.sr === 'task') { setTk(e.data.task); return; } if (e.data.sr === 'chg') { SR._frameTop = { t: e.data.t, win: f.contentWindow }; return; } if (e.data.sr === 'undoReq') { if (SR.globalUndo) SR.globalUndo(); return; } if (e.data.sr === 'h') setHt(Math.max(420, e.data.h)); if (e.data.sr === 'h' || e.data.sr === 'ready') sendV(); };
+      var onMsg = function (e) { if (!f || e.source !== f.contentWindow || !e.data) return; var P = pr.current, d0 = e.data;
+        if (d0.sr === 'ready') f.contentWindow.postMessage({ sr: 'et', list: etRef.current }, '*');
+        if (d0.sr === 'addT' && P.addCustom && (d0.names || []).length) { P.addCustom(d0.names.map(function (nm) { return mkT({ name: String(nm), seoPh: d0.ph }); })); return; }
+        if (d0.sr === 'etog' && P.onToggle) { P.onToggle(d0.id); return; }
+        if (d0.sr === 'eopen' && P.onOpen) { setTk(null); P.onOpen(d0.id); return; }
+        if (d0.sr === 'migT' && P.addCustom && (d0.list || []).length) { P.addCustom(d0.list.map(function (x) { var o = mkT({ name: String(x.name || 'Task'), seoPh: x.ph, repeat: x.repeat || '', done: !!x.done, owner: own(x.owner) || P.me || '', date: x.date || SR.TODAY, deadline: x.deadline || '', subs: x.subs || [], how: x.how || [] }); if (x.done) o.doneDay = SR.TODAY; return o; })); return; }
+        if (e.data.sr === 'ready' && SR._seoEditPending) { SR._seoEditPending = false; f.contentWindow.postMessage({ sr: 'edit' }, '*'); } if (e.data.sr === 'seo' && e.data.key) { try { SR.store.saveKV('seo:' + e.data.key, e.data.value); } catch (x) {} return; } if (e.data.sr === 'task') { setTk(e.data.task); return; } if (e.data.sr === 'chg') { SR._frameTop = { t: e.data.t, win: f.contentWindow }; return; } if (e.data.sr === 'undoReq') { if (SR.globalUndo) SR.globalUndo(); return; } if (e.data.sr === 'h') setHt(Math.max(420, e.data.h)); if (e.data.sr === 'h' || e.data.sr === 'ready') sendV(); };
       window.addEventListener('message', onMsg); window.addEventListener('scroll', sendV, true); window.addEventListener('resize', sendV);
       var iv = setInterval(sendV, 600);
       return function () { SR._frameTop = null; window.removeEventListener('message', onMsg); window.removeEventListener('scroll', sendV, true); window.removeEventListener('resize', sendV); clearInterval(iv); };
     }, [doc]);
+    React.useEffect(function () { var f = fr.current; if (f && f.contentWindow) f.contentWindow.postMessage({ sr: 'et', list: et }, '*'); }, [etSig, doc]);
     /* 1106x: the frame's task opens in the normal Eclipse task panel */
     var own = function (o) { if (!o) return ''; if (SR.TEAM.indexOf(o) > -1) return o; var m = SR.TEAM.filter(function (n) { return n.charAt(0).toUpperCase() === o.charAt(0).toUpperCase(); })[0]; return m || o; };
     var vt = tk ? { id: tk.id, name: tk.name, clientId: c.id, owner: own(tk.owner), date: tk.date, deadline: tk.deadline, repeat: tk.repeat, subs: tk.subs, how: tk.how, done: tk.done, blockedBy: [] } : null;
@@ -1517,7 +1555,7 @@ window.SR = window.SR || {};
     };
     var overview = function () {
       if (pt === 'cp_sale') return pickView();
-      if (pt === 'seo') return html`<div style="display:flex;flex-direction:column;gap:18px"><${SR.SeoWorkspace} client=${c} /></div>`;
+      if (pt === 'seo') return html`<div style="display:flex;flex-direction:column;gap:18px"><${SR.SeoWorkspace} client=${c} tasks=${p.tasks} me=${p.me} addCustom=${p.addCustom} onToggle=${p.onToggle} onOpen=${p.onOpen} /></div>`;
       if (!edit) return workView();
             var promiseBlock = html`<${SR.GoalCard} key=${pk} client=${c} goal=${goalOf} gkey=${pk} label=${tp.label} color=${tp.color} latest=${latestOf()} supports=${supportsOf()} onGoal=${function (g) { p.setGoal(c.id, pt, g); }} goResults=${p.goResults} />`;
 

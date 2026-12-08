@@ -2478,7 +2478,7 @@ button.ls-nm:hover b{text-decoration:underline;text-underline-offset:3px}
 
 <!-- NEW PIPELINE CARD (popup, 1105o compact) -->
 <sc-if value="{{ ncOpen }}" hint-placeholder-val="{{ false }}">
-  <div class="pc-ov" onClick="{{ ncClose }}" style="z-index: 255;">
+  <div class="pc-ov" onClick="{{ ncBackdrop }}" style="z-index: 255;">
     <div class="pc-modal pc-compact" onClick="{{ stopProp }}">
       <div class="pc-mh">
         <div style="font-size: 18px; font-weight: 700; color: var(--s-text);">New lead</div>
@@ -5202,7 +5202,8 @@ class Component extends DCLogic {
         return {
           ncOpen: !!N,
           ncOpenModal: () => this.setState({ ncModal: { name: '', company: '', email: '', phone: '', bookedOn: this._todayIso(), via: 'Cold call', date: '', time: '', rid: defReg } }),
-          ncClose: () => this.setState({ ncModal: null }),
+          ncClose: () => { if (N && N.undo) N.undo(); this.setState({ ncModal: null }); },
+          ncBackdrop: () => { if (!(N && N.undo)) this.setState({ ncModal: null }); },
           ncName: N ? N.name : '', ncCompany: N ? N.company : '', ncEmail: N ? N.email : '', ncPhone: N ? N.phone : '',
           ncBookedOn: N ? N.bookedOn : '', ncVia: N ? N.via : 'Cold call', ncDate: N ? N.date : '', ncTime: N ? N.time : '', ncRegion: N ? N.rid : defReg,
           onNcName: (e) => setN({ name: e.target.value }), onNcCompany: (e) => setN({ company: e.target.value }),
@@ -7410,7 +7411,16 @@ class Component extends DCLogic {
         incCallsMade: mk('callsMade', 1), decCallsMade: mk('callsMade', -1),
         incPickUps: mk('pickUps', 1), decPickUps: mk('pickUps', -1),
         incOwners: mk('owners', 1), decOwners: mk('owners', -1),
-        incBooked: mk('booked', 1), decBooked: mk('booked', -1),
+        incBooked: () => { /* 1108g: a booking from the tracker opens the New lead pop-up right away */
+          if ((d.booked || 0) >= (d.owners || 0)) { mk('booked', 1)(); return; }
+          mk('booked', 1)();
+          const dd = new Date(weekKey + 'T12:00:00'); dd.setDate(dd.getDate() + days.indexOf(day));
+          const iso = dd.getFullYear() + '-' + String(dd.getMonth() + 1).padStart(2, '0') + '-' + String(dd.getDate()).padStart(2, '0');
+          const regs = s.crmRegions || [], rid = (regs.find(r => r.id === s.crmActiveRegion) || regs[0] || { id: 'dubai' }).id;
+          const camp = s.activeCallingCampaign, who = s.activePerson, whoN = String(who || 'Josh').charAt(0).toUpperCase() + String(who || 'Josh').slice(1);
+          this.setState({ ncModal: { name: '', company: '', email: '', phone: '', bookedOn: iso, via: 'Cold call', date: '', time: '', rid, person: whoN, undo: () => this.updateCalling(camp, who, weekKey, day, 'booked', -1) } });
+        },
+        decBooked: mk('booked', -1),
         incShowUp: mk('showUp', 1), decShowUp: mk('showUp', -1),
       });
     });
@@ -8651,7 +8661,7 @@ class Component extends DCLogic {
       data[rid].pipeline = [...(data[rid].pipeline || []), {
         id: 'pk' + Date.now(), name: N.name.trim(), company: (N.company || '').trim(), phone: (N.phone || '').trim(), email, value: 0,
         dealStage: 'Disc Call Booked', pipelineStage: 'Disc Call Booked', response: '', leadStatus: '', nextStep: 'Attend booked call', nextStepDate: '',
-        leadStage: '', recycleDate: '', person: 'Josh', notes: '', activity: [],
+        leadStage: '', recycleDate: '', person: N.person || 'Josh', notes: '', activity: [],
         bookedVia: via, source: isEmail ? 'Email' : '', channel: isEmail ? 'email' : 'cold', bookedOn: N.bookedOn || today, emailBookedDate: isEmail ? (N.bookedOn || today) : '',
         pipelineDate: N.date, pipelineTime: N.time, pipelineMonth: N.date.slice(0, 7), discDate: N.date, discMonth: N.date.slice(0, 7),
         firstResponseDate: '', firstFollowUpDate: '', closeReason: '', lastContactDate: '', nextContactDate: '', recycleReason: '',
