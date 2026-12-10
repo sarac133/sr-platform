@@ -110,6 +110,23 @@
 .cb-li + .cb-li::before{left:43px}
 .cb-crumb2 b{color:color-mix(in srgb,var(--c) 55%,var(--s-text))}
 @media (prefers-reduced-motion:reduce){.cb-li .po-i{transition:none}.cb-li:hover .po-i{transform:none}}
+/* 1108s: Call Out Box options are separate buttons like the pipeline outcome buttons. Colour = intent:
+   green good (booked, owner, confirmed, won), red bad (not interested, lost), orange flag (wrong number, cancel), amber someone else, grey neutral (no answer, voicemail, call back) */
+.cb-list{gap:6px;background:none;border:0;border-radius:0;overflow:visible}
+.cb-li + .cb-li::before{display:none}
+.cb-li{min-height:40px;padding:8px 12px;gap:11px;border-radius:10px;background:color-mix(in srgb,var(--c) 9%,var(--g-field));border:1px solid color-mix(in srgb,var(--c) 26%,transparent);box-shadow:var(--g-hi);transition:background-color .15s,border-color .15s,transform .12s}
+.cb-li .t{font-size:13.5px;color:color-mix(in srgb,var(--c) 62%,var(--s-text))}
+.cb-li:hover{background:color-mix(in srgb,var(--c) 16%,var(--g-field));border-color:color-mix(in srgb,var(--c) 42%,transparent)}
+.cb-li:active{transform:scale(.985);background:color-mix(in srgb,var(--c) 16%,var(--g-field))}
+.cb-li.on{background:color-mix(in srgb,var(--c) 17%,var(--g-field));border-color:color-mix(in srgb,var(--c) 60%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c) 35%,transparent)}
+.cb-li.t-later,:root[data-theme="light"] .cb-li.t-later,.cb-li.cbc-none,.cb-crumb2.cbc-none{--c:var(--s-muted)}
+.cb-li.t-later,.cb-li.cbc-none{background:var(--g-field);border-color:var(--g-line2)}
+.cb-li.t-later .t,.cb-li.cbc-none .t{color:var(--s-text)}
+.cb-li.t-later:hover,.cb-li.cbc-none:hover{background:var(--g-hover);border-color:var(--s-faint)}
+.cb-li.t-later.on{background:var(--g-hover);border-color:var(--s-muted);box-shadow:inset 0 0 0 1px var(--g-line2)}
+.cb-li .rd{width:18px;height:18px}
+.cb-li .chv{color:color-mix(in srgb,var(--c) 50%,var(--s-faint))}
+@media (prefers-reduced-motion:reduce){.cb-li:active{transform:none}}
 .pc-card.nf{opacity:.82}.pc-card.nf:hover{opacity:1}
 .pc-board{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(232px,1fr);gap:12px;overflow-x:auto;padding-bottom:8px;min-height:400px;align-items:start}
 .pc-col{background:var(--pc-col);border:1px solid var(--pc-line2);border-radius:16px;padding:12px 10px 10px;display:flex;flex-direction:column;gap:10px;min-height:120px}
@@ -9830,7 +9847,7 @@ class Component extends DCLogic {
           const on = logging && L.opt === oi;
           const bad = /lost|Not interested/i.test(x.label);
           const good = /booked|agreement|re-booked|Confirmed/i.test(x.label);
-          const tone = good ? 'good' : bad ? 'bad' : x.act === 'wrong' ? 'flag' : 'later';
+          const tone = good ? 'good' : bad ? 'bad' : (x.act === 'wrong' || x.act === 'toCancelled') ? 'flag' : 'later'; /* 1108s: later = neutral grey */
           /* 1108a: 1 icon per outcome */
           const ic = x.act === 'wrong' ? 'dead' : x.label === 'Left voicemail' ? 'vm' : x.label === 'No answer' ? 'ring' : x.act === 'stay' ? 'callback'
             : ['bookDisc', 'rebooked', 'rebookedProp', 'bookSales', 'followBooked'].includes(x.act) ? 'book' : x.act === 'won' ? 'deal' : x.act === 'confirm' ? 'ok' : x.act === 'toCancelled' ? 'resched' : 'no';
