@@ -964,6 +964,13 @@ button.ls-nm:hover b{text-decoration:underline;text-underline-offset:3px}
 .pc-bar:has(.mp-pop){overflow:visible!important;position:relative;z-index:60}
 .mp-pop{position:absolute;top:calc(100% + 8px);right:0;left:auto;z-index:60;min-width:236px;padding:10px;border-radius:14px;background:#1E1E20;color:#E6E6E4;box-shadow:inset 0 0 0 1px rgba(255,255,255,.08),0 18px 44px rgba(0,0,0,.5);-webkit-backdrop-filter:none;backdrop-filter:none;transform-origin:top right;cursor:default;text-align:left}
 :root[data-theme="light"] .mp-pop{background:#FFFFFF;color:#1B1B1B;box-shadow:inset 0 0 0 1px rgba(0,0,0,.08),0 18px 44px rgba(0,0,0,.14)}
+.mp-range,.mp-pop .mp-r{display:block;font-size:11px;font-weight:500;font-style:normal;opacity:.6;padding:1px 4px 8px;margin-bottom:6px;border-bottom:1px solid color-mix(in srgb,currentColor 12%,transparent);white-space:nowrap;text-align:left}
+.mp-pop .rv-mg button{position:static}
+.mp-pop .mp-r{display:none;position:absolute;top:10px;left:10px;right:10px;opacity:1;color:#E6E6E4;background:inherit}
+:root[data-theme="light"] .mp-pop .mp-r{color:#1B1B1B}
+.mp-pop .rv-mg button:hover .mp-r{display:block;background:#1E1E20}
+:root[data-theme="light"] .mp-pop .rv-mg button:hover .mp-r{background:#FFFFFF}
+.mp-pop .mp-r{font-weight:600}
 .mp-pop .rv-yr b{display:inline;font-size:13.5px;font-weight:650;line-height:1;color:inherit}
 .mp-pop .rv-yr button{color:inherit;opacity:.6}.mp-pop .rv-yr button:hover{opacity:1}
 .mp-pop .rv-mg button{color:inherit;opacity:.78}
@@ -1943,8 +1950,8 @@ button.ls-nm:hover b{text-decoration:underline;text-underline-offset:3px}
         <button class="pc-add mp-btn" title="{{ pipeMonthLabel }} · {{ pipeRangeLabel }}" onClick="{{ pipeMp.toggle }}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="3"></rect><path d="M3.5 10h17M8 3v4M16 3v4"></path></svg>{{ pipeMonthShort }}</button>
         <sc-if value="{{ pipeMp.open }}" hint-placeholder-val="{{ false }}">
             <div class="mp-pop rv-mp" onClick="{{ stopPropagation }}">
-              <div class="rv-yr"><button onClick="{{ pipeMp.yrPrev }}">‹</button><b>{{ pipeMp.yr }}</b><button onClick="{{ pipeMp.yrNext }}">›</button></div>
-              <div class="rv-mg"><sc-for list="{{ pipeMp.months }}" as="mo" hint-placeholder-count="12"><button class="{{ mo.cls }}" onClick="{{ mo.pick }}">{{ mo.label }}</button></sc-for></div>
+              <div class="mp-range">{{ pipeMp.range }}</div><div class="rv-yr"><button onClick="{{ pipeMp.yrPrev }}">‹</button><b>{{ pipeMp.yr }}</b><button onClick="{{ pipeMp.yrNext }}">›</button></div>
+              <div class="rv-mg"><sc-for list="{{ pipeMp.months }}" as="mo" hint-placeholder-count="12"><button class="{{ mo.cls }}" onClick="{{ mo.pick }}">{{ mo.label }}<i class="mp-r">{{ mo.rng }}</i></button></sc-for></div>
               <div class="mp-foot"><button class="mp-all {{ pipeMp.allCls }}" onClick="{{ pipeMp.all }}">All months</button><button class="mp-now {{ pipeMp.nowCls }}" onClick="{{ pipeMp.now }}">This month</button></div>
             </div>
           </sc-if>
@@ -2929,8 +2936,8 @@ button.ls-nm:hover b{text-decoration:underline;text-underline-offset:3px}
         <button class="pc-add mp-btn" title="{{ kvMonthLabel }} · {{ kvRange }}" onClick="{{ kvMp.toggle }}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="3"></rect><path d="M3.5 10h17M8 3v4M16 3v4"></path></svg>{{ kvMonthShort }}</button>
         <sc-if value="{{ kvMp.open }}" hint-placeholder-val="{{ false }}">
             <div class="mp-pop rv-mp" onClick="{{ stopPropagation }}">
-              <div class="rv-yr"><button onClick="{{ kvMp.yrPrev }}">‹</button><b>{{ kvMp.yr }}</b><button onClick="{{ kvMp.yrNext }}">›</button></div>
-              <div class="rv-mg"><sc-for list="{{ kvMp.months }}" as="mo" hint-placeholder-count="12"><button class="{{ mo.cls }}" onClick="{{ mo.pick }}">{{ mo.label }}</button></sc-for></div>
+              <div class="mp-range">{{ kvMp.range }}</div><div class="rv-yr"><button onClick="{{ kvMp.yrPrev }}">‹</button><b>{{ kvMp.yr }}</b><button onClick="{{ kvMp.yrNext }}">›</button></div>
+              <div class="rv-mg"><sc-for list="{{ kvMp.months }}" as="mo" hint-placeholder-count="12"><button class="{{ mo.cls }}" onClick="{{ mo.pick }}">{{ mo.label }}<i class="mp-r">{{ mo.rng }}</i></button></sc-for></div>
               <div class="mp-foot"><button class="mp-now {{ kvMp.nowCls }}" onClick="{{ kvMp.now }}">This month</button></div>
             </div>
           </sc-if>
@@ -3839,11 +3846,13 @@ class Component extends DCLogic {
     const open = U.open === id, cy = cur && cur !== 'all' ? +cur.slice(0, 4) : new Date().getFullYear();
     const yr = open && U.yr ? U.yr : cy, ui = (o) => { Object.assign(U, o); this.forceUpdate(); };
     const MS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'], now = this._pipeCurMonth();
+    // 1109f: the dates a month tracks (whole weeks, Mon to Sun, each week in the month its Monday is in)
+    const rng = (ym) => { const W = this._pipeWeeks(ym), f = (d) => new Date(d + 'T12:00:00').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }); return f(W.from) + ' to ' + f(W.to); };
     return {
-      open, yr,
+      open, yr, range: cur && cur !== 'all' ? 'Tracking ' + rng(cur) : 'Tracking all dates',
       toggle: () => ui(open ? { open: null } : { open: id, yr: cy }),
       yrPrev: () => ui({ yr: yr - 1 }), yrNext: () => ui({ yr: yr + 1 }),
-      months: MS.map((m, i) => { const ym = yr + '-' + String(i + 1).padStart(2, '0'); return { label: m, cls: (ym === cur ? 'on' : '') + (ym === now ? ' now' : ''), pick: () => { U.open = null; pick(ym); } }; }),
+      months: MS.map((m, i) => { const ym = yr + '-' + String(i + 1).padStart(2, '0'); return { label: m, rng: MS[i] + ': ' + rng(ym), cls: (ym === cur ? 'on' : '') + (ym === now ? ' now' : ''), pick: () => { U.open = null; pick(ym); } }; }),
       allCls: cur === 'all' ? 'on' : '', all: () => { U.open = null; all && all(); },
       nowCls: cur === now ? 'on' : '', now: () => { U.open = null; pick(now); },
     };
