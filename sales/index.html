@@ -4162,9 +4162,19 @@ class Component extends DCLogic {
 
   // ===== Call outcomes / show-up =====
   // Back to the call row once a new time is chosen
+  // 1108n: which call a No-show / Cancelled card lost: the proposal call or the intro call
+  _cxBack(l) {
+    const sales = (st) => st === 'Sales Call Booked' || st === 'Sales Call Being Booked' || st === 'In Negotiation';
+    if (l.callOutcome === 'unknown' && l.outcomeStage) return sales(l.outcomeStage) ? 'Sales Call Booked' : 'Disc Call Booked';
+    const ev = this._leadAttendance(l).filter(e => e.outcome === 'cancelled' || e.outcome === 'noShow');
+    const last = ev[ev.length - 1];
+    if (last) return last.stage === 'sales' ? 'Sales Call Booked' : 'Disc Call Booked';
+    return sales(l.outcomeStage) ? 'Sales Call Booked' : 'Disc Call Booked';
+  }
+
   _applyRebook(l, date, time, stageHint) {
     const cur = l.pipelineStage || l.dealStage || '';
-    const back = stageHint || l.outcomeStage || 'Disc Call Booked';
+    const back = stageHint || (cur === 'Cancelled / Re-book' ? this._cxBack(l) : l.outcomeStage) || 'Disc Call Booked';
     const n = { ...l, pipelineDate: date, pipelineTime: time || '', pipelineMonth: date.slice(0, 7), rebookDate: '', rebookTime: '', rebookNeedsCall: false, callOutcome: '', nextStepDate: '' };
     if (cur === 'Cancelled / Re-book' || stageHint) { n.pipelineStage = back; n.dealStage = back; }
     if (n.pipelineStage === 'Disc Call Booked') { n.discDate = date.slice(0, 10); if (!n.discMonth) n.discMonth = date.slice(0, 7); }
@@ -9105,7 +9115,7 @@ class Component extends DCLogic {
   }
 
   // CRM Methods
-  crmUpdateLead(regionId, group, leadIdx, field, value) {
+  crmUpdateLead(regionId, group, leadIdx, field, value, quiet) {
     const before = this.state.crmData?.[regionId]?.[group]?.[leadIdx];
     // Stage dropdowns offer No-show and Cancelled as 2 choices over one saved stage
     if (before && group === 'pipeline' && (field === 'pipelineStage' || field === 'dealStage')) {
@@ -9117,7 +9127,7 @@ class Component extends DCLogic {
     if (before && field === 'value' && !Component.valueOpen(before, group)) return;
     if (before && group === 'pipeline' && (field === 'pipelineStage' || field === 'dealStage')
       && (value === 'Disc Call Booked' || value === 'Sales Call Booked')
-      && (before.pipelineStage || before.dealStage || '') !== value) {
+      && (before.pipelineStage || before.dealStage || '') !== value && !quiet) {
       setTimeout(() => this.setState({ datePrompt: { rid: regionId, leadId: before.id, stage: value, name: before.name || '', date: '', time: '' } }), 0);
     }
     this.setState(s => {
@@ -9147,7 +9157,8 @@ class Component extends DCLogic {
         const from = prev.pipelineStage || prev.dealStage || '';
         const stage = (from === 'Sales Call Booked' || from === 'Sales Call Being Booked') ? 'sales' : 'discovery';
         lead.attendance = [...this._leadAttendance(prev), { stage, outcome: 'cancelled', date: iso }];
-        setTimeout(() => this.setState({ cxPrompt: { rid: regionId, leadId: prev.id, name: prev.name || '', stage, outcome: '', date: '', noDate: false } }), 0);
+        lead.outcomeStage = from; /* 1108n: so a re-book goes back to the right call */
+        if (!quiet) setTimeout(() => this.setState({ cxPrompt: { rid: regionId, leadId: prev.id, name: prev.name || '', stage, outcome: '', date: '', noDate: false } }), 0);
       }
       if (group === 'pipeline' && (field === 'pipelineStage' || field === 'dealStage') && (prev.pipelineStage || prev.dealStage || '') !== value) {
         lead.stageSince = this._todayIso(); delete lead.limitSnoozeUntil;
@@ -9438,6 +9449,7 @@ class Component extends DCLogic {
     return {
       disc: { label: 'Book intro call', color: 'var(--s-gold)' },
       rebook: { label: 'Re-book intro call', color: 'var(--s-orange)' },
+      rebookProp: { label: 'Re-book proposal call', color: 'var(--s-orange)' },
       sales: { label: 'Book proposal call', color: '#5A93C9' },
       prop: { label: 'Get back on a call', color: '#7FB0E0' },
       recy: { label: 'Book intro call again', color: 'var(--s-red)' },
@@ -9453,6 +9465,7 @@ class Component extends DCLogic {
     const notInt = {
       disc: o('Not interested', 'Moves to Recycle', 'toRecycle', 'nr', '', { def: '2m', rl: 'Reason', req: 'n' }),
       rebook: o('Not interested', 'Copy to Recycle · counts as Lost · Discovery', 'rebookLost', 'nr', '', { def: '2m', rl: 'Reason', req: 'n' }),
+      rebookProp: o('Not interested', 'Stage → Closed Lost', 'lost', 'r', '', { rl: 'Reason' }),
       sales: o('Not interested', 'Stage → Closed Lost', 'lost', 'r', '', { rl: 'Reason' }),
       prop: o('Deal lost', 'Stage → Closed Lost', 'lost', 'r', '', { rl: 'Reason' }),
       recy: o('Not interested', 'Stays in Recycle', 'recycleStay', 'nr', '', { def: '2m', rl: 'Reason', req: 'n' }),
@@ -9463,6 +9476,7 @@ class Component extends DCLogic {
     const owner = {
       disc: [o('Discovery call booked', 'Moves to Pipeline · Intro Call Booked', 'bookDisc', 'm', 'DPOB', { req: 'm' }), callback, own(notInt)],
       rebook: [o('Discovery re-booked', 'Back to Intro Call Booked', 'rebooked', 'm', 'DPO', { req: 'm' }), callback, own(notInt)],
+      rebookProp: [o('Proposal call re-booked', 'Back to Proposal Call Booked', 'rebookedProp', 'mr', 'DPO', { req: 'm', rl: 'Who is attending', ph: 'e.g. owner + head of sales' }), callback, own(notInt)],
       sales: [o('Sales call booked', 'Stage → Proposal Call Booked', 'bookSales', 'mr', 'DPO', { req: 'm', rl: 'Who is attending', ph: 'e.g. owner + head of sales' }), callback, own(notInt)],
       prop: [o('Follow-up call booked', 'Stays In Negotiation · call in the diary', 'followBooked', 'mr', 'DPO', { req: 'm', rl: 'What they still need to decide' }), o('Verbal agreement — wants to go ahead', 'Stage → Closed Won', 'won', 'v', 'DPO'), callback, own(notInt)],
       recy: [o('Discovery call booked', 'Moves to Pipeline · Intro Call Booked', 'bookDisc', 'm', 'DPOB', { req: 'm' }), callback, own(notInt)],
@@ -9517,7 +9531,7 @@ class Component extends DCLogic {
           if (group === 'leads') { obj = 'disc'; from = 'Leads' + (lead.response ? ' · ' + lead.response : ''); seg = 'leads'; }
           else if (group === 'recycle') { obj = 'recy'; from = 'Recycle' + (lead.recycleReason ? ' · ' + lead.recycleReason : ''); seg = 'recycle'; }
           else {
-            obj = st === 'Cancelled / Re-book' ? 'rebook' : st === 'Sales Call Being Booked' ? 'sales' : st === 'In Negotiation' ? 'prop' : 'confirm';
+            obj = st === 'Cancelled / Re-book' ? (this._cxBack(lead) === 'Sales Call Booked' ? 'rebookProp' : 'rebook') : st === 'Sales Call Being Booked' ? 'sales' : st === 'In Negotiation' ? 'prop' : 'confirm';
             from = 'Pipeline · ' + Component.stageName(st); seg = 'p:' + st;
           }
           if (lead.nurture) { from = '♥ Nurture · ' + from; seg = 'nurture'; }
@@ -9589,7 +9603,8 @@ class Component extends DCLogic {
           else lead.phoneBad = lead.phone || 'none';
           break;
         case 'bookDisc': lead.pipelineStage = 'Disc Call Booked'; lead.dealStage = 'Disc Call Booked'; setMeeting(); lead.nextContactDate = ''; break;
-        case 'rebooked': case 'bookSales': setMeeting(); if (L.reason) lead.salesAttendees = L.reason; break;
+        case 'rebooked': case 'rebookedProp': lead.attendance = this._leadAttendance(lead).map(x => x.outcome === 'cancelled' ? { ...x, rebooked: true } : x); lead.callOutcome = ''; setMeeting(); if (L.reason) lead.salesAttendees = L.reason; break;
+        case 'bookSales': setMeeting(); if (L.reason) lead.salesAttendees = L.reason; break;
         case 'followBooked': {
           lead.followUpCallDate = L.meeting;
           const d = new Date(meetingDate + 'T00:00'); d.setDate(d.getDate() + 1);
@@ -9598,7 +9613,7 @@ class Component extends DCLogic {
         case 'won': if (L.value) lead.value = Number(L.value) || lead.value; lead.pipelineDate = today; lead.pipelineMonth = today.slice(0, 7); lead.nextStepDate = ''; break;
         case 'lost': lead.closeReason = L.reason || lead.closeReason || ''; lead.nextStepDate = ''; break;
         case 'confirm': lead.nextStepDate = ''; break;
-        case 'toCancelled': lead.nextStepDate = L.next; break;
+        case 'toCancelled': lead.nextStepDate = L.next; lead.callOutcome = 'cancelled'; break;
         case 'toRecycle': lead.recycleReason = L.reason || 'Not interested'; lead.nextContactDate = L.next; lead.recycleDate = today; lead.nextStepDate = ''; lead.touchBase = lead.attempts; break;
         case 'rebookLost':
           lead.calloutClosed = true; lead.nextStepDate = '';
@@ -9609,8 +9624,9 @@ class Component extends DCLogic {
       return { crmData: data, cbLog: null, cbExpanded: null };
     });
     // Stage changes and moves use the existing CRM helpers so their side effects still run.
-    const stageTo = { rebooked: 'Disc Call Booked', bookSales: 'Sales Call Booked', won: 'Closed Won', lost: 'Closed Lost', toCancelled: 'Cancelled / Re-book' }[opt.act];
-    if (stageTo && group === 'pipeline') this.crmUpdateLead(rid, 'pipeline', idx, 'pipelineStage', stageTo);
+    const stageTo = { rebooked: 'Disc Call Booked', rebookedProp: 'Sales Call Booked', bookSales: 'Sales Call Booked', won: 'Closed Won', lost: 'Closed Lost', toCancelled: 'Cancelled / Re-book' }[opt.act];
+    // 1108n: quiet, the date and reason were already picked here, so no second pop-up
+    if (stageTo && group === 'pipeline') this.crmUpdateLead(rid, 'pipeline', idx, 'pipelineStage', stageTo, true);
     if (opt.act === 'bookDisc' && group !== 'pipeline') this.crmMoveLead(rid, group, idx, rid, 'pipeline');
     if (opt.act === 'toRecycle') this.crmMoveLead(rid, group, idx, rid, 'recycle');
     // 1108a: at 17 touch points the Recycle pop-up opens
@@ -9783,7 +9799,7 @@ class Component extends DCLogic {
     const segDefs = [
       ['p:Sales Call Being Booked', 'Pipeline · Booking Proposal Call', 'Book proposal call ASAP', '#5A93C9'],
       ['p:In Negotiation', 'Pipeline · In Negotiation', 'Get back on a call', '#7FB0E0'],
-      ['p:Cancelled / Re-book', 'Pipeline · No-show / Cancelled', 'Re-book intro call', 'var(--s-orange)'],
+      ['p:Cancelled / Re-book', 'Pipeline · No-show / Cancelled', 'Re-book the call', 'var(--s-orange)'],
       ['p:Disc Call Booked', 'Pipeline · Intro Call Booked', 'No call date set', 'var(--s-gold)'],
       ['p:Sales Call Booked', 'Pipeline · Proposal Call Booked', 'No call date set', '#5A93C9'],
       ['leads', 'Leads', 'Book discovery call', 'var(--s-gold)'],
