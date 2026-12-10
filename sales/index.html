@@ -987,6 +987,22 @@ button.ls-nm:hover b{text-decoration:underline;text-underline-offset:3px}
 .mp-nav .mp-pop{left:auto;right:-30px;translate:none;transform-origin:top right;color:var(--s-text);min-width:236px;background:color-mix(in srgb,var(--s-bg) 94%,var(--s-text) 6%);-webkit-backdrop-filter:none;backdrop-filter:none}
 .mp-pop .rv-yr b{display:inline;font-size:13.5px;font-weight:650;line-height:1;color:var(--s-text)}
 .pc-top2{gap:14px}
+/* 1109d: month pill = 1 button like + Add lead: calendar and month on the left, arrows on the right, the whole pill hovers */
+.mp-nav{height:auto;padding:0 4px 0 0;gap:0;border-radius:10px;transition:opacity .15s,transform .4s var(--spring)}
+.mp-nav:hover{opacity:.9}
+.mp-nav .pc-ml.mp-date{height:auto;padding:9px 8px 9px 14px;gap:8px;border-radius:10px}
+.mp-nav .pc-ml.mp-date:hover,.mp-nav .pc-mb:hover{background:transparent}
+.mp-nav .pc-ml.mp-date > .mp-lab b{font-size:13px;font-weight:700}
+.mp-nav .pc-mb{width:22px;height:26px;border-radius:7px;color:color-mix(in srgb,var(--pc-btnt) 60%,transparent)}
+.mp-nav .pc-mb:hover{color:var(--pc-btnt);background:color-mix(in srgb,var(--pc-btnt) 7%,transparent)}
+.mp-nav .pc-mb svg{width:15px;height:15px}
+.mp-nav{position:relative;min-height:35px;box-sizing:border-box;align-items:center}.mp-nav .pc-ml.mp-date{position:static}
+.mp-nav .mp-pop{right:0;top:calc(100% + 8px)}
+.mp-foot{display:flex;align-items:center;gap:6px;margin-top:6px;padding-top:8px;border-top:1px solid var(--g-line)}
+.mp-foot .mp-all{width:auto;flex:1;margin:0;border:0;padding:5px 6px;text-align:left}
+.mp-now{margin-left:auto;padding:5px 11px;border-radius:999px;border:1px solid var(--g-line2);background:var(--g-field);color:var(--s-text2);font-family:inherit;font-size:11.5px;font-weight:600;cursor:pointer}
+.mp-now:hover{background:var(--g-hover);color:var(--s-text)}
+.mp-now.on{background:var(--s-text);color:var(--s-bg);border-color:transparent}
 .mp-k{cursor:pointer}.pc-bar:has(.mp-pop){overflow:visible!important;position:relative;z-index:60}.pc-bar:has(.mp-pop) .pc-mnav{overflow:visible}.mp-pop{top:calc(100% + 10px);left:50%;transform-origin:top center;translate:-50% 0;cursor:default;text-align:left}
 .rv-mg button.now:not(.on){box-shadow:inset 0 0 0 1px var(--g-line2)}
 .mp-all{display:block;width:100%;margin-top:6px;border:0;border-top:1px solid var(--g-line);background:transparent;color:var(--s-muted);font-family:inherit;font-size:12px;font-weight:600;padding:8px 6px 2px;cursor:pointer;border-radius:0}
@@ -1955,7 +1971,6 @@ button.ls-nm:hover b{text-decoration:underline;text-underline-offset:3px}
       <div style="flex: 1;"></div>
       <sc-if value="{{ pipeNotNow }}" hint-placeholder-val="{{ false }}"><button class="pc-today" onClick="{{ pipelineToday }}">{{ pipeTodayLabel }}</button></sc-if>
       <div class="pc-mnav mp-nav">
-        <button class="pc-mb" title="{{ pipePrevTitle }}" onClick="{{ pipelinePrevMonth }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 6-6 6 6 6"></path></svg></button>
         <div class="pc-ml mp-k mp-date" title="{{ pipeMonthLabel }} · {{ pipeRangeLabel }}" onClick="{{ pipeMp.toggle }}">
           <svg class="mp-cal" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="3"></rect><path d="M3.5 10h17M8 3v4M16 3v4"></path></svg><div class="mp-lab"><b>{{ pipeMonthShort }}</b></div>
           <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"></path></svg>
@@ -1963,10 +1978,11 @@ button.ls-nm:hover b{text-decoration:underline;text-underline-offset:3px}
             <div class="rv-pop rv-mp mp-pop" onClick="{{ stopPropagation }}">
               <div class="rv-yr"><button onClick="{{ pipeMp.yrPrev }}">‹</button><b>{{ pipeMp.yr }}</b><button onClick="{{ pipeMp.yrNext }}">›</button></div>
               <div class="rv-mg"><sc-for list="{{ pipeMp.months }}" as="mo" hint-placeholder-count="12"><button class="{{ mo.cls }}" onClick="{{ mo.pick }}">{{ mo.label }}</button></sc-for></div>
-              <button class="mp-all {{ pipeMp.allCls }}" onClick="{{ pipeMp.all }}">All months</button>
+              <div class="mp-foot"><button class="mp-all {{ pipeMp.allCls }}" onClick="{{ pipeMp.all }}">All months</button><button class="mp-now {{ pipeMp.nowCls }}" onClick="{{ pipeMp.now }}">This month</button></div>
             </div>
           </sc-if>
         </div>
+        <button class="pc-mb" title="{{ pipePrevTitle }}" onClick="{{ pipelinePrevMonth }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 6-6 6 6 6"></path></svg></button>
         <button class="pc-mb" title="{{ pipeNextTitle }}" onClick="{{ pipelineNextMonth }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"></path></svg></button>
       </div>
       <button class="pc-add" onClick="{{ ncOpenModal }}">+ Add lead</button>
@@ -2946,7 +2962,6 @@ button.ls-nm:hover b{text-decoration:underline;text-underline-offset:3px}
       <div class="pc-sep" style="height: 24px;"></div>
       <sc-if value="{{ kvNotNow }}" hint-placeholder-val="{{ false }}"><button class="pc-today" onClick="{{ kvToday }}">This month</button></sc-if>
       <div class="pc-mnav mp-nav">
-        <button class="pc-mb" title="Previous month" onClick="{{ kvPrev }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 6-6 6 6 6"></path></svg></button>
         <div class="pc-ml mp-k mp-date" title="{{ kvMonthLabel }} · {{ kvRange }}" onClick="{{ kvMp.toggle }}">
           <svg class="mp-cal" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="3"></rect><path d="M3.5 10h17M8 3v4M16 3v4"></path></svg><div class="mp-lab"><b>{{ kvMonthShort }}</b></div>
           <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"></path></svg>
@@ -2954,9 +2969,11 @@ button.ls-nm:hover b{text-decoration:underline;text-underline-offset:3px}
             <div class="rv-pop rv-mp mp-pop" onClick="{{ stopPropagation }}">
               <div class="rv-yr"><button onClick="{{ kvMp.yrPrev }}">‹</button><b>{{ kvMp.yr }}</b><button onClick="{{ kvMp.yrNext }}">›</button></div>
               <div class="rv-mg"><sc-for list="{{ kvMp.months }}" as="mo" hint-placeholder-count="12"><button class="{{ mo.cls }}" onClick="{{ mo.pick }}">{{ mo.label }}</button></sc-for></div>
+              <div class="mp-foot"><button class="mp-now {{ kvMp.nowCls }}" onClick="{{ kvMp.now }}">This month</button></div>
             </div>
           </sc-if>
         </div>
+        <button class="pc-mb" title="Previous month" onClick="{{ kvPrev }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 6-6 6 6 6"></path></svg></button>
         <button class="pc-mb" title="Next month" onClick="{{ kvNext }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"></path></svg></button>
       </div>
     </div>
@@ -3869,6 +3886,7 @@ class Component extends DCLogic {
       yrPrev: () => ui({ yr: yr - 1 }), yrNext: () => ui({ yr: yr + 1 }),
       months: MS.map((m, i) => { const ym = yr + '-' + String(i + 1).padStart(2, '0'); return { label: m, cls: (ym === cur ? 'on' : '') + (ym === now ? ' now' : ''), pick: () => { U.open = null; pick(ym); } }; }),
       allCls: cur === 'all' ? 'on' : '', all: () => { U.open = null; all && all(); },
+      nowCls: cur === now ? 'on' : '', now: () => { U.open = null; pick(now); },
     };
   }
   // 1108u: Goals & KPIs month = the Pipeline board month
@@ -9054,7 +9072,10 @@ class Component extends DCLogic {
         pipelineDate: N.date, pipelineTime: N.time, pipelineMonth: N.date.slice(0, 7), discDate: N.date, discMonth: N.date.slice(0, 7),
         firstResponseDate: '', firstFollowUpDate: '', closeReason: '', lastContactDate: '', nextContactDate: '', recycleReason: '',
       }];
-      this._pipeNav = true; return { crmData: data, ncModal: null, pipelineMonth: 'all' };
+      // 1109d: keep the month on screen; only move when the call falls in another month (the month that owns its week)
+      const shown = this._pipeNav && st.pipelineMonth && !String(st.pipelineMonth).startsWith('w:') ? st.pipelineMonth : this._pipeCurMonth();
+      const own = N.date ? this._pipeMonthOf(new Date(N.date + 'T12:00:00')) : shown;
+      this._pipeNav = true; return { crmData: data, ncModal: null, pipelineMonth: shown === 'all' || own === shown ? shown : own };
     });
   }
 
