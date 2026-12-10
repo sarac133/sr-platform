@@ -45,6 +45,22 @@
 .pc-ob.ok{background:rgba(76,195,138,0.08);border-color:rgba(76,195,138,0.35)}.pc-ob.ok b{color:var(--s-green)}
 .pc-ob.bad{background:rgba(248,113,113,0.08);border-color:rgba(248,113,113,0.35)}.pc-ob.bad b{color:var(--s-red)}
 .pc-ob.dim b{color:var(--s-muted)}
+/* 1108o: compact outcome banner, 1 line, small text buttons, no icons */
+.pc-out.po2{gap:14px;padding:10px 12px 10px 16px;border-radius:14px;flex-wrap:nowrap}
+.po2 .po-tx{min-width:0;flex:1 1 auto}
+.po2 .po-k{display:flex;align-items:center;gap:6px;font-size:11px;font-weight:600;color:var(--s-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.po2 .po-k .po-sep{color:var(--s-faint)}
+.po2 .po-dot{width:6px;height:6px;border-radius:50%;background:var(--s-gold);flex:none}
+.po2 .n{font-size:14px;margin-top:2px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.po2 .n:hover{text-decoration:underline;text-underline-offset:3px}
+.po2 .po-auto{font-size:11px;color:var(--s-faint);white-space:nowrap;flex:none}
+.po2 .pc-obtns{gap:6px;flex-wrap:nowrap;flex:none;margin-left:0}
+.po2 .pc-ob{display:inline-flex;align-items:center;height:30px;padding:0 12px;border-radius:9px;font-size:12px;font-weight:600;color:var(--s-text);white-space:nowrap;transition:background .15s,border-color .15s}
+.po2 .pc-ob:hover{background:var(--pc-line)}
+.po2 .pc-ob.ok{color:var(--s-green)}.po2 .pc-ob.ok:hover{background:rgba(76,195,138,0.16)}
+.po2 .pc-ob.bad{color:var(--s-red)}.po2 .pc-ob.bad:hover{background:rgba(248,113,113,0.16)}
+.po2 .pc-ob.dim{color:var(--s-muted);background:transparent;border-color:transparent}.po2 .pc-ob.dim:hover{color:var(--s-text);background:var(--pc-field)}
+@media (max-width:1100px){.pc-out.po2{flex-wrap:wrap}.po2 .po-tx{flex-basis:100%}.po2 .po-auto{flex:1 1 auto}}
 .pc-card.nf{opacity:.82}.pc-card.nf:hover{opacity:1}
 .pc-board{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(232px,1fr);gap:12px;overflow-x:auto;padding-bottom:8px;min-height:400px;align-items:start}
 .pc-col{background:var(--pc-col);border:1px solid var(--pc-line2);border-radius:16px;padding:12px 10px 10px;display:flex;flex-direction:column;gap:10px;min-height:120px}
@@ -1816,18 +1832,17 @@ button.ls-nm:hover b{text-decoration:underline;text-underline-offset:3px}
     </sc-if>
     <sc-if value="{{ poShow }}" hint-placeholder-val="{{ false }}">
       <sc-for list="{{ poRows }}" as="r" hint-placeholder-count="1">
-        <div class="pc-out">
-          <div style="min-width: 0; flex: 1 1 280px;">
-            <div class="k">Call outcome needed</div>
-            <div class="n" onClick="{{ r.open }}" style="cursor: pointer;">{{ r.nameLine }}</div>
-            <div class="s">{{ r.typeLong }} · {{ r.when }}. {{ r.autoLong }}</div>
+        <div class="pc-out po2">
+          <div class="po-tx">
+            <div class="po-k"><span class="po-dot"></span>Outcome needed<span class="po-sep">·</span>{{ r.kick }}</div>
+            <div class="n" onClick="{{ r.open }}">{{ r.nameLine }}</div>
           </div>
+          <div class="po-auto">{{ r.autoShort }}</div>
           <div class="pc-obtns">
-            <button class="pc-ob ok" onClick="{{ r.held }}"><b>✓ Call happened</b><span>{{ r.heldSub }}</span></button>
-            <button class="pc-ob bad" onClick="{{ r.noShow }}"><b>✕ They didn't show</b><span>Moves to No-show</span></button>
-            <button class="pc-ob" onClick="{{ r.cancel }}"><b style="color: var(--s-text);">They cancelled</b><span>Moves to Cancelled</span></button>
-            <button class="pc-ob" onClick="{{ r.resched }}"><b style="color: var(--s-text);">📅 New time agreed</b><span>Stays here, new date</span></button>
-            <button class="pc-ob dim" onClick="{{ r.notFit }}"><b>Not a fit</b><span>Moves to Not a fit list</span></button>
+            <button class="pc-ob ok" onClick="{{ r.held }}">Call happened</button>
+            <button class="pc-ob bad" onClick="{{ r.noShow }}">No-show</button>
+            <button class="pc-ob" onClick="{{ r.cancel }}">Cancelled</button>
+            <button class="pc-ob dim" onClick="{{ r.notFit }}">Not a fit</button>
           </div>
         </div>
       </sc-for>
@@ -4637,6 +4652,27 @@ class Component extends DCLogic {
     });
   }
 
+  // 1108o: after "Call happened": the date of the next call. Intro held -> Proposal Call Booked on that date;
+  // proposal held -> stays In Negotiation with the follow-up call in the diary. Skipped -> Call Out Box next work day.
+  _bookNext(P, skip) {
+    const today = this._todayIso();
+    this.setState(s => {
+      const data = JSON.parse(JSON.stringify(s.crmData || {}));
+      const l = (data[P.rid]?.pipeline || []).find(x => x.id === P.leadId);
+      if (!l) return {};
+      if (skip) { if (!l.nextStepDate) l.nextStepDate = this._nextWorkDay(today); return { crmData: data }; }
+      if (P.next === 'prop') {
+        Object.assign(l, { pipelineStage: 'Sales Call Booked', dealStage: 'Sales Call Booked', pipelineDate: P.date, pipelineTime: P.time || '', pipelineMonth: P.date.slice(0, 7), callOutcome: '', nextStepDate: '', stageSince: today });
+        if (!l.salesBookedOn) l.salesBookedOn = today;
+        delete l.limitSnoozeUntil;
+      } else {
+        l.followUpCallDate = P.date + (P.time ? 'T' + P.time : '');
+        const d = new Date(P.date + 'T00:00'); d.setDate(d.getDate() + 1); l.nextStepDate = this._cbIso(d);
+      }
+      return { crmData: data };
+    });
+  }
+
   _setCallDate(rid, leadId, date, time) {
     this.setState(s => {
       const data = JSON.parse(JSON.stringify(s.crmData || {}));
@@ -5185,10 +5221,13 @@ class Component extends DCLogic {
         autoLong: 'If you do nothing, the card moves to No-show on ' + fmt(x.deadline) + ', 18:00.',
         heldSub: x.st === 'Sales Call Booked' ? 'Moves to In Negotiation' : 'Moves to Booking Proposal Call',
         open: () => this.setState({ pipelineMenu: x.rid + ':' + (s.crmData?.[x.rid]?.pipeline || []).indexOf(l), pcEdit: null, pcTab: 'activity' }),
-        held: () => this._setCallOutcome(x.rid, l.id, 'held'),
+        kick: (x.st === 'Sales Call Booked' ? 'Proposal call' : 'Intro call') + ', ' + fmt(x.d) + (x.t ? ', ' + x.t : ''),
+        autoShort: 'Auto No-show ' + (x.deadline === today ? 'today' : x.deadline === tm ? 'tomorrow' : fmt(x.deadline)) + ', 18:00',
+        /* 1108o: call happened asks when the next call is; cancelled asks for the new time */
+        held: () => { const disc = x.st !== 'Sales Call Booked'; this._setCallOutcome(x.rid, l.id, 'held'); this.setState({ datePrompt: { rid: x.rid, leadId: l.id, stage: disc ? 'Sales Call Booked' : 'In Negotiation', name: l.name || '', date: '', time: '', next: disc ? 'prop' : 'follow' } }); },
         isDisc: x.st !== 'Sales Call Booked', notFit: () => this._notFit(x.rid, l.id),
         noShow: () => this._setCallOutcome(x.rid, l.id, 'noShow'),
-        cancel: () => this._setCallOutcome(x.rid, l.id, 'cancelled'),
+        cancel: () => { this._setCallOutcome(x.rid, l.id, 'cancelled'); this.setState({ datePrompt: { rid: x.rid, leadId: l.id, stage: x.st, name: l.name || '', date: '', time: '', rebook: true, cx: true } }); },
         resched: () => this.setState({ datePrompt: { rid: x.rid, leadId: l.id, stage: x.st, name: l.name || '', date: '', time: '', resched: true } }),
       };
     });
@@ -5279,16 +5318,16 @@ class Component extends DCLogic {
           rcCancel: () => this.setState({ rcPrompt: null }),
         };
       })(),
-      dpTitle: P ? (P.resched || P.rebook ? 'New date for the ' : 'When is the ') + (P.stage === 'Sales Call Booked' ? 'proposal call?' : 'intro call?') : '',
-      dpSub: P ? P.name + (P.rebook ? ' · moves back to ' + Component.stageName(P.stage) : P.resched ? ' · rescheduled, not a no-show' : ' · moving to ' + Component.stageName(P.stage)) : '',
+      dpTitle: P && P.next ? (P.next === 'prop' ? 'When is the proposal call?' : 'When is the next call?') : P && P.cx ? 'New time for the ' + (P.stage === 'Sales Call Booked' ? 'proposal call?' : 'intro call?') : P ? (P.resched || P.rebook ? 'New date for the ' : 'When is the ') + (P.stage === 'Sales Call Booked' ? 'proposal call?' : 'intro call?') : '',
+      dpSub: P && P.next ? P.name + (P.next === 'prop' ? ' · intro call held, moves to Proposal Call Booked' : ' · proposal call held, now In Negotiation') : P && P.cx ? P.name + ' · cancelled. No new time yet? It stays in Cancelled and shows in the Call Out Box.' : P ? P.name + (P.rebook ? ' · moves back to ' + Component.stageName(P.stage) : P.resched ? ' · rescheduled, not a no-show' : ' · moving to ' + Component.stageName(P.stage)) : '',
       dpTz: 'Times are in your local time · ' + this._tzLabel(),
       dpDate: P ? P.date || '' : '', dpTime: P ? P.time || '' : '',
       onDpDate: (e) => setP({ date: e.target.value }), onDpTime: (e) => setP({ time: e.target.value }),
       dpChips: chips.map(([label, d]) => ({ label, sub: fmt(d), bg: P && P.date === d ? 'rgba(90,147,201,0.14)' : 'transparent', border: P && P.date === d ? '#5A93C9' : 'var(--s-border)', pick: () => setP({ date: d }) })),
       dpSaveOpacity: P && P.date ? 1 : 0.4,
-      dpSave: () => { if (!P || !P.date) return; if (P.rebook) this._rebookLead(P.rid, P.leadId, P.date, P.time); else if (P.resched) this._setCallOutcome(P.rid, P.leadId, 'rescheduled', P.date, P.time); else this._setCallDate(P.rid, P.leadId, P.date, P.time); this.setState({ datePrompt: null }); },
-      dpLater: () => this.setState({ datePrompt: null }),
-      dpLaterLabel: P && P.resched ? 'Cancel' : 'Set later',
+      dpSave: () => { if (!P || !P.date) return; if (P.next) this._bookNext(P); else if (P.rebook) this._rebookLead(P.rid, P.leadId, P.date, P.time); else if (P.resched) this._setCallOutcome(P.rid, P.leadId, 'rescheduled', P.date, P.time); else this._setCallDate(P.rid, P.leadId, P.date, P.time); this.setState({ datePrompt: null }); },
+      dpLater: () => { if (P && P.next) this._bookNext(P, true); this.setState({ datePrompt: null }); },
+      dpLaterLabel: P && P.next ? (P.next === 'prop' ? 'Not booked yet' : 'No call set yet') : P && P.cx ? 'No new time yet' : P && P.resched ? 'Cancel' : 'Set later',
       stopProp: (e) => e.stopPropagation(),
     };
   }
