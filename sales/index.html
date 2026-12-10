@@ -3931,7 +3931,8 @@ class Component extends DCLogic {
             // 1108y: calm bars. Colour only on the number: green on target, amber when close (85%+ of the KPI), red when far off
             resColor: res === null || blank ? 'var(--s-faint)' : good ? 'var(--s-green)' : res >= kpi * 0.85 ? 'var(--s-gold)' : 'var(--s-red)',
             barW: res === null || blank ? '0%' : Math.min(100, res / scale * 100).toFixed(1) + '%',
-            barColor: good ? 'color-mix(in srgb, var(--s-text) 62%, transparent)' : 'color-mix(in srgb, var(--s-text) 30%, transparent)', hasTick: kpi > 0,
+            // 1108z: the bar takes the same colour as the number (green, amber, red), a little softer
+            barColor: res === null || blank ? 'transparent' : 'color-mix(in srgb, ' + (good ? 'var(--s-green)' : res >= kpi * 0.85 ? 'var(--s-gold)' : 'var(--s-red)') + ' 72%, transparent)', hasTick: kpi > 0,
             kpi, step, dec: () => setK(kpi - step), inc: () => setK(kpi + step), onKpi: (e) => setK(Number(e.target.value) || 0),
             editing, notEditing: !editing, editVal: has ? (inv ? Math.round((100 - Number(ov[id])) * 10) / 10 : ov[id]) : '',
             onEdit: (e) => { this._setOverride(ovKey, id, e.target.value === '' ? '' : inv ? Math.round((100 - Number(e.target.value)) * 10) / 10 : Number(e.target.value)); this.setState({ kgEdit: null }); },
