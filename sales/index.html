@@ -934,6 +934,19 @@ button.ls-nm:hover b{text-decoration:underline;text-underline-offset:3px}
 .rv-cyc2{padding:8px 0 6px;display:flex;flex-direction:column;gap:6px}
 .rv-cyh{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12.5px;color:var(--s-text)}
 .rv-cyc2 > em{font-style:normal;font-size:11px;color:var(--s-muted)}
+/* 1108t: KPIs bar buttons and the Sales cycle / Lost leads pop-up */
+.kg-tb{display:inline-flex;align-items:center;gap:7px;height:34px;padding:0 13px 0 11px;border-radius:12px;border:1px solid var(--g-line2);background:var(--g-field);color:var(--s-text2);font-family:inherit;font-size:12.5px;font-weight:600;cursor:pointer;white-space:nowrap;transition:background-color .15s var(--ease),color .15s var(--ease),transform .4s var(--spring)}
+.kg-tb:hover{background:var(--g-hover);color:var(--s-text)}
+.kg-tb:active{transform:scale(.95);transition-duration:.08s}
+.kg-tb .po-i{flex:none;opacity:.85}.kg-tb .po-i .s{opacity:.16}
+.kg-tb b{font-size:11px;font-weight:700;min-width:18px;padding:1px 6px;border-radius:999px;background:color-mix(in srgb,var(--s-red) 16%,transparent);color:var(--s-red);text-align:center}
+.kgp-modal{width:760px;overflow:hidden;max-width:calc(100vw - 32px)}
+.kgp-seg button{background:transparent;color:var(--s-muted);white-space:nowrap;font-weight:600}
+.kgp-seg button.on{background:var(--pc-btn);color:var(--pc-btnt)}
+.kgp-body{margin:14px -18px -16px;max-height:min(62vh,560px);overflow:auto}
+.kgp-body .kcy-row,.kgp-body .kl-row{padding-left:18px;padding-right:18px}
+.kgp-body .kcy-row:first-child,.kgp-body .kl-row:first-child{border-top:1px solid var(--pc-line2)}
+.kgp-body .kcy-note{padding-left:18px;padding-right:18px}
 .kcy-tg{display:inline-flex;align-items:center;gap:4px}
 .kcy-tg > i{font-style:normal;min-width:22px;text-align:center;color:var(--s-text)}
 .kcy-tg > button{width:20px;height:20px;border-radius:50%;border:0;background:var(--g-field);box-shadow:inset 0 0 0 1px var(--g-line);color:var(--s-muted);font-size:12px;line-height:1;cursor:pointer;padding:0}
@@ -2865,6 +2878,8 @@ button.ls-nm:hover b{text-decoration:underline;text-underline-offset:3px}
       <div class="kg-st"><span>Closed</span><b>{{ kvClosed }}</b></div>
       <div class="kg-st"><span>Calls ahead</span><b>{{ kvAhead }}</b></div>
       <div style="flex: 1;"></div>
+      <button class="kg-tb" onClick="{{ kgOpenCycle }}" title="Sales cycle: targets and real days per step"><svg class="po-i" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle class="s" cx="12" cy="12" r="8.5" fill="currentColor" stroke="none"></circle><circle cx="12" cy="12" r="8.5"></circle><path d="M12 7.5V12l3 2"></path></svg>Sales cycle</button>
+      <button class="kg-tb" onClick="{{ kgOpenLost }}" title="Where leads were lost since the start date"><svg class="po-i" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path class="s" d="M4 5h16l-6 7.5V19l-4-2v-4.5Z" fill="currentColor" stroke="none"></path><path d="M4 5h16l-6 7.5V19l-4-2v-4.5Z"></path></svg>Lost leads<sc-if value="{{ klAny }}" hint-placeholder-val="{{ true }}"><b>{{ klTotal }}</b></sc-if></button>
       <div class="kg-since"><span>Since</span><input type="date" value="{{ kvSince }}" onChange="{{ onKvSince }}"></div>
     </div>
     <div class="kg-grid">
@@ -2899,18 +2914,27 @@ button.ls-nm:hover b{text-decoration:underline;text-underline-offset:3px}
         </div>
       </sc-for>
     </div>
-    <!-- SALES CYCLE (1107w) -->
-    <div class="kg-card">
-      <div class="kg-head"><span class="pc-dot" style="background: var(--s-blue); width: 7px; height: 7px;"></span><span class="kg-name">Sales cycle</span><span class="kg-sum">Median work days · last 90 days</span></div>
+    <!-- 1108t: Sales cycle and Where leads were lost open as a pop-up from the KPIs bar -->
+    <sc-if value="{{ kgPopOpen }}" hint-placeholder-val="{{ false }}">
+      <div class="pc-ov" onClick="{{ kgPopClose }}" style="z-index: 2900;">
+        <div class="pc-modal pc-compact kgp-modal" onClick="{{ stopPropagation }}">
+          <div class="pc-mh">
+            <div class="pc-seg kgp-seg"><sc-for list="{{ kgPopTabs }}" as="o" hint-placeholder-count="2"><button class="{{ o.cls }}" onClick="{{ o.pick }}">{{ o.label }}</button></sc-for></div>
+            <span class="ls-chip">{{ kgPopSub }}</span>
+            <div style="flex: 1;"></div>
+            <button class="pc-ib" title="Close" onClick="{{ kgPopClose }}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6 6 18"></path></svg></button>
+          </div>
+          <sc-if value="{{ kgPopCycle }}" hint-placeholder-val="{{ true }}">
+          <div class="kgp-body">
       <div class="kcy-row kg-th"><span>Step</span><span>Target</span><span>Cold calls</span><span>Email</span></div>
       <sc-for list="{{ kcyRows }}" as="r" hint-placeholder-count="4">
         <div class="{{ r.cls }}"><span class="kg-t">{{ r.label }}</span><span class="kcy-tg"><sc-if value="{{ r.tEdit }}" hint-placeholder-val="{{ false }}"><button onClick="{{ r.tDec }}">−</button></sc-if><i>{{ r.target }}</i><sc-if value="{{ r.tEdit }}" hint-placeholder-val="{{ false }}"><button onClick="{{ r.tInc }}">+</button></sc-if></span><b class="{{ r.cCls }}">{{ r.cold }}<em>{{ r.coldN }}</em></b><b class="{{ r.eCls }}">{{ r.email }}<em>{{ r.emailN }}</em></b></div>
       </sc-for>
       <div class="kcy-note">Dates fill in by themselves from the first call, intro, proposal call and Closed Won. Use − and + to set your targets; the Revenue forecast uses them.</div>
-    </div>
-    <!-- WHERE LEADS WERE LOST (1105p) -->
-    <div class="kg-card">
-      <div class="kg-head"><span class="pc-dot" style="background: var(--s-red); width: 7px; height: 7px;"></span><span class="kg-name">Where leads were lost</span><span class="kg-sum">{{ klTotal }} since {{ kvSinceLabel }}</span></div>
+          </div>
+          </sc-if>
+          <sc-if value="{{ kgPopLost }}" hint-placeholder-val="{{ false }}">
+          <div class="kgp-body">
       <div class="kl-row kg-th"><span>Stage</span><span></span><span>Closed Lost</span><span>Recycle</span><span>Not a fit</span><span>Total</span></div>
       <sc-for list="{{ klRows }}" as="r" hint-placeholder-count="4">
         <div class="kl-row">
@@ -2921,8 +2945,11 @@ button.ls-nm:hover b{text-decoration:underline;text-underline-offset:3px}
       </sc-for>
       <sc-if value="{{ klEmpty }}" hint-placeholder-val="{{ false }}"><div style="padding: 18px; font-size: 12px; color: var(--s-faint); border-top: 1px solid var(--pc-line2);">No leads lost in this period.</div></sc-if>
       <div class="kl-row kl-tot"><span>Total</span><span></span><span>{{ klTotLost }}</span><span>{{ klTotRecycle }}</span><span>{{ klTotNotFit }}</span><b>{{ klTotal }}</b></div>
-    </div>
-
+          </div>
+          </sc-if>
+        </div>
+      </div>
+    </sc-if>
   </div>
 </sc-if>
 
@@ -3700,9 +3727,9 @@ class Component extends DCLogic {
     const ov = (s.kpiOverrides || {})[ovKey] || {};
     const wd = this._workDays(key), wks = wd / 5;
     const tail = [
-      ['ins', 'Intro no-show rate', 'of booked intro calls', 'introNoShow', 'introDue', true],
+      ['ins', 'Intro show-up rate', 'of booked intro calls', 'introNoShow', 'introDue', true],
       ['i2p', 'Intro to proposal call', 'of intro calls held', 'propBooked', 'introHeld', false],
-      ['pns', 'Proposal no-show rate', 'of booked proposal calls', 'propNoShow', 'propDue', true],
+      ['pns', 'Proposal show-up rate', 'of booked proposal calls', 'propNoShow', 'propDue', true],
       ['pclose', 'Clients closed', 'of proposal calls held', 'won', 'propHeld', false],
     ];
     const DEF = {
@@ -3731,16 +3758,17 @@ class Component extends DCLogic {
         onVol: (e) => this._setPlan(key, ch + '.vol', Number(e.target.value) || 0),
         pers: [['day', 'day'], ['week', 'week']].map(([v, label]) => ({ label, ...segOn(p.per === v), pick: () => this._setPlan(key, ch + '.per', v) })),
         rows: D.rows.map(([k, label, sub, num, den, inv], ri) => {
-          const id = ch + '.' + k, kpi = kpiOf(p, k);
-          const n = F[num] || 0, d = F[den] || 0;
+          // 1108t: no-show rows show the show-up rate (100 - saved no-show value); saved values are unchanged
+          const id = ch + '.' + k, sk = kpiOf(p, k), kpi = inv ? Math.round((100 - sk) * 10) / 10 : sk;
+          const nRaw = F[num] || 0, d = F[den] || 0, n = inv ? Math.max(0, d - nRaw) : nRaw;
           const auto = d > 0 ? n / d * 100 : null;
-          const has = ov[id] !== undefined && ov[id] !== null;
-          const res = has ? Number(ov[id]) : auto;
-          const good = res === null ? null : inv ? res <= kpi : res >= kpi;
+          const has = ov[id] !== undefined && ov[id] !== null && ov[id] !== '';
+          const res = has ? (inv ? 100 - Number(ov[id]) : Number(ov[id])) : auto;
+          const good = res === null ? null : res >= kpi;
           if (good !== null) { measured++; if (good) onTarget++; }
           const scale = kpi > 0 ? kpi / 0.8 : 100;
           const step = kpi < 10 ? 0.5 : 1;
-          const setK = (v) => this._setPlan(key, id, Math.max(0, Math.min(100, Math.round(v * 10) / 10)));
+          const setK = (v) => { const c = Math.max(0, Math.min(100, Math.round(v * 10) / 10)); this._setPlan(key, id, inv ? Math.round((100 - c) * 10) / 10 : c); };
           const editing = s.kgEdit === id;
           const extra = k === 'ins' && F.introUpcoming ? ' · ' + F.introUpcoming + ' upcoming' : k === 'pns' && F.propUpcoming ? ' · ' + F.propUpcoming + ' upcoming' : '';
           return {
@@ -3753,8 +3781,8 @@ class Component extends DCLogic {
             barW: res === null ? '0%' : Math.min(100, res / scale * 100).toFixed(1) + '%',
             barColor: good ? 'var(--s-green)' : '#E0707A', hasTick: kpi > 0,
             kpi, step, dec: () => setK(kpi - step), inc: () => setK(kpi + step), onKpi: (e) => setK(Number(e.target.value) || 0),
-            editing, notEditing: !editing, editVal: has ? ov[id] : '',
-            onEdit: (e) => { this._setOverride(ovKey, id, e.target.value === '' ? '' : Number(e.target.value)); this.setState({ kgEdit: null }); },
+            editing, notEditing: !editing, editVal: has ? (inv ? Math.round((100 - Number(ov[id])) * 10) / 10 : ov[id]) : '',
+            onEdit: (e) => { this._setOverride(ovKey, id, e.target.value === '' ? '' : inv ? Math.round((100 - Number(e.target.value)) * 10) / 10 : Number(e.target.value)); this.setState({ kgEdit: null }); },
             toggleEdit: () => this.setState(st => ({ kgEdit: st.kgEdit === id ? null : id })),
             penColor: has ? 'var(--s-gold)' : 'var(--s-faint)', penTip: has ? 'Typed over. Click and clear the box to go back to auto.' : 'Type over the result',
           };
@@ -3771,8 +3799,14 @@ class Component extends DCLogic {
       const d = (l.pipelineDate || '').slice(0, 10);
       if ((st === 'Disc Call Booked' || st === 'Sales Call Booked') && d && d >= today) ahead++;
     }));
+    const kgPop = s.kgPop || null, kgPick = (v) => () => this.setState({ kgPop: v });
+    const lostB = this._lostBreakdown(s, start, end);
     return {
-      ...this._lostBreakdown(s, start, end),
+      ...lostB,
+      klAny: (Number(lostB.klTotal) || 0) > 0, kgPopOpen: !!kgPop, kgPopCycle: kgPop === 'cycle', kgPopLost: kgPop === 'lost',
+      kgOpenCycle: kgPick('cycle'), kgOpenLost: kgPick('lost'), kgPopClose: kgPick(null),
+      kgPopTabs: [['cycle', 'Sales cycle'], ['lost', 'Where leads were lost']].map(([v, label]) => ({ label, cls: kgPop === v ? 'on' : '', pick: kgPick(v) })),
+      kgPopSub: kgPop === 'lost' ? lostB.klTotal + ' since ' + new Date(start + 'T12:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : 'Median work days · last 90 days',
       kcyRows: (() => {
         const C = this._cycleStats(s, 'cold'), E = this._cycleStats(s, 'email');
         const f = (x) => x.med === null ? '–' : (Math.round(x.med * 10) / 10) + 'd', cl = (x) => x.med !== null && x.med > x.target ? 'slow' : '';
@@ -7268,7 +7302,7 @@ class Component extends DCLogic {
       delete toSave.crmFilterVia;
       delete toSave.eiBook;
       delete toSave.datePrompt;
-      delete toSave.rcPrompt; delete toSave.wonPrompt; delete toSave.pcEdit; delete toSave.pcCopied; delete toSave.pcTab; delete toSave.kpiRange; delete toSave.pipeAnim; delete toSave.kpiSince; delete toSave.kgEdit; delete toSave.ccEdit;
+      delete toSave.rcPrompt; delete toSave.wonPrompt; delete toSave.pcEdit; delete toSave.pcCopied; delete toSave.pcTab; delete toSave.kpiRange; delete toSave.pipeAnim; delete toSave.kpiSince; delete toSave.kgEdit; delete toSave.kgPop; delete toSave.ccEdit;
       delete toSave.ncModal;
       delete toSave.sqPop;
       delete toSave.revPrompt;
@@ -8126,7 +8160,7 @@ class Component extends DCLogic {
       ...(() => {
         const P = s.cxPrompt;
         const setP = (p) => this.setState(st => ({ cxPrompt: { ...(st.cxPrompt || {}), ...p } }));
-        const opts = [['noShow', 'No-show', 'Didn\'t turn up. Counts towards the no-show rate.', 'var(--s-red)'], ['cancelled', 'Cancelled', 'Told us beforehand. Not counted as a no-show.', 'var(--s-orange)']];
+        const opts = [['noShow', 'No-show', 'Didn\'t turn up. Lowers the show-up rate.', 'var(--s-red)'], ['cancelled', 'Cancelled', 'Told us beforehand. Not counted as a no-show.', 'var(--s-orange)']];
         return {
           cxOpen: !!P, cxName: P ? P.name || 'this contact' : '',
           cxSub: P ? (P.stage === 'sales' ? 'Proposal call' : 'Intro call') + ' moved to No-show / Cancelled.' : '',
