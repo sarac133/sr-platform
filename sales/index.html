@@ -500,9 +500,9 @@ html.embed{background:transparent!important}
 .kg-th{padding:8px 18px;font-size:10px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--s-faint)}
 .kg-t{font-size:13px;font-weight:700;color:var(--s-text)}
 .kg-s{font-size:11px;color:var(--s-faint);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.kg-track{position:relative;height:4px;border-radius:2px;background:var(--pc-line)}
-.kg-track i{position:absolute;left:0;top:0;bottom:0;border-radius:2px;transition:width .3s}
-.kg-track b{position:absolute;left:80%;top:-5px;width:2px;height:14px;border-radius:1px;background:var(--s-text)}
+.kg-track{position:relative;height:6px;border-radius:99px;background:color-mix(in srgb,var(--s-text) 8%,transparent)}
+.kg-track i{position:absolute;left:0;top:0;bottom:0;border-radius:99px;transition:width .5s var(--spring),background-color .3s}
+.kg-track b{position:absolute;left:80%;top:-4px;width:2px;height:14px;margin-left:-1px;border-radius:2px;background:var(--s-text);box-shadow:0 0 0 2px var(--s-card,#1c1c1e)}
 .kg-res{text-align:right;font-size:14px;font-weight:700}
 .kg-res input{width:60px;background:var(--pc-field);border:1px solid var(--s-gold);border-radius:7px;color:var(--s-text);font-family:inherit;font-size:12px;padding:4px 6px;text-align:right}
 .kg-step{display:flex;align-items:center;border:1px solid var(--pc-line);border-radius:10px;background:var(--pc-field);height:32px;overflow:hidden}
@@ -3928,9 +3928,10 @@ class Component extends DCLogic {
             label, sub: sub + ' · ' + (d > 0 ? n + ' of ' + d : 'no data yet') + extra,
             tip: label + ': ' + n + ' of ' + d + (has ? ' (typed over, auto ' + this._fmtP(auto) + ')' : ''),
             result: blank ? '—' : this._fmtP(res) + (has ? ' ✎' : ''),
-            resColor: res === null || blank ? 'var(--s-faint)' : good ? 'var(--s-green)' : 'var(--s-red)',
+            // 1108y: calm bars. Colour only on the number: green on target, amber when close (85%+ of the KPI), red when far off
+            resColor: res === null || blank ? 'var(--s-faint)' : good ? 'var(--s-green)' : res >= kpi * 0.85 ? 'var(--s-gold)' : 'var(--s-red)',
             barW: res === null || blank ? '0%' : Math.min(100, res / scale * 100).toFixed(1) + '%',
-            barColor: good ? 'var(--s-green)' : '#E0707A', hasTick: kpi > 0,
+            barColor: good ? 'color-mix(in srgb, var(--s-text) 62%, transparent)' : 'color-mix(in srgb, var(--s-text) 30%, transparent)', hasTick: kpi > 0,
             kpi, step, dec: () => setK(kpi - step), inc: () => setK(kpi + step), onKpi: (e) => setK(Number(e.target.value) || 0),
             editing, notEditing: !editing, editVal: has ? (inv ? Math.round((100 - Number(ov[id])) * 10) / 10 : ov[id]) : '',
             onEdit: (e) => { this._setOverride(ovKey, id, e.target.value === '' ? '' : inv ? Math.round((100 - Number(e.target.value)) * 10) / 10 : Number(e.target.value)); this.setState({ kgEdit: null }); },
