@@ -164,6 +164,7 @@ If saving fails again, ask Matt for the chip text and the browser console error 
 - 1108x: the month button on Pipeline and Goals & KPIs is a white "Date" button (`.mp-date`, `--pc-btn` fill like + Add lead): calendar icon, Date, then the month in grey; the week range shows on hover. Arrows are small round glass buttons.
 - 1108y: Goals & KPIs Progress to KPI redesign (option A, calm bar): 6px round grey track, fill is neutral (text colour 30%, 62% when on target), white KPI tick; colour only on the result number: green on target, amber when at 85%+ of the KPI, red when further off.
 - 1108z: KPI bars keep colour again: the fill takes the result's colour (green on target, amber at 85%+ of the KPI, red further off) at 72% strength on the calm 6px track.
+- 1109a: Goals & KPIs bar: Closed and Calls ahead removed from the screen (`kvClosed`/`kvAhead` still built), Goal and KPIs bring in 1 compact pill (`.kg-mini`). Month switch on Pipeline and Goals & KPIs is 1 white pill with the arrows inside (`.mp-nav` uses `--pc-btn`): calendar icon and the month name only (`_mShort`: "December", year added when it is not this year, e.g. "Jan 2027"; Pipeline shows "All months"); "Date" label and dropdown chevron gone.
 - Folders `sales-dashboard` and `seo-platform` were removed and merged here. `seo-platform` can be restored with `git clone https://github.com/sarac133/seo-platform.git`. The old standalone sales-dashboard was never in git; this repo's `sales/` is the newer version.
 
 ## Testing notes

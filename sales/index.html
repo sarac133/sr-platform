@@ -971,6 +971,16 @@ button.ls-nm:hover b{text-decoration:underline;text-underline-offset:3px}
 .mp-nav .pc-ml.mp-date span{color:color-mix(in srgb,var(--pc-btnt) 55%,transparent);font-size:12px;font-weight:500}
 .mp-nav .pc-ml.mp-date > svg{opacity:1;color:var(--pc-btnt)}
 .mp-nav .pc-ml.mp-date > svg:not(.mp-cal){opacity:.55}
+/* 1109a: KPIs bar stats as 1 compact pill; month switch is 1 white pill with the arrows inside */
+.kg-mini{display:inline-flex;align-items:center;gap:10px;height:30px;padding:0 12px;border-radius:10px;background:var(--g-field);box-shadow:inset 0 0 0 1px var(--g-line);font-size:12px;color:var(--s-muted);white-space:nowrap}
+.kg-mini b{font-size:13px;font-weight:700;color:var(--s-text);margin:0 1px}
+.kg-mini i{width:1px;height:14px;background:var(--g-line2)}
+.mp-nav{height:34px;padding:0 2px;gap:0;border-radius:12px;background:var(--pc-btn)}
+.mp-nav .pc-mb{width:26px;height:28px;border-radius:9px;background:transparent;box-shadow:none;color:color-mix(in srgb,var(--pc-btnt) 55%,transparent)}
+.mp-nav .pc-mb:hover{background:color-mix(in srgb,var(--pc-btnt) 8%,transparent);color:var(--pc-btnt)}
+.mp-nav .pc-ml.mp-date{height:28px;padding:0 6px;gap:7px;border-radius:9px;background:transparent}
+.mp-nav .pc-ml.mp-date:hover{background:color-mix(in srgb,var(--pc-btnt) 8%,transparent);filter:none}
+.mp-nav .pc-ml.mp-date > svg:not(.mp-cal){display:none}
 .mp-k{cursor:pointer}.pc-bar:has(.mp-pop){overflow:visible!important;position:relative;z-index:60}.pc-bar:has(.mp-pop) .pc-mnav{overflow:visible}.mp-pop{top:calc(100% + 10px);left:50%;transform-origin:top center;translate:-50% 0;cursor:default;text-align:left}
 .rv-mg button.now:not(.on){box-shadow:inset 0 0 0 1px var(--g-line2)}
 .mp-all{display:block;width:100%;margin-top:6px;border:0;border-top:1px solid var(--g-line);background:transparent;color:var(--s-muted);font-family:inherit;font-size:12px;font-weight:600;padding:8px 6px 2px;cursor:pointer;border-radius:0}
@@ -1934,7 +1944,7 @@ button.ls-nm:hover b{text-decoration:underline;text-underline-offset:3px}
       <div class="pc-mnav mp-nav">
         <button class="pc-mb" title="{{ pipePrevTitle }}" onClick="{{ pipelinePrevMonth }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 6-6 6 6 6"></path></svg></button>
         <div class="pc-ml mp-k mp-date" title="{{ pipeMonthLabel }} · {{ pipeRangeLabel }}" onClick="{{ pipeMp.toggle }}">
-          <svg class="mp-cal" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="3"></rect><path d="M3.5 10h17M8 3v4M16 3v4"></path></svg><div><b>Date</b><span>{{ pipeMonthLabel }}</span></div>
+          <svg class="mp-cal" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="3"></rect><path d="M3.5 10h17M8 3v4M16 3v4"></path></svg><div><b>{{ pipeMonthShort }}</b></div>
           <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"></path></svg>
           <sc-if value="{{ pipeMp.open }}" hint-placeholder-val="{{ false }}">
             <div class="rv-pop rv-mp mp-pop" onClick="{{ stopPropagation }}">
@@ -2923,10 +2933,7 @@ button.ls-nm:hover b{text-decoration:underline;text-underline-offset:3px}
     <div class="pc-bar kg-top">
       <h2>KPIs</h2>
       <div class="pc-sep" style="height: 24px;"></div>
-      <div class="kg-st"><span>Goal</span><b>{{ kgGoal }}</b><span>clients a month</span></div>
-      <div class="kg-st"><span>KPIs bring</span><b style="color: {{ kvBringColor }};">{{ kvBring }}</b></div>
-      <div class="kg-st"><span>Closed</span><b>{{ kvClosed }}</b></div>
-      <div class="kg-st"><span>Calls ahead</span><b>{{ kvAhead }}</b></div>
+      <div class="kg-mini" title="Goal: new clients a month. KPIs bring: what your plan and KPIs give in a month."><span>Goal <b>{{ kgGoal }}</b> a month</span><i></i><span>KPIs bring <b style="color: {{ kvBringColor }};">{{ kvBring }}</b></span></div>
       <div style="flex: 1;"></div>
       <button class="kg-tb" onClick="{{ kgOpenCycle }}" title="Sales cycle: targets and real days per step"><svg class="po-i" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle class="s" cx="12" cy="12" r="8.5" fill="currentColor" stroke="none"></circle><circle cx="12" cy="12" r="8.5"></circle><path d="M12 7.5V12l3 2"></path></svg>Sales cycle</button>
       <button class="kg-tb" onClick="{{ kgOpenLost }}" title="Where leads were lost since the start date"><svg class="po-i" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path class="s" d="M4 5h16l-6 7.5V19l-4-2v-4.5Z" fill="currentColor" stroke="none"></path><path d="M4 5h16l-6 7.5V19l-4-2v-4.5Z"></path></svg>Lost leads<sc-if value="{{ klAny }}" hint-placeholder-val="{{ true }}"><b>{{ klTotal }}</b></sc-if></button>
@@ -2935,7 +2942,7 @@ button.ls-nm:hover b{text-decoration:underline;text-underline-offset:3px}
       <div class="pc-mnav mp-nav" title="Same month as the Pipeline board">
         <button class="pc-mb" title="Previous month" onClick="{{ kvPrev }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 6-6 6 6 6"></path></svg></button>
         <div class="pc-ml mp-k mp-date" title="{{ kvMonthLabel }} · {{ kvRange }}" onClick="{{ kvMp.toggle }}">
-          <svg class="mp-cal" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="3"></rect><path d="M3.5 10h17M8 3v4M16 3v4"></path></svg><div><b>Date</b><span>{{ kvMonthLabel }}</span></div>
+          <svg class="mp-cal" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="3"></rect><path d="M3.5 10h17M8 3v4M16 3v4"></path></svg><div><b>{{ kvMonthShort }}</b></div>
           <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"></path></svg>
           <sc-if value="{{ kvMp.open }}" hint-placeholder-val="{{ false }}">
             <div class="rv-pop rv-mp mp-pop" onClick="{{ stopPropagation }}">
@@ -3991,6 +3998,7 @@ class Component extends DCLogic {
       kvMonthLabel: new Date(mk + '-01T12:00:00').toLocaleDateString('en-GB', { month: 'long', year: 'numeric' }), kvRange: W.label,
       kvMonth: mk, kvMonthOpts: (() => { const m = new Map(this._monthOptions().map(o => [o.key, o])); if (!m.has(mk)) m.set(mk, { key: mk, label: mk }); return [...m.values()].sort((a, b) => a.key.localeCompare(b.key)); })(),
       kvPrev: () => this._kpiNav(this._shiftMonth(mk, -1)), kvNext: () => this._kpiNav(this._shiftMonth(mk, 1)),
+      kvMonthShort: this._mShort(mk),
       kvMp: this._monthPicker('kpi', mk, (v) => this._kpiNav(v)),
       kvNotNow: mk !== this._pipeCurMonth(), kvToday: () => this._kpiNav(this._pipeCurMonth()),
       kcyRows: (() => {
@@ -7583,6 +7591,8 @@ class Component extends DCLogic {
   // 1108v: a change of period on Overview moves the Cold calling week with it (week view: the same week;
   // month view: the current week for this month, else the first week whose Monday is in that month).
   _ovSync(o) { this.setState(cur => { const ch = typeof o === 'function' ? o(cur) : o; return { ...ch, weekOffset: this._ovWeekFor({ ...cur, ...ch }) }; }); }
+  // 1109a: month name for the Date button, the year only when it is not this year
+  _mShort(mk) { const d = new Date(mk + '-01T12:00:00'); return d.toLocaleDateString('en-GB', d.getFullYear() === new Date().getFullYear() ? { month: 'long' } : { month: 'short', year: 'numeric' }); }
   // 1108w: and the other way: a new Cold calling week moves Overview (week view: same week; month view: the month that week's Monday is in)
   _ccSync(d) {
     this.setState(st => {
@@ -8344,6 +8354,7 @@ class Component extends DCLogic {
       pipelineMonthIsAll: pipeMonth === 'all',
       pipelineMonthOptions: pipeMonthOpts,
       pipelineMonthValue: isWk ? pipeMonth : pipeMonth,
+      pipeMonthShort: pipeMonth === 'all' ? 'All months' : this._mShort(pipeMonth),
       pipeMp: this._monthPicker('pipe', pipeMonth, (v) => { this._pipeNav = true; this.setState(st => ({ pipelineMonth: v, pipeAnim: (v < pipeMonth ? 'pc-inL' : 'pc-inR') + (st.pipeAnim && st.pipeAnim.endsWith('1') ? '2' : '1') })); }, () => { this._pipeNav = true; this.setState({ pipelineMonth: 'all' }); }),
       onPipelineMonthChange: (e) => { this._pipeNav = true; const v = e.target.value; this.setState(st => ({ pipelineMonth: v, pipeAnim: (v < pipeMonth ? 'pc-inL' : 'pc-inR') + (st.pipeAnim && st.pipeAnim.endsWith('1') ? '2' : '1') })); },
       pipelinePrevMonth: () => (this._pipeNav = true, this.setState(st => ({ pipelineMonth: isWk ? 'w:' + this._isoAdd(pipeSel.slice(2), -7) : this._shiftMonth(pipeMonth, -1), pipeAnim: 'pc-inL' + (st.pipeAnim === 'pc-inL1' ? '2' : '1') }))),
