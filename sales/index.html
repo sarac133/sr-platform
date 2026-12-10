@@ -168,6 +168,10 @@
 .pc-own i{width:28px;height:28px;border-radius:50%;background:var(--pc-line);display:flex;align-items:center;justify-content:center;font-style:normal;font-size:12px;font-weight:700;color:var(--s-text)}
 .pc-cnt{display:flex;align-items:center;gap:8px;margin-top:14px;font-size:13px}
 .pc-cnt .pc-pips{margin-left:0}
+/* 1109c: limit line stays on 1 line; deal value small, under the company */
+.pc-cnt > b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.pc-cnt > span:empty{display:none}
+.pc-mval{font-size:14px;font-weight:700;color:var(--s-green);margin-top:3px;font-variant-numeric:tabular-nums}
 .pc-cnt .pc-pips i{width:8px;height:8px}
 .pc-row{display:flex;align-items:center;gap:11px;padding:10px 12px;border:1px solid var(--pc-line);border-radius:11px;background:var(--pc-field);margin-top:8px;font-size:13px;color:var(--s-text);cursor:copy;transition:border-color .15s}.pc-row:hover{border-color:var(--s-muted)}.pc-row .ic,.pc-row .cp{color:var(--s-faint);display:flex}.pc-row .ok{font-size:11px;font-weight:700;color:var(--s-green)}
 
@@ -2772,10 +2776,10 @@ button.ls-nm:hover b{text-decoration:underline;text-underline-offset:3px}
               <div style="flex: 1; min-width: 0;">
                 <div class="pc-mn">{{ pc.headerName }}</div>
                 <div style="font-size: 15px; color: var(--s-muted); margin-top: 4px;">{{ pc.company }}</div>
+                <sc-if value="{{ pc.modalValue }}" hint-placeholder-val="{{ false }}"><div class="pc-mval">{{ pc.modalValue }}</div></sc-if>
               </div>
               <div class="pc-own"><i>{{ pc.ownerInitial }}</i>{{ pc.ownerName }}</div>
             </div>
-            <sc-if value="{{ pc.modalValue }}" hint-placeholder-val="{{ false }}"><div style="font-size: 18px; font-weight: 700; color: var(--s-green); margin-top: 10px;">{{ pc.modalValue }}</div></sc-if>
             <sc-if value="{{ pc.fHasCnt }}" hint-placeholder-val="{{ false }}">
               <div class="pc-cnt"><b style="color: {{ pc.fCntColor }};">{{ pc.fCnt }}</b><sc-if value="{{ pc.fHasPips }}" hint-placeholder-val="{{ false }}"><span class="pc-pips"><sc-for list="{{ pc.fPips }}" as="p" hint-placeholder-count="3"><i style="background: {{ p.bg }}; border: 1px solid {{ p.bd }};"></i></sc-for></span></sc-if><span style="color: var(--s-faint);">{{ pc.fCntNote }}</span></div>
             </sc-if>
@@ -4755,7 +4759,7 @@ class Component extends DCLogic {
       if (l.rebookDate && !R.hot) R.right = 'new time ' + short(l.rebookDate);
       R.hasCnt = true; R.cntColor = R.hot ? 'var(--s-red)' : color;
       R.cnt = (ns ? 'No-show ' : 'Cancelled ') + Math.min(n, max) + ' of ' + max;
-      R.cntNote = n >= max ? '· limit reached, recycle or snooze' : '· ' + (max - n) + ' more flags recycle';
+      R.cntNote = n >= max ? '' : '· ' + (max - n) + ' more flags recycle';
     } else if (callStage) {
       const d = (l.pipelineDate || '').slice(0, 10);
       const tm = l.pipelineTime || '';
@@ -4771,7 +4775,7 @@ class Component extends DCLogic {
         const n = Math.max(0, diff(from, today));
         Object.assign(R, { dot: 'var(--s-gold)', labelColor: 'var(--s-gold)', label: n + (n === 1 ? ' day' : ' days') + ' since ' + (neg ? 'proposal' : 'intro'), right: 'limit ' + max, hasProg: true, prog: Math.min(100, Math.round(n / max * 100)) + '%' });
         R.hasCnt = true; R.cnt = R.label; R.cntColor = 'var(--s-gold)'; R.cntNote = '· limit ' + max + ' days';
-        if (n >= max && !snoozed) { Object.assign(R, { hot: true, dot: 'var(--s-red)', labelColor: 'var(--s-red)', progColor: 'var(--s-red)', label: n + ' days since ' + (neg ? 'proposal' : 'intro') + ', limit reached', cntColor: 'var(--s-red)' }); R.cnt = R.label; R.cntNote = '· limit reached, recycle or snooze'; }
+        if (n >= max && !snoozed) { Object.assign(R, { hot: true, dot: 'var(--s-red)', labelColor: 'var(--s-red)', progColor: 'var(--s-red)', label: n + ' days since ' + (neg ? 'proposal' : 'intro') + ', limit reached', cntColor: 'var(--s-red)' }); R.cnt = R.label; R.cntNote = ''; }
         else if (snoozed) R.right = 'snoozed to ' + short(l.limitSnoozeUntil);
       } else Object.assign(R, { label: neg ? 'In negotiation' : 'Book the proposal call', labelColor: 'var(--s-muted)' });
     } else if (st === 'Closed Won') {
