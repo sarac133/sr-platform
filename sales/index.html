@@ -956,9 +956,8 @@ button.ls-nm:hover b{text-decoration:underline;text-underline-offset:3px}
 .mp-nav .pc-mb:active{transform:scale(.92);transition:transform .08s}
 .mp-nav .pc-ml{min-width:0;height:28px;padding:0 8px;gap:6px;border-radius:9px;color:var(--s-muted)}
 .mp-nav .pc-ml:hover{background:var(--g-hover)}
-.mp-nav .pc-ml > div{display:flex;align-items:baseline;gap:7px;white-space:nowrap}
-.mp-nav .pc-ml b{font-size:12.5px;font-weight:600;color:var(--s-text);line-height:1}
-.mp-nav .pc-ml span{font-size:11px;color:var(--s-faint);line-height:1}
+.mp-nav .pc-ml > .mp-lab{display:flex;align-items:baseline;gap:7px;white-space:nowrap}
+.mp-nav .pc-ml > .mp-lab b{font-size:12.5px;font-weight:600;color:var(--s-text);line-height:1}
 .mp-nav .pc-ml > svg{opacity:.6}
 .pc-bar .pc-today{height:34px;box-sizing:border-box;border-radius:12px;border:1px solid var(--g-line2);background:var(--g-field);color:var(--s-text2)}
 /* 1108x: the month button is a white "Date" button with a calendar icon (same fill as + Add lead), arrows stay quiet */
@@ -967,8 +966,7 @@ button.ls-nm:hover b{text-decoration:underline;text-underline-offset:3px}
 .mp-nav .pc-ml.mp-date{height:34px;padding:0 13px 0 12px;gap:8px;border-radius:12px;background:var(--pc-btn);color:var(--pc-btnt);transition:transform .4s var(--spring),filter .15s}
 .mp-nav .pc-ml.mp-date:hover{background:var(--pc-btn);filter:brightness(.94)}
 .mp-nav .pc-ml.mp-date:active{transform:scale(.96);transition-duration:.08s}
-.mp-nav .pc-ml.mp-date b{color:var(--pc-btnt);font-size:12.5px;font-weight:650}
-.mp-nav .pc-ml.mp-date span{color:color-mix(in srgb,var(--pc-btnt) 55%,transparent);font-size:12px;font-weight:500}
+.mp-nav .pc-ml.mp-date > .mp-lab b{color:var(--pc-btnt);font-size:12.5px;font-weight:650}
 .mp-nav .pc-ml.mp-date > svg{opacity:1;color:var(--pc-btnt)}
 .mp-nav .pc-ml.mp-date > svg:not(.mp-cal){opacity:.55}
 /* 1109a: KPIs bar stats as 1 compact pill; month switch is 1 white pill with the arrows inside */
@@ -981,6 +979,10 @@ button.ls-nm:hover b{text-decoration:underline;text-underline-offset:3px}
 .mp-nav .pc-ml.mp-date{height:28px;padding:0 6px;gap:7px;border-radius:9px;background:transparent}
 .mp-nav .pc-ml.mp-date:hover{background:color-mix(in srgb,var(--pc-btnt) 8%,transparent);filter:none}
 .mp-nav .pc-ml.mp-date > svg:not(.mp-cal){display:none}
+/* 1109b: the month grid opens under the right edge of the white pill, in normal text colours */
+.mp-nav .mp-pop{left:auto;right:-30px;translate:none;transform-origin:top right;color:var(--s-text);min-width:236px;background:color-mix(in srgb,var(--s-bg) 94%,var(--s-text) 6%);-webkit-backdrop-filter:none;backdrop-filter:none}
+.mp-pop .rv-yr b{display:inline;font-size:13.5px;font-weight:650;line-height:1;color:var(--s-text)}
+.pc-top2{gap:14px}
 .mp-k{cursor:pointer}.pc-bar:has(.mp-pop){overflow:visible!important;position:relative;z-index:60}.pc-bar:has(.mp-pop) .pc-mnav{overflow:visible}.mp-pop{top:calc(100% + 10px);left:50%;transform-origin:top center;translate:-50% 0;cursor:default;text-align:left}
 .rv-mg button.now:not(.on){box-shadow:inset 0 0 0 1px var(--g-line2)}
 .mp-all{display:block;width:100%;margin-top:6px;border:0;border-top:1px solid var(--g-line);background:transparent;color:var(--s-muted);font-family:inherit;font-size:12px;font-weight:600;padding:8px 6px 2px;cursor:pointer;border-radius:0}
@@ -1939,12 +1941,19 @@ button.ls-nm:hover b{text-decoration:underline;text-underline-offset:3px}
         </div>
       </div>
     </sc-if>
-    <div class="pc-bar">
+    <div class="pc-bar pc-top2">
       <h2>Pipeline</h2>
+      <div class="pc-sep" style="height: 24px;"></div>
+      <div class="kg-mini"><span>Active <b style="color: var(--s-green);">{{ totalPipelineValue }}</b></span><i></i><span>Closed won <b>{{ totalClosedWonValue }}</b></span></div>
+      <sc-if value="{{ pipelineUnassignedCount }}" hint-placeholder-val="{{ false }}">
+        <span class="pc-chip" style="color: var(--s-faint);">{{ pipelineUnassignedCount }} unassigned</span>
+      </sc-if>
+      <div style="flex: 1;"></div>
+      <sc-if value="{{ pipeNotNow }}" hint-placeholder-val="{{ false }}"><button class="pc-today" onClick="{{ pipelineToday }}">{{ pipeTodayLabel }}</button></sc-if>
       <div class="pc-mnav mp-nav">
         <button class="pc-mb" title="{{ pipePrevTitle }}" onClick="{{ pipelinePrevMonth }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 6-6 6 6 6"></path></svg></button>
         <div class="pc-ml mp-k mp-date" title="{{ pipeMonthLabel }} · {{ pipeRangeLabel }}" onClick="{{ pipeMp.toggle }}">
-          <svg class="mp-cal" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="3"></rect><path d="M3.5 10h17M8 3v4M16 3v4"></path></svg><div><b>{{ pipeMonthShort }}</b></div>
+          <svg class="mp-cal" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="3"></rect><path d="M3.5 10h17M8 3v4M16 3v4"></path></svg><div class="mp-lab"><b>{{ pipeMonthShort }}</b></div>
           <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"></path></svg>
           <sc-if value="{{ pipeMp.open }}" hint-placeholder-val="{{ false }}">
             <div class="rv-pop rv-mp mp-pop" onClick="{{ stopPropagation }}">
@@ -1956,13 +1965,6 @@ button.ls-nm:hover b{text-decoration:underline;text-underline-offset:3px}
         </div>
         <button class="pc-mb" title="{{ pipeNextTitle }}" onClick="{{ pipelineNextMonth }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"></path></svg></button>
       </div>
-      <sc-if value="{{ pipeNotNow }}" hint-placeholder-val="{{ false }}"><button class="pc-today" onClick="{{ pipelineToday }}">{{ pipeTodayLabel }}</button></sc-if>
-      <div class="pc-sep"></div>
-      <div class="pc-stat"><b style="color: var(--s-green);">{{ totalPipelineValue }}</b><span>Active pipeline value</span></div>
-      <div class="pc-stat"><b style="color: var(--s-text);">{{ totalClosedWonValue }}</b><span>Closed won</span></div>
-      <sc-if value="{{ pipelineUnassignedCount }}" hint-placeholder-val="{{ false }}">
-        <span class="pc-chip" style="color: var(--s-faint);">{{ pipelineUnassignedCount }} unassigned</span>
-      </sc-if>
       <button class="pc-add" onClick="{{ ncOpenModal }}">+ Add lead</button>
     </div>
     <!-- CALLS NEEDING AN OUTCOME -->
@@ -2939,10 +2941,10 @@ button.ls-nm:hover b{text-decoration:underline;text-underline-offset:3px}
       <button class="kg-tb" onClick="{{ kgOpenLost }}" title="Where leads were lost since the start date"><svg class="po-i" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path class="s" d="M4 5h16l-6 7.5V19l-4-2v-4.5Z" fill="currentColor" stroke="none"></path><path d="M4 5h16l-6 7.5V19l-4-2v-4.5Z"></path></svg>Lost leads<sc-if value="{{ klAny }}" hint-placeholder-val="{{ true }}"><b>{{ klTotal }}</b></sc-if></button>
       <div class="pc-sep" style="height: 24px;"></div>
       <sc-if value="{{ kvNotNow }}" hint-placeholder-val="{{ false }}"><button class="pc-today" onClick="{{ kvToday }}">This month</button></sc-if>
-      <div class="pc-mnav mp-nav" title="Same month as the Pipeline board">
+      <div class="pc-mnav mp-nav">
         <button class="pc-mb" title="Previous month" onClick="{{ kvPrev }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 6-6 6 6 6"></path></svg></button>
         <div class="pc-ml mp-k mp-date" title="{{ kvMonthLabel }} · {{ kvRange }}" onClick="{{ kvMp.toggle }}">
-          <svg class="mp-cal" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="3"></rect><path d="M3.5 10h17M8 3v4M16 3v4"></path></svg><div><b>{{ kvMonthShort }}</b></div>
+          <svg class="mp-cal" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="3"></rect><path d="M3.5 10h17M8 3v4M16 3v4"></path></svg><div class="mp-lab"><b>{{ kvMonthShort }}</b></div>
           <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"></path></svg>
           <sc-if value="{{ kvMp.open }}" hint-placeholder-val="{{ false }}">
             <div class="rv-pop rv-mp mp-pop" onClick="{{ stopPropagation }}">
