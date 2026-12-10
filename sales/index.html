@@ -947,6 +947,27 @@ button.ls-nm:hover b{text-decoration:underline;text-underline-offset:3px}
 .kgp-body .kcy-row,.kgp-body .kl-row{padding-left:18px;padding-right:18px}
 .kgp-body .kcy-row:first-child,.kgp-body .kl-row:first-child{border-top:1px solid var(--pc-line2)}
 .kgp-body .kcy-note{padding-left:18px;padding-right:18px}
+.kcy-row > b em{white-space:nowrap}
+/* 1108u: Where leads were lost rows */
+.kgp-modal.kgp-lost{width:620px;overflow:visible;max-height:none}.kgp-lost .kgp-body{overflow:visible;max-height:none}
+.kl2-row{position:relative;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(80px,1.4fr) 34px 40px;gap:14px;align-items:center;padding:9px 18px;border-top:1px solid var(--pc-line2);font-size:13px;cursor:default;transition:background-color .15s var(--ease)}
+.kl2-row:hover{background:color-mix(in srgb,var(--c) 8%,transparent)}
+.kl2-st{display:flex;align-items:center;gap:9px;font-weight:600;color:var(--s-text);min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kl2-st i{flex:none;width:8px;height:8px;border-radius:50%;background:var(--c)}
+.kl2-bar{height:6px;border-radius:99px;background:var(--pc-line2);overflow:hidden}
+.kl2-bar b{display:block;height:100%;border-radius:99px;background:var(--c);opacity:.85}
+.kl2-n{text-align:right;font-weight:700;color:var(--s-text);font-variant-numeric:tabular-nums}
+.kl2-p{text-align:right;font-size:11px;color:var(--s-faint);font-variant-numeric:tabular-nums}
+.kl2-tip{position:absolute;left:18px;top:calc(100% - 4px);z-index:5;min-width:240px;max-width:320px;padding:10px 12px;border-radius:12px;background:var(--g-pop,rgba(40,40,44,.92));border:1px solid var(--g-line2);box-shadow:var(--g-shpop);-webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px);font-size:12px;color:var(--s-text2);opacity:0;transform:translateY(-4px);pointer-events:none;transition:opacity .15s var(--ease),transform .25s var(--spring)}
+.kl2-row:hover .kl2-tip{opacity:1;transform:none}
+.kl2-tip .h{font-weight:700;color:var(--s-text);margin-bottom:6px}
+.kl2-tip .sp{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
+.kl2-tip .sp span{display:inline-flex;align-items:center;gap:5px;padding:2px 8px;border-radius:99px;background:color-mix(in srgb,var(--d) 14%,transparent);color:var(--s-text);font-weight:600;font-size:11px}
+.kl2-tip .sp i{width:6px;height:6px;border-radius:50%;background:var(--d)}
+.kl2-tip .w div{padding:2px 0;color:var(--s-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kl2-tip .w em{font-style:normal;color:var(--s-faint)}
+.kl2-empty{padding:18px;font-size:12px;color:var(--s-faint);border-top:1px solid var(--pc-line2)}
+.kl2-foot{padding:9px 18px 12px;font-size:11.5px;color:var(--s-faint);border-top:1px solid var(--pc-line2)}
 .kcy-tg{display:inline-flex;align-items:center;gap:4px}
 .kcy-tg > i{font-style:normal;min-width:22px;text-align:center;color:var(--s-text)}
 .kcy-tg > button{width:20px;height:20px;border-radius:50%;border:0;background:var(--g-field);box-shadow:inset 0 0 0 1px var(--g-line);color:var(--s-muted);font-size:12px;line-height:1;cursor:pointer;padding:0}
@@ -2880,7 +2901,19 @@ button.ls-nm:hover b{text-decoration:underline;text-underline-offset:3px}
       <div style="flex: 1;"></div>
       <button class="kg-tb" onClick="{{ kgOpenCycle }}" title="Sales cycle: targets and real days per step"><svg class="po-i" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle class="s" cx="12" cy="12" r="8.5" fill="currentColor" stroke="none"></circle><circle cx="12" cy="12" r="8.5"></circle><path d="M12 7.5V12l3 2"></path></svg>Sales cycle</button>
       <button class="kg-tb" onClick="{{ kgOpenLost }}" title="Where leads were lost since the start date"><svg class="po-i" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path class="s" d="M4 5h16l-6 7.5V19l-4-2v-4.5Z" fill="currentColor" stroke="none"></path><path d="M4 5h16l-6 7.5V19l-4-2v-4.5Z"></path></svg>Lost leads<sc-if value="{{ klAny }}" hint-placeholder-val="{{ true }}"><b>{{ klTotal }}</b></sc-if></button>
-      <div class="kg-since"><span>Since</span><input type="date" value="{{ kvSince }}" onChange="{{ onKvSince }}"></div>
+      <div class="pc-sep" style="height: 24px;"></div>
+      <sc-if value="{{ kvNotNow }}" hint-placeholder-val="{{ false }}"><button class="pc-today" onClick="{{ kvToday }}">This month</button></sc-if>
+      <div class="pc-mnav" title="Same month as the Pipeline board">
+        <button class="pc-mb" title="Previous month" onClick="{{ kvPrev }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 6-6 6 6 6"></path></svg></button>
+        <div class="pc-ml" title="Pick a month">
+          <div><b>{{ kvMonthLabel }}</b><span>{{ kvRange }}</span></div>
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"></path></svg>
+          <select value="{{ kvMonth }}" onChange="{{ kvPick }}">
+            <sc-for list="{{ kvMonthOpts }}" as="m" hint-placeholder-count="13"><option value="{{ m.key }}">{{ m.label }}</option></sc-for>
+          </select>
+        </div>
+        <button class="pc-mb" title="Next month" onClick="{{ kvNext }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"></path></svg></button>
+      </div>
     </div>
     <div class="kg-grid">
       <sc-for list="{{ kvChannels }}" as="ch" hint-placeholder-count="2">
@@ -2914,39 +2947,50 @@ button.ls-nm:hover b{text-decoration:underline;text-underline-offset:3px}
         </div>
       </sc-for>
     </div>
-    <!-- 1108t: Sales cycle and Where leads were lost open as a pop-up from the KPIs bar -->
-    <sc-if value="{{ kgPopOpen }}" hint-placeholder-val="{{ false }}">
+    <!-- 1108u: Sales cycle pop-up (KPIs bar button), period = the KPIs / Pipeline month -->
+    <sc-if value="{{ kgPopCycle }}" hint-placeholder-val="{{ false }}">
       <div class="pc-ov" onClick="{{ kgPopClose }}" style="z-index: 2900;">
         <div class="pc-modal pc-compact kgp-modal" onClick="{{ stopPropagation }}">
           <div class="pc-mh">
-            <div class="pc-seg kgp-seg"><sc-for list="{{ kgPopTabs }}" as="o" hint-placeholder-count="2"><button class="{{ o.cls }}" onClick="{{ o.pick }}">{{ o.label }}</button></sc-for></div>
-            <span class="ls-chip">{{ kgPopSub }}</span>
+            <div class="ls-title">Sales cycle</div><span class="ls-chip">{{ kvMonthLabel }} · {{ kvRange }}</span>
             <div style="flex: 1;"></div>
             <button class="pc-ib" title="Close" onClick="{{ kgPopClose }}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6 6 18"></path></svg></button>
           </div>
-          <sc-if value="{{ kgPopCycle }}" hint-placeholder-val="{{ true }}">
           <div class="kgp-body">
       <div class="kcy-row kg-th"><span>Step</span><span>Target</span><span>Cold calls</span><span>Email</span></div>
       <sc-for list="{{ kcyRows }}" as="r" hint-placeholder-count="4">
         <div class="{{ r.cls }}"><span class="kg-t">{{ r.label }}</span><span class="kcy-tg"><sc-if value="{{ r.tEdit }}" hint-placeholder-val="{{ false }}"><button onClick="{{ r.tDec }}">−</button></sc-if><i>{{ r.target }}</i><sc-if value="{{ r.tEdit }}" hint-placeholder-val="{{ false }}"><button onClick="{{ r.tInc }}">+</button></sc-if></span><b class="{{ r.cCls }}">{{ r.cold }}<em>{{ r.coldN }}</em></b><b class="{{ r.eCls }}">{{ r.email }}<em>{{ r.emailN }}</em></b></div>
       </sc-for>
-      <div class="kcy-note">Dates fill in by themselves from the first call, intro, proposal call and Closed Won. Use − and + to set your targets; the Revenue forecast uses them.</div>
+      <div class="kcy-note">Days are the middle value (median) in work days, for leads that finished the step in this month. The small grey number is how many leads that is: more leads, more reliable. Use − and + to set your targets; the Revenue forecast uses them.</div>
           </div>
-          </sc-if>
-          <sc-if value="{{ kgPopLost }}" hint-placeholder-val="{{ false }}">
-          <div class="kgp-body">
-      <div class="kl-row kg-th"><span>Stage</span><span></span><span>Closed Lost</span><span>Recycle</span><span>Not a fit</span><span>Total</span></div>
-      <sc-for list="{{ klRows }}" as="r" hint-placeholder-count="4">
-        <div class="kl-row">
-          <span class="kg-t">{{ r.label }}</span>
-          <div class="kl-bar"><i style="width: {{ r.w1 }}; background: #E0707A;"></i><i style="width: {{ r.w2 }}; background: var(--s-blue);"></i><i style="width: {{ r.w3 }}; background: var(--s-faint);"></i></div>
-          <span>{{ r.lost }}</span><span>{{ r.recycle }}</span><span>{{ r.notfit }}</span><b>{{ r.total }} <em>{{ r.share }}</em></b>
         </div>
-      </sc-for>
-      <sc-if value="{{ klEmpty }}" hint-placeholder-val="{{ false }}"><div style="padding: 18px; font-size: 12px; color: var(--s-faint); border-top: 1px solid var(--pc-line2);">No leads lost in this period.</div></sc-if>
-      <div class="kl-row kl-tot"><span>Total</span><span></span><span>{{ klTotLost }}</span><span>{{ klTotRecycle }}</span><span>{{ klTotNotFit }}</span><b>{{ klTotal }}</b></div>
+      </div>
+    </sc-if>
+    <!-- 1108u: Where leads were lost pop-up: 1 bar per stage in the pipeline colour, split and names on hover -->
+    <sc-if value="{{ kgPopLost }}" hint-placeholder-val="{{ false }}">
+      <div class="pc-ov" onClick="{{ kgPopClose }}" style="z-index: 2900;">
+        <div class="pc-modal pc-compact kgp-modal kgp-lost" onClick="{{ stopPropagation }}">
+          <div class="pc-mh">
+            <div class="ls-title">Where leads were lost</div><span class="ls-chip">{{ kvMonthLabel }} · {{ kvRange }}</span><span class="ls-n">{{ klTotal }} lost</span>
+            <div style="flex: 1;"></div>
+            <button class="pc-ib" title="Close" onClick="{{ kgPopClose }}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6 6 18"></path></svg></button>
           </div>
-          </sc-if>
+          <div class="kgp-body">
+            <sc-for list="{{ klRows }}" as="r" hint-placeholder-count="4">
+              <div class="kl2-row" style="--c: {{ r.color }};">
+                <span class="kl2-st"><i></i>{{ r.label }}</span>
+                <div class="kl2-bar"><b style="width: {{ r.w }};"></b></div>
+                <span class="kl2-n">{{ r.total }}</span><span class="kl2-p">{{ r.share }}</span>
+                <div class="kl2-tip">
+                  <div class="h">{{ r.tipHead }}</div>
+                  <div class="sp"><sc-for list="{{ r.split }}" as="x" hint-placeholder-count="2"><span style="--d: {{ x.c }};"><i></i>{{ x.tx }}</span></sc-for></div>
+                  <div class="w"><sc-for list="{{ r.who }}" as="p" hint-placeholder-count="3"><div>{{ p.n }}</div></sc-for><sc-if value="{{ r.hasMore }}" hint-placeholder-val="{{ false }}"><em>{{ r.more }}</em></sc-if></div>
+                </div>
+              </div>
+            </sc-for>
+            <sc-if value="{{ klEmpty }}" hint-placeholder-val="{{ false }}"><div class="kl2-empty">No leads lost in this month.</div></sc-if>
+            <div class="kl2-foot">Hover a stage to see who and how: Closed Lost, Recycle or Not a fit.</div>
+          </div>
         </div>
       </div>
     </sc-if>
@@ -2960,6 +3004,8 @@ button.ls-nm:hover b{text-decoration:underline;text-underline-offset:3px}
 
 class Component extends DCLogic {
   // Names shown on screen. Saved data keeps the original stage values.
+  // 1108u: Where leads were lost uses the pipeline column colours
+  static LOST_COLORS = { 'Intro Call Booked': 'var(--s-gold)', 'No-show': '#D9707A', 'Cancelled': 'var(--s-orange)', 'No-show / Cancelled': 'var(--s-orange)', 'Booking Proposal Call': 'var(--s-muted)', 'Proposal Call Booked': '#5A93C9', 'In Negotiation': '#7FB0E0', 'Closed Lost': 'var(--s-red)', 'Recycle': 'var(--s-faint)', 'Lead': 'var(--s-faint)', 'Prospect': 'var(--s-faint)', 'Nurture': 'var(--s-faint)', 'Email reply': 'var(--s-faint)', 'Stage not saved': 'var(--s-faint)' };
   static STAGE_NAMES = { 'Disc Call Booked': 'Intro Call Booked', 'Cancelled / Re-book': 'No-show / Cancelled', 'Sales Call Being Booked': 'Booking Proposal Call', 'Sales Call Booked': 'Proposal Call Booked' };
   static stageName(k) { return Component.STAGE_NAMES[k] || k || ''; }
   // A deal value is only known from the proposal call on. Before that it stays locked and out of totals.
@@ -3692,17 +3738,17 @@ class Component extends DCLogic {
     const inP = (d) => { d = String(d || '').slice(0, 10); return !!d && d >= start && d <= end; };
     const order = ['Lead', 'Prospect', 'Nurture', 'Recycle', 'Email reply', 'Intro Call Booked', 'No-show', 'Cancelled', 'Booking Proposal Call', 'Proposal Call Booked', 'In Negotiation', 'Stage not saved'];
     const rows = {};
-    const add = (at, col) => { const k = at || 'Stage not saved'; (rows[k] = rows[k] || { lost: 0, recycle: 0, notfit: 0 })[col]++; };
+    const add = (at, col, l) => { const k = at || 'Stage not saved'; const r = (rows[k] = rows[k] || { lost: 0, recycle: 0, notfit: 0, who: [] }); r[col]++; if (l) r.who.push((l.name || l.company || 'No name') + (l.company && l.name ? ' · ' + l.company : '')); };
     const nfCopies = new Set();
     Object.values(s.crmData || {}).forEach(rd => (rd.recycle || []).forEach(l => {
-      if (l.notFit) { if (l.recycledFrom) nfCopies.add(l.recycledFrom); if (inP(l.notFitDate)) add(l.lostAt || l.notFitFrom, 'notfit'); return; }
+      if (l.notFit) { if (l.recycledFrom) nfCopies.add(l.recycledFrom); if (inP(l.notFitDate)) add(l.lostAt || l.notFitFrom, 'notfit', l); return; }
       if (l.recycledFrom) return;
       if (!inP(l.recycleDate || l.lostDate)) return;
-      add(l.lostAt || (/email/i.test(l.recycleReason || '') ? 'Email reply' : 'Lead'), 'recycle');
+      add(l.lostAt || (/email/i.test(l.recycleReason || '') ? 'Email reply' : 'Lead'), 'recycle', l);
     }));
     Object.values(s.crmData || {}).forEach(rd => (rd.pipeline || []).forEach(l => {
       if ((l.pipelineStage || l.dealStage) !== 'Closed Lost' || nfCopies.has(l.id) || !inP(l.closedLostDate)) return;
-      add(l.lostAt, 'lost');
+      add(l.lostAt, 'lost', l);
     }));
     const keys = Object.keys(rows).sort((a, b) => (order.indexOf(a) + 1 || 99) - (order.indexOf(b) + 1 || 99));
     const tot = { lost: 0, recycle: 0, notfit: 0 };
@@ -3711,20 +3757,31 @@ class Component extends DCLogic {
     const max = Math.max(1, ...keys.map(k => rows[k].lost + rows[k].recycle + rows[k].notfit));
     const z = (n) => n ? String(n) : '·';
     return {
-      klRows: keys.map(k => { const r = rows[k], t = r.lost + r.recycle + r.notfit; return { label: k, lost: z(r.lost), recycle: z(r.recycle), notfit: z(r.notfit), total: t, w1: (r.lost / max * 100).toFixed(1) + '%', w2: (r.recycle / max * 100).toFixed(1) + '%', w3: (r.notfit / max * 100).toFixed(1) + '%', share: all ? Math.round(t / all * 100) + '%' : '' }; }),
+      // 1108u: one bar per stage in the pipeline column colour; the split and the names show on hover
+      klRows: keys.map(k => { const r = rows[k], t = r.lost + r.recycle + r.notfit; const pl = (n, w) => n + ' ' + w;
+        const split = [r.lost ? { n: r.lost, t: 'Closed Lost', c: 'var(--s-red)' } : null, r.recycle ? { n: r.recycle, t: 'Recycle', c: 'var(--s-blue)' } : null, r.notfit ? { n: r.notfit, t: 'Not a fit', c: 'var(--s-faint)' } : null].filter(Boolean).map(x => ({ ...x, tx: x.n + ' ' + x.t }));
+        const who = r.who.slice(0, 6), more = r.who.length - who.length;
+        return { label: k, color: Component.LOST_COLORS[k] || 'var(--s-muted)', lost: z(r.lost), recycle: z(r.recycle), notfit: z(r.notfit), total: t, w: (t / max * 100).toFixed(1) + '%', w1: (r.lost / max * 100).toFixed(1) + '%', w2: (r.recycle / max * 100).toFixed(1) + '%', w3: (r.notfit / max * 100).toFixed(1) + '%', share: all ? Math.round(t / all * 100) + '%' : '',
+          tipHead: pl(t, t === 1 ? 'lead' : 'leads') + ' lost at ' + k, split, who: who.map(n => ({ n })), more: more > 0 ? 'and ' + more + ' more' : '', hasMore: more > 0 }; }),
       klEmpty: keys.length === 0, klTotal: all, klTotLost: tot.lost, klTotRecycle: tot.recycle, klTotNotFit: tot.notfit,
     };
   }
 
-  // 1105o: Goals & KPIs page. Period runs from the Since date to today.
+  // 1108u: Goals & KPIs month = the Pipeline board month
+  _kpiMonth(s) { const v = this._pipeNav ? s.pipelineMonth : null; return v && v !== 'all' && !String(v).startsWith('w:') ? v : this._pipeCurMonth(); }
+  _kpiNav(v) { this._pipeNav = true; this.setState({ pipelineMonth: v }); }
+
+  // 1105o: Goals & KPIs page. 1108u: period is the Pipeline month.
   _buildKpiV2(s, goal) {
     const today = this._todayIso();
-    const since0 = s.kpiSince || (this._curMonthKey() + '-01');
-    const start = since0 <= today ? since0 : today, end = today;
-    const key = start.slice(0, 7);
+    // 1108u: the period is the Pipeline month (whole weeks, each week in the month its Monday is in), one shared state
+    const mk = this._kpiMonth(s), W = this._pipeWeeks(mk);
+    const start = W.from, end = W.to;
+    const key = mk;
     const plan = this._kpiPlan(s, key);
-    const ovKey = 'since:' + start;
-    const ov = (s.kpiOverrides || {})[ovKey] || {};
+    const ovKey = 'm:' + mk;
+    const ovAll = s.kpiOverrides || {};
+    const ov = { ...(ovAll['since:' + mk + '-01'] || {}), ...(ovAll[ovKey] || {}) };
     const wd = this._workDays(key), wks = wd / 5;
     const tail = [
       ['ins', 'Intro show-up rate', 'of booked intro calls', 'introNoShow', 'introDue', true],
@@ -3764,7 +3821,9 @@ class Component extends DCLogic {
           const auto = d > 0 ? n / d * 100 : null;
           const has = ov[id] !== undefined && ov[id] !== null && ov[id] !== '';
           const res = has ? (inv ? 100 - Number(ov[id]) : Number(ov[id])) : auto;
-          const good = res === null ? null : res >= kpi;
+          // 1108u: email shows nothing while its plan is 0, and a 0% result shows as empty
+          const blank = ch === 'email' && (!(Number(p.vol) > 0) || res === 0);
+          const good = res === null || blank ? null : res >= kpi;
           if (good !== null) { measured++; if (good) onTarget++; }
           const scale = kpi > 0 ? kpi / 0.8 : 100;
           const step = kpi < 10 ? 0.5 : 1;
@@ -3776,9 +3835,9 @@ class Component extends DCLogic {
             hasList: k === 'ins' || k === 'pns', openList: () => this.setState({ nsReview: { ch }, nsWeek: 'all', nsAsk: null }),
             label, sub: sub + ' · ' + (d > 0 ? n + ' of ' + d : 'no data yet') + extra,
             tip: label + ': ' + n + ' of ' + d + (has ? ' (typed over, auto ' + this._fmtP(auto) + ')' : ''),
-            result: this._fmtP(res) + (has ? ' ✎' : ''),
-            resColor: res === null ? 'var(--s-faint)' : good ? 'var(--s-green)' : 'var(--s-red)',
-            barW: res === null ? '0%' : Math.min(100, res / scale * 100).toFixed(1) + '%',
+            result: blank ? '—' : this._fmtP(res) + (has ? ' ✎' : ''),
+            resColor: res === null || blank ? 'var(--s-faint)' : good ? 'var(--s-green)' : 'var(--s-red)',
+            barW: res === null || blank ? '0%' : Math.min(100, res / scale * 100).toFixed(1) + '%',
             barColor: good ? 'var(--s-green)' : '#E0707A', hasTick: kpi > 0,
             kpi, step, dec: () => setK(kpi - step), inc: () => setK(kpi + step), onKpi: (e) => setK(Number(e.target.value) || 0),
             editing, notEditing: !editing, editVal: has ? (inv ? Math.round((100 - Number(ov[id])) * 10) / 10 : ov[id]) : '',
@@ -3803,23 +3862,25 @@ class Component extends DCLogic {
     const lostB = this._lostBreakdown(s, start, end);
     return {
       ...lostB,
-      klAny: (Number(lostB.klTotal) || 0) > 0, kgPopOpen: !!kgPop, kgPopCycle: kgPop === 'cycle', kgPopLost: kgPop === 'lost',
+      klAny: (Number(lostB.klTotal) || 0) > 0, kgPopCycle: kgPop === 'cycle', kgPopLost: kgPop === 'lost',
       kgOpenCycle: kgPick('cycle'), kgOpenLost: kgPick('lost'), kgPopClose: kgPick(null),
-      kgPopTabs: [['cycle', 'Sales cycle'], ['lost', 'Where leads were lost']].map(([v, label]) => ({ label, cls: kgPop === v ? 'on' : '', pick: kgPick(v) })),
-      kgPopSub: kgPop === 'lost' ? lostB.klTotal + ' since ' + new Date(start + 'T12:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : 'Median work days · last 90 days',
+      kvMonthLabel: new Date(mk + '-01T12:00:00').toLocaleDateString('en-GB', { month: 'long', year: 'numeric' }), kvRange: W.label,
+      kvMonth: mk, kvMonthOpts: (() => { const m = new Map(this._monthOptions().map(o => [o.key, o])); if (!m.has(mk)) m.set(mk, { key: mk, label: mk }); return [...m.values()].sort((a, b) => a.key.localeCompare(b.key)); })(),
+      kvPrev: () => this._kpiNav(this._shiftMonth(mk, -1)), kvNext: () => this._kpiNav(this._shiftMonth(mk, 1)),
+      kvPick: (e) => e.target.value && e.target.value !== 'all' && this._kpiNav(e.target.value),
+      kvNotNow: mk !== this._pipeCurMonth(), kvToday: () => this._kpiNav(this._pipeCurMonth()),
       kcyRows: (() => {
-        const C = this._cycleStats(s, 'cold'), E = this._cycleStats(s, 'email');
+        const C = this._cycleStats(s, 'cold', start, end), E = this._cycleStats(s, 'email', start, end);
         const f = (x) => x.med === null ? '–' : (Math.round(x.med * 10) / 10) + 'd', cl = (x) => x.med !== null && x.med > x.target ? 'slow' : '';
         const KEY = { first: ['firstDays', 0], book: ['bookDays', 1], prop: ['propDays', 0], yes: ['yesDays', 0] };
         const setT = (k, v) => this.setState(st => ({ revPlan: { ...(st.revPlan || {}), [KEY[k][0]]: Math.max(KEY[k][1], Math.min(30, v)) } }));
-        const rows = C.steps.map((c, i) => { const e = E.steps[i]; return { cls: 'kcy-row', label: c.label, target: c.target + 'd', tDec: () => setT(c.k, c.target - 1), tInc: () => setT(c.k, c.target + 1), tEdit: true, cold: f(c), coldN: c.n ? ' ' + c.n : '', cCls: cl(c), email: f(e), emailN: e.n ? ' ' + e.n : '', eCls: cl(e) }; });
+        const rows = C.steps.map((c, i) => { const e = E.steps[i]; return { cls: 'kcy-row', label: c.label, target: c.target + 'd', tDec: () => setT(c.k, c.target - 1), tInc: () => setT(c.k, c.target + 1), tEdit: true, cold: f(c), coldN: c.n ? c.n + (c.n === 1 ? ' lead' : ' leads') : '', cCls: cl(c), email: f(e), emailN: e.n ? e.n + (e.n === 1 ? ' lead' : ' leads') : '', eCls: cl(e) }; });
         const sum = (S) => { const v = S.steps.filter(x => x.med !== null); return v.length ? (Math.round(v.reduce((a, x) => a + x.med, 0) * 10) / 10) + 'd' : '–'; };
         const tT = C.steps.reduce((a, x) => a + x.target, 0);
         rows.push({ cls: 'kcy-row kcy-tot', label: 'Total', target: tT + 'd', tDec: () => {}, tInc: () => {}, tEdit: false, cold: sum(C), coldN: '', cCls: '', email: sum(E), emailN: '', eCls: '' });
         return rows;
       })(),
       kvSinceLabel: new Date(start + 'T12:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }),
-      kvSince: start, onKvSince: (e) => this.setState({ kpiSince: e.target.value || null }),
       kvBring: this._fmtN(bring), kvBringColor: bring + 0.05 >= (Number(goal) || 0) ? 'var(--s-green)' : 'var(--s-red)',
       kvClosed: closed, kvAhead: ahead, kvChannels: channels,
       kvNote: 'Results run from the Since date to today. Answered, owners and dials come from the calling tracker, emails from Apollo. Booked counts cards on the day they were booked. Intro no-show and every step after it follow the people whose intro call was in the period, so each step is a share of the one before; upcoming calls count once they happen. KPIs bring = your plan volume for a month × every KPI. Use − / + or type to change a KPI. The pen lets you type over a result.',
@@ -4875,8 +4936,9 @@ class Component extends DCLogic {
     let n = 0; for (const d = new Date(d0); d < d1; d.setDate(d.getDate() + 1)) { const w = d.getDay(); if (w !== 0 && w !== 6) n++; }
     return n > 120 ? null : n;
   }
-  _cycleStats(s, ch) {
-    const today = this._todayIso(), from = (() => { const d = new Date(today + 'T12:00:00'); d.setDate(d.getDate() - 90); return d.toISOString().slice(0, 10); })();
+  // 1108u: optional period (from, to): a step counts when it finished inside it. Without one: the last 90 days (Revenue).
+  _cycleStats(s, ch, pFrom, pTo) {
+    const today = this._todayIso(), from = pFrom || (() => { const d = new Date(today + 'T12:00:00'); d.setDate(d.getDate() - 90); return d.toISOString().slice(0, 10); })(), to = pTo || '9999';
     const seen = new Set(), L = [];
     Object.values(s.crmData || {}).forEach(rd => ['pipeline', 'recycle'].forEach(g => (rd[g] || []).forEach(l => { if (!l || seen.has(l.id)) return; seen.add(l.id); if (ch === 'all' || this._chanOf(l) === ch) L.push(l); })));
     const R = s.revPlan || {}, tB = Math.max(1, +R.bookDays || 4), tP = Math.max(0, R.propDays == null ? 2 : +R.propDays), tF = Math.max(0, +R.firstDays || 0), tY = Math.max(0, +R.yesDays || 0);
@@ -4888,7 +4950,7 @@ class Component extends DCLogic {
       ['yes', 'Proposal call → yes', tY, (l) => [l.proposalDate, l.closedWonDate]],
     ];
     const steps = DEF.map(([k, label, target, get]) => {
-      const v = []; L.forEach(l => { const [a, b] = get(l); if (!a || !b || String(b).slice(0, 10) < from) return; const n = this._wdBetween(a, b); if (n !== null) v.push(n); });
+      const v = []; L.forEach(l => { const [a, b] = get(l); if (!a || !b || String(b).slice(0, 10) < from || String(b).slice(0, 10) > to) return; const n = this._wdBetween(a, b); if (n !== null) v.push(n); });
       v.sort((x, y) => x - y);
       const med = v.length ? (v.length % 2 ? v[(v.length - 1) / 2] : (v[v.length / 2 - 1] + v[v.length / 2]) / 2) : null;
       return { k, label, target, med, n: v.length };
