@@ -61,6 +61,15 @@
 .po2 .pc-ob.bad{color:var(--s-red)}.po2 .pc-ob.bad:hover{background:rgba(248,113,113,0.16)}
 .po2 .pc-ob.dim{color:var(--s-muted);background:transparent;border-color:transparent}.po2 .pc-ob.dim:hover{color:var(--s-text);background:var(--pc-field)}
 @media (max-width:1100px){.pc-out.po2{flex-wrap:wrap}.po2 .po-tx{flex-basis:100%}.po2 .po-auto{flex:1 1 auto}}
+/* 1108p: outcome buttons in the Eclipse button style: 1 primary (same as + Add lead), glass secondaries, a quiet text button */
+.po2 .po-b{display:inline-flex;align-items:center;justify-content:center;height:32px;padding:0 14px;border-radius:10px;border:1px solid var(--g-line2);background:var(--g-field);box-shadow:var(--g-hi);color:var(--s-text);font-family:inherit;font-size:12.5px;font-weight:600;line-height:1;letter-spacing:0;white-space:nowrap;cursor:pointer;transition:background .15s,border-color .15s,opacity .15s,transform .12s}
+.po2 .po-b:hover{background:var(--g-hover);border-color:var(--s-faint)}
+.po2 .po-b:active{transform:scale(.97)}
+.po2 .po-b.main{background:var(--pc-btn);color:var(--pc-btnt);border-color:transparent;font-weight:700;box-shadow:none}
+.po2 .po-b.main:hover{opacity:.9;background:var(--pc-btn)}
+.po2 .po-b.ghost{background:transparent;border-color:transparent;box-shadow:none;color:var(--s-muted)}
+.po2 .po-b.ghost:hover{color:var(--s-text);background:var(--g-hover)}
+@media (prefers-reduced-motion:reduce){.po2 .po-b{transition:none}.po2 .po-b:active{transform:none}}
 .pc-card.nf{opacity:.82}.pc-card.nf:hover{opacity:1}
 .pc-board{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(232px,1fr);gap:12px;overflow-x:auto;padding-bottom:8px;min-height:400px;align-items:start}
 .pc-col{background:var(--pc-col);border:1px solid var(--pc-line2);border-radius:16px;padding:12px 10px 10px;display:flex;flex-direction:column;gap:10px;min-height:120px}
@@ -1837,12 +1846,11 @@ button.ls-nm:hover b{text-decoration:underline;text-underline-offset:3px}
             <div class="po-k"><span class="po-dot"></span>Outcome needed<span class="po-sep">·</span>{{ r.kick }}</div>
             <div class="n" onClick="{{ r.open }}">{{ r.nameLine }}</div>
           </div>
-          <div class="po-auto">{{ r.autoShort }}</div>
           <div class="pc-obtns">
-            <button class="pc-ob ok" onClick="{{ r.held }}">Call happened</button>
-            <button class="pc-ob bad" onClick="{{ r.noShow }}">No-show</button>
-            <button class="pc-ob" onClick="{{ r.cancel }}">Cancelled</button>
-            <button class="pc-ob dim" onClick="{{ r.notFit }}">Not a fit</button>
+            <button class="po-b ghost" onClick="{{ r.notFit }}">Not a fit</button>
+            <button class="po-b" onClick="{{ r.cancel }}">Cancelled</button>
+            <button class="po-b" onClick="{{ r.noShow }}">No-show</button>
+            <button class="po-b main" onClick="{{ r.held }}">Call happened</button>
           </div>
         </div>
       </sc-for>
@@ -6520,8 +6528,7 @@ class Component extends DCLogic {
     this._onMsg = (e) => { var d = e.data; if (d && d.sr === 'tab' && typeof d.tab === 'string') this.setState({ activeTab: d.tab }); };
     window.addEventListener('message', this._onMsg);
     this._playIntro();
-    setTimeout(() => this._autoMoveOverdue(), 8000);
-    this._autoTimer = setInterval(() => this._autoMoveOverdue(), 120000);
+    /* 1108p: auto No-show removed. Overdue calls wait in the outcome banner until someone picks what happened (_autoMoveOverdue kept, unused) */
     try { const pin = localStorage.getItem('sr_cb_default_person'); if (pin) this.setState({ activePerson: pin, cbPinned: pin }); } catch (e) {}
     this._bindMenuDismiss();
     this._lastWriteTime = 0;
