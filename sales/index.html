@@ -70,6 +70,34 @@
 .po2 .po-b.ghost{background:transparent;border-color:transparent;box-shadow:none;color:var(--s-muted)}
 .po2 .po-b.ghost:hover{color:var(--s-text);background:var(--g-hover)}
 @media (prefers-reduced-motion:reduce){.po2 .po-b{transition:none}.po2 .po-b:active{transform:none}}
+/* 1108q: each outcome has its own soft tint and a duotone icon that moves a little on hover */
+.po2 .po-b{gap:7px;padding:0 13px 0 11px;--t:var(--s-muted)}
+.po2 .po-b.ok{--t:var(--s-green)}.po2 .po-b.ns{--t:var(--s-red)}.po2 .po-b.cx{--t:var(--s-orange)}
+.po2 .po-b.ok,.po2 .po-b.ns,.po2 .po-b.cx{background:color-mix(in srgb,var(--t) 9%,var(--g-field));border-color:color-mix(in srgb,var(--t) 26%,transparent);color:color-mix(in srgb,var(--t) 62%,var(--s-text))}
+.po2 .po-b.ok:hover,.po2 .po-b.ns:hover,.po2 .po-b.cx:hover{background:color-mix(in srgb,var(--t) 16%,var(--g-field));border-color:color-mix(in srgb,var(--t) 42%,transparent)}
+.po2 .po-b.ok{background:color-mix(in srgb,var(--t) 14%,var(--g-field));font-weight:700}
+.po2 .po-i{width:15px;height:15px;flex:none;fill:none;stroke:var(--t);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;transition:transform .35s var(--spring,cubic-bezier(.3,1.4,.5,1))}
+.po2 .po-i .s{fill:var(--t);stroke:none;opacity:.16}
+.po2 .po-b:hover .po-i{transform:scale(1.12)}
+.po2 .po-b.ns:hover .po-i,.po2 .po-b.cx:hover .po-i{transform:scale(1.1) rotate(-6deg)}
+.po2 .po-i .ck{stroke-dasharray:12;stroke-dashoffset:0}
+.po2 .po-b.ok:hover .ck{animation:poCk .45s ease both}
+@keyframes poCk{from{stroke-dashoffset:12}to{stroke-dashoffset:0}}
+@media (prefers-reduced-motion:reduce){.po2 .po-i{transition:none}.po2 .po-b:hover .po-i{transform:none}.po2 .po-b.ok:hover .ck{animation:none}}
+/* 1108q: date pop-up in the Add lead style */
+.pc-compact.dp2{width:460px}
+.dp2 .dp2-t{font-size:17px;font-weight:700;color:var(--s-text)}
+.dp2 .dp2-sub{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-top:8px;font-size:12px;color:var(--s-muted);line-height:1.45}
+.dp2 .dp2-pill{font-size:11px;padding:3px 10px}
+.dp2 .dp2-chips{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:14px}
+.dp2 .dp2-chip{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:7px 10px;border-radius:10px;border:1px solid var(--pc-line);background:var(--pc-field);font-family:inherit;cursor:pointer;text-align:left;transition:border-color .15s,background .15s,transform .12s}
+.dp2 .dp2-chip b{font-size:12px;font-weight:600;color:var(--s-text);white-space:nowrap}
+.dp2 .dp2-chip span{font-size:10.5px;color:var(--s-faint);white-space:nowrap}
+.dp2 .dp2-chip:hover{border-color:var(--s-faint)}
+.dp2 .dp2-chip:active{transform:scale(.97)}
+.dp2 .dp2-chip.on{border-color:var(--s-text);box-shadow:0 0 0 1px var(--s-text) inset}
+.dp2 .pc-foot2 > span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+@media (max-width:600px){.dp2 .dp2-chips{grid-template-columns:repeat(2,1fr)}}
 .pc-card.nf{opacity:.82}.pc-card.nf:hover{opacity:1}
 .pc-board{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(232px,1fr);gap:12px;overflow-x:auto;padding-bottom:8px;min-height:400px;align-items:start}
 .pc-col{background:var(--pc-col);border:1px solid var(--pc-line2);border-radius:16px;padding:12px 10px 10px;display:flex;flex-direction:column;gap:10px;min-height:120px}
@@ -1847,10 +1875,10 @@ button.ls-nm:hover b{text-decoration:underline;text-underline-offset:3px}
             <div class="n" onClick="{{ r.open }}">{{ r.nameLine }}</div>
           </div>
           <div class="pc-obtns">
-            <button class="po-b ghost" onClick="{{ r.notFit }}">Not a fit</button>
-            <button class="po-b" onClick="{{ r.cancel }}">Cancelled</button>
-            <button class="po-b" onClick="{{ r.noShow }}">No-show</button>
-            <button class="po-b main" onClick="{{ r.held }}">Call happened</button>
+            <button class="po-b ghost" onClick="{{ r.notFit }}"><svg class="po-i" viewBox="0 0 24 24"><circle class="s" cx="12" cy="12" r="8.5"></circle><circle cx="12" cy="12" r="8.5"></circle><path d="M6.2 6.2l11.6 11.6"></path></svg>Not a fit</button>
+            <button class="po-b cx" onClick="{{ r.cancel }}"><svg class="po-i" viewBox="0 0 24 24"><rect class="s" x="4" y="5.5" width="16" height="14.5" rx="3"></rect><rect x="4" y="5.5" width="16" height="14.5" rx="3"></rect><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"></path><path class="x" d="M10 13.2l4 4M14 13.2l-4 4"></path></svg>They cancelled</button>
+            <button class="po-b ns" onClick="{{ r.noShow }}"><svg class="po-i" viewBox="0 0 24 24"><circle class="s" cx="10" cy="8" r="3.6"></circle><circle cx="10" cy="8" r="3.6"></circle><path d="M3.5 19.5c.7-3.4 3.3-5.3 6.5-5.3 1.6 0 3 .4 4.1 1.2"></path><path class="x" d="M16.5 15l4 4M20.5 15l-4 4"></path></svg>No-show</button>
+            <button class="po-b ok" onClick="{{ r.held }}"><svg class="po-i" viewBox="0 0 24 24"><circle class="s" cx="12" cy="12" r="8.5"></circle><circle cx="12" cy="12" r="8.5"></circle><path class="ck" d="M8.2 12.3l2.6 2.6 5-5.4"></path></svg>Call held</button>
           </div>
         </div>
       </sc-for>
@@ -2533,27 +2561,29 @@ button.ls-nm:hover b{text-decoration:underline;text-underline-offset:3px}
   </div>
 </sc-if>
 
-<!-- CALL DATE PROMPT (global) -->
+<!-- CALL DATE PROMPT (global) · 1108q: same look as the Add lead pop-up -->
 <sc-if value="{{ hasDatePrompt }}" hint-placeholder-val="{{ false }}">
-  <div onClick="{{ dpLater }}" style="position: fixed; inset: 0; background: rgba(0,0,0,0.65); z-index: 260; display: flex; align-items: center; justify-content: center; padding: 16px;">
-    <div onClick="{{ stopProp }}" style="width: 100%; max-width: 440px; background: var(--s-card); border: 1px solid var(--s-border); border-radius: 12px; box-shadow: 0 12px 40px rgba(0,0,0,0.5); padding: 20px; display: flex; flex-direction: column; gap: 14px;">
-      <div>
-        <div style="font-size: 16px; font-weight: 700; color: var(--s-text);">{{ dpTitle }}</div>
-        <div style="font-size: 12px; color: var(--s-muted); margin-top: 3px;">{{ dpSub }}</div>
+  <div class="pc-ov" onClick="{{ dpLater }}" style="z-index: 260;">
+    <div class="pc-modal pc-compact dp2" onClick="{{ stopProp }}">
+      <div class="pc-mh">
+        <div class="dp2-t">{{ dpTitle }}</div>
+        <div style="flex: 1;"></div>
+        <button class="pc-ib" title="Close" onClick="{{ dpLater }}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6 6 18"></path></svg></button>
       </div>
-      <div style="display: flex; gap: 8px;">
-        <input type="date" value="{{ dpDate }}" onChange="{{ onDpDate }}" style="flex: 1; min-width: 0; background: var(--s-card3); border: 1px solid var(--s-border); color: var(--s-text); padding: 9px 12px; border-radius: 7px; font-family: inherit; font-size: 13px; color-scheme: dark;">
-        <input type="time" value="{{ dpTime }}" onChange="{{ onDpTime }}" style="width: 110px; background: var(--s-card3); border: 1px solid var(--s-border); color: var(--s-text); padding: 9px 12px; border-radius: 7px; font-family: inherit; font-size: 13px; color-scheme: dark;">
-      </div>
-      <div style="font-size: 11px; color: var(--s-faint); margin-top: -6px;">{{ dpTz }}</div>
-      <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+      <div class="dp2-sub"><span class="pc-pill dp2-pill" style="color: {{ dpPillColor }};"><span class="pc-dot" style="background: {{ dpPillColor }};"></span>{{ dpPill }}</span><span>{{ dpSub }}</span></div>
+      <div class="dp2-chips">
         <sc-for list="{{ dpChips }}" as="c" hint-placeholder-count="4">
-          <button onClick="{{ c.pick }}" style="display: flex; flex-direction: column; align-items: flex-start; gap: 1px; font-family: inherit; font-size: 11px; padding: 6px 10px; border-radius: 6px; cursor: pointer; color: var(--s-text2); background: {{ c.bg }}; border: 1px solid {{ c.border }};"><span style="font-weight: 600;">{{ c.label }}</span><span style="font-size: 10px; color: var(--s-faint);">{{ c.sub }}</span></button>
+          <button class="dp2-chip {{ c.cls }}" onClick="{{ c.pick }}"><b>{{ c.label }}</b><span>{{ c.sub }}</span></button>
         </sc-for>
       </div>
-      <div style="display: flex; justify-content: space-between; align-items: center;">
-        <button onClick="{{ dpLater }}" style="background: none; border: none; color: var(--s-faint); font-family: inherit; font-size: 12px; cursor: pointer; padding: 0;">{{ dpLaterLabel }}</button>
-        <button onClick="{{ dpSave }}" style="font-size: 13px; font-weight: 700; padding: 9px 18px; border-radius: 7px; border: none; background: var(--s-fill); color: var(--s-filltx); cursor: pointer; font-family: inherit; opacity: {{ dpSaveOpacity }};">Save</button>
+      <div class="pc-g2 pc-f">
+        <div><label>Date</label><input type="date" value="{{ dpDate }}" onChange="{{ onDpDate }}"></div>
+        <div><label>Time</label><input type="time" value="{{ dpTime }}" onChange="{{ onDpTime }}"></div>
+      </div>
+      <div class="pc-foot2" style="align-items: center;">
+        <span style="font-size: 11px; color: var(--s-faint); flex: 1;">{{ dpTz }}</span>
+        <button class="c" onClick="{{ dpLater }}">{{ dpLaterLabel }}</button>
+        <button class="pc-main" onClick="{{ dpSave }}" style="opacity: {{ dpSaveOpacity }}; flex: none; width: auto; padding: 10px 22px; margin-top: 0;">Save</button>
       </div>
     </div>
   </div>
@@ -5327,11 +5357,16 @@ class Component extends DCLogic {
         };
       })(),
       dpTitle: P && P.next ? (P.next === 'prop' ? 'When is the proposal call?' : 'When is the next call?') : P && P.cx ? 'New time for the ' + (P.stage === 'Sales Call Booked' ? 'proposal call?' : 'intro call?') : P ? (P.resched || P.rebook ? 'New date for the ' : 'When is the ') + (P.stage === 'Sales Call Booked' ? 'proposal call?' : 'intro call?') : '',
-      dpSub: P && P.next ? P.name + (P.next === 'prop' ? ' · intro call held, moves to Proposal Call Booked' : ' · proposal call held, now In Negotiation') : P && P.cx ? P.name + ' · cancelled. No new time yet? It stays in Cancelled and shows in the Call Out Box.' : P ? P.name + (P.rebook ? ' · moves back to ' + Component.stageName(P.stage) : P.resched ? ' · rescheduled, not a no-show' : ' · moving to ' + Component.stageName(P.stage)) : '',
+      ...(() => { /* 1108q: pill shows where the card goes */
+        const to = !P ? '' : P.next === 'prop' ? 'Sales Call Booked' : P.next === 'follow' ? 'In Negotiation' : P.cx || P.rebook ? (P.stage === 'Sales Call Booked' ? 'Sales Call Booked' : 'Disc Call Booked') : P.stage;
+        const col = { 'Disc Call Booked': 'var(--s-gold)', 'Sales Call Booked': '#5A93C9', 'In Negotiation': '#7FB0E0' }[to] || 'var(--s-muted)';
+        return { dpPill: to ? (P.next === 'follow' ? 'Stays In Negotiation' : Component.stageName(to)) : '', dpPillColor: col };
+      })(),
+      dpSub: P && P.next ? (P.next === 'prop' ? 'Intro call held with ' : 'Proposal call held with ') + P.name : P && P.cx ? P.name + ' cancelled. No new time yet? It waits in Cancelled and shows in the Call Out Box.' : P && P.rebook ? P.name : P ? P.name + (P.rebook ? ' · moves back to ' + Component.stageName(P.stage) : P.resched ? ' · rescheduled, not a no-show' : ' · moving to ' + Component.stageName(P.stage)) : '',
       dpTz: 'Times are in your local time · ' + this._tzLabel(),
       dpDate: P ? P.date || '' : '', dpTime: P ? P.time || '' : '',
       onDpDate: (e) => setP({ date: e.target.value }), onDpTime: (e) => setP({ time: e.target.value }),
-      dpChips: chips.map(([label, d]) => ({ label, sub: fmt(d), bg: P && P.date === d ? 'rgba(90,147,201,0.14)' : 'transparent', border: P && P.date === d ? '#5A93C9' : 'var(--s-border)', pick: () => setP({ date: d }) })),
+      dpChips: chips.map(([label, d]) => ({ label, sub: fmt(d), cls: P && P.date === d ? 'on' : '', bg: P && P.date === d ? 'rgba(90,147,201,0.14)' : 'transparent', border: P && P.date === d ? '#5A93C9' : 'var(--s-border)', pick: () => setP({ date: d }) })),
       dpSaveOpacity: P && P.date ? 1 : 0.4,
       dpSave: () => { if (!P || !P.date) return; if (P.next) this._bookNext(P); else if (P.rebook) this._rebookLead(P.rid, P.leadId, P.date, P.time); else if (P.resched) this._setCallOutcome(P.rid, P.leadId, 'rescheduled', P.date, P.time); else this._setCallDate(P.rid, P.leadId, P.date, P.time); this.setState({ datePrompt: null }); },
       dpLater: () => { if (P && P.next) this._bookNext(P, true); this.setState({ datePrompt: null }); },
