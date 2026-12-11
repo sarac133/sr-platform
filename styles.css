@@ -3293,3 +3293,27 @@ button.fin-tr:hover,.fin-pay:hover{background:var(--g-hover)}
 .st-chip{font-size:11.5px;font-weight:550;color:var(--muted);padding:3px 9px;border-radius:999px;background:rgba(127,127,127,.14)}
 .st-mdl .st-sel{margin:0;max-width:220px;height:26px;font-size:12px;padding:0 26px 0 9px}
 @media (max-width:600px){.st-mdl .st-row{flex-wrap:wrap}.st-mdl .st-c{margin-left:auto}}
+
+/* 1109i: Account tab compact: 1 slim stats strip, Mark as paid white under the chip, every payment and key contract rows always show */
+.acx{gap:14px}
+.acx .opt{display:revert}
+.ac-top{display:flex;flex-wrap:wrap;align-items:center;gap:0;padding:8px 6px;border-radius:14px;background:var(--g-field);border:1px solid var(--g-line);box-shadow:var(--g-hi)}
+.ac-top .ac-s{flex:1 1 0;flex-direction:row;align-items:baseline;gap:8px;padding:2px 14px;border-left:1px solid var(--g-line);min-width:150px}
+.ac-top .ac-s:first-child{border-left:0}
+.ac-top .ac-s>span{font-size:10px;letter-spacing:.8px;white-space:nowrap}
+.ac-top .ac-s>b{font-size:14.5px;letter-spacing:-.1px;gap:4px}
+.ac-top .ac-s>b small{font-size:11.5px}
+.ac-top .ac-s>small{font-size:11.5px;white-space:nowrap}
+.ac-top .ac-s>b.ac-own{font-size:14px;gap:7px}
+.ac-top .ac-s>b.ac-ok,.ac-top .ac-s>b.ac-due{font-size:14.5px}
+.ac-nr{display:flex;flex-direction:column;align-items:flex-end;gap:10px;flex:none}
+.ac-nr .ac-btn{margin-top:0}
+.ac-btn.w{background:var(--ob-btn);color:var(--ob-btnt);border-color:transparent}
+.ac-btn.w:hover{background:var(--ob-btn);opacity:.9}
+.ac-next{align-items:stretch}
+.ac-nr{justify-content:space-between}
+.ac-cr{min-height:34px;padding:1px 4px}
+.ac-pr{padding:7px 4px}
+.ac-sec{margin-top:14px}
+.ac-card{padding:14px 16px}
+@media (max-width:900px){.ac-top .ac-s{flex:1 1 45%;border-left:0}}

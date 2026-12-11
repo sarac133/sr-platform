@@ -1267,43 +1267,43 @@ window.SR = window.SR || {};
         <section class="ac-card">
           <div class="ac-ch">${SR.Icon('coin', 16)}<b>Billing</b></div>
           <div class="ac-plan" role="radiogroup" aria-label="Deal type">${[['retainer', 'Monthly retainer'], ['setup', 'One-off set-up'], ['both', 'Set-up + retainer']].map(function (o) { return html`<button key=${o[0]} type="button" role="radio" aria-checked=${plan === o[0]} class=${plan === o[0] ? 'on' : ''} onClick=${function () { setPlan(o[0]); }}>${o[1]}</button>`; })}</div>
-          ${isSetup ? html`<div class="ac-next"><div class="ac-nl"><div class="ac-k">Set-up fee · one-off</div><div class="ac-amt">${money(A.setup)}</div><div class="ac-sub">No monthly fee${A.start ? ' · work started ' + fmtLong(A.start) : ''}</div>
-            <button type="button" class="ac-btn" onClick=${function () { A.setupPaid = !A.setupPaid; force(); if (SR.toast) SR.toast(A.setupPaid ? 'Set-up marked as paid' : 'Set-up marked as not paid'); }}>${A.setupPaid ? 'Mark as not paid' : 'Mark as paid'}</button></div><span class=${'ac-chip ' + (A.setupPaid ? 'g' : 'y')}>${A.setupPaid ? 'Paid' : 'Not paid yet'}</span></div>`
-          : next ? html`<div class="ac-next"><div class="ac-nl"><div class="ac-k">Next invoice</div><div class="ac-amt">${money(next.amount)}</div><div class="ac-sub">${fmtLong(next.date)} · ${next.note}</div>
-            <button type="button" class="ac-btn" onClick=${function () { next.paid = true; force(); if (SR.toast) SR.toast('Marked as paid'); }}>Mark as paid</button></div><span class=${'ac-chip ' + nx[1]}>${nx[0]}</span></div>`
+          ${isSetup ? html`<div class="ac-next"><div class="ac-nl"><div class="ac-k">Set-up fee · one-off</div><div class="ac-amt">${money(A.setup)}</div><div class="ac-sub">No monthly fee${A.start ? ' · work started ' + fmtLong(A.start) : ''}</div></div>
+            <div class="ac-nr"><span class=${'ac-chip ' + (A.setupPaid ? 'g' : 'y')}>${A.setupPaid ? 'Paid' : 'Not paid yet'}</span><button type="button" class=${'ac-btn' + (A.setupPaid ? '' : ' w')} onClick=${function () { A.setupPaid = !A.setupPaid; force(); if (SR.toast) SR.toast(A.setupPaid ? 'Set-up marked as paid' : 'Set-up marked as not paid'); }}>${A.setupPaid ? 'Mark as not paid' : 'Mark as paid'}</button></div></div>`
+          : next ? html`<div class="ac-next"><div class="ac-nl"><div class="ac-k">Next invoice</div><div class="ac-amt">${money(next.amount)}</div><div class="ac-sub">${fmtLong(next.date)} · ${next.note}</div></div>
+            <div class="ac-nr"><span class=${'ac-chip ' + nx[1]}>${nx[0]}</span><button type="button" class="ac-btn w" onClick=${function () { next.paid = true; force(); if (SR.toast) SR.toast('Marked as paid'); }}>Mark as paid</button></div></div>`
             : html`<div class="ac-next ok"><div class="ac-k">Next invoice</div><div class="ac-sub">All invoices are paid.</div></div>`}
           ${isSetup ? null : html`<div class="ac-sec"><span>Payments</span><button type="button" class="ac-link" onClick=${function () { setPayEd(payEd === 'new' ? null : 'new'); }}>+ Log payment</button></div>
-          ${pays.map(function (q) { if (payEd === q.id) return payEdit(q); var ch = chipOf(q); return html`<div class=${'ac-pr' + (q.paid && q.id !== lastPaidId ? ' opt' : '')} key=${q.id} role="button" tabindex="0" title="Click to edit" onClick=${function () { setPayEd(q.id); }} onKeyDown=${function (e) { if (e.key === 'Enter') setPayEd(q.id); }}><span>${fmtLong(q.date)}</span><span class="ac-pn">${q.note}</span><span class="ac-num">${money(q.amount)}</span><button type="button" class=${'ac-chip ' + ch[1]} title="Click to switch paid / not paid" onClick=${function (e) { e.stopPropagation(); q.paid = !q.paid; force(); }}>${ch[0]}</button></div>`; })}
+          ${pays.map(function (q) { if (payEd === q.id) return payEdit(q); var ch = chipOf(q); return html`<div class="ac-pr" key=${q.id} role="button" tabindex="0" title="Click to edit" onClick=${function () { setPayEd(q.id); }} onKeyDown=${function (e) { if (e.key === 'Enter') setPayEd(q.id); }}><span>${fmtLong(q.date)}</span><span class="ac-pn">${q.note}</span><span class="ac-num">${money(q.amount)}</span><button type="button" class=${'ac-chip ' + ch[1]} title="Click to switch paid / not paid" onClick=${function (e) { e.stopPropagation(); q.paid = !q.paid; force(); }}>${ch[0]}</button></div>`; })}
           ${payEd === 'new' ? payEdit(null, true) : null}
           ${pays.length || payEd === 'new' ? null : html`<div class="ac-empty">No payments yet.</div>`}`}
           <div class="ac-sec"><span>Fees</span><button type="button" class="ac-link" onClick=${function () { setFeeEd(!feeEd); }}>${feeEd ? 'Done' : 'Edit'}</button></div>
           ${projs.map(function (t) { var T = SR.TEMPLATES[t] || { label: t }, f = A.pf[t];
             return feeEd ? html`<div class="ac-fe" key=${t}><span class="ac-fn">${T.label}</span><${SR.Select} value=${f.mode} w=${190} label="How we charge" options=${opts(['Main service', 'Upsell add-on', 'Charged separately', 'Included free'])} onChange=${setPf(t, 'mode')} />${isSetup ? null : html`<${SR.NumField} cls="sm" pre="$" suf="/ mo" value=${f.fee} label="Monthly fee" onChange=${setPf(t, 'fee')} />`}${plan === 'retainer' ? null : html`<${SR.NumField} cls="sm" pre="$" suf="set-up" value=${f.setup} label="Set-up fee" onChange=${setPf(t, 'setup')} />`}</div>`
               : html`<div class="ac-fr" key=${t}><span>${T.label}</span><b>${feeTx(f.fee, f.setup)}${f.mode && f.mode !== 'Main service' ? html`<small> · ${f.mode}</small>` : null}</b></div>`; })}
-          ${projs.length > 1 && !feeEd ? html`<div class="ac-fr tot opt"><span>Total</span><b>${feeTx(A.retainer, A.setup)}</b></div>` : null}
+          ${projs.length > 1 && !feeEd ? html`<div class="ac-fr tot"><span>Total</span><b>${feeTx(A.retainer, A.setup)}</b></div>` : null}
           ${feeEd && !isSetup ? html`<div class="ac-hint">Changing a fee also updates the unpaid "Month" payments.</div>` : null}
-          <div class="ac-foot opt"><span>Received so far <b>${money(ltv)}</b></span><span>Contract value <b>${money(contractVal)}</b></span></div>
+          <div class="ac-foot"><span>Received so far <b>${money(ltv)}</b></span><span>Contract value <b>${money(contractVal)}</b></span></div>
         </section>
         <section class="ac-card">
           <div class="ac-ch">${SR.Icon('users', 16)}<b>Client and contract</b><span style="flex:1"></span><button type="button" class=${'ac-ed' + (editC ? ' on' : '')} onClick=${function () { setEditC(!editC); }}>${editC ? 'Done' : 'Edit'}</button></div>
           ${crow('Main contact', 'contact')}
           ${crow('Email', 'email', { ph: 'name@company.com' })}
-          ${crow('What we promised', 'promise', { ph: 'e.g. 30 leads a month' })}
           ${crow('Phone', 'phone')}
           ${crow('Website', 'domain', { ph: 'example.com' })}
-          ${crow('Market', 'region')}
-          ${crow('Client updates', 'updates', { type: 'select', options: ['Weekly', 'Fortnightly', 'Monthly'] })}
+          ${crow('Country', 'region')}
+          ${crow('Update cadence', 'updates', { type: 'select', options: ['Weekly', 'Fortnightly', 'Monthly'] })}
           ${crow('Account owner', 'owner', { type: 'select', options: SR.TEAM.slice() })}
           ${isSetup ? null : crow('Minimum term', 'term', { type: 'select', options: ['1 month', '3 months', '6 months', '12 months', 'Rolling monthly'] })}
-          ${crow('Start date', 'start', { type: 'date', fmt: fmtLong, opt: isSetup ? 0 : 1 })}
-          ${isSetup ? null : crow('Ends', 'renewal', { type: 'date', fmt: fmtLong, show: end, ph: 'Start + term' })}
-          ${isSetup ? null : crow('Notice period', 'notice', { ph: 'e.g. 30 days', opt: 1 })}
-          ${crow('Contract signed', 'signed', { ph: 'e.g. 8 Oct 2026', opt: 1 })}
-          ${A.billing || editC ? crow('Billing', 'billing', { ph: 'e.g. Invoice on the 8th', opt: 1 }) : null}
-          ${isSetup ? null : html`<div class="ac-cr opt"><span>Renewal reminder</span>${editC ? html`<${SR.Select} value=${A.remindOn ? String(A.remindDays || 30) : 'off'} w=${200} label="Renewal reminder" options=${[{ v: 'off', l: 'Off' }].concat([30, 45, 60, 90].map(function (x) { return { v: String(x), l: x + ' days before the end' }; }))} onChange=${function (x) { if (x === 'off') A.remindOn = false; else { A.remindOn = true; A.remindDays = +x; } force(); }} />` : html`<b class=${A.remindOn && toRem <= 0 ? 'ac-warn' : ''}>${A.remindOn && toRem <= 0 ? 'Time to talk renewal' : remTxt}</b>`}</div>`}
+          ${crow('Start date', 'start', { type: 'date', fmt: fmtLong })}
+          ${isSetup ? null : crow('End date', 'renewal', { type: 'date', fmt: fmtLong, show: end, ph: 'Start + term' })}
+          ${/* 1109i: shown only while editing (saved values kept) */ ''}
+          ${A.promise || editC ? crow('What we promised', 'promise', { ph: 'e.g. 30 leads a month' }) : null}
+          ${isSetup || !editC ? null : crow('Notice period', 'notice', { ph: 'e.g. 30 days' })}
+          ${editC ? crow('Contract signed', 'signed', { ph: 'e.g. 8 Oct 2026' }) : null}
+          ${editC ? crow('Billing', 'billing', { ph: 'e.g. Invoice on the 8th' }) : null}
+          ${isSetup || !editC ? null : html`<div class="ac-cr"><span>Renewal reminder</span>${editC ? html`<${SR.Select} value=${A.remindOn ? String(A.remindDays || 30) : 'off'} w=${200} label="Renewal reminder" options=${[{ v: 'off', l: 'Off' }].concat([30, 45, 60, 90].map(function (x) { return { v: String(x), l: x + ' days before the end' }; }))} onChange=${function (x) { if (x === 'off') A.remindOn = false; else { A.remindOn = true; A.remindDays = +x; } force(); }} />` : html`<b class=${A.remindOn && toRem <= 0 ? 'ac-warn' : ''}>${A.remindOn && toRem <= 0 ? 'Time to talk renewal' : remTxt}</b>`}</div>`}
         </section>
       </div>
-      <button type="button" class="ac-more" onClick=${function () { setShowAll(!showAll); }}>${showAll ? 'Show less' : 'Show all details'}</button>
     </div>`;
   };
 
