@@ -99,8 +99,8 @@ window.SR = window.SR || {};
     var open = mine.filter(function (t) { return !t.done || (p.settling || {})[t.id]; });
     var byDate = function (a, b) { return String(a.date || '9999').localeCompare(String(b.date || '9999')); };
     var G = [
-      { k: 'over', label: 'Overdue', danger: true, items: open.filter(function (t) { return t.date && SR.dueDay(t) < T0; }) },
-      { k: 'today', label: 'Today', date: T0, items: open.filter(function (t) { return SR.dueDay(t) === T0; }) },
+      /* 1109h: no Overdue group; past dates sit in Today */
+      { k: 'today', label: 'Today', date: T0, items: open.filter(function (t) { return t.date && SR.dueDay(t) <= T0; }) },
       { k: 'week', label: 'This week', items: open.filter(function (t) { return t.date && t.date > T0 && t.date <= W7; }) },
       { k: 'later', label: 'Later', items: open.filter(function (t) { return !t.date || t.date > W7; }) }
     ];

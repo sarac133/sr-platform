@@ -738,14 +738,14 @@ window.SR = window.SR || {};
     var late = t.deadline && t.deadline < SR.TODAY && !t.done;
     var meta = [];
     if (p.showClient && !p.hideChip) meta.push(html`<span key="c" class="chip"><span style=${'width:8px;height:8px;border-radius:3px;background:' + p.clientColor}></span>${p.clientName}</span>`);
-    if (t.repeat && !t.milestone) meta.push(html`<span key="r" class="chip" style=${'color:' + (t.date && t.date < SR.TODAY && !t.done && !SR.isRec(t) ? 'var(--red)' : 'var(--accent)')}>${SR.Icon('repeat', 12)} ${t.repeat}${t.done && t.next ? ' · back ' + SR.fmtDay(t.next) : (t.date ? ' · ' + SR.dueText(t) : '')}</span>`);
+    /* 1109h: no repeat chip and no overdue marks on task rows */
     if ((t.est || t.spent) && !t.done) meta.push(html`<span key="e" class="chip">${t.spent ? SR.dur(t.spent) + ' / ' : ''}${SR.dur(SR.estOf(t))}${t.slots && t.slots.length > 1 ? ' · ' + t.slots.length + ' chunks' : ''}</span>`);
     var bk = SR.blockers ? SR.blockers(t) : [];
     if (bk.length && !t.done) meta.push(html`<span key="b" class="chip" style="color:var(--red);font-weight:600" title=${'Waiting for: ' + bk[0].name}>Blocked · ${bk.length}</span>`);
     if (t.comments && t.comments.length) meta.push(html`<span key="cm" class="chip">${t.comments.length} comment${t.comments.length > 1 ? 's' : ''}</span>`);
     if (t.subs && t.subs.length) meta.push(html`<span key="s" class="chip">${t.subs.filter(function (s) { return s.done; }).length}/${t.subs.length} subitems</span>`);
-    if (t.rolled && !t.done && !SR.isRec(t)) meta.push(html`<span key="r" class="chip" title=${'Carried over from ' + SR.fmtDeadline(t.was || t.date)} style="color:var(--muted)">\u21BB ${t.rolled}d</span>`);
-    if (t.deadline && (p.showClient || late)) meta.push(html`<span key="d" class="chip" style=${'font-weight:600;color:' + (late ? 'var(--red)' : (t.deadline === SR.TODAY || t.deadline === SR.addDays(SR.TODAY, 1) ? 'var(--gold)' : 'var(--muted)'))}>Deadline ${SR.fmtDeadline(t.deadline)}</span>`);
+    if (false) meta.push(html`<span key="r" class="chip" title=${'Carried over from ' + SR.fmtDeadline(t.was || t.date)} style="color:var(--muted)">\u21BB ${t.rolled}d</span>`);
+    if (t.deadline && p.showClient && !late) meta.push(html`<span key="d" class="chip" style=${'font-weight:600;color:' + (t.deadline === SR.TODAY || t.deadline === SR.addDays(SR.TODAY, 1) ? 'var(--gold)' : 'var(--muted)')}>Deadline ${SR.fmtDeadline(t.deadline)}</span>`);
     var cls = 'task' + (t.done ? ' fin' : '') + (p.active ? ' sel' : '') + (p.just ? ' just' : '') + (sel ? ' picked' : '') + (p.rail ? ' fr' : '');
     var dnd = p.dnd && SR.dnd;
     var rowOver = function (on) { return function (e) { var el = e.currentTarget; if (on) { if (SR._drag != null && SR._drag !== t.id) { e.preventDefault(); el.classList.add('over'); } } else if (!e.relatedTarget || !el.contains(e.relatedTarget)) el.classList.remove('over'); }; };
@@ -771,7 +771,7 @@ window.SR = window.SR || {};
     var fin = function (t) { return t.done && !st[t.id]; };
     tasks.forEach(function (t) {
       var d = SR.dueDay(t) || '9999';
-      var k = d < SR.TODAY && !noOver ? '0' : d < SR.TODAY || d === SR.TODAY ? '1' : d === tm ? '2' : '3' + d;
+      var k = d <= SR.TODAY ? '1' : d === tm ? '2' : '3' + d;
       var label = k === '0' ? 'Overdue' : k === '1' ? 'Today · ' + new Date(SR.TODAY + 'T00:00:00').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }) : k === '2' ? 'Tomorrow · ' + new Date(tm + 'T00:00:00').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }) : d === '9999' ? 'No date' : new Date(d + 'T00:00:00').toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'short' });
       if (!g[k]) { g[k] = { label: label, danger: k === '0', items: [], open: 0, date: k === '0' ? null : k === '1' ? SR.TODAY : k === '2' ? tm : d === '9999' ? '' : d }; keys.push(k); }
       g[k].items.push(t); if (!t.done) g[k].open++;
