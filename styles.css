@@ -3387,3 +3387,15 @@ button.fin-tr:hover,.fin-pay:hover{background:var(--g-hover)}
 @media (max-width:1280px){.fn-cols{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.fn-wc{grid-column:1 / -1}}
 @media (max-width:980px){.fn-cols{grid-template-columns:1fr}}
 .fn-sp .fn-nm > span{width:100%}.fn-sp .fn-nm b{flex:none;max-width:100%}.fn-sp .fn-nm em{flex:1;min-width:0}
+/* 1109o: Finance client icons: same icon and colour as the menu, but a solid tile with a readable glyph (pastel colours were washed out on light glass) */
+.fn-in .sr-cmark{background:color-mix(in srgb,var(--cc) 22%,var(--g-pop,#fff))!important;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--cc) 40%,transparent)!important;color:color-mix(in srgb,var(--cc) 62%,#000)!important;border-radius:8px!important}
+.nsbd .fn-in .sr-cmark{background:color-mix(in srgb,var(--cc) 20%,#1c1c1e)!important;color:color-mix(in srgb,var(--cc) 85%,#fff)!important}
+.fn-in .sr-cmark svg{width:15px;height:15px;stroke-width:1.9}
+.fn-in{height:48px}
+/* 1109o: payments list compact view: older paid payments fold into 1 summary row */
+.ac-secr{display:flex;gap:14px;align-items:center}
+.ac-fold{all:unset;box-sizing:border-box;width:100%;display:grid;grid-template-columns:minmax(104px,auto) minmax(0,1fr) auto 74px auto;align-items:center;gap:10px;padding:8px 4px;border-bottom:1px solid var(--g-line);font-size:13px;cursor:pointer;border-radius:6px;color:var(--muted);transition:background-color .12s}
+.ac-fold:hover{background:var(--g-hover,rgba(127,127,127,.08))}
+.ac-fold .ac-chip{justify-self:end}
+.ac-fsh{font-size:12px;font-weight:600;color:var(--text)}
+.ac-fold:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}

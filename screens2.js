@@ -1230,6 +1230,7 @@ window.SR = window.SR || {};
     /* 1106s: stats line, Billing card and Client and contract card. Same data (SR.acct) as before */
     var cS = useState(false), editC = cS[0], setEditC = cS[1];
     var alS = useState(false), showAll = alS[0], setShowAll = alS[1];
+    var paS = useState(false), payAll = paS[0], setPayAll = paS[1];
     var lastPaidId = lastPaid ? lastPaid.id : null;
     var peS = useState(null), payEd = peS[0], setPayEd = peS[1];
     var feS = useState(false), feeEd = feS[0], setFeeEd = feS[1];
@@ -1274,8 +1275,10 @@ window.SR = window.SR || {};
           : next ? html`<div class="ac-next"><div class="ac-nl"><div class="ac-k">Next invoice<span class=${'ac-chip ' + nx[1]}>${nx[0]}</span></div><div class="ac-amt">${money(next.amount)}</div><div class="ac-sub">${fmtLong(next.date)} · ${next.note}</div></div>
             <div class="ac-nr"><button type="button" class="ac-btn w" onClick=${function () { next.paid = true; force(); if (SR.toast) SR.toast('Marked as paid'); }}>Mark as paid</button></div></div>`
             : html`<div class="ac-next ok"><div class="ac-k">Next invoice</div><div class="ac-sub">All invoices are paid.</div></div>`}
-          ${isSetup && !parts.length && payEd !== 'new' ? html`<div class="ac-sec"><span>Payments</span><button type="button" class="ac-link" onClick=${function () { setForm(Object.assign({}, form, { amount: A.setup, note: 'Set-up' })); setPayEd('new'); }}>Split into parts</button></div>` : html`<div class="ac-sec"><span>Payments</span><button type="button" class="ac-link" onClick=${function () { setPayEd(payEd === 'new' ? null : 'new'); }}>+ Log payment</button></div>
-          ${pays.map(function (q) { if (payEd === q.id) return payEdit(q); var ch = chipOf(q); return html`<div class="ac-pr" key=${q.id} role="button" tabindex="0" title="Click to edit" onClick=${function () { setPayEd(q.id); }} onKeyDown=${function (e) { if (e.key === 'Enter') setPayEd(q.id); }}><span>${q.date ? fmtLong(q.date) : 'No date yet'}</span><span class="ac-pn">${q.note}</span><span class="ac-num">${money(q.amount)}</span><button type="button" class=${'ac-chip ' + ch[1]} title="Click to switch paid / not paid" onClick=${function (e) { e.stopPropagation(); q.paid = !q.paid; force(); }}>${ch[0]}</button></div>`; })}
+          ${isSetup && !parts.length && payEd !== 'new' ? html`<div class="ac-sec"><span>Payments</span><button type="button" class="ac-link" onClick=${function () { setForm(Object.assign({}, form, { amount: A.setup, note: 'Set-up' })); setPayEd('new'); }}>Split into parts</button></div>` : html`<div class="ac-sec"><span>Payments</span><span class="ac-secr">${pays.filter(function (q) { return q.paid; }).length > 3 ? html`<button type="button" class="ac-link" onClick=${function () { setPayAll(!payAll); }}>${payAll ? 'Compact' : 'Show all'}</button>` : null}<button type="button" class="ac-link" onClick=${function () { setPayEd(payEd === 'new' ? null : 'new'); }}>+ Log payment</button></span></div>
+          ${(function () { var pd = pays.filter(function (q) { return q.paid; }), hid = !payAll && pd.length > 3 ? pd.slice(0, pd.length - 2) : [], tot = hid.reduce(function (t, q) { return t + (+q.amount || 0); }, 0);
+            return hid.length ? html`<button type="button" class="ac-fold" onClick=${function () { setPayAll(true); }}><span>${fmtLong(hid[0].date).replace(/^\d+ /, '')} to ${fmtLong(hid[hid.length - 1].date).replace(/^\d+ /, '')}</span><span class="ac-pn">${hid.length} payments</span><span class="ac-num">${money(tot)}</span><span class="ac-chip g">Paid</span><span class="ac-fsh">Show</span></button>` : null; })()}
+          ${pays.filter(function (q) { var pd = pays.filter(function (z) { return z.paid; }); return payAll || !q.paid || pd.length <= 3 || pd.indexOf(q) >= pd.length - 2 || payEd === q.id; }).map(function (q) { if (payEd === q.id) return payEdit(q); var ch = chipOf(q); return html`<div class="ac-pr" key=${q.id} role="button" tabindex="0" title="Click to edit" onClick=${function () { setPayEd(q.id); }} onKeyDown=${function (e) { if (e.key === 'Enter') setPayEd(q.id); }}><span>${q.date ? fmtLong(q.date) : 'No date yet'}</span><span class="ac-pn">${q.note}</span><span class="ac-num">${money(q.amount)}</span><button type="button" class=${'ac-chip ' + ch[1]} title="Click to switch paid / not paid" onClick=${function (e) { e.stopPropagation(); q.paid = !q.paid; force(); }}>${ch[0]}</button></div>`; })}
           ${payEd === 'new' ? payEdit(null, true) : null}
           ${pays.length || payEd === 'new' ? null : html`<div class="ac-empty">No payments yet.</div>`}`}
           <div class="ac-sec"><span>Fees</span><button type="button" class="ac-link" onClick=${function () { setFeeEd(!feeEd); }}>${feeEd ? 'Done' : 'Edit'}</button></div>
@@ -2518,7 +2521,7 @@ window.SR = window.SR || {};
             ${rows.map(function (r) {
               return html`<button key=${r.k} type="button" class="fn-r fn-in" title=${r.bill ? 'From client billing. Opens the Account tab' : 'Edit payment'} onClick=${r.fn}>
                 <span class="fn-d">${dd(r.d)}</span>
-                <span class="fn-nm">${r.c ? SR.ClientMark(r.c, 22, cic[r.c.id]) : html`<span class="fn-av">${r.n.slice(0, 1)}</span>`}<span><b>${r.n}</b>${r.sub ? html`<em>${r.sub}</em>` : null}</span></span>
+                <span class="fn-nm">${r.c ? SR.ClientMark(r.c, 26, cic[r.c.id]) : html`<span class="fn-av">${r.n.slice(0, 1)}</span>`}<span><b>${r.n}</b>${r.sub ? html`<em>${r.sub}</em>` : null}</span></span>
                 <b class="fn-a">${fm(r.a)}</b>
                 <span class=${'fn-st ' + (r.st === 'Paid' ? 'g' : r.st === 'Overdue' ? 'r' : 'y')}>${r.st}</span></button>`;
             })}
