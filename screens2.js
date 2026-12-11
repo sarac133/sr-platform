@@ -1206,9 +1206,14 @@ window.SR = window.SR || {};
     var termM = parseInt(A.term) || 3;
     var end = A.renewal || addM(A.start, termM);
     var daysLeft = dayDiff(SR.TODAY, end);
-    var pays = A.payments.slice().sort(function (x, y) { return x.date.localeCompare(y.date); });
-    var eff = function (q) { return q.paid ? 'paid' : (q.date < SR.TODAY ? 'overdue' : 'scheduled'); };
-    var ltv = isSetup ? (A.setupPaid ? +A.setup || 0 : 0) : pays.filter(function (q) { return q.paid; }).reduce(function (t, q) { return t + (+q.amount || 0); }, 0);
+    /* 1109m: a one-off set-up can be paid in parts (payments with setup: true, e.g. 50% upfront, 50% on results); a part with no date is not due yet */
+    var pays = A.payments.filter(function (q) { return isSetup ? q.setup : !q.setup; }).sort(function (x, y) { return !x.date ? 1 : !y.date ? -1 : x.date.localeCompare(y.date); });
+    var eff = function (q) { return q.paid ? 'paid' : !q.date ? 'scheduled' : (q.date < SR.TODAY ? 'overdue' : 'scheduled'); };
+    var parts = isSetup ? pays : [];
+    var sPaid = parts.length ? parts.filter(function (q) { return q.paid; }).reduce(function (t, q) { return t + (+q.amount || 0); }, 0) : A.setupPaid ? +A.setup || 0 : 0;
+    var sAll = parts.length ? parts.every(function (q) { return q.paid; }) : !!A.setupPaid;
+    var sTxt = sAll ? 'Paid' : sPaid > 0 ? SR.money(sPaid) + ' of ' + SR.money(+A.setup || 0) + ' paid' : 'Not paid yet';
+    var ltv = isSetup ? sPaid : pays.filter(function (q) { return q.paid; }).reduce(function (t, q) { return t + (+q.amount || 0); }, 0);
     var contractVal = isSetup ? +A.setup || 0 : (+A.setup) + (+A.retainer) * termM;
     var next = pays.filter(function (q) { return !q.paid; })[0];
     var lastPaid = pays.filter(function (q) { return q.paid; }).slice(-1)[0];
@@ -1228,17 +1233,17 @@ window.SR = window.SR || {};
     var lastPaidId = lastPaid ? lastPaid.id : null;
     var peS = useState(null), payEd = peS[0], setPayEd = peS[1];
     var feS = useState(false), feeEd = feS[0], setFeeEd = feS[1];
-    var due = function (q) { var n = dayDiff(SR.TODAY, q.date); return eff(q) === 'paid' ? ['Paid', 'g'] : n < 0 ? ['Overdue ' + Math.abs(n) + 'd', 'r'] : n === 0 ? ['Due today', 'y'] : ['Due in ' + n + ' days', 'y']; };
-    var chipOf = function (q) { var e = eff(q); return e === 'paid' ? ['Paid', 'g'] : e === 'overdue' ? ['Overdue', 'r'] : q.date <= SR.addDays(SR.TODAY, 31) ? ['Due', 'y'] : ['Later', 'n']; };
+    var due = function (q) { if (!q.paid && !q.date) return ['Not due yet', 'n']; var n = dayDiff(SR.TODAY, q.date); return eff(q) === 'paid' ? ['Paid', 'g'] : n < 0 ? ['Overdue ' + Math.abs(n) + 'd', 'r'] : n === 0 ? ['Due today', 'y'] : ['Due in ' + n + ' days', 'y']; };
+    var chipOf = function (q) { var e = eff(q); return e === 'paid' ? ['Paid', 'g'] : !q.date ? ['Not due yet', 'n'] : e === 'overdue' ? ['Overdue', 'r'] : q.date && q.date <= SR.addDays(SR.TODAY, 31) ? ['Due', 'y'] : ['Later', 'n']; };
     var setF = function (k, v) { var o = Object.assign({}, form); o[k] = v; setForm(o); };
     var payEdit = function (q, isNew) {
       var v = isNew ? form : q, put = function (k, val) { if (isNew) setF(k, val); else { q[k] = val; force(); } };
       return html`<div class="ac-pe" key=${isNew ? 'new' : 'e' + q.id}>
-        <${SR.DateField} value=${v.date || ''} label="Payment date" required=${true} onChange=${function (d) { put('date', d || v.date); }} />
+        <${SR.DateField} value=${v.date || ''} label="Payment date" required=${!isSetup} ph="No date yet" onChange=${function (d) { put('date', isSetup ? d || '' : d || v.date); }} />
         <input class="ac-in" type="text" value=${v.note || ''} placeholder="e.g. Month 4" aria-label="Note" onChange=${function (e) { put('note', e.target.value); }} />
         <${SR.NumField} cls="sm" pre="$" value=${v.amount} label="Amount" onChange=${function (n) { put('amount', n); }} />
         <${SR.Select} value=${v.paid ? 'paid' : 'unpaid'} w=${150} label="Status" options=${[{ v: 'paid', l: 'Paid' }, { v: 'unpaid', l: 'Not paid yet' }]} onChange=${function (x) { put('paid', x === 'paid'); }} />
-        <span class="ac-pa">${isNew ? html`<button type="button" class="ac-btn" onClick=${function () { A.payments.push({ id: Date.now(), date: form.date, amount: +form.amount || 0, note: form.note || 'Payment', paid: form.paid }); setForm(Object.assign({}, form, { note: '' })); setPayEd(null); force(); }}>Add</button><button type="button" class="ac-link" onClick=${function () { setPayEd(null); }}>Cancel</button>`
+        <span class="ac-pa">${isNew ? html`<button type="button" class="ac-btn" onClick=${function () { A.payments.push(Object.assign({ id: Date.now(), date: form.date, amount: +form.amount || 0, note: form.note || (isSetup ? 'Set-up' : 'Payment'), paid: form.paid }, isSetup ? { setup: true } : {})); setForm(Object.assign({}, form, { note: '' })); setPayEd(null); force(); }}>Add</button><button type="button" class="ac-link" onClick=${function () { setPayEd(null); }}>Cancel</button>`
           : html`<button type="button" class="ac-btn" onClick=${function () { setPayEd(null); }}>Done</button><button type="button" class="ac-link r" onClick=${function () { SR.undoable('Payment deleted', function () { A.payments = A.payments.filter(function (z) { return z.id !== q.id; }); setPayEd(null); force(); }); }}>Delete</button>`}</span></div>`;
     };
     var opts = function (a) { return a.map(function (x) { return { v: x, l: x }; }); };
@@ -1254,7 +1259,7 @@ window.SR = window.SR || {};
     return html`<div class=${'acx' + (showAll || editC ? ' all' : '')}>
       <div class="ac-top">
         ${isSetup ? html`<div class="ac-s"><span>Set-up fee</span><b><${SR.CountUp} value=${+A.setup} fmt=${money} /><small>one-off</small></b></div>
-          <div class="ac-s"><span>Payment</span><b class=${A.setupPaid ? 'ac-ok' : 'ac-due'}>${A.setupPaid ? 'Paid' : 'Not paid yet'}</b></div>
+          <div class="ac-s"><span>Payment</span><b class=${sAll ? 'ac-ok' : 'ac-due'}>${sTxt}</b></div>
           <div class="ac-s"><span>Work started</span><b>${fmtLong(A.start)}</b></div>`
         : html`<div class="ac-s"><span>Pays us</span><b><${SR.CountUp} value=${+A.retainer} fmt=${money} /><small>/ month</small></b>${+A.setup ? html`<small>+ ${money(A.setup)} set-up</small>` : null}</div>
         <div class="ac-s"><span>Next invoice</span><b>${next ? fmtLong(next.date) : 'All paid'}</b></div>
@@ -1264,13 +1269,13 @@ window.SR = window.SR || {};
       <div class="ac-two">
         <section class="ac-card">
           <div class="ac-ch">${SR.Icon('coin', 16)}<b>Billing</b></div>
-          ${isSetup ? html`<div class="ac-next"><div class="ac-nl"><div class="ac-k">Set-up fee · one-off<span class=${'ac-chip ' + (A.setupPaid ? 'g' : 'y')}>${A.setupPaid ? 'Paid' : 'Not paid yet'}</span></div><div class="ac-amt">${money(A.setup)}</div><div class="ac-sub">No monthly fee${A.start ? ' · work started ' + fmtLong(A.start) : ''}</div></div>
-            <div class="ac-nr"><button type="button" class=${'ac-btn' + (A.setupPaid ? '' : ' w')} onClick=${function () { A.setupPaid = !A.setupPaid; force(); if (SR.toast) SR.toast(A.setupPaid ? 'Set-up marked as paid' : 'Set-up marked as not paid'); }}>${A.setupPaid ? 'Mark as not paid' : 'Mark as paid'}</button></div></div>`
+          ${isSetup ? html`<div class="ac-next"><div class="ac-nl"><div class="ac-k">Set-up fee · one-off<span class=${'ac-chip ' + (sAll ? 'g' : 'y')}>${sTxt}</span></div><div class="ac-amt">${money(A.setup)}</div><div class="ac-sub">No monthly fee${A.start ? ' · work started ' + fmtLong(A.start) : ''}</div></div>
+            <div class="ac-nr">${parts.length ? (sAll ? null : html`<button type="button" class="ac-btn w" onClick=${function () { var q = parts.filter(function (z) { return !z.paid; })[0]; if (q) { q.paid = true; if (!q.date) q.date = SR.TODAY; } A.setupPaid = parts.every(function (z) { return z.paid; }); force(); if (SR.toast) SR.toast('Marked as paid'); }}>Mark ${SR.money(+(parts.filter(function (z) { return !z.paid; })[0] || {}).amount || 0)} as paid</button>`) : html`<button type="button" class=${'ac-btn' + (A.setupPaid ? '' : ' w')} onClick=${function () { A.setupPaid = !A.setupPaid; force(); if (SR.toast) SR.toast(A.setupPaid ? 'Set-up marked as paid' : 'Set-up marked as not paid'); }}>${A.setupPaid ? 'Mark as not paid' : 'Mark as paid'}</button>`}</div></div>`
           : next ? html`<div class="ac-next"><div class="ac-nl"><div class="ac-k">Next invoice<span class=${'ac-chip ' + nx[1]}>${nx[0]}</span></div><div class="ac-amt">${money(next.amount)}</div><div class="ac-sub">${fmtLong(next.date)} · ${next.note}</div></div>
             <div class="ac-nr"><button type="button" class="ac-btn w" onClick=${function () { next.paid = true; force(); if (SR.toast) SR.toast('Marked as paid'); }}>Mark as paid</button></div></div>`
             : html`<div class="ac-next ok"><div class="ac-k">Next invoice</div><div class="ac-sub">All invoices are paid.</div></div>`}
-          ${isSetup ? null : html`<div class="ac-sec"><span>Payments</span><button type="button" class="ac-link" onClick=${function () { setPayEd(payEd === 'new' ? null : 'new'); }}>+ Log payment</button></div>
-          ${pays.map(function (q) { if (payEd === q.id) return payEdit(q); var ch = chipOf(q); return html`<div class="ac-pr" key=${q.id} role="button" tabindex="0" title="Click to edit" onClick=${function () { setPayEd(q.id); }} onKeyDown=${function (e) { if (e.key === 'Enter') setPayEd(q.id); }}><span>${fmtLong(q.date)}</span><span class="ac-pn">${q.note}</span><span class="ac-num">${money(q.amount)}</span><button type="button" class=${'ac-chip ' + ch[1]} title="Click to switch paid / not paid" onClick=${function (e) { e.stopPropagation(); q.paid = !q.paid; force(); }}>${ch[0]}</button></div>`; })}
+          ${isSetup && !parts.length && payEd !== 'new' ? html`<div class="ac-sec"><span>Payments</span><button type="button" class="ac-link" onClick=${function () { setForm(Object.assign({}, form, { amount: A.setup, note: 'Set-up' })); setPayEd('new'); }}>Split into parts</button></div>` : html`<div class="ac-sec"><span>Payments</span><button type="button" class="ac-link" onClick=${function () { setPayEd(payEd === 'new' ? null : 'new'); }}>+ Log payment</button></div>
+          ${pays.map(function (q) { if (payEd === q.id) return payEdit(q); var ch = chipOf(q); return html`<div class="ac-pr" key=${q.id} role="button" tabindex="0" title="Click to edit" onClick=${function () { setPayEd(q.id); }} onKeyDown=${function (e) { if (e.key === 'Enter') setPayEd(q.id); }}><span>${q.date ? fmtLong(q.date) : 'No date yet'}</span><span class="ac-pn">${q.note}</span><span class="ac-num">${money(q.amount)}</span><button type="button" class=${'ac-chip ' + ch[1]} title="Click to switch paid / not paid" onClick=${function (e) { e.stopPropagation(); q.paid = !q.paid; force(); }}>${ch[0]}</button></div>`; })}
           ${payEd === 'new' ? payEdit(null, true) : null}
           ${pays.length || payEd === 'new' ? null : html`<div class="ac-empty">No payments yet.</div>`}`}
           <div class="ac-sec"><span>Fees</span><button type="button" class="ac-link" onClick=${function () { setFeeEd(!feeEd); }}>${feeEd ? 'Done' : 'Edit'}</button></div>
@@ -2464,8 +2469,10 @@ window.SR = window.SR || {};
       var liveCl = clients.filter(function (c) { return !c.ended; });
       var bill = [], owed = 0, owedN = 0;
       clients.forEach(function (c) {
-        var A = SR.acct && SR.acct[c.id]; if (!A || A.plan === 'setup' || !Array.isArray(A.payments)) return;
-        A.payments.forEach(function (q) {
+        var A = SR.acct && SR.acct[c.id]; if (!A || !Array.isArray(A.payments)) return;
+        var su = A.plan === 'setup', list = A.payments.filter(function (q) { return su ? q.setup : !q.setup; });
+        if (su && !list.length && +A.setup > 0 && A.start) list = [{ id: 'su', date: A.start, amount: +A.setup, note: 'Set-up, one-off', paid: !!A.setupPaid }];
+        list.forEach(function (q) { if (!(+q.amount > 0)) return;
           var d = String(q.date || '').slice(0, 10); if (!d) return;
           if (!q.paid && !c.ended && d <= mEnd) { owed += +q.amount || 0; owedN++; }
           if (d.slice(0, 7) === mo) bill.push({ c: c, q: q, d: d });
@@ -2501,7 +2508,7 @@ window.SR = window.SR || {};
         </div>
         <div class="fn-strip">
           ${num('Money in', fm(inTot), 'g', dueTot > 0 ? fm(dueTot) + ' still to come' : '')}
-          ${num('Spend', fm(spendTot), '', recs.length ? fm(subTot) + ' a month in subscriptions' : '')}
+          ${num('Spend', fm(spendTot), '')}
           ${num('Unpaid invoices', fm(owed), owed > 0 ? 'y' : '', owedN ? owedN + (owedN === 1 ? ' invoice' : ' invoices') + ' due by ' + dd(mEnd.slice(0, 8) + new Date(+mo.slice(0, 4), +mo.slice(5, 7), 0).getDate()) : 'All paid')}
           ${num('Profit', fm(profit), profit < 0 ? 'r' : '', 'Money in minus spend')}
         </div>
@@ -2519,17 +2526,21 @@ window.SR = window.SR || {};
           </div>
           <div class="fin-card fn-card">
             <div class="fn-ch"><b><${SR.Ed} id="finance.h1" def="Spend" /></b><span class="fn-hint">${recs.length ? fm(subTot) + ' a month' : ''}</span><button type="button" class="fin-plus" aria-label="Add spend" onClick=${function () { openSpend(); }}>${PLUS}</button></div>
-            ${subTot > 0 ? html`<div class="fn-bar">${spList.filter(function (s) { return s.kind !== 'one'; }).map(function (s) { return html`<i key=${s.id} title=${s.name + ' ' + fm(monthlyCost(s)) + ' a month'} style=${'flex:' + monthlyCost(s) + ';background:' + colOf[s.id]}></i>`; })}</div>` : null}
+            ${subTot > 0 ? (function () { var acc = 0, rl = spList.filter(function (s) { return s.kind !== 'one'; }), H = rl[hv];
+              return html`<div class="fn-dn" onMouseLeave=${function () { setHv(-1); }}><svg viewBox="0 0 140 140" width="150" height="150" aria-label="Where the money goes">${rl.map(function (s, i) { var v = monthlyCost(s), len = v / subTot * 100, st = acc; acc += len; var g = rl.length > 1 ? Math.min(1.4, len / 3) : 0;
+                return html`<circle key=${s.id} cx="70" cy="70" r="56" pathLength="100" class=${'fdn-s' + (hv === i ? ' on' : hv > -1 ? ' dim' : '')} stroke=${colOf[s.id]} stroke-dasharray=${Math.max(0.2, len - g) + ' ' + (100 - len + g)} stroke-dashoffset=${-st} transform="rotate(-90 70 70)" onMouseEnter=${function () { setHv(i); }}></circle>`; })}</svg>
+                <div class="fn-dc">${H ? html`<span>${H.name}</span><b>${fm(monthlyCost(H))}</b><em>${Math.round(monthlyCost(H) / subTot * 100)}%</em>` : html`<span>Per month</span><b>${fm(subTot)}</b><em>${rl.length} ${rl.length === 1 ? 'tool' : 'tools'}</em>`}</div></div>`; })() : null}
+            <div class="fn-tools">
             ${spList.map(function (s) {
-              var nx = nextCharge(s, today);
-              var rep = s.kind === 'one' ? 'One-off' : s.every === 'year' ? 'Yearly' : s.every === 'week' ? 'Weekly' : '';
-              var when = s.kind === 'one' ? (nx ? dd(nx) : 'Paid ' + dd(s.start)) : nx ? dd(nx) : 'Ended';
-              return html`<button key=${s.id} type="button" class="fn-r fn-sp" onClick=${function () { openSpend(s); }}>
-                <span class="fn-dot" style=${'background:' + colOf[s.id]}></span>
-                <span class="fn-nm"><span><b>${s.name}</b><em>${s.cat}${rep ? ' · ' + rep : ''}</em></span></span>
-                <span class="fn-d r">${when}</span>
+              var nx = nextCharge(s, today), ri = spList.filter(function (z) { return z.kind !== 'one'; }).indexOf(s);
+              var rep = s.kind === 'one' ? 'One-off' : s.every === 'year' ? 'Yearly' : s.every === 'week' ? 'Weekly' : 'Monthly';
+              var when = s.kind === 'one' ? (nx ? 'due ' + dd(nx) : 'paid ' + dd(s.start)) : nx ? 'next ' + dd(nx) : 'ended';
+              return html`<button key=${s.id} type="button" class=${'fn-tool' + (ri > -1 && hv === ri ? ' on' : '')} style=${'--tc:' + colOf[s.id]} onMouseEnter=${function () { if (ri > -1) setHv(ri); }} onMouseLeave=${function () { setHv(-1); }} onClick=${function () { openSpend(s); }}>
+                <span class="fn-tl">${String(s.name || '?').trim().slice(0, 1).toUpperCase()}</span>
+                <span class="fn-tn"><b>${s.name}</b><em>${rep} · ${when}</em></span>
                 <b class="fn-a">${fm(s.amt)}</b></button>`;
             })}
+            </div>
             ${!spList.length ? html`<div class="fn-empty">No spend yet. Add tools and subscriptions with +.</div>` : null}
           </div>
         </div>

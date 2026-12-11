@@ -3360,3 +3360,21 @@ button.fin-tr:hover,.fin-pay:hover{background:var(--g-hover)}
 .fn-empty{padding:16px;border-top:1px solid var(--g-line);font-size:13px;color:var(--muted)}
 @media (max-width:980px){.fn-cols{grid-template-columns:1fr}}
 @media (max-width:700px){.fn-strip{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:12px}.fn-n:nth-child(3){border-left:0}.fn-n b{font-size:19px}}
+
+/* 1109m: Spend circle back and tools as tiles */
+.fn-dn{position:relative;width:150px;height:150px;margin:2px auto 12px}
+.fn-dn svg{display:block}
+.fn-dc{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;pointer-events:none;padding:0 26px}
+.fn-dc span{font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.fn-dc b{font-size:19px;font-weight:700;font-variant-numeric:tabular-nums}
+.fn-dc em{font-style:normal;font-size:11px;color:var(--muted)}
+.fn-tools{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px;padding:0 12px 8px}
+.fn-tool{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:32px minmax(0,1fr) auto;gap:10px;align-items:center;padding:9px 10px;border-radius:12px;background:var(--g-field);border:1px solid var(--g-line);transition:background-color .15s var(--ease),border-color .15s var(--ease),transform .2s var(--spring,ease)}
+.fn-tool:hover,.fn-tool.on{border-color:color-mix(in srgb,var(--tc) 45%,transparent);background:color-mix(in srgb,var(--tc) 9%,var(--g-field))}
+.fn-tool:active{transform:scale(.98)}
+.fn-tool:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.fn-tl{width:32px;height:32px;border-radius:9px;display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;color:var(--tc);background:color-mix(in srgb,var(--tc) 16%,transparent)}
+.fn-tn{min-width:0}.fn-tn b{display:block;font-size:13.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fn-tn em{display:block;font-style:normal;font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fn-tool .fn-a{font-size:13.5px;font-variant-numeric:tabular-nums}
+@media (prefers-reduced-motion:reduce){.fn-tool{transition:none}.fn-tool:active{transform:none}}
