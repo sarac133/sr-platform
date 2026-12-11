@@ -2402,7 +2402,7 @@ window.SR = window.SR || {};
           <div class="fin-seg" style="margin-bottom:14px"><button type="button" class=${rec ? 'on' : ''} onClick=${function () { setM('kind', 'rec'); }}>Recurring subscription</button><button type="button" class=${!rec ? 'on' : ''} onClick=${function () { setM('kind', 'one'); }}>One-off payment</button></div>
           <div class="fin-g2">${field('Name', html`<input style=${inp} placeholder="Apollo" value=${f.name || ''} onInput=${function (e) { setM('name', e.target.value); }} autofocus />`)}${field('Amount ($)', html`<input style=${inp} type="number" min="0" step="0.01" placeholder="99" value=${f.amt == null ? '' : f.amt} onInput=${function (e) { setM('amt', e.target.value); }} />`)}</div>
           <div class="fin-g2">${rec ? field('Repeats', html`<${SR.Select} cls="fin-sel" value=${f.every || 'month'} options=${[{ v: 'month', l: 'Monthly' }, { v: 'year', l: 'Yearly' }, { v: 'week', l: 'Weekly' }]} onChange=${function (v) { setM('every', v); }} />`) : null}${field(rec ? 'First charge' : 'Date paid', html`<${SR.DateField} cls="fin-sel" required=${true} value=${f.start || today} onChange=${function (v) { setM('start', v); }} />`)}</div>
-          <div class="fin-g2">${field('Category', html`<${SR.Select} cls="fin-sel" value=${f.cat || 'Other'} options=${CATS.map(function (c) { return { v: c[0], l: c[0] }; })} onChange=${function (v) { setM('cat', v); }} />`)}${field('Paid from pot', html`<${SR.Select} cls="fin-sel" value=${f.pot || ''} options=${[{ v: '', l: 'None' }].concat(F.pots.map(function (pt) { return { v: pt.id, l: pt.name }; }))} onChange=${function (v) { setM('pot', v); }} />`)}</div>
+          <div class="fin-g2">${field('Category', html`<${SR.Select} cls="fin-sel" value=${f.cat || 'Other'} options=${CATS.map(function (c) { return { v: c[0], l: c[0] }; })} onChange=${function (v) { setM('cat', v); }} />`)}</div>
           ${rec ? field('Ends (optional)', html`<${SR.DateField} cls="fin-sel" ph="No end date" value=${f.end || ''} onChange=${function (v) { setM('end', v); }} />`) : null}
           ${field('Note (optional)', html`<input style=${inp} placeholder="What it is for" value=${f.note || ''} onInput=${function (e) { setM('note', e.target.value); }} />`)}
           ${rec && prev.length ? html`<div class="fin-prev"><b>Next charges</b>${prev.map(function (d, i) { return html`<div key=${i}><span>${dlabel(d)}</span><span>${fm(parseFloat(f.amt))}</span></div>`; })}<div style="font-weight:700"><span>Per year</span><span>${fm(monthlyCost({ amt: parseFloat(f.amt), every: f.every || 'month' }) * 12)}</span></div></div>` : null}
@@ -2459,79 +2459,78 @@ window.SR = window.SR || {};
       }
 
       /* ---- page ---- */
-      /* 1107b: each number has its own colour and drawn icon */
-      var KI = { in: fiSvg('in', 22), out: fiSvg('out', 22), pot: fiSvg('coins', 22), pro: fiSvg('pro', 22) };
-      var kpi = function (k, color, label, val, neg) { return html`<div class=${'fin-card fin-kpi fk-' + k} style=${'--fk:' + color}><span class="fk-ic">${KI[k]}</span><div style="min-width:0"><span class="fin-lb"><${SR.Ed} id=${"finance.k." + label} def=${label} /></span><b class=${neg ? 'neg' : ''}>${val}</b></div></div>`; };
-      var openSpend = function (s) { setMd({ t: 'spend', f: s ? Object.assign({}, s) : { kind: 'rec', every: 'month', start: today, cat: 'Sales tools', pot: F.pots[2] ? F.pots[2].id : '' } }); };
+      /* 1109l: calm page. 1 numbers strip, Money in (manual and Wise payments plus client billing) and Spend side by side, no pots or donut */
+      var mEnd = mo + '-31';
+      var liveCl = clients.filter(function (c) { return !c.ended; });
+      var bill = [], owed = 0, owedN = 0;
+      clients.forEach(function (c) {
+        var A = SR.acct && SR.acct[c.id]; if (!A || A.plan === 'setup' || !Array.isArray(A.payments)) return;
+        A.payments.forEach(function (q) {
+          var d = String(q.date || '').slice(0, 10); if (!d) return;
+          if (!q.paid && !c.ended && d <= mEnd) { owed += +q.amount || 0; owedN++; }
+          if (d.slice(0, 7) === mo) bill.push({ c: c, q: q, d: d });
+        });
+      });
+      var used = {};
+      var rows = inc.map(function (x) {
+        for (var i = 0; i < bill.length; i++) { var B = bill[i]; if (!used[i] && B.q.paid && B.c.id === x.client && Math.abs((+B.q.amount || 0) - (+x.amt || 0)) < 1) { used[i] = 1; break; } }
+        return { k: 'i' + x.id, d: x.date, c: clients.filter(function (c) { return c.id === x.client; })[0], n: cname(x.client) || 'Other', a: +x.amt || 0, st: 'Paid', sub: x.note || (x.wid ? 'Wise' : ''), fn: function () { openIncome(x); } };
+      });
+      bill.forEach(function (B, i) {
+        if (used[i]) return;
+        var st = B.q.paid ? 'Paid' : B.d < today ? 'Overdue' : 'Due';
+        rows.push({ k: 'b' + B.c.id + B.q.id, d: B.d, c: B.c, n: B.c.name, a: +B.q.amount || 0, st: st, sub: B.q.note || '', bill: true, fn: function () { p.openAccount && p.openAccount(B.c.id); } });
+      });
+      rows.sort(function (x, y) { return x.d < y.d ? -1 : x.d > y.d ? 1 : 0; });
+      var inTot = rows.reduce(function (t, r) { return t + (r.st === 'Paid' ? r.a : 0); }, 0);
+      var dueTot = rows.reduce(function (t, r) { return t + (r.st !== 'Paid' ? r.a : 0); }, 0);
+      var profit = inTot - spendTot;
+      var spList = F.spends.slice().sort(function (x, y) { return monthlyCost(y) - monthlyCost(x); });
+      var colOf = {}; spList.forEach(function (s, i) { colOf[s.id] = SPLITC[i % 6]; });
+      var openSpend = function (s) { setMd({ t: 'spend', f: s ? Object.assign({}, s) : { kind: 'rec', every: 'month', start: today, cat: 'Sales tools', pot: '' } }); };
       var openIncome = function (x) { setMd({ t: 'income', f: x ? Object.assign({}, x) : { date: mo === today.slice(0, 7) ? today : mo + '-01', client: '' } }); };
-      var openPot = function (pt) { setMd({ t: 'pot', f: pt ? Object.assign({}, pt) : { rt: 'none', icon: 'coin' } }); };
-      var empty = !F.spends.length && !F.income.length;
-      var syncTxt = F.lastSync ? 'Wise import ' + dlabel(F.lastSync.slice(0, 10)) : 'Import a Wise CSV';
+      var num = function (label, val, cls, sub) { return html`<div class="fn-n"><span class="fn-l">${label}</span><b class=${cls || ''}>${val}</b>${sub ? html`<em>${sub}</em>` : null}</div>`; };
+      var dd = function (d) { return (+d.slice(8, 10)) + ' ' + MS[+d.slice(5, 7) - 1]; };
 
-      return html`<div class="fin">
-        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;margin-bottom:16px">
-          <div><${SR.Ed} tag="h1" id="finance.title" def="Finance" style="margin:0;font-family:'DM Sans',system-ui,sans-serif;font-size:32px" ph="Add a title" /></div>
-          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-            <div class="fin-mnav"><button type="button" aria-label="Previous month" onClick=${function () { setMo(shift(mo, -1)); }}>‹</button><span>${mlabel(mo)}</span><button type="button" aria-label="Next month" onClick=${function () { setMo(shift(mo, 1)); }}>›</button></div>
-            <button type="button" class="fin-add" aria-label="Add" onClick=${function (e) { var b = e.currentTarget.getBoundingClientRect(); SR.openMenuAt(b.right - 190, b.bottom + 6, [{ label: 'Spend', fn: function () { openSpend(); } }, { label: 'Money in', fn: function () { openIncome(); } }, { sep: true }, { label: 'Import from Wise', fn: function () { setMd({ t: 'import', text: '' }); } }]); }}><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5.5v13M5.5 12h13"/></svg>Add</button>
-          </div>
+      return html`<div class="fin fn2">
+        <div class="fn-head">
+          <${SR.Ed} tag="h1" id="finance.title" def="Finance" style="margin:0;font-family:'DM Sans',system-ui,sans-serif;font-size:30px" ph="Add a title" />
+          <span style="flex:1"></span>
+          <div class="fin-mnav"><button type="button" aria-label="Previous month" onClick=${function () { setMo(shift(mo, -1)); }}>‹</button><span>${mlabel(mo)}</span><button type="button" aria-label="Next month" onClick=${function () { setMo(shift(mo, 1)); }}>›</button></div>
+          <button type="button" class="fin-add" aria-label="Add" onClick=${function (e) { var b = e.currentTarget.getBoundingClientRect(); SR.openMenuAt(b.right - 190, b.bottom + 6, [{ label: 'Spend', fn: function () { openSpend(); } }, { label: 'Money in', fn: function () { openIncome(); } }, { sep: true }, { label: 'Import from Wise', fn: function () { setMd({ t: 'import', text: '' }); } }]); }}>${PLUS}Add</button>
         </div>
-        <div class="fin-kpis">
-          ${kpi('in', '#3FB07A', 'Money in', fm(moneyIn))}
-          ${kpi('out', '#E8735A', 'Spend', fm(spendTot))}
-          ${kpi('pot', '#6E9FD8', 'Set aside in pots', fm(aside))}
-          ${kpi('pro', '#D6B25E', 'Monthly profit', fm(moneyIn - spendTot), moneyIn - spendTot < 0)}
+        <div class="fn-strip">
+          ${num('Money in', fm(inTot), 'g', dueTot > 0 ? fm(dueTot) + ' still to come' : '')}
+          ${num('Spend', fm(spendTot), '', recs.length ? fm(subTot) + ' a month in subscriptions' : '')}
+          ${num('Unpaid invoices', fm(owed), owed > 0 ? 'y' : '', owedN ? owedN + (owedN === 1 ? ' invoice' : ' invoices') + ' due by ' + dd(mEnd.slice(0, 8) + new Date(+mo.slice(0, 4), +mo.slice(5, 7), 0).getDate()) : 'All paid')}
+          ${num('Profit', fm(profit), profit < 0 ? 'r' : '', 'Money in minus spend')}
         </div>
-        <div class="fin-cols">
-          <div class="fin-main">
-            <div class="fin-card" style="overflow:hidden">
-              <div class="fin-ch"><b><${SR.Ed} id="finance.h1" def="Spend and tools" /></b><button type="button" class="fin-plus" aria-label="Add spend" onClick=${function () { openSpend(); }}>${PLUS}</button></div>
-              <div class="fsp">
-                ${shown.map(function (s) {
-                  var c = catOf(s.cat), nx = nextCharge(s, today);
-                  var rep = s.kind === 'one' ? 'One-off' : s.every === 'year' ? 'Yearly' : s.every === 'week' ? 'Weekly' : 'Monthly';
-                  var when = s.kind === 'one' ? (nx ? 'Due ' + dlabel(nx) : 'Paid ' + dlabel(s.start)) : nx ? 'Next ' + dlabel(nx) : 'Ended';
-                  return html`<button key=${s.id} type="button" class="fsp-r" onClick=${function () { openSpend(s); }}>
-                    ${ic(c[1], c[2])}
-                    <span class="fsp-n"><b>${s.name}</b><em>${s.cat}</em></span>
-                    <span class="fsp-w"><span class=${'fsp-rep' + (s.kind === 'one' ? ' one' : '')}>${rep}</span><em>${when}</em></span>
-                    <b class="fsp-a">${fm(s.amt)}</b></button>`;
-                })}
-                ${!shown.length ? html`<div style="padding:20px 18px;color:var(--muted);font-size:14px">${F.spends.length ? 'Nothing in this view.' : 'No spend yet.'} <button type="button" class="fin-link" onClick=${function () { openSpend(); }}>+ Add spend</button></div>` : null}
-                ${recs.length ? html`<div class="fsp-tot"><span>Subscriptions per month</span><b>${fm(subTot)}</b></div>` : null}
-              </div>
-            </div>
-            <div class="fin-card" style="overflow:hidden;margin-top:16px">
-              <div class="fin-ch"><b><${SR.Ed} id="finance.h2" def="Money in" />, ${mlabel(mo)}</b><button type="button" class="fin-plus" aria-label="Add money in" onClick=${function () { openIncome(); }}>${PLUS}</button></div>
-              ${inc.slice().sort(function (a, b) { return b.date < a.date ? -1 : 1; }).map(function (x) {
-                var cc = null; clients.forEach(function (c) { if (c.id === x.client) cc = c; });
-                return html`<button key=${x.id} type="button" class="fin-pay" onClick=${function () { openIncome(x); }}>${cc ? SR.ClientMark(cc, 32) : html`<span class="fin-av">${(cname(x.client) || 'O').slice(0, 2).toUpperCase()}</span>`}<span style="flex:1;min-width:0;text-align:left"><b>${cname(x.client) || 'Other'}</b><em>${dlabel(x.date)}${x.note ? ' · ' + x.note : ''}</em></span><b class="fin-amt">+${fm(x.amt)}${x.cur && x.cur !== 'USD' ? ' ' + x.cur : ''}</b></button>`;
-              })}
-              ${!inc.length ? html`<div style="padding:18px;color:var(--muted);font-size:14px">No payments this month. Import the Wise CSV or add one by hand.</div>` : null}
-            </div>
+        <div class="fn-cols">
+          <div class="fin-card fn-card">
+            <div class="fn-ch"><b><${SR.Ed} id="finance.h2" def="Money in" /></b><span class="fn-hint">${rows.length ? rows.length + (rows.length === 1 ? ' payment' : ' payments') : ''}</span><button type="button" class="fin-plus" aria-label="Add money in" onClick=${function () { openIncome(); }}>${PLUS}</button></div>
+            ${rows.map(function (r) {
+              return html`<button key=${r.k} type="button" class="fn-r fn-in" title=${r.bill ? 'From client billing. Opens the Account tab' : 'Edit payment'} onClick=${r.fn}>
+                <span class="fn-d">${dd(r.d)}</span>
+                <span class="fn-nm">${r.c ? SR.ClientMark(r.c, 22) : html`<span class="fn-av">${r.n.slice(0, 1)}</span>`}<span><b>${r.n}</b>${r.sub ? html`<em>${r.sub}</em>` : null}</span></span>
+                <b class="fn-a">${fm(r.a)}</b>
+                <span class=${'fn-st ' + (r.st === 'Paid' ? 'g' : r.st === 'Overdue' ? 'r' : 'y')}>${r.st}</span></button>`;
+            })}
+            ${!rows.length ? html`<div class="fn-empty">No payments in ${mlabel(mo)}. Client billing shows here by itself, or add one with +.</div>` : null}
           </div>
-          <div class="fin-side">
-            <div class="fin-card" style="padding:18px">
-              <div class="fin-ch" style="padding:0 0 6px"><b><${SR.Ed} id="finance.h3" def="Where it goes" /></b></div>
-              ${whereTot > 0 ? (function () { var acc = 0, W0 = where[hv];
-                return html`<div class="fdn" onMouseLeave=${function () { setHv(-1); }}><svg viewBox="0 0 140 140" width="168" height="168" aria-label="Where the money goes">${where.map(function (w, i) { var len = w.v / whereTot * 100, st = acc; acc += len; var g = where.length > 1 ? Math.min(1.4, len / 3) : 0;
-                  return html`<circle key=${i} cx="70" cy="70" r="56" pathLength="100" class=${'fdn-s' + (hv === i ? ' on' : hv > -1 ? ' dim' : '')} stroke=${SPLITC[i % 6]} stroke-dasharray=${Math.max(0.2, len - g) + ' ' + (100 - len + g)} stroke-dashoffset=${-st} transform="rotate(-90 70 70)" onMouseEnter=${function () { setHv(i); }} onClick=${function () { setHv(hv === i ? -1 : i); }}><title>${w.n}</title></circle>`; })}</svg>
-                  <div class="fdn-c">${W0 ? html`<span>${W0.n}</span><b>${fm(W0.v)}</b><em>${Math.round(W0.v / whereTot * 100)}%</em>` : html`<span>Per month</span><b>${fm(whereTot)}</b><em>${where.length} ${where.length === 1 ? 'thing' : 'things'}</em>`}</div></div>`; })() : html`<div style="font-size:14px;color:var(--muted)">Add a subscription to see the split.</div>`}
-            </div>
-            <div class="fin-card" style="padding:18px;margin-top:16px">
-              <div class="fin-ch" style="padding:0 0 6px"><b><${SR.Ed} id="finance.h4" def="Pots" /></b><span style="display:flex;gap:8px;align-items:center"><span style="font-size:12px;color:var(--muted)">Held ${fm(potsHeld)}</span><button type="button" class="fin-plus" aria-label="New pot" onClick=${function () { openPot(); }}>${PLUS}</button></span></div>
-              ${F.pots.map(function (pt) {
-                var pc = pt.goal > 0 ? Math.min(100, (pt.bal || 0) / pt.goal * 100) : 0, ru = pt.rt === 'pct' ? pt.rv + '% of money in' : pt.rt === 'fix' ? fm(pt.rv) + ' each month' : 'No rule yet';
-                var paid = F.spends.filter(function (s) { return s.pot === pt.id && s.kind !== 'one'; }).length;
-                var sub = pt.rt === 'pct' ? pt.rv + '% of money in' : pt.rt === 'fix' ? fm(pt.rv) + ' a month' : pt.goal > 0 ? Math.round(pc) + '% of ' + fm(pt.goal) : '';
-                return html`<button key=${pt.id} type="button" class="fpot2" style=${'--pc:' + SPLITC[F.pots.indexOf(pt) % 6]} onClick=${function () { openPot(pt); }}>
-                  <span class="fpot-ic">${fiSvg(potIc(pt), 17)}</span>
-                  <span class="fpot2-n"><b>${pt.name}</b>${sub ? html`<em>${sub}</em>` : null}</span>
-                  <b class="fpot2-v">${fm(pt.bal)}</b>
-                  ${pt.goal > 0 ? html`<span class="fpot2-bar"><i style=${'width:' + pc + '%'}></i></span>` : null}
-                </button>`;
-              })}
-            </div>
+          <div class="fin-card fn-card">
+            <div class="fn-ch"><b><${SR.Ed} id="finance.h1" def="Spend" /></b><span class="fn-hint">${recs.length ? fm(subTot) + ' a month' : ''}</span><button type="button" class="fin-plus" aria-label="Add spend" onClick=${function () { openSpend(); }}>${PLUS}</button></div>
+            ${subTot > 0 ? html`<div class="fn-bar">${spList.filter(function (s) { return s.kind !== 'one'; }).map(function (s) { return html`<i key=${s.id} title=${s.name + ' ' + fm(monthlyCost(s)) + ' a month'} style=${'flex:' + monthlyCost(s) + ';background:' + colOf[s.id]}></i>`; })}</div>` : null}
+            ${spList.map(function (s) {
+              var nx = nextCharge(s, today);
+              var rep = s.kind === 'one' ? 'One-off' : s.every === 'year' ? 'Yearly' : s.every === 'week' ? 'Weekly' : '';
+              var when = s.kind === 'one' ? (nx ? dd(nx) : 'Paid ' + dd(s.start)) : nx ? dd(nx) : 'Ended';
+              return html`<button key=${s.id} type="button" class="fn-r fn-sp" onClick=${function () { openSpend(s); }}>
+                <span class="fn-dot" style=${'background:' + colOf[s.id]}></span>
+                <span class="fn-nm"><span><b>${s.name}</b><em>${s.cat}${rep ? ' · ' + rep : ''}</em></span></span>
+                <span class="fn-d r">${when}</span>
+                <b class="fn-a">${fm(s.amt)}</b></button>`;
+            })}
+            ${!spList.length ? html`<div class="fn-empty">No spend yet. Add tools and subscriptions with +.</div>` : null}
           </div>
         </div>
         <${SR.Blocks} id="finance" />
