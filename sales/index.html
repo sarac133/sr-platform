@@ -3081,7 +3081,16 @@ class Component extends DCLogic {
   static stageName(k) { return Component.STAGE_NAMES[k] || k || ''; }
   // A deal value is only known from the proposal call on. Before that it stays locked and out of totals.
   static VALUE_STAGES = ['Sales Call Booked', 'In Negotiation', 'Closed Won', 'Closed Lost'];
-  static valueOpen(l, group) { return (!group || group === 'pipeline') && Component.VALUE_STAGES.includes((l && (l.pipelineStage || l.dealStage)) || ''); }
+  static valueOpen(l, group) { return (!group || group === 'pipeline') && (Component.VALUE_STAGES.includes((l && (l.pipelineStage || l.dealStage)) || '') || Component.propCx(l)); }
+  // 1109g: a proposal call that was a no-show or cancelled keeps its deal value open (same test as _cxBack)
+  static propCx(l) {
+    if (!l || (l.pipelineStage || l.dealStage) !== 'Cancelled / Re-book') return false;
+    const sales = (st) => st === 'Sales Call Booked' || st === 'Sales Call Being Booked' || st === 'In Negotiation';
+    if (l.callOutcome === 'unknown' && l.outcomeStage) return sales(l.outcomeStage);
+    const ev = (Array.isArray(l.attendance) ? l.attendance : []).filter(e => e.outcome === 'cancelled' || e.outcome === 'noShow');
+    const last = ev[ev.length - 1];
+    return last ? last.stage === 'sales' : sales(l.outcomeStage);
+  }
   static valOf(l) { return Component.valueOpen(l) ? (l.value || 0) : 0; }
   introRef = React.createRef();
   state = {
@@ -8126,7 +8135,7 @@ class Component extends DCLogic {
         label: st.label, color: st.color,
         count: stageLeads.length,
         totalValue: '$' + stageLeads.reduce((sum, l) => sum + Component.valOf(l), 0).toLocaleString(),
-        valueOpen: Component.VALUE_STAGES.includes(st.key),
+        valueOpen: Component.VALUE_STAGES.includes(st.key) || stageLeads.some(l => Component.propCx(l)),
         showAddForm: s.pipelineAddStage === st.col, hideAddForm: s.pipelineAddStage !== st.col,
         items: stageLeads.map(item => mkCard(item, st)),
         dropBg: s.dragOverStage === st.col ? 'rgba(140,187,232,0.07)' : 'var(--pc-col)',
