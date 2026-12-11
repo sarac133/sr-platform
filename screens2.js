@@ -2466,7 +2466,7 @@ window.SR = window.SR || {};
       /* ---- page ---- */
       /* 1109l: calm page. 1 numbers strip, Money in (manual and Wise payments plus client billing) and Spend side by side, no pots or donut */
       var mEnd = mo + '-31';
-      var liveCl = clients.filter(function (c) { return !c.ended; });
+      var cic = SR.clientIcons ? SR.clientIcons(clients) : {};
       var bill = [], owed = 0, owedN = 0;
       clients.forEach(function (c) {
         var A = SR.acct && SR.acct[c.id]; if (!A || !Array.isArray(A.payments)) return;
@@ -2518,7 +2518,7 @@ window.SR = window.SR || {};
             ${rows.map(function (r) {
               return html`<button key=${r.k} type="button" class="fn-r fn-in" title=${r.bill ? 'From client billing. Opens the Account tab' : 'Edit payment'} onClick=${r.fn}>
                 <span class="fn-d">${dd(r.d)}</span>
-                <span class="fn-nm">${r.c ? SR.ClientMark(r.c, 22) : html`<span class="fn-av">${r.n.slice(0, 1)}</span>`}<span><b>${r.n}</b>${r.sub ? html`<em>${r.sub}</em>` : null}</span></span>
+                <span class="fn-nm">${r.c ? SR.ClientMark(r.c, 22, cic[r.c.id]) : html`<span class="fn-av">${r.n.slice(0, 1)}</span>`}<span><b>${r.n}</b>${r.sub ? html`<em>${r.sub}</em>` : null}</span></span>
                 <b class="fn-a">${fm(r.a)}</b>
                 <span class=${'fn-st ' + (r.st === 'Paid' ? 'g' : r.st === 'Overdue' ? 'r' : 'y')}>${r.st}</span></button>`;
             })}
@@ -2526,22 +2526,25 @@ window.SR = window.SR || {};
           </div>
           <div class="fin-card fn-card">
             <div class="fn-ch"><b><${SR.Ed} id="finance.h1" def="Spend" /></b><span class="fn-hint">${recs.length ? fm(subTot) + ' a month' : ''}</span><button type="button" class="fin-plus" aria-label="Add spend" onClick=${function () { openSpend(); }}>${PLUS}</button></div>
-            ${subTot > 0 ? (function () { var acc = 0, rl = spList.filter(function (s) { return s.kind !== 'one'; }), H = rl[hv];
-              return html`<div class="fn-dn" onMouseLeave=${function () { setHv(-1); }}><svg viewBox="0 0 140 140" width="150" height="150" aria-label="Where the money goes">${rl.map(function (s, i) { var v = monthlyCost(s), len = v / subTot * 100, st = acc; acc += len; var g = rl.length > 1 ? Math.min(1.4, len / 3) : 0;
-                return html`<circle key=${s.id} cx="70" cy="70" r="56" pathLength="100" class=${'fdn-s' + (hv === i ? ' on' : hv > -1 ? ' dim' : '')} stroke=${colOf[s.id]} stroke-dasharray=${Math.max(0.2, len - g) + ' ' + (100 - len + g)} stroke-dashoffset=${-st} transform="rotate(-90 70 70)" onMouseEnter=${function () { setHv(i); }}></circle>`; })}</svg>
-                <div class="fn-dc">${H ? html`<span>${H.name}</span><b>${fm(monthlyCost(H))}</b><em>${Math.round(monthlyCost(H) / subTot * 100)}%</em>` : html`<span>Per month</span><b>${fm(subTot)}</b><em>${rl.length} ${rl.length === 1 ? 'tool' : 'tools'}</em>`}</div></div>`; })() : null}
-            <div class="fn-tools">
+            ${subTot > 0 ? html`<div class="fn-bar">${spList.filter(function (s) { return s.kind !== 'one'; }).map(function (s, i) { return html`<i key=${s.id} class=${hv === i ? 'on' : hv > -1 ? 'dim' : ''} title=${s.name + ' ' + fm(monthlyCost(s)) + ' a month'} style=${'flex:' + monthlyCost(s) + ';background:' + colOf[s.id]} onMouseEnter=${function () { setHv(i); }} onMouseLeave=${function () { setHv(-1); }}></i>`; })}</div>` : null}
             ${spList.map(function (s) {
               var nx = nextCharge(s, today), ri = spList.filter(function (z) { return z.kind !== 'one'; }).indexOf(s);
               var rep = s.kind === 'one' ? 'One-off' : s.every === 'year' ? 'Yearly' : s.every === 'week' ? 'Weekly' : 'Monthly';
-              var when = s.kind === 'one' ? (nx ? 'due ' + dd(nx) : 'paid ' + dd(s.start)) : nx ? 'next ' + dd(nx) : 'ended';
-              return html`<button key=${s.id} type="button" class=${'fn-tool' + (ri > -1 && hv === ri ? ' on' : '')} style=${'--tc:' + colOf[s.id]} onMouseEnter=${function () { if (ri > -1) setHv(ri); }} onMouseLeave=${function () { setHv(-1); }} onClick=${function () { openSpend(s); }}>
-                <span class="fn-tl">${String(s.name || '?').trim().slice(0, 1).toUpperCase()}</span>
-                <span class="fn-tn"><b>${s.name}</b><em>${rep} · ${when}</em></span>
+              var when = s.kind === 'one' ? (nx ? dd(nx) : 'Paid ' + dd(s.start)) : nx ? dd(nx) : 'Ended';
+              return html`<button key=${s.id} type="button" class=${'fn-r fn-sp' + (ri > -1 && hv === ri ? ' on' : '')} onMouseEnter=${function () { if (ri > -1) setHv(ri); }} onMouseLeave=${function () { setHv(-1); }} onClick=${function () { openSpend(s); }}>
+                <span class="fn-dot" style=${'background:' + colOf[s.id]}></span>
+                <span class="fn-nm"><span><b>${s.name}</b><em>${s.cat} · ${rep}</em></span></span>
+                <span class="fn-d r">${when}</span>
                 <b class="fn-a">${fm(s.amt)}</b></button>`;
             })}
-            </div>
             ${!spList.length ? html`<div class="fn-empty">No spend yet. Add tools and subscriptions with +.</div>` : null}
+          </div>
+          <div class="fin-card fn-card fn-wc">
+            <div class="fn-ch"><b><${SR.Ed} id="finance.h3" def="Where it goes" /></b></div>
+            ${subTot > 0 ? (function () { var acc = 0, rl = spList.filter(function (s) { return s.kind !== 'one'; }), H = rl[hv];
+              return html`<div class="fn-dn" onMouseLeave=${function () { setHv(-1); }}><svg viewBox="0 0 140 140" width="170" height="170" aria-label="Where the money goes">${rl.map(function (s, i) { var v = monthlyCost(s), len = v / subTot * 100, st = acc; acc += len; var g = rl.length > 1 ? Math.min(1.4, len / 3) : 0;
+                return html`<circle key=${s.id} cx="70" cy="70" r="56" pathLength="100" class=${'fdn-s' + (hv === i ? ' on' : hv > -1 ? ' dim' : '')} stroke=${colOf[s.id]} stroke-dasharray=${Math.max(0.2, len - g) + ' ' + (100 - len + g)} stroke-dashoffset=${-st} transform="rotate(-90 70 70)" onMouseEnter=${function () { setHv(i); }}></circle>`; })}</svg>
+                <div class="fn-dc">${H ? html`<span>${H.name}</span><b>${fm(monthlyCost(H))}</b><em>${Math.round(monthlyCost(H) / subTot * 100)}%</em>` : html`<span>Per month</span><b>${fm(subTot)}</b><em>${rl.length} ${rl.length === 1 ? 'tool' : 'tools'}</em>`}</div></div>`; })() : html`<div class="fn-empty">Add spend to see where it goes.</div>`}
           </div>
         </div>
         <${SR.Blocks} id="finance" />

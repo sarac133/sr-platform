@@ -3378,3 +3378,12 @@ button.fin-tr:hover,.fin-pay:hover{background:var(--g-hover)}
 .fn-tn em{display:block;font-style:normal;font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .fn-tool .fn-a{font-size:13.5px;font-variant-numeric:tabular-nums}
 @media (prefers-reduced-motion:reduce){.fn-tool{transition:none}.fn-tool:active{transform:none}}
+
+/* 1109n: Finance 3 columns: Money in, Spend list with bar, Where it goes circle on its own */
+.fn-cols{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr) minmax(220px,.62fr)}
+.fn-wc .fn-dn{width:170px;height:170px;margin:8px auto 18px}
+.fn-bar i{transition:opacity .15s var(--ease)}.fn-bar i.dim{opacity:.35}
+.fn-sp.on{background:var(--g-hover,rgba(127,127,127,.08))}
+@media (max-width:1280px){.fn-cols{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.fn-wc{grid-column:1 / -1}}
+@media (max-width:980px){.fn-cols{grid-template-columns:1fr}}
+.fn-sp .fn-nm > span{width:100%}.fn-sp .fn-nm b{flex:none;max-width:100%}.fn-sp .fn-nm em{flex:1;min-width:0}
