@@ -3324,3 +3324,8 @@ button.fin-tr:hover,.fin-pay:hover{background:var(--g-hover)}
 .ac-top .ac-s>b.ac-own{gap:7px}
 .ac-top .ac-s>b.ac-own img,.ac-top .ac-s>b.ac-own>span{width:20px!important;height:20px!important}
 .ac-dt{border-bottom:1px solid var(--g-line)}
+
+/* 1109k: status chip sits small next to the Next invoice label; Mark as paid is centred on the right */
+.ac-k .ac-chip{height:18px;padding:0 7px;margin-left:8px;font-size:10.5px;letter-spacing:0;text-transform:none;vertical-align:1px}
+.ac-next{align-items:center}
+.ac-nr{justify-content:center;align-self:center}
