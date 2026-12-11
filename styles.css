@@ -3317,3 +3317,10 @@ button.fin-tr:hover,.fin-pay:hover{background:var(--g-hover)}
 .ac-sec{margin-top:14px}
 .ac-card{padding:14px 16px}
 @media (max-width:900px){.ac-top .ac-s{flex:1 1 45%;border-left:0}}
+
+/* 1109j: deal type lives in Fees edit; top strip items centred, owner avatar inline */
+.ac-top .ac-s{align-items:center}
+.ac-top .ac-s>b{align-items:center;line-height:1}
+.ac-top .ac-s>b.ac-own{gap:7px}
+.ac-top .ac-s>b.ac-own img,.ac-top .ac-s>b.ac-own>span{width:20px!important;height:20px!important}
+.ac-dt{border-bottom:1px solid var(--g-line)}

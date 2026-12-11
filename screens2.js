@@ -1190,9 +1190,7 @@ window.SR = window.SR || {};
     var plan = A.plan || (+A.retainer > 0 ? (+A.setup > 0 ? 'both' : 'retainer') : +A.setup > 0 ? 'setup' : 'retainer'), isSetup = plan === 'setup';
     var setPlan = function (np) {
       if (np === plan) return;
-      projs.forEach(function (t) { var f = A.pf[t];
-        if (np === 'setup') { if (!+f.setup && +f.fee) f.setup = f.fee; f.fee = 0; }
-        else if (np === 'retainer' && !+f.fee && +f.setup) { f.fee = f.setup; f.setup = 0; } });
+      /* 1109j: changing the deal type never moves amounts between monthly and set-up */
       A.retainer = projs.reduce(function (t, k) { return t + (+A.pf[k].fee || 0); }, 0);
       A.setup = projs.reduce(function (t, k) { return t + (+A.pf[k].setup || 0); }, 0);
       A.plan = np;
@@ -1260,13 +1258,12 @@ window.SR = window.SR || {};
           <div class="ac-s"><span>Work started</span><b>${fmtLong(A.start)}</b></div>`
         : html`<div class="ac-s"><span>Pays us</span><b><${SR.CountUp} value=${+A.retainer} fmt=${money} /><small>/ month</small></b>${+A.setup ? html`<small>+ ${money(A.setup)} set-up</small>` : null}</div>
         <div class="ac-s"><span>Next invoice</span><b>${next ? fmtLong(next.date) : 'All paid'}</b></div>
-        <div class="ac-s"><span>Contract ends</span><b>${fmtLong(end)}</b>${daysLeft <= 45 && A.remindOn ? html`<small class=${daysLeft < 0 ? 'r' : 'y'}>${daysLeft < 0 ? 'Past the minimum term' : daysLeft + ' days left'}</small>` : null}</div>`}
-        <div class="ac-s"><span>Account owner</span><b class="ac-own">${A.owner ? SR.Avatar(A.owner, 26) : null}${A.owner || 'Unassigned'}</b></div>
+        <div class="ac-s"><span>Contract ends</span><b>${fmtLong(end)}</b></div>`}
+        <div class="ac-s"><span>Account owner</span><b class="ac-own">${A.owner ? SR.Avatar(A.owner, 20) : null}${A.owner || 'Unassigned'}</b></div>
       </div>
       <div class="ac-two">
         <section class="ac-card">
           <div class="ac-ch">${SR.Icon('coin', 16)}<b>Billing</b></div>
-          <div class="ac-plan" role="radiogroup" aria-label="Deal type">${[['retainer', 'Monthly retainer'], ['setup', 'One-off set-up'], ['both', 'Set-up + retainer']].map(function (o) { return html`<button key=${o[0]} type="button" role="radio" aria-checked=${plan === o[0]} class=${plan === o[0] ? 'on' : ''} onClick=${function () { setPlan(o[0]); }}>${o[1]}</button>`; })}</div>
           ${isSetup ? html`<div class="ac-next"><div class="ac-nl"><div class="ac-k">Set-up fee · one-off</div><div class="ac-amt">${money(A.setup)}</div><div class="ac-sub">No monthly fee${A.start ? ' · work started ' + fmtLong(A.start) : ''}</div></div>
             <div class="ac-nr"><span class=${'ac-chip ' + (A.setupPaid ? 'g' : 'y')}>${A.setupPaid ? 'Paid' : 'Not paid yet'}</span><button type="button" class=${'ac-btn' + (A.setupPaid ? '' : ' w')} onClick=${function () { A.setupPaid = !A.setupPaid; force(); if (SR.toast) SR.toast(A.setupPaid ? 'Set-up marked as paid' : 'Set-up marked as not paid'); }}>${A.setupPaid ? 'Mark as not paid' : 'Mark as paid'}</button></div></div>`
           : next ? html`<div class="ac-next"><div class="ac-nl"><div class="ac-k">Next invoice</div><div class="ac-amt">${money(next.amount)}</div><div class="ac-sub">${fmtLong(next.date)} · ${next.note}</div></div>
@@ -1277,6 +1274,7 @@ window.SR = window.SR || {};
           ${payEd === 'new' ? payEdit(null, true) : null}
           ${pays.length || payEd === 'new' ? null : html`<div class="ac-empty">No payments yet.</div>`}`}
           <div class="ac-sec"><span>Fees</span><button type="button" class="ac-link" onClick=${function () { setFeeEd(!feeEd); }}>${feeEd ? 'Done' : 'Edit'}</button></div>
+          ${feeEd ? html`<div class="ac-fe ac-dt"><span class="ac-fn">They pay</span><${SR.Select} value=${plan} w=${210} label="They pay" options=${[{ v: 'retainer', l: 'A monthly retainer' }, { v: 'both', l: 'Set-up + monthly retainer' }, { v: 'setup', l: 'A one-off set-up only' }]} onChange=${setPlan} /></div>` : html`<div class="ac-fr"><span>They pay</span><b>${plan === 'setup' ? 'A one-off set-up only' : plan === 'both' ? 'Set-up + monthly retainer' : 'A monthly retainer'}</b></div>`}
           ${projs.map(function (t) { var T = SR.TEMPLATES[t] || { label: t }, f = A.pf[t];
             return feeEd ? html`<div class="ac-fe" key=${t}><span class="ac-fn">${T.label}</span><${SR.Select} value=${f.mode} w=${190} label="How we charge" options=${opts(['Main service', 'Upsell add-on', 'Charged separately', 'Included free'])} onChange=${setPf(t, 'mode')} />${isSetup ? null : html`<${SR.NumField} cls="sm" pre="$" suf="/ mo" value=${f.fee} label="Monthly fee" onChange=${setPf(t, 'fee')} />`}${plan === 'retainer' ? null : html`<${SR.NumField} cls="sm" pre="$" suf="set-up" value=${f.setup} label="Set-up fee" onChange=${setPf(t, 'setup')} />`}</div>`
               : html`<div class="ac-fr" key=${t}><span>${T.label}</span><b>${feeTx(f.fee, f.setup)}${f.mode && f.mode !== 'Main service' ? html`<small> · ${f.mode}</small>` : null}</b></div>`; })}
