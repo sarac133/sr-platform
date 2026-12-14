@@ -1022,6 +1022,9 @@ button.ls-nm:hover b{text-decoration:underline;text-underline-offset:3px}
 .kl2-eye{margin-left:0;justify-self:end}
 .kll-modal{width:640px}
 .kf-modal{width:min(760px,94vw);overflow-x:hidden}
+.kf-modal .kll-how{color:color-mix(in srgb,var(--d) 78%,#fff);background:color-mix(in srgb,var(--d) 24%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--d) 34%,transparent);font-weight:700}
+:root[data-theme="light"] .kf-modal .kll-how{color:color-mix(in srgb,var(--d) 80%,#000)}
+.kf-modal .ls-stage{background:color-mix(in srgb,currentColor 20%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,currentColor 30%,transparent);filter:saturate(1.25) brightness(1.1)}
 .kf-modal .kll-how.can{cursor:pointer;transition:filter .15s}
 .kf-modal .kll-how.can:hover{filter:brightness(1.25);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--d) 45%,transparent)}
 .kf-modal .pc-mh{gap:12px;min-width:0}
@@ -4058,11 +4061,11 @@ class Component extends DCLogic {
         const Q = s.kfList; if (!Q) return { kfOpen: false, kfRows: [] };
         const F = this._funnel(s, start, end, Q.ch), i2p = Q.k === 'i2p', pns = Q.k === 'pns', ins = Q.k === 'ins';
         const fd = (d) => d ? new Date(String(d).slice(0, 10) + 'T12:00:00').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }) : '—';
-        const STC = { 'Disc Call Booked': 'var(--s-gold)', 'Cancelled / Re-book': 'var(--s-orange)', 'Sales Call Being Booked': 'var(--s-muted)', 'Sales Call Booked': '#5A93C9', 'In Negotiation': '#7FB0E0', 'Closed Lost': 'var(--s-red)', 'Closed Won': 'var(--s-green)' };
+        const STC = { 'Disc Call Booked': 'var(--s-gold)', 'Cancelled / Re-book': 'var(--s-orange)', 'Sales Call Being Booked': 'var(--s-muted)', 'Sales Call Booked': '#5A93C9', 'In Negotiation': '#7FB0E0', 'Closed Lost': 'var(--s-red)', 'Closed Won': 'var(--s-green)' , 'Recycle': '#4FC1B0', 'Not a fit': '#B48CF2'};
         // 1109t: Proposal show-up rate lists every proposal call booked from the period's intro calls, with its result
         const pDate = (x) => { const l = x.l; if (l.proposalDate) return l.proposalDate; const ev = this._leadAttendance(l).filter(e => e.stage === 'sales' && e.date).pop(); if (ev) return String(ev.date).slice(0, 10); const d = (l.pipelineDate || '').slice(0, 10); return d && d > x.introD ? d : ''; };
         // 1109v: Intro show-up rate in the same pop-up: every intro call of the period; click the result to fix it
-        const INS = { held: ['Showed', 'var(--s-green)'], ns: ['No-show', 'var(--s-red)'], cx: ['Cancelled', 'var(--s-orange)'], up: ['Upcoming', 'var(--s-faint)'], pend: ['Needs a result', 'var(--s-muted)'] };
+        const INS = { held: ['Showed', 'var(--s-green)'], ns: ['No-show', 'var(--s-red)'], cx: ['Cancelled', 'var(--s-orange)'], up: ['Upcoming', '#8CBBE8'], pend: ['Needs a result', 'var(--s-gold)'] };
         const insV = (x) => x.r === 'upcoming' ? 'up' : x.r === 'noShow' ? 'ns' : x.r === 'held' ? 'held' : x.l.callOutcome === 'cancelled' || (x.l.pipelineStage === 'Cancelled / Re-book' && !x.l.callOutcome) ? 'cx' : 'pend';
         const insNext = { pend: 'held', held: 'ns', ns: 'held', cx: 'held' };
         const src = ins ? F.intros : F.list;
@@ -4077,7 +4080,7 @@ class Component extends DCLogic {
           }
           const st = x.g === 'recycle' ? (x.l.notFit ? 'Not a fit' : 'Recycle') : (x.l.pipelineStage || x.l.dealStage || '');
           if (pns) {
-            const pd = pDate(x), [res, rc] = x.pHeld ? ['Showed', 'var(--s-green)'] : x.pNoShow ? ['No-show', 'var(--s-red)'] : st === 'Sales Call Booked' && (!pd || pd >= this._todayIso()) ? ['Upcoming', 'var(--s-faint)'] : ['Needs a result', 'var(--s-muted)'];
+            const pd = pDate(x), [res, rc] = x.pHeld ? ['Showed', 'var(--s-green)'] : x.pNoShow ? ['No-show', 'var(--s-red)'] : st === 'Sales Call Booked' && (!pd || pd >= this._todayIso()) ? ['Upcoming', '#8CBBE8'] : ['Needs a result', 'var(--s-gold)'];
             return { sort: pd || x.introD || '', name: x.l.name || '(no name)', company: x.l.company || '', date: fd(pd), res, resColor: rc, pns: x.pHeld ? 1 : x.pNoShow ? 0 : -1,
               stage: Component.stageName(st) || st || '—', stageColor: STC[st] || 'var(--s-muted)',
               open: () => this.setState({ kfList: null, crmLeadDetail: { regionId: x.rid, group: x.g, leadIdx: x.idx }, crmNewNote: '' }) };
