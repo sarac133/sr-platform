@@ -1092,6 +1092,24 @@ button.ls-nm:hover b{text-decoration:underline;text-underline-offset:3px}
 /* 1109y: lead pop-ups never show a side scrollbar; activity folds to the newest 3 */
 .pc-modal{scrollbar-width:none}.pc-modal::-webkit-scrollbar{display:none}
 .pc-tl.all{scrollbar-width:none;max-height:min(30vh,260px)}.pc-tl.all::-webkit-scrollbar{display:none}
+.crm-r{grid-template-columns:minmax(160px,1.5fr) minmax(170px,1.4fr) minmax(120px,1fr) 0 0 104px 24px!important;padding-top:12px;padding-bottom:12px}
+.crm-r.hv{grid-template-columns:minmax(160px,1.5fr) minmax(170px,1.4fr) minmax(120px,1fr) 0 76px 104px 24px!important}
+.crm-r.ha{grid-template-columns:minmax(160px,1.5fr) minmax(170px,1.4fr) minmax(120px,1fr) 74px 0 104px 24px!important}
+.crm-r.ha.hv{grid-template-columns:minmax(160px,1.5fr) minmax(170px,1.4fr) minmax(120px,1fr) 74px 76px 104px 24px!important}
+.crm-h{padding-top:9px!important;padding-bottom:9px!important}
+.crm-r .c{gap:3px}
+.crm-r .c b{font-size:13.5px}
+.crm-r .st small:empty{display:none}
+.crm-r:not(.ha) .a{visibility:hidden;overflow:hidden}
+.crm-r .a{text-align:center;font-size:13px;font-weight:600;color:var(--s-text2);font-variant-numeric:tabular-nums}
+.crm-h .a{font-size:10px;font-weight:700;color:var(--s-faint)}
+.crm-mbtn{display:inline-flex;align-items:center;gap:7px;height:28px;padding:0 10px;border-radius:9px;border:0;background:var(--g-field,var(--s-card2));box-shadow:inset 0 0 0 1px var(--g-line2,var(--s-border));color:var(--s-text2);font-family:inherit;font-size:12px;font-weight:600;cursor:pointer}
+.crm-mbtn:hover{color:var(--s-text)}
+.crm-mbtn .cv{opacity:.6}
+.crm-mp{left:0;right:auto;z-index:60}
+.crm-grp{overflow:visible;position:relative}.crm-grp:has(.mp-pop){z-index:20}
+.crm-body{border-radius:0 0 14px 14px}
+.crm-t{scrollbar-width:none}.crm-t::-webkit-scrollbar{display:none}
 .pc-more{margin:0 0 0 20px;font-size:11.5px;font-weight:500;color:var(--s-faint);text-decoration:underline;text-underline-offset:3px;text-decoration-color:color-mix(in srgb,currentColor 45%,transparent)}
 .kf-modal .kll-how{color:color-mix(in srgb,var(--d) 78%,#fff);background:color-mix(in srgb,var(--d) 24%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--d) 34%,transparent);font-weight:700}
 :root[data-theme="light"] .kf-modal .kll-how{color:color-mix(in srgb,var(--d) 80%,#000)}
@@ -2239,10 +2257,16 @@ button.ls-nm:hover b{text-decoration:underline;text-underline-offset:3px}
                 <button class="crm-fold" onClick="{{ g.toggle }}" title="Show or hide this list"><span class="crm-chev {{ g.chevCls }}"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"></path></svg></span><i class="crm-gdot" style="background: {{ g.color }};"></i><span class="crm-gl">{{ g.label }}</span><span class="crm-gn">{{ g.count }}</span></button>
                 <sc-if value="{{ g.showRegion }}" hint-placeholder-val="{{ false }}"><span class="crm-gtag">{{ g.regionName }}</span></sc-if>
                 <sc-if value="{{ g.isPipeline }}" hint-placeholder-val="{{ false }}">
-                  <select class="crm-gsel" value="{{ g.monthValue }}" onChange="{{ g.onMonthChange }}">
-                    <option value="all">All months</option>
-                    <sc-for list="{{ g.monthOptions }}" as="mo" hint-placeholder-count="13"><option value="{{ mo.key }}">{{ mo.label }}</option></sc-for>
-                  </select>
+                  <div class="mp-wrap mp-k">
+                    <button class="crm-mbtn" title="{{ g.mp.range }}" onClick="{{ g.mp.toggle }}"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="3"></rect><path d="M3.5 10h17M8 3v4M16 3v4"></path></svg>{{ g.mLabel }}<svg class="cv" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"></path></svg></button>
+                    <sc-if value="{{ g.mp.open }}" hint-placeholder-val="{{ false }}">
+                      <div class="mp-pop rv-mp crm-mp" onClick="{{ stopPropagation }}">
+                        <div class="mp-range">{{ g.mp.range }}</div><div class="rv-yr"><button onClick="{{ g.mp.yrPrev }}">‹</button><b>{{ g.mp.yr }}</b><button onClick="{{ g.mp.yrNext }}">›</button></div>
+                        <div class="rv-mg"><sc-for list="{{ g.mp.months }}" as="mo" hint-placeholder-count="12"><button class="{{ mo.cls }}" onClick="{{ mo.pick }}">{{ mo.label }}<i class="mp-r">{{ mo.rng }}</i></button></sc-for></div>
+                        <div class="mp-foot"><button class="mp-all {{ g.mp.allCls }}" onClick="{{ g.mp.all }}">All months</button><button class="mp-now {{ g.mp.nowCls }}" onClick="{{ g.mp.now }}">This month</button></div>
+                      </div>
+                    </sc-if>
+                  </div>
                 </sc-if>
                 <sc-if value="{{ g.hasTotal }}" hint-placeholder-val="{{ false }}"><span class="crm-gv">{{ g.totalValue }}</span></sc-if>
                 <span style="flex: 1;"></span>
@@ -2255,13 +2279,14 @@ button.ls-nm:hover b{text-decoration:underline;text-underline-offset:3px}
               <div class="crm-body">
                 <div class="crm-t">
                   <div class="crm-r crm-h {{ g.valCls }}">
-                    <span>Lead</span><span>Contact</span><span>Status</span><span class="v">Value</span><span>{{ g.dateHead }}</span><span></span>
+                    <span>Lead</span><span>Contact</span><span>Status</span><span class="a">Attempts</span><span class="v">Value</span><span>{{ g.dateHead }}</span><span></span>
                   </div>
                   <sc-for list="{{ g.rows }}" as="r" hint-placeholder-count="4">
                     <div class="crm-r {{ r.valCls }} {{ r.selCls }}" onClick="{{ r.open }}">
                       <div class="c"><b>{{ r.name }}</b><small>{{ r.sub }}</small></div>
                       <div class="c"><span class="em">{{ r.email }}</span><small>{{ r.phone }}</small></div>
-                      <div class="c st"><span class="pl" style="--c: {{ r.statusColor }};">{{ r.statusA }}</span><small><em style="color: {{ r.srcColor }};">{{ r.srcLabel }}</em>{{ r.statusBx }}</small></div>
+                      <div class="c st"><span class="pl" style="--c: {{ r.statusColor }};">{{ r.statusA }}</span><small>{{ r.statusBx }}</small></div>
+                      <div class="a">{{ r.att }}</div>
                       <div class="v">{{ r.valueText }}</div>
                       <div class="c dt" title="{{ r.dateTip }}"><span style="color: {{ r.dateMainColor }};">{{ r.dateMain }}</span><small>{{ r.dateSub }}</small></div>
                       <button class="crm-heart {{ r.heartCls }}" onClick="{{ r.heart }}" title="Nurture" style="color: {{ r.heartColor }};">♥</button>
@@ -9865,11 +9890,11 @@ class Component extends DCLogic {
               key: sec.key + '_' + l._idx, open: l.openDetail, heart: (e) => { if (e && e.stopPropagation) e.stopPropagation(); l.toggleNurture(); },
               name: l.name || 'Unnamed lead', company: l.company || '', email: l.email || '', phone: l.phone || '',
               ownerLine: [l.person, sec.regionName].filter(Boolean).join(' · '),
-              sub: [l.company, l.person].filter(Boolean).join(' · '),
+              sub: l.company || '', att: isP ? '' : String(l.attempts || 0),
               srcLabel: (l.chanLabel || '').replace(/^\S+\s/, ''), srcColor: l.chanColor,
               statusA: isP ? (l.pipelineStageLabel || 'No stage') : isR ? (l.recycleReason || 'No reason yet') : (l.leadStatus || l.response || 'New lead'),
               statusColor: isP ? l.pipelineStageColor : isR ? 'var(--s-red)' : (l.leadStatusColor || 'var(--s-text2)'),
-              statusB: isP ? (l.rebookDate ? 'Re-book ' + fmt(l.rebookDate) : '') : (isR ? '' : (l.attempts || 0) + ' attempt' + ((l.attempts || 0) === 1 ? '' : 's')),
+              statusB: isP ? (l.rebookDate ? 'Re-book ' + fmt(l.rebookDate) : '') : '',
               valueText: Component.valueOpen(l, g) && l.value ? money(l.value) : '',
               dateA: isP ? (l.pipelineDate ? fmt(l.pipelineDate) : 'Not booked') : 'Last ' + (fmt(l.lastContactDate) || '-'),
               dateAColor: isP && !l.pipelineDate ? 'var(--s-faint)' : 'var(--s-text2)',
@@ -9895,7 +9920,7 @@ class Component extends DCLogic {
           heart: (e) => { if (e && e.stopPropagation) e.stopPropagation(); this.crmUpdateLead(region.id, 'recycle', idx, 'nurture', true); },
           name: l.name || 'Unnamed lead', company: l.company || '', email: l.email || '', phone: l.phone || '',
           ownerLine: [l.person, region.name].filter(Boolean).join(' · '),
-          sub: [l.company, l.person].filter(Boolean).join(' · '),
+          sub: l.company || '', att: '',
           dateMain: l.notFitDate ? fmt(l.notFitDate) : '', dateMainColor: 'var(--s-text2)', dateSub: l.lostAt ? 'At ' + l.lostAt : '', dateTip: '',
           srcLabel: (this._chanTag(l).chanLabel || '').replace(/^\S+\s/, ''), srcColor: this._chanTag(l).chanColor,
           statusA: l.notFitReason || 'Not a fit', statusColor: 'var(--s-text2)', statusB: l.notFitNote || '',
@@ -9916,7 +9941,7 @@ class Component extends DCLogic {
           key: n.key, open: n.openDetail, heart: (e) => { if (e && e.stopPropagation) e.stopPropagation(); n.unflag(); },
           name: n.name || 'Unnamed lead', company: n.company, email: n.email, phone: n.phone,
           ownerLine: [n.person, n.regionName].filter(Boolean).join(' · '),
-          sub: [n.company, n.person].filter(Boolean).join(' · '),
+          sub: n.company || '', att: '',
           dateMain: n.nextTouch ? 'Next ' + fmt(n.nextTouch) : 'No next touch', dateMainColor: n.nextTouch && n.nextTouch < today ? 'var(--s-red)' : n.nextTouch === today ? 'var(--s-gold)' : n.nextTouch ? 'var(--s-text2)' : 'var(--s-faint)', dateSub: 'From ' + n.sourceLabel, dateTip: '',
           srcLabel: (n.chanLabel || '').replace(/^\S+\s/, ''), srcColor: n.chanColor,
           statusA: n.warmth || 'Warmth not set', statusColor: n.warmthColor, statusB: n.reason || '',
@@ -9942,9 +9967,13 @@ class Component extends DCLogic {
       g.isEmpty = on && g.isEmpty;
       // 1109y: compact rows, value column only when the list has values, header total only when not $0
       const hasVal = (g.rows || []).some(r => r.valueText);
-      g.valCls = hasVal ? 'hv' : ''; g.hasTotal = !!g.totalValue && g.totalValue !== '$0'; g.chevCls = on ? 'on' : '';
-      (g.rows || []).forEach(r => { r.valCls = g.valCls; r.selCls = r.selBorder && r.selBorder !== 'transparent' ? 'sel' : ''; r.statusBx = r.statusB ? ' · ' + r.statusB : ''; r.heartCls = r.heartColor === 'var(--s-orange)' ? 'on' : ''; if (r.sub === undefined) r.sub = r.company || ''; if (r.dateMain === undefined) { r.dateMain = r.dateA; r.dateMainColor = r.dateAColor; r.dateSub = r.dateB; } r.dateTip = r.dateTip || ''; });
+      g.valCls = (hasVal ? 'hv' : '') + ((g.rows || []).some(r => r.att) ? ' ha' : ''); g.hasTotal = !!g.totalValue && g.totalValue !== '$0'; g.chevCls = on ? 'on' : '';
+      (g.rows || []).forEach(r => { r.valCls = g.valCls; r.selCls = r.selBorder && r.selBorder !== 'transparent' ? 'sel' : ''; r.statusBx = r.statusB || ''; r.att = r.att || ''; r.attCls = r.att ? '' : 'none'; r.heartCls = r.heartColor === 'var(--s-orange)' ? 'on' : ''; if (r.sub === undefined) r.sub = r.company || ''; if (r.dateMain === undefined) { r.dateMain = r.dateA; r.dateMainColor = r.dateAColor; r.dateSub = r.dateB; } r.dateTip = r.dateTip || ''; });
       g.toggle = (e) => this._crmFoldAnim(e, g.key, on);
+      // 1109z: Eclipse month picker instead of the native select
+      const mv = g.monthValue || 'all', goM = (v) => { this._pipeNav = true; this.setState({ pipelineMonth: v }); };
+      g.mp = g.isPipeline ? this._monthPicker('crm_' + g.key, mv, goM, () => goM('all')) : { open: false };
+      g.mLabel = mv === 'all' ? 'All months' : String(mv).startsWith('w:') ? 'This week' : this._mShort(mv);
     });
     const totOn = !!fold.__totals;
     return {
