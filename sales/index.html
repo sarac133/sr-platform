@@ -977,6 +977,18 @@ button.ls-nm:hover b{text-decoration:underline;text-underline-offset:3px}
 .mp-pop .rv-mg button:hover{opacity:1;background:color-mix(in srgb,currentColor 9%,transparent)}
 .mp-pop .rv-mg button.on{opacity:1;background:var(--pc-btn);color:var(--pc-btnt)}
 .mp-pop .rv-mg button.now:not(.on){box-shadow:inset 0 0 0 1px color-mix(in srgb,currentColor 22%,transparent)}
+.ov-top{display:flex;align-items:center;gap:10px;flex-wrap:wrap;position:relative;z-index:5}
+.ov-top:has(.mp-pop){z-index:60}
+.ov-top .pc-today{height:35px;box-sizing:border-box;border-radius:10px;border:1px solid var(--g-line2);background:var(--g-field);color:var(--s-text2)}
+.mp-cnt{font-size:12px;font-weight:500;color:var(--s-muted);white-space:nowrap;cursor:help}
+.wk-pop{min-width:250px}
+.wk-l{display:flex;flex-direction:column;gap:2px}
+.wk-l button{display:flex;align-items:center;gap:10px;padding:7px 9px;border:0;border-radius:9px;background:transparent;color:inherit;opacity:.8;font-family:inherit;font-size:13px;font-weight:600;cursor:pointer;text-align:left}
+.wk-l button span{min-width:30px;font-size:11px;font-weight:600;opacity:.55}
+.wk-l button:hover{opacity:1;background:color-mix(in srgb,currentColor 9%,transparent)}
+.wk-l button.now:not(.on){box-shadow:inset 0 0 0 1px color-mix(in srgb,currentColor 22%,transparent)}
+.wk-l button.on{opacity:1;background:var(--pc-btn);color:var(--pc-btnt)}
+.wk-l button.fut{opacity:.3;cursor:default;background:transparent}
 .mp-foot{display:flex;align-items:center;gap:6px;margin-top:6px;padding-top:8px;border-top:1px solid color-mix(in srgb,currentColor 12%,transparent)}
 .mp-all{flex:1;border:0;background:transparent;color:inherit;opacity:.65;font-family:inherit;font-size:12px;font-weight:600;padding:5px 6px;text-align:left;cursor:pointer}
 .mp-all:hover,.mp-all.on{opacity:1}
@@ -1366,12 +1378,33 @@ button.ls-nm:hover b{text-decoration:underline;text-underline-offset:3px}
 <sc-if value="{{ isOverview }}" hint-placeholder-val="{{ true }}">
   <div style="display: flex; flex-direction: column; gap: 20px; animation: fadeIn 0.3s ease;">
     <!-- 1106b: one control for Month/Week and the period arrows -->
-    <div class="ov-per">
-      <sc-for list="{{ ovViewOpts }}" as="vo" hint-placeholder-count="2"><button class="{{ vo.cls }}" onClick="{{ vo.pick }}">{{ vo.label }}</button></sc-for>
-      <span class="ov-psep"></span>
-      <button class="ov-arr" onClick="{{ ovPrev }}" title="Previous">‹</button>
-      <span class="ov-plab">{{ ovPerLabel }}</span>
-      <button class="ov-arr" onClick="{{ ovNext }}" title="Next">›</button>
+    <!-- 1109q: Month/Week switch, then the counted dates and a date button with a month or week dropdown -->
+    <div class="ov-top">
+      <div class="ov-per">
+        <sc-for list="{{ ovViewOpts }}" as="vo" hint-placeholder-count="2"><button class="{{ vo.cls }}" onClick="{{ vo.pick }}">{{ vo.label }}</button></sc-for>
+      </div>
+      <div style="flex: 1;"></div>
+      <sc-if value="{{ ovIsMonth }}" hint-placeholder-val="{{ true }}"><span class="mp-cnt" title="{{ ovCntTip }}">Counting {{ ovCnt }}</span></sc-if>
+      <sc-if value="{{ ovNotNow }}" hint-placeholder-val="{{ false }}"><button class="pc-today" onClick="{{ ovToday }}">{{ ovTodayLabel }}</button></sc-if>
+      <div class="mp-wrap mp-k">
+        <button class="pc-add mp-btn" title="{{ ovCntTip }}" onClick="{{ ovMp.toggle }}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="3"></rect><path d="M3.5 10h17M8 3v4M16 3v4"></path></svg>{{ ovPerLabel }}</button>
+        <sc-if value="{{ ovMp.open }}" hint-placeholder-val="{{ false }}">
+          <sc-if value="{{ ovIsWeek }}" hint-placeholder-val="{{ false }}">
+            <div class="mp-pop rv-mp wk-pop" onClick="{{ stopPropagation }}">
+              <div class="mp-range">{{ ovMp.range }}</div><div class="rv-yr"><button onClick="{{ ovMp.yrPrev }}">‹</button><b>{{ ovMp.yrLabel }}</b><button onClick="{{ ovMp.yrNext }}">›</button></div>
+              <div class="wk-l"><sc-for list="{{ ovMp.weeks }}" as="w" hint-placeholder-count="5"><button class="{{ w.cls }}" onClick="{{ w.pick }}"><span>{{ w.no }}</span>{{ w.label }}</button></sc-for></div>
+              <div class="mp-foot"><button class="mp-now {{ ovMp.nowCls }}" onClick="{{ ovMp.now }}">This week</button></div>
+            </div>
+          </sc-if>
+          <sc-if value="{{ ovIsMonth }}" hint-placeholder-val="{{ true }}">
+            <div class="mp-pop rv-mp" onClick="{{ stopPropagation }}">
+              <div class="mp-range">{{ ovMp.range }}</div><div class="rv-yr"><button onClick="{{ ovMp.yrPrev }}">‹</button><b>{{ ovMp.yr }}</b><button onClick="{{ ovMp.yrNext }}">›</button></div>
+              <div class="rv-mg"><sc-for list="{{ ovMp.months }}" as="mo" hint-placeholder-count="12"><button class="{{ mo.cls }}" onClick="{{ mo.pick }}">{{ mo.label }}<i class="mp-r">{{ mo.rng }}</i></button></sc-for></div>
+              <div class="mp-foot"><button class="mp-now {{ ovMp.nowCls }}" onClick="{{ ovMp.now }}">This month</button></div>
+            </div>
+          </sc-if>
+        </sc-if>
+      </div>
     </div>
     <!-- 1106g: closed won card removed from the screen (ovWon* values still built) -->
     <div class="ov-lanes">
@@ -1946,6 +1979,7 @@ button.ls-nm:hover b{text-decoration:underline;text-underline-offset:3px}
       </sc-if>
       <div style="flex: 1;"></div>
       <sc-if value="{{ pipeNotNow }}" hint-placeholder-val="{{ false }}"><button class="pc-today" onClick="{{ pipelineToday }}">{{ pipeTodayLabel }}</button></sc-if>
+      <span class="mp-cnt" title="{{ pipeCntTip }}">Counting {{ pipeCnt }}</span>
       <div class="mp-wrap mp-k">
         <button class="pc-add mp-btn" title="{{ pipeMonthLabel }} · {{ pipeRangeLabel }}" onClick="{{ pipeMp.toggle }}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="3"></rect><path d="M3.5 10h17M8 3v4M16 3v4"></path></svg>{{ pipeMonthShort }}</button>
         <sc-if value="{{ pipeMp.open }}" hint-placeholder-val="{{ false }}">
@@ -2932,6 +2966,7 @@ button.ls-nm:hover b{text-decoration:underline;text-underline-offset:3px}
       <button class="kg-tb" onClick="{{ kgOpenLost }}" title="Where leads were lost since the start date"><svg class="po-i" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path class="s" d="M4 5h16l-6 7.5V19l-4-2v-4.5Z" fill="currentColor" stroke="none"></path><path d="M4 5h16l-6 7.5V19l-4-2v-4.5Z"></path></svg>Lost leads<sc-if value="{{ klAny }}" hint-placeholder-val="{{ true }}"><b>{{ klTotal }}</b></sc-if></button>
       <div class="pc-sep" style="height: 24px;"></div>
       <sc-if value="{{ kvNotNow }}" hint-placeholder-val="{{ false }}"><button class="pc-today" onClick="{{ kvToday }}">This month</button></sc-if>
+      <span class="mp-cnt" title="{{ kvCntTip }}">Counting {{ kvRange }}</span>
       <div class="mp-wrap mp-k">
         <button class="pc-add mp-btn" title="{{ kvMonthLabel }} · {{ kvRange }}" onClick="{{ kvMp.toggle }}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="3"></rect><path d="M3.5 10h17M8 3v4M16 3v4"></path></svg>{{ kvMonthShort }}</button>
         <sc-if value="{{ kvMp.open }}" hint-placeholder-val="{{ false }}">
@@ -3867,6 +3902,33 @@ class Component extends DCLogic {
       nowCls: cur === now ? 'on' : '', now: () => { U.open = null; pick(now); },
     };
   }
+  // 1109q: hover text for the "Counting" line: what a period counts and by which date
+  _cntTip(W) {
+    const f = (d) => new Date(d + 'T12:00:00').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+    return 'Counts ' + f(W.from) + ' to ' + f(W.to) + '. Dials by the day logged, booked calls by the day they were booked, show-ups and no-shows by the day of the call, wins by the day they closed.';
+  }
+  // 1109q: week dropdown (Overview week view): the weeks of a sales month, switch months with the arrows; no future weeks
+  _weekPicker(id, curMon, pick) {
+    const U = this._mpUi || (this._mpUi = {});
+    if (!this._mpDocOn) { this._mpDocOn = 1; document.addEventListener('mousedown', (e) => { if (this._mpUi && this._mpUi.open && !(e.target.closest && e.target.closest('.mp-k'))) { this._mpUi.open = null; this.forceUpdate(); } }); }
+    const open = U.open === id, base = this._pipeMonthOf(new Date(curMon + 'T12:00:00'));
+    const ym = open && U.wm ? U.wm : base, ui = (o) => { Object.assign(U, o); this.forceUpdate(); };
+    const sh = (k, n) => { const [y, m] = k.split('-').map(Number), d = new Date(y, m - 1 + n, 15, 12); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); };
+    const W = this._pipeWeeks(ym), thisMon = this._monIso(new Date()), out = [];
+    const f = (d) => new Date(d + 'T12:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+    for (let m = W.from; m <= W.to; m = this._isoAdd(m, 7)) {
+      const fut = m > thisMon, mm = m;
+      out.push({ no: 'W' + this._isoWeekNo(m), label: f(m) + ' to ' + f(this._isoAdd(m, 6)), cls: (m === curMon ? 'on' : '') + (m === thisMon ? ' now' : '') + (fut ? ' fut' : ''),
+        pick: () => { if (fut) return; U.open = null; pick(mm); } });
+    }
+    return {
+      open, range: 'Tracking ' + new Date(curMon + 'T12:00:00').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }) + ' to ' + new Date(this._isoAdd(curMon, 6) + 'T12:00:00').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }),
+      yrLabel: new Date(ym + '-15T12:00:00').toLocaleDateString('en-GB', { month: 'long', year: 'numeric' }),
+      toggle: () => ui(open ? { open: null } : { open: id, wm: base }),
+      yrPrev: () => ui({ wm: sh(ym, -1) }), yrNext: () => ui({ wm: sh(ym, 1) }),
+      weeks: out, nowCls: curMon === thisMon ? 'on' : '', now: () => { U.open = null; pick(thisMon); },
+    };
+  }
   // 1108u: Goals & KPIs month = the Pipeline board month
   _kpiMonth(s) { const v = this._pipeNav ? s.pipelineMonth : null; return v && v !== 'all' && !String(v).startsWith('w:') ? v : this._pipeCurMonth(); }
   _kpiNav(v) { this._pipeNav = true; this.setState({ pipelineMonth: v }); }
@@ -3997,7 +4059,7 @@ class Component extends DCLogic {
       })(),
       klAny: (Number(lostB.klTotal) || 0) > 0, kgPopCycle: kgPop === 'cycle', kgPopLost: kgPop === 'lost',
       kgOpenCycle: kgPick('cycle'), kgOpenLost: kgPick('lost'), kgPopClose: () => this.setState({ kgPop: null, kgLost: null }),
-      kvMonthLabel: new Date(mk + '-01T12:00:00').toLocaleDateString('en-GB', { month: 'long', year: 'numeric' }), kvRange: W.label,
+      kvMonthLabel: new Date(mk + '-01T12:00:00').toLocaleDateString('en-GB', { month: 'long', year: 'numeric' }), kvRange: W.label, kvCntTip: this._cntTip(W),
       kvMonth: mk, kvMonthOpts: (() => { const m = new Map(this._monthOptions().map(o => [o.key, o])); if (!m.has(mk)) m.set(mk, { key: mk, label: mk }); return [...m.values()].sort((a, b) => a.key.localeCompare(b.key)); })(),
       kvPrev: () => this._kpiNav(this._shiftMonth(mk, -1)), kvNext: () => this._kpiNav(this._shiftMonth(mk, 1)),
       kvMonthShort: this._mShort(mk),
@@ -8375,7 +8437,7 @@ class Component extends DCLogic {
       needsRebookCount: allPipelineLeads.filter(l => (l.pipelineStage || l.dealStage || '') === 'Cancelled / Re-book').length,
       totalPipelineValue: '$' + monthPipelineLeads.filter(l => (l.pipelineStage || l.dealStage || '') !== 'Closed Won' && (l.pipelineStage || l.dealStage || '') !== 'Closed Lost').reduce((sum, l) => sum + Component.valOf(l), 0).toLocaleString(),
       totalClosedWonValue: '$' + monthPipelineLeads.filter(l => (l.pipelineStage || l.dealStage || '') === 'Closed Won').reduce((sum, l) => sum + (l.value || 0), 0).toLocaleString(),
-      emailRows, callingRows, pipelineCols, pipeRangeLabel: this._pipeRangeLabel || '', pcHas: !!_pcItem, pc: _pcItem ? mkCard(_pcItem, { key: _pcItem.pipelineStage || _pcItem.dealStage || 'Disc Call Booked' }) : {}, callLogRows, subjectTests,
+      emailRows, callingRows, pipelineCols, pipeRangeLabel: this._pipeRangeLabel || '', pipeCnt: this._pipeRangeLabel || 'all dates', pipeCntTip: _wk ? this._cntTip({ from: _wk.from, to: _wk.to }) : 'Every card, whatever its date', pcHas: !!_pcItem, pc: _pcItem ? mkCard(_pcItem, { key: _pcItem.pipelineStage || _pcItem.dealStage || 'Disc Call Booked' }) : {}, callLogRows, subjectTests,
       ...this.buildEmailMonth(s),
       ...this.buildChannelViews(s, ovMonthKey),
       ...this.buildEmailInbox(s),
@@ -8793,7 +8855,16 @@ class Component extends DCLogic {
       ...(() => { const wk = (s.ovView || 'month') === 'week';
         const d0 = new Date(); d0.setHours(0, 0, 0, 0); d0.setDate(d0.getDate() - ((d0.getDay() + 6) % 7) + 7 * (s.ovWeekOffset || 0));
         const d1 = new Date(d0); d1.setDate(d1.getDate() + 6); const f = (d) => d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
-        return { ovPerLabel: wk ? f(d0) + ' – ' + f(d1) : ovMonthLabel,
+        const iso = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+        const W = wk ? { from: iso(d0), to: iso(d1), label: f(d0) + ' to ' + f(d1) } : this._pipeWeeks(ovMonthKey);
+        const curMon = new Date(); curMon.setHours(12, 0, 0, 0); curMon.setDate(curMon.getDate() - ((curMon.getDay() + 6) % 7));
+        const toOff = (ym) => { const a = this._pipeCurMonth().split('-').map(Number), b = ym.split('-').map(Number); return (b[0] - a[0]) * 12 + b[1] - a[1]; };
+        const notNow = wk ? !!(s.ovWeekOffset || 0) : !!(s.overviewMonthOffset || 0);
+        return { ovPerLabel: wk ? f(d0) + ' to ' + f(d1) : this._mShort(ovMonthKey), ovIsWeek: wk, ovIsMonth: !wk,
+          ovCnt: W.label, ovCntTip: this._cntTip(W), ovNotNow: notNow, ovTodayLabel: wk ? 'This week' : 'This month',
+          ovToday: () => this._ovSync(wk ? { ovWeekOffset: 0 } : { overviewMonthOffset: 0 }),
+          ovMp: wk ? this._weekPicker('ovw', iso(d0), (mon) => this._ovSync({ ovWeekOffset: Math.round((new Date(mon + 'T12:00:00') - curMon) / 6048e5) }))
+                   : this._monthPicker('ovm', ovMonthKey, (ym) => this._ovSync({ overviewMonthOffset: toOff(ym) })),
           ovPrev: () => wk ? this._ovSync(st => ({ ovWeekOffset: (st.ovWeekOffset || 0) - 1 })) : this._ovSync(st => ({ overviewMonthOffset: (st.overviewMonthOffset || 0) - 1 })),
           ovNext: () => wk ? this._ovSync(st => ({ ovWeekOffset: Math.min(0, (st.ovWeekOffset || 0) + 1) })) : this._ovSync(st => ({ overviewMonthOffset: (st.overviewMonthOffset || 0) + 1 })) }; })(),
       ovMonthKey,
