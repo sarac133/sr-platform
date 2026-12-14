@@ -506,6 +506,9 @@ html.embed{background:transparent!important}
 .kg-s{font-size:11px;color:var(--s-faint);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .kg-track{position:relative;height:6px;border-radius:99px;background:color-mix(in srgb,var(--s-text) 8%,transparent)}
 .kg-track i{position:absolute;left:0;top:0;bottom:0;border-radius:99px;transition:width .5s var(--spring),background-color .3s}
+.kg-t{display:flex;align-items:center;gap:6px;white-space:nowrap}
+.kg-eye{flex:none;width:24px;height:24px;display:inline-flex;align-items:center;justify-content:center;padding:0;border-radius:7px;border:0;background:transparent;color:var(--s-muted);cursor:pointer;transition:background .15s,color .15s}
+.kg-eye:hover{color:var(--s-text);background:color-mix(in srgb,var(--s-text) 9%,transparent)}
 .kg-track b{position:absolute;left:80%;top:-4px;width:2px;height:14px;margin-left:-1px;border-radius:2px;background:var(--s-text);box-shadow:0 0 0 2px var(--s-card,#1c1c1e)}
 .kg-res{text-align:right;font-size:14px;font-weight:700}
 .kg-res input{width:60px;background:var(--pc-field);border:1px solid var(--s-gold);border-radius:7px;color:var(--s-text);font-family:inherit;font-size:12px;padding:4px 6px;text-align:right}
@@ -2972,7 +2975,6 @@ button.ls-nm:hover b{text-decoration:underline;text-underline-offset:3px}
       <button class="kg-tb" onClick="{{ kgOpenLost }}" title="Where leads were lost since the start date"><svg class="po-i" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path class="s" d="M4 5h16l-6 7.5V19l-4-2v-4.5Z" fill="currentColor" stroke="none"></path><path d="M4 5h16l-6 7.5V19l-4-2v-4.5Z"></path></svg>Lost leads<sc-if value="{{ klAny }}" hint-placeholder-val="{{ true }}"><b>{{ klTotal }}</b></sc-if></button>
       <div class="pc-sep" style="height: 24px;"></div>
       <sc-if value="{{ kvNotNow }}" hint-placeholder-val="{{ false }}"><button class="pc-today" onClick="{{ kvToday }}">This month</button></sc-if>
-      <span class="mp-cnt" title="{{ kvCntTip }}">Counting {{ kvRange }}</span>
       <div class="mp-wrap mp-k">
         <button class="pc-add mp-btn" title="{{ kvMonthLabel }} · {{ kvRange }}" onClick="{{ kvMp.toggle }}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="3"></rect><path d="M3.5 10h17M8 3v4M16 3v4"></path></svg>{{ kvMonthShort }}</button>
         <sc-if value="{{ kvMp.open }}" hint-placeholder-val="{{ false }}">
@@ -3002,8 +3004,8 @@ button.ls-nm:hover b{text-decoration:underline;text-underline-offset:3px}
           <sc-for list="{{ ch.rows }}" as="r" hint-placeholder-count="7">
             <sc-if value="{{ r.hasStage }}" hint-placeholder-val="{{ false }}"><div class="kg-stage">{{ r.stage }}</div></sc-if>
             <div class="kg-row" title="{{ r.tip }}">
-              <div style="min-width: 0;"><div class="kg-t">{{ r.label }}<sc-if value="{{ r.hasList }}" hint-placeholder-val="{{ false }}"><button class="ls-btn" onClick="{{ r.openList }}" title="See every call and fix a result"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>View</button></sc-if></div></div>
-              <div class="kg-track"><i style="width: {{ r.barW }}; background: {{ r.barColor }};"></i><sc-if value="{{ r.hasTick }}" hint-placeholder-val="{{ true }}"><b></b></sc-if></div>
+              <div style="min-width: 0;"><div class="kg-t">{{ r.label }}<sc-if value="{{ r.hasList }}" hint-placeholder-val="{{ false }}"><button class="kg-eye" onClick="{{ r.openList }}" title="See every call"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button></sc-if></div></div>
+              <div class="kg-track"><i style="width: {{ r.barW }}; background: {{ r.barColor }};"></i><sc-if value="{{ r.hasTick }}" hint-placeholder-val="{{ true }}"><b style="left: {{ r.tickL }};"></b></sc-if></div>
               <div class="kg-res" style="color: {{ r.resColor }};">
                 <sc-if value="{{ r.editing }}" hint-placeholder-val="{{ false }}"><input type="number" step="0.1" value="{{ r.editVal }}" onChange="{{ r.onEdit }}" placeholder="auto"></sc-if>
                 <sc-if value="{{ r.notEditing }}" hint-placeholder-val="{{ true }}"><span>{{ r.result }}</span></sc-if>
@@ -3993,7 +3995,7 @@ class Component extends DCLogic {
           const blank = ch === 'email' && (!(Number(p.vol) > 0) || res === 0);
           const good = res === null || blank ? null : res >= kpi;
           if (good !== null) { measured++; if (good) onTarget++; }
-          const scale = kpi > 0 ? kpi / 0.8 : 100;
+          const scale = 100; // 1109t: the track is 0 to 100%, the white mark sits at the KPI
           const step = kpi < 10 ? 0.5 : 1;
           const setK = (v) => { const c = Math.max(0, Math.min(100, Math.round(v * 10) / 10)); this._setPlan(key, id, inv ? Math.round((100 - c) * 10) / 10 : c); };
           const editing = s.kgEdit === id;
@@ -4001,7 +4003,7 @@ class Component extends DCLogic {
           return {
             stage: STAGES[ri] || '', hasStage: !!STAGES[ri],
             hasList: k === 'ins' || k === 'pns' || k === 'i2p' || k === 'pclose',
-            openList: () => k === 'i2p' || k === 'pclose' ? this.setState({ kfList: { ch, k } }) : this.setState({ nsReview: { ch }, nsWeek: 'all', nsAsk: null }),
+            openList: () => k === 'i2p' || k === 'pclose' || k === 'pns' ? this.setState({ kfList: { ch, k } }) : this.setState({ nsReview: { ch }, nsWeek: 'all', nsAsk: null }),
             label, sub: sub + ' · ' + (d > 0 ? n + ' of ' + d : 'no data yet') + extra,
             tip: label + ': ' + n + ' of ' + d + (has ? ' (typed over, auto ' + this._fmtP(auto) + ')' : ''),
             result: blank ? '—' : this._fmtP(res) + (has ? ' ✎' : ''),
@@ -4009,7 +4011,7 @@ class Component extends DCLogic {
             resColor: res === null || blank ? 'var(--s-faint)' : good ? 'var(--s-green)' : res >= kpi * 0.85 ? 'var(--s-gold)' : 'var(--s-red)',
             barW: res === null || blank ? '0%' : Math.min(100, res / scale * 100).toFixed(1) + '%',
             // 1108z: the bar takes the same colour as the number (green, amber, red), a little softer
-            barColor: res === null || blank ? 'transparent' : 'color-mix(in srgb, ' + (good ? 'var(--s-green)' : res >= kpi * 0.85 ? 'var(--s-gold)' : 'var(--s-red)') + ' 72%, transparent)', hasTick: kpi > 0,
+            barColor: res === null || blank ? 'transparent' : 'color-mix(in srgb, ' + (good ? 'var(--s-green)' : res >= kpi * 0.85 ? 'var(--s-gold)' : 'var(--s-red)') + ' 72%, transparent)', hasTick: kpi > 0, tickL: Math.min(100, Math.max(0, kpi)) + '%',
             kpi, step, dec: () => setK(kpi - step), inc: () => setK(kpi + step), onKpi: (e) => setK(Number(e.target.value) || 0),
             editing, notEditing: !editing, editVal: has ? (inv ? Math.round((100 - Number(ov[id])) * 10) / 10 : ov[id]) : '',
             onEdit: (e) => { this._setOverride(ovKey, id, e.target.value === '' ? '' : inv ? Math.round((100 - Number(e.target.value)) * 10) / 10 : Number(e.target.value)); this.setState({ kgEdit: null }); },
@@ -4046,21 +4048,30 @@ class Component extends DCLogic {
       ...(() => {
         // 1108w: View on Intro to proposal call and Clients closed: who got there
         const Q = s.kfList; if (!Q) return { kfOpen: false, kfRows: [] };
-        const F = this._funnel(s, start, end, Q.ch), i2p = Q.k === 'i2p';
+        const F = this._funnel(s, start, end, Q.ch), i2p = Q.k === 'i2p', pns = Q.k === 'pns';
         const fd = (d) => d ? new Date(String(d).slice(0, 10) + 'T12:00:00').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }) : '—';
         const STC = { 'Disc Call Booked': 'var(--s-gold)', 'Cancelled / Re-book': 'var(--s-orange)', 'Sales Call Being Booked': 'var(--s-muted)', 'Sales Call Booked': '#5A93C9', 'In Negotiation': '#7FB0E0', 'Closed Lost': 'var(--s-red)', 'Closed Won': 'var(--s-green)' };
-        const list = F.list.filter(x => i2p || x.pHeld).map(x => {
+        // 1109t: Proposal show-up rate lists every proposal call booked from the period's intro calls, with its result
+        const pDate = (x) => { const l = x.l; if (l.proposalDate) return l.proposalDate; const d = (l.pipelineDate || '').slice(0, 10); return d && d > x.introD ? d : ''; };
+        const list = F.list.filter(x => i2p || (pns ? x.pBooked : x.pHeld)).map(x => {
           const st = x.g === 'recycle' ? (x.l.notFit ? 'Not a fit' : 'Recycle') : (x.l.pipelineStage || x.l.dealStage || '');
+          if (pns) {
+            const pd = pDate(x), [res, rc] = x.pHeld ? ['Showed', 'var(--s-green)'] : x.pNoShow ? ['No-show', 'var(--s-red)'] : st === 'Sales Call Booked' && (!pd || pd >= this._todayIso()) ? ['Upcoming', 'var(--s-faint)'] : ['Needs a result', 'var(--s-muted)'];
+            return { sort: pd || x.introD || '', name: x.l.name || '(no name)', company: x.l.company || '', date: fd(pd), res, resColor: rc, pns: x.pHeld ? 1 : x.pNoShow ? 0 : -1,
+              stage: Component.stageName(st) || st || '—', stageColor: STC[st] || 'var(--s-muted)',
+              open: () => this.setState({ kfList: null, crmLeadDetail: { regionId: x.rid, group: x.g, leadIdx: x.idx }, crmNewNote: '' }) };
+          }
           const [res, rc] = i2p ? (x.pBooked ? ['Proposal call booked', 'var(--s-green)'] : ['No proposal call', 'var(--s-muted)'])
             : (x.won ? ['Closed Won', 'var(--s-green)'] : st === 'Closed Lost' || x.g === 'recycle' ? ['Not closed', 'var(--s-red)'] : ['Still deciding', 'var(--s-gold)']);
           return { sort: (i2p ? x.introD : (x.l.proposalDate || x.introD)) || '', name: x.l.name || '(no name)', company: x.l.company || '', date: fd(i2p ? x.introD : x.l.proposalDate), res, resColor: rc,
             stage: Component.stageName(st) || st || '—', stageColor: STC[st] || 'var(--s-muted)',
             open: () => this.setState({ kfList: null, crmLeadDetail: { regionId: x.rid, group: x.g, leadIdx: x.idx }, crmNewNote: '' }) };
         }).sort((a, b) => a.sort.localeCompare(b.sort));
-        const hit = list.filter(r => r.resColor === 'var(--s-green)').length;
-        return { kfOpen: true, kfRows: list, kfEmpty: !list.length, kfTitle: i2p ? 'Intro to proposal call' : 'Clients closed',
+        const hit = list.filter(r => r.resColor === 'var(--s-green)').length, due = list.filter(r => r.pns === 1 || r.pns === 0).length;
+        const pRate = due ? Math.round(hit / due * 100) + '% showed · ' + hit + ' of ' + due + ' proposal calls' + (list.length > due ? ' · ' + (list.length - due) + ' not counted yet' : '') : 'No proposal calls held or missed yet';
+        return { kfOpen: true, kfRows: list, kfEmpty: !list.length, kfTitle: i2p ? 'Intro to proposal call' : pns ? 'Proposal show-up rate' : 'Clients closed',
           kfPeriod: (Q.ch === 'email' ? 'Email' : 'Cold calls') + ' · ' + new Date(mk + '-01T12:00:00').toLocaleDateString('en-GB', { month: 'long', year: 'numeric' }),
-          kfRate: hit + ' / ' + list.length + (i2p ? ' booked a proposal call' : ' closed'), kfDateH: i2p ? 'Intro call' : 'Proposal call',
+          kfRate: pns ? pRate : hit + ' / ' + list.length + (i2p ? ' booked a proposal call' : ' closed'), kfDateH: i2p ? 'Intro call' : 'Proposal call',
           kfClose: () => this.setState({ kfList: null }) };
       })(),
       klAny: (Number(lostB.klTotal) || 0) > 0, kgPopCycle: kgPop === 'cycle', kgPopLost: kgPop === 'lost',
