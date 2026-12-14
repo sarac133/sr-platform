@@ -1021,6 +1021,11 @@ button.ls-nm:hover b{text-decoration:underline;text-underline-offset:3px}
 .kl2-row{grid-template-columns:minmax(0,1.1fr) minmax(80px,1.4fr) 30px 36px 64px!important}
 .kl2-eye{margin-left:0;justify-self:end}
 .kll-modal{width:640px}
+.kf-modal{width:min(760px,94vw);overflow-x:hidden}
+.kf-modal .pc-mh{gap:12px;min-width:0}
+.kf-modal .ls-title{white-space:nowrap}
+.kf-modal .ls-n{white-space:normal;min-width:0}
+.kf-modal .kf-row{grid-template-columns:minmax(0,1.5fr) 110px 130px minmax(0,1.2fr)!important}
 .kll-row{grid-template-columns:minmax(0,1.5fr) 80px 104px minmax(0,1.2fr)!important}
 .kf-row{grid-template-columns:minmax(0,1.4fr) 110px 150px minmax(0,1fr)!important}
 .kf-nm{cursor:pointer}.kf-nm:hover b{text-decoration:underline;text-underline-offset:3px}
@@ -1239,7 +1244,7 @@ button.ls-nm:hover b{text-decoration:underline;text-underline-offset:3px}
     <div class="pc-modal pc-compact ls-modal" onClick="{{ stopPropagation }}">
       <div class="pc-mh">
         <div class="ls-title">{{ nsTitle }}</div>
-        <span class="ls-chip">{{ nsPeriod }}</span><span class="ls-n" style="color: var(--s-red);">{{ nsRate }}</span>
+        <span class="ls-n" style="color: var(--s-red);">{{ nsRate }}</span>
         <div style="flex: 1;"></div>
         <button class="pc-ib" title="Close" onClick="{{ nsClose }}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6 6 18"></path></svg></button>
       </div>
@@ -1271,7 +1276,7 @@ button.ls-nm:hover b{text-decoration:underline;text-underline-offset:3px}
     <div class="pc-modal pc-compact ls-modal" onClick="{{ stopPropagation }}">
       <div class="pc-mh">
         <div class="ls-title">{{ bkTitle }}</div>
-        <span class="ls-chip">{{ bkPeriod }}</span><span class="ls-n">{{ bkCount }}</span>
+        <span class="ls-n">{{ bkCount }}</span>
         <div style="flex: 1;"></div>
         <button class="pc-ib" title="Close" onClick="{{ bkClose }}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6 6 18"></path></svg></button>
       </div>
@@ -1988,7 +1993,6 @@ button.ls-nm:hover b{text-decoration:underline;text-underline-offset:3px}
       </sc-if>
       <div style="flex: 1;"></div>
       <sc-if value="{{ pipeNotNow }}" hint-placeholder-val="{{ false }}"><button class="pc-today" onClick="{{ pipelineToday }}">{{ pipeTodayLabel }}</button></sc-if>
-      <span class="mp-cnt" title="{{ pipeCntTip }}">Counting {{ pipeCnt }}</span>
       <div class="mp-wrap mp-k">
         <button class="pc-add mp-btn" title="{{ pipeMonthLabel }} · {{ pipeRangeLabel }}" onClick="{{ pipeMp.toggle }}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="3"></rect><path d="M3.5 10h17M8 3v4M16 3v4"></path></svg>{{ pipeMonthShort }}</button>
         <sc-if value="{{ pipeMp.open }}" hint-placeholder-val="{{ false }}">
@@ -3023,7 +3027,7 @@ button.ls-nm:hover b{text-decoration:underline;text-underline-offset:3px}
       <div class="pc-ov" onClick="{{ kgPopClose }}" style="z-index: 2900;">
         <div class="pc-modal pc-compact kgp-modal" onClick="{{ stopPropagation }}">
           <div class="pc-mh">
-            <div class="ls-title">Sales cycle</div><span class="ls-chip">{{ kvMonthLabel }} · {{ kvRange }}</span>
+            <div class="ls-title">Sales cycle</div>
             <div style="flex: 1;"></div>
             <button class="pc-ib" title="Close" onClick="{{ kgPopClose }}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6 6 18"></path></svg></button>
           </div>
@@ -3040,10 +3044,10 @@ button.ls-nm:hover b{text-decoration:underline;text-underline-offset:3px}
     <!-- 1108w: who got to the proposal call / who closed (View on those KPI rows), same look as the no-show list -->
     <sc-if value="{{ kfOpen }}" hint-placeholder-val="{{ false }}">
       <div class="pc-ov" onClick="{{ kfClose }}" style="z-index: 2950;">
-        <div class="pc-modal pc-compact ls-modal kll-modal" onClick="{{ stopPropagation }}">
+        <div class="pc-modal pc-compact ls-modal kll-modal kf-modal" onClick="{{ stopPropagation }}">
           <div class="pc-mh">
             <div class="ls-title">{{ kfTitle }}</div>
-            <span class="ls-chip">{{ kfPeriod }}</span><span class="ls-n">{{ kfRate }}</span>
+            <span class="ls-n">{{ kfRate }}</span>
             <div style="flex: 1;"></div>
             <button class="pc-ib" title="Close" onClick="{{ kfClose }}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6 6 18"></path></svg></button>
           </div>
@@ -3068,7 +3072,7 @@ button.ls-nm:hover b{text-decoration:underline;text-underline-offset:3px}
         <div class="pc-modal pc-compact ls-modal kll-modal" onClick="{{ stopPropagation }}">
           <div class="pc-mh">
             <span class="pc-dot" style="background: {{ klListColor }}; width: 8px; height: 8px;"></span><div class="ls-title">{{ klListTitle }}</div>
-            <span class="ls-chip">{{ kvMonthLabel }}</span><span class="ls-n">{{ klListN }}</span>
+            <span class="ls-n">{{ klListN }}</span>
             <div style="flex: 1;"></div>
             <button class="pc-ib" title="Close" onClick="{{ klListClose }}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6 6 18"></path></svg></button>
           </div>
@@ -3091,7 +3095,7 @@ button.ls-nm:hover b{text-decoration:underline;text-underline-offset:3px}
       <div class="pc-ov" onClick="{{ kgPopClose }}" style="z-index: 2900;">
         <div class="pc-modal pc-compact kgp-modal kgp-lost" onClick="{{ stopPropagation }}">
           <div class="pc-mh">
-            <div class="ls-title">Where leads were lost</div><span class="ls-chip">{{ kvMonthLabel }} · {{ kvRange }}</span><span class="ls-n">{{ klTotal }} lost</span>
+            <div class="ls-title">Where leads were lost</div><span class="ls-n">{{ klTotal }} lost</span>
             <div style="flex: 1;"></div>
             <button class="pc-ib" title="Close" onClick="{{ kgPopClose }}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6 6 18"></path></svg></button>
           </div>
@@ -4052,7 +4056,7 @@ class Component extends DCLogic {
         const fd = (d) => d ? new Date(String(d).slice(0, 10) + 'T12:00:00').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }) : '—';
         const STC = { 'Disc Call Booked': 'var(--s-gold)', 'Cancelled / Re-book': 'var(--s-orange)', 'Sales Call Being Booked': 'var(--s-muted)', 'Sales Call Booked': '#5A93C9', 'In Negotiation': '#7FB0E0', 'Closed Lost': 'var(--s-red)', 'Closed Won': 'var(--s-green)' };
         // 1109t: Proposal show-up rate lists every proposal call booked from the period's intro calls, with its result
-        const pDate = (x) => { const l = x.l; if (l.proposalDate) return l.proposalDate; const d = (l.pipelineDate || '').slice(0, 10); return d && d > x.introD ? d : ''; };
+        const pDate = (x) => { const l = x.l; if (l.proposalDate) return l.proposalDate; const ev = this._leadAttendance(l).filter(e => e.stage === 'sales' && e.date).pop(); if (ev) return String(ev.date).slice(0, 10); const d = (l.pipelineDate || '').slice(0, 10); return d && d > x.introD ? d : ''; };
         const list = F.list.filter(x => i2p || (pns ? x.pBooked : x.pHeld)).map(x => {
           const st = x.g === 'recycle' ? (x.l.notFit ? 'Not a fit' : 'Recycle') : (x.l.pipelineStage || x.l.dealStage || '');
           if (pns) {
@@ -4068,7 +4072,7 @@ class Component extends DCLogic {
             open: () => this.setState({ kfList: null, crmLeadDetail: { regionId: x.rid, group: x.g, leadIdx: x.idx }, crmNewNote: '' }) };
         }).sort((a, b) => a.sort.localeCompare(b.sort));
         const hit = list.filter(r => r.resColor === 'var(--s-green)').length, due = list.filter(r => r.pns === 1 || r.pns === 0).length;
-        const pRate = due ? Math.round(hit / due * 100) + '% showed · ' + hit + ' of ' + due + ' proposal calls' + (list.length > due ? ' · ' + (list.length - due) + ' not counted yet' : '') : 'No proposal calls held or missed yet';
+        const pRate = (due ? Math.round(hit / due * 100) + '% showed · ' + hit + ' of ' + due : 'None held yet') + (list.length > due ? ' · ' + (list.length - due) + ' to come' : '');
         return { kfOpen: true, kfRows: list, kfEmpty: !list.length, kfTitle: i2p ? 'Intro to proposal call' : pns ? 'Proposal show-up rate' : 'Clients closed',
           kfPeriod: (Q.ch === 'email' ? 'Email' : 'Cold calls') + ' · ' + new Date(mk + '-01T12:00:00').toLocaleDateString('en-GB', { month: 'long', year: 'numeric' }),
           kfRate: pns ? pRate : hit + ' / ' + list.length + (i2p ? ' booked a proposal call' : ' closed'), kfDateH: i2p ? 'Intro call' : 'Proposal call',
