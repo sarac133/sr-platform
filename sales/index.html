@@ -3444,16 +3444,17 @@ class Component extends DCLogic {
     return { chanLabel: e ? '✉ Email' : '☎ Cold call', chanColor: e ? 'var(--s-blue)' : 'var(--s-gold)', chanBg: e ? 'rgba(140,187,232,0.14)' : 'rgba(189,162,98,0.15)' };
   }
 
+  // 1109p: work days of the sales month (its whole weeks, Mon to Fri)
   _workDays(key) {
-    const [y, m] = key.split('-').map(Number);
-    let n = 0; const d = new Date(y, m - 1, 1);
-    while (d.getMonth() === m - 1) { const w = d.getDay(); if (w && w < 6) n++; d.setDate(d.getDate() + 1); }
+    const W = this._pipeWeeks(key); let n = 0; const d = new Date(W.from + 'T12:00:00');
+    while (d <= new Date(W.to + 'T12:00:00')) { const w = d.getDay(); if (w && w < 6) n++; d.setDate(d.getDate() + 1); }
     return n;
   }
   _workDaysLeft(key) {
-    if (key !== this._curMonthKey()) return key < this._curMonthKey() ? 0 : this._workDays(key);
-    const d = new Date(); const m = d.getMonth(); let n = 0;
-    while (d.getMonth() === m) { const w = d.getDay(); if (w && w < 6) n++; d.setDate(d.getDate() + 1); }
+    const cur = this._pipeCurMonth();
+    if (key !== cur) return key < cur ? 0 : this._workDays(key);
+    const W = this._pipeWeeks(key), end = new Date(W.to + 'T12:00:00'); const d = new Date(); d.setHours(12, 0, 0, 0); let n = 0;
+    while (d <= end) { const w = d.getDay(); if (w && w < 6) n++; d.setDate(d.getDate() + 1); }
     return n;
   }
 
@@ -3494,7 +3495,7 @@ class Component extends DCLogic {
   // counts towards show-up once its date has passed.
   _chanActuals(s, key, rng) {
     const today = this._todayIso();
-    const inP = (iso) => !!iso && (rng ? iso >= rng.start && iso <= rng.end : iso.slice(0, 7) === key);
+    const inP = (iso) => !!iso && (rng ? iso >= rng.start && iso <= rng.end : this._salesMonth(iso) === key);
     const dayNames = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'];
     let dials = 0, pickups = 0, owners = 0, trkBooked = 0;
     Object.values(s.callingByCampaign || {}).forEach(camp => Object.keys(camp || {}).forEach(k => {
@@ -3524,7 +3525,7 @@ class Component extends DCLogic {
       if (g === 'pipeline' && st === 'Closed Won') {
         if (rng) { if (inP((l.closedWonDate || '').slice(0, 10))) ch.clients++; }
         else {
-          const wm = (l.closedWonDate || '').slice(0, 7) || l.pipelineMonth || (l.pipelineDate || '').slice(0, 7);
+          const wm = l.closedWonDate ? this._salesMonth(l.closedWonDate) : l.pipelineDate ? this._salesMonth(l.pipelineDate) : l.pipelineMonth;
           if (wm === key) ch.clients++;
         }
       }
@@ -3532,8 +3533,8 @@ class Component extends DCLogic {
       const mMonth = this._discMonth(l);
       const bOn = (l.discBookedOn || '').slice(0, 10);
       // Booked counts on the day it was booked when known (30 Sep booking for a 2 Oct call = September)
-      if (bOn ? (rng ? inP(bOn) : bOn.slice(0, 7) === key) : (rng ? inP(mDate) : mMonth === key)) ch.booked++;
-      if (rng ? !inP(mDate) : mMonth !== key) return;
+      if (bOn ? inP(bOn) : (rng || mDate ? inP(mDate) : mMonth === key)) ch.booked++;
+      if (rng || mDate ? !inP(mDate) : mMonth !== key) return;
       const res = this._callResult(l, today);
       if (res === 'upcoming') ch.upcoming++; else if (res === 'noShow') ch.noShow++; else if (res === 'held') ch.heldN = (ch.heldN || 0) + 1; else ch.pending = (ch.pending || 0) + 1;
     })));
@@ -3855,7 +3856,7 @@ class Component extends DCLogic {
     const open = U.open === id, cy = cur && cur !== 'all' ? +cur.slice(0, 4) : new Date().getFullYear();
     const yr = open && U.yr ? U.yr : cy, ui = (o) => { Object.assign(U, o); this.forceUpdate(); };
     const MS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'], now = this._pipeCurMonth();
-    // 1109f: the dates a month tracks (whole weeks, Mon to Sun, each week in the month its Monday is in)
+    // 1109f: the dates a month tracks (whole weeks, Mon to Sun, each week in the month its Wednesday is in)
     const rng = (ym) => { const W = this._pipeWeeks(ym), f = (d) => new Date(d + 'T12:00:00').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }); return f(W.from) + ' to ' + f(W.to); };
     return {
       open, yr, range: cur && cur !== 'all' ? 'Tracking ' + rng(cur) : 'Tracking all dates',
@@ -3873,7 +3874,7 @@ class Component extends DCLogic {
   // 1105o: Goals & KPIs page. 1108u: period is the Pipeline month.
   _buildKpiV2(s, goal) {
     const today = this._todayIso();
-    // 1108u: the period is the Pipeline month (whole weeks, each week in the month its Monday is in), one shared state
+    // 1108u: the period is the Pipeline month (whole weeks, each week in the month its Wednesday is in), one shared state
     const mk = this._kpiMonth(s), W = this._pipeWeeks(mk);
     const start = W.from, end = W.to;
     const key = mk;
@@ -4173,15 +4174,15 @@ class Component extends DCLogic {
     const wEndD = new Date(wStart + 'T12:00:00'); wEndD.setDate(wEndD.getDate() + 6);
     const wEnd = wEndD.getFullYear() + '-' + String(wEndD.getMonth() + 1).padStart(2, '0') + '-' + String(wEndD.getDate()).padStart(2, '0');
     const O = ovWeek ? this._chanModel(s, wStart.slice(0, 7), { start: wStart, end: wEnd }) : this._chanModel(s, ovKey);
-    const isCur = ovKey === this._curMonthKey();
-    let frac = isCur ? Math.max(0.05, 1 - this._workDaysLeft(ovKey) / Math.max(1, O.wd)) : ovKey < this._curMonthKey() ? 1 : 0;
+    const isCur = ovKey === this._pipeCurMonth();
+    let frac = isCur ? Math.max(0.05, 1 - this._workDaysLeft(ovKey) / Math.max(1, O.wd)) : ovKey < this._pipeCurMonth() ? 1 : 0;
     if (ovWeek) { const t = this._todayIso(); if (wOff < 0) frac = 1; else if (wOff > 0) frac = 0; else { const dow = new Date(t + 'T12:00:00').getDay(); frac = Math.max(0.05, Math.min(1, (dow === 0 ? 5 : Math.min(5, dow)) / 5)); } }
     const fd = (iso) => new Date(iso + 'T12:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
     const bkUi = (() => {
       const B = s.bkList; if (!B) return { bkOpen: false };
       const today = this._todayIso();
       const rng = ovWeek ? { start: wStart, end: wEnd } : null;
-      const inP = (iso) => !!iso && (rng ? iso >= rng.start && iso <= rng.end : iso.slice(0, 7) === ovKey);
+      const inP = (iso) => !!iso && (rng ? iso >= rng.start && iso <= rng.end : this._salesMonth(iso) === ovKey);
       const seen = new Set(), rows = [];
       const nk = (l) => String(l.name || '').replace(/[\u200e\s]+/g, ' ').trim().toLowerCase();
       const fdt = (ds) => ds ? new Date(ds.slice(0, 10) + 'T12:00:00').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }) : '—';
@@ -4193,8 +4194,8 @@ class Component extends DCLogic {
         const id = nk(l) || l.id; if (id && seen.has(id)) return; if (id) seen.add(id);
         if (this._chanOf(l) !== B.ch) return;
         const mDate = (l.discDate || l.pipelineDate || '').slice(0, 10), bOn = (l.discBookedOn || '').slice(0, 10);
-        const booked = bOn ? inP(bOn) : (rng ? inP(mDate) : this._discMonth(l) === ovKey);
-        const callIn = rng ? inP(mDate) : this._discMonth(l) === ovKey;
+        const booked = bOn ? inP(bOn) : (rng || mDate ? inP(mDate) : this._discMonth(l) === ovKey);
+        const callIn = rng || mDate ? inP(mDate) : this._discMonth(l) === ovKey;
         if (B.k === 'booked' ? !booked : !callIn) return;
         const r = this._callResult(l, today);
         if ((B.k === 'held' || B.k === 'pheld') && r !== 'held') return;
@@ -4559,8 +4560,8 @@ class Component extends DCLogic {
       const idk = nk(l) || l.id; if (idk && seen.has(idk)) return; if (idk) seen.add(idk);
       if (this._chanOf(l) !== R.ch) return;
       const d = (l.discDate || l.pipelineDate || '').slice(0, 10);
-      if (this._discMonth(l) !== key) return;
-      rows.push({ l, rid, g, d: d.slice(0, 7) === key ? d : '' });
+      if ((d ? this._salesMonth(d) : this._discMonth(l)) !== key) return;
+      rows.push({ l, rid, g, d });
     })));
     const T = { ns: ['✕', 'var(--s-red)', 'No-show'], cx: ['⊘', 'var(--s-orange)', 'Cancelled'], held: ['✓', 'var(--s-green)', 'Showed'], up: ['🔒', 'var(--s-border)', 'Upcoming'], pend: ['?', 'var(--s-muted)', 'Needs a result'] };
     const nextV = { pend: 'ns', ns: 'cx', cx: 'held', held: 'ns' };
@@ -6929,10 +6930,11 @@ class Component extends DCLogic {
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
   }
 
-  // 1108a: pipeline months are whole weeks. A week belongs to the month its Monday is in.
+  // 1109p: sales months are whole weeks (Mon to Sun). A week belongs to the month that holds most of its
+  // work days, i.e. the month its Wednesday is in (Mon 30 Nov to Fri 4 Dec 2026 is December).
   _pipeMonthOf(dt) {
     const d = new Date(dt.getFullYear(), dt.getMonth(), dt.getDate(), 12);
-    d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+    d.setDate(d.getDate() - ((d.getDay() + 6) % 7) + 2);
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
   }
   _pipeCurMonth() { return this._pipeMonthOf(new Date()); }
@@ -6941,13 +6943,13 @@ class Component extends DCLogic {
   _isoAdd(iso, n) { const d = new Date(iso + 'T12:00:00'); d.setDate(d.getDate() + n); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
   _isoWeekNo(iso) { const d = new Date(iso + 'T12:00:00'); d.setDate(d.getDate() + 3 - ((d.getDay() + 6) % 7)); const j = new Date(d.getFullYear(), 0, 4, 12); return 1 + Math.round(((d - j) / 86400000 - 3 + ((j.getDay() + 6) % 7)) / 7); }
   // A month key for new cards from the board's view (a week view gives its own calendar month)
-  _boardMonth(v) { if (!this._pipeNav) v = this._pipeCurMonth(); if (!v || v === 'all') return this._curMonthKey(); if (v.startsWith('w:')) { const t = this._isoAdd(v.slice(2), 3); return t.slice(0, 7); } return v; }
+  _boardMonth(v) { if (!this._pipeNav) v = this._pipeCurMonth(); if (!v || v === 'all') return this._curMonthKey(); if (v.startsWith('w:')) return this._pipeMonthOf(new Date(v.slice(2) + 'T12:00:00')); return v; }
   _oneWeek(mon) { const lb = (iso) => new Date(iso + 'T12:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }); const to = this._isoAdd(mon, 6); return { from: mon, to, label: lb(mon) + ' to ' + lb(to) }; }
   _pipeWeeks(mk) {
     const [y, m] = mk.split('-').map(Number);
     const a = new Date(y, m - 1, 1, 12), b = new Date(y, m, 0, 12);
-    a.setDate(a.getDate() + (8 - a.getDay()) % 7);          // first Monday in the month
-    b.setDate(b.getDate() - ((b.getDay() + 6) % 7) + 6);    // Sunday after the last Monday
+    a.setDate(a.getDate() - 2); a.setDate(a.getDate() + (8 - a.getDay()) % 7);          // first Monday whose Wednesday is in the month
+    b.setDate(b.getDate() - 2); b.setDate(b.getDate() - ((b.getDay() + 6) % 7) + 6);    // Sunday of the last week whose Wednesday is in the month
     const iso = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
     const lb = (d) => d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
     return { from: iso(a), to: iso(b), label: lb(a) + ' to ' + lb(b) };
@@ -7574,35 +7576,32 @@ class Component extends DCLogic {
     const [y, m] = gmKey.split('-').map(Number);
     const iso = (d) => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
     const first = new Date(y, m - 1, 1);
-    const startD = new Date(first);
-    startD.setDate(first.getDate() - ((first.getDay() + 6) % 7));
-    const last = new Date(y, m, 0);
-    const endD = new Date(last);
-    endD.setDate(last.getDate() + (4 - ((last.getDay() + 6) % 7)));
-    return { start: iso(startD), end: iso(endD), custom: false };
+    const W = this._pipeWeeks(gmKey); void first; void iso;
+    return { start: W.from, end: this._isoAdd(W.to, -2), custom: false };
   }
 
   _weekMonthKey(mondayKey) {
-    const d = new Date(mondayKey);
+    const d = new Date(String(mondayKey).slice(0, 10) + 'T12:00:00');
     if (isNaN(d)) return '';
-    d.setDate(d.getDate() + 2);
-    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+    return this._pipeMonthOf(d);
   }
+  // 1109p: the sales month a date counts in (same rule as the Pipeline and Goals & KPIs)
+  _salesMonth(iso) { return iso ? this._pipeMonthOf(new Date(String(iso).slice(0, 10) + 'T12:00:00')) : ''; }
 
   // 1108v: a change of period on Overview moves the Cold calling week with it (week view: the same week;
-  // month view: the current week for this month, else the first week whose Monday is in that month).
+  // month view: the current week for this month, else the first week whose Wednesday is in that month).
   _ovSync(o) { this.setState(cur => { const ch = typeof o === 'function' ? o(cur) : o; return { ...ch, weekOffset: this._ovWeekFor({ ...cur, ...ch }) }; }); }
   // 1109a: month name for the Date button, the year only when it is not this year
   _mShort(mk) { const d = new Date(mk + '-01T12:00:00'); return d.toLocaleDateString('en-GB', d.getFullYear() === new Date().getFullYear() ? { month: 'long' } : { month: 'short', year: 'numeric' }); }
-  // 1108w: and the other way: a new Cold calling week moves Overview (week view: same week; month view: the month that week's Monday is in)
+  // 1108w: and the other way: a new Cold calling week moves Overview (week view: same week; month view: the month that week's Wednesday is in)
   _ccSync(d) {
     this.setState(st => {
       const w = (st.weekOffset || 0) + d, o = { weekOffset: w };
       if ((st.ovView || 'month') === 'week') o.ovWeekOffset = w;
       else {
         const t = new Date(); t.setHours(12, 0, 0, 0); const mon = new Date(t); mon.setDate(t.getDate() - ((t.getDay() + 6) % 7) + 7 * w);
-        const ym = w === 0 ? t : mon;
-        o.overviewMonthOffset = (ym.getFullYear() - t.getFullYear()) * 12 + ym.getMonth() - t.getMonth();
+        const a = this._pipeCurMonth().split('-').map(Number), b = this._pipeMonthOf(mon).split('-').map(Number);
+        o.overviewMonthOffset = (b[0] - a[0]) * 12 + b[1] - a[1];
       }
       return o;
     });
@@ -7615,7 +7614,8 @@ class Component extends DCLogic {
       const off = st.overviewMonthOffset || 0;
       if (off) {
         const t = new Date(); t.setHours(12, 0, 0, 0); const curMon = new Date(t); curMon.setDate(t.getDate() - ((t.getDay() + 6) % 7));
-        const m = new Date(t.getFullYear(), t.getMonth() + off, 1, 12); m.setDate(m.getDate() + (8 - m.getDay()) % 7);
+        const c = this._pipeCurMonth().split('-').map(Number), md = new Date(c[0], c[1] - 1 + off, 1, 12);
+        const m = new Date(this._pipeWeeks(md.getFullYear() + '-' + String(md.getMonth() + 1).padStart(2, '0')).from + 'T12:00:00');
         w = Math.round((m - curMon) / 6048e5);
       }
     }
@@ -7698,7 +7698,7 @@ class Component extends DCLogic {
     campEmails.forEach(e => { campSent += e.sent || 0; campReplies += e.replies || 0; campPositive += e.positive || 0; campBounces += e.bounces || 0; });
 
     // Monthly aggregation
-    const overviewDate = new Date();
+    const overviewDate = new Date(this._pipeCurMonth() + '-15T12:00:00');
     overviewDate.setMonth(overviewDate.getMonth() + (s.overviewMonthOffset || 0));
     const ovYear = overviewDate.getFullYear();
     const ovMonth = overviewDate.getMonth();
@@ -7872,7 +7872,7 @@ class Component extends DCLogic {
     });
     const pipeMonthOpts = [...optMap.values()].sort((a, b) => a.key.localeCompare(b.key));
     // 1108a: a month view runs in whole weeks, Monday to Sunday, and each week belongs to
-    // 1 month only: the month its Monday is in (week 49 = 30 Nov to 6 Dec counts as November).
+    // 1 month only: the month its Wednesday is in (1109p: week 49 = 30 Nov to 6 Dec counts as December).
     // Dated cards match by week; month-only cards still match by month.
     const _wk = isWk ? this._oneWeek(pipeSel.slice(2)) : pipeMonth === 'all' ? null : this._pipeWeeks(pipeMonth);
     this._pipeRangeLabel = _wk ? _wk.label : '';
@@ -9151,7 +9151,7 @@ class Component extends DCLogic {
       (rd.pipeline || []).forEach((lead, idx) => {
         const stage = lead.pipelineStage || lead.dealStage || '';
         // The month it was won; undated wins count in the current month so they never go missing
-        const m = (lead.closedWonDate || '').substring(0, 7) || lead.pipelineMonth || (lead.pipelineDate || '').substring(0, 7) || this._curMonthKey();
+        const m = lead.closedWonDate ? this._salesMonth(lead.closedWonDate) : lead.pipelineMonth || (lead.pipelineDate ? this._salesMonth(lead.pipelineDate) : this._pipeCurMonth());
         if (stage === 'Closed Won' && m === key) {
           cards.push({
             id: 'p:' + region.id + ':' + idx, name: lead.name, company: lead.company, person: lead.person || '',
@@ -10377,12 +10377,12 @@ class Component extends DCLogic {
 
   // CRM stats for overview
   _monthFunnel(s, key) {
-    const inM = (d) => !!d && String(d).slice(0, 7) === key;
+    const inM = (d) => !!d && this._salesMonth(d) === key;
     let leads = 0, pipeline = 0, pipelineValue = 0, won = 0, wonValue = 0, recycled = 0;
     Object.values(s.crmData || {}).forEach(rd => {
       (rd.leads || []).forEach(l => { if (inM(l.addedDate || l.replyDate || l.firstResponseDate)) leads++; });
       ['pipeline', 'recycle'].forEach(g => (rd[g] || []).forEach(l => {
-        const bm = (l.pipelineDate || '').slice(0, 7) || l.pipelineMonth || '';
+        const bm = l.pipelineDate ? this._salesMonth(l.pipelineDate) : l.pipelineMonth || '';
         if (g === 'pipeline' && bm === key) { pipeline++; pipelineValue += +l.value || 0; }
         const st = l.pipelineStage || l.dealStage || '';
         if (st === 'Closed Won' && (inM(l.closedWonDate) || (!l.closedWonDate && bm === key))) { won++; wonValue += +l.value || 0; }
