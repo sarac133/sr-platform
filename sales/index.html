@@ -1108,7 +1108,11 @@ button.ls-nm:hover b{text-decoration:underline;text-underline-offset:3px}
 .crm-mbtn .cv{opacity:.6}
 .crm-mp{left:0;right:auto;z-index:60}
 .crm-grp{overflow:visible;position:relative}.crm-grp:has(.mp-pop){z-index:20}
-.crm-body{border-radius:0 0 14px 14px}
+.crm-body{border-radius:0 0 14px 14px;display:grid;grid-template-rows:0fr;opacity:0;transition:grid-template-rows .42s var(--spring,cubic-bezier(.2,.9,.25,1)),opacity .25s ease}
+.crm-body.open{grid-template-rows:1fr;opacity:1}
+.crm-body>.crm-t{min-height:0;overflow:hidden}
+.crm-body.open>.crm-t{overflow-x:auto;overflow-y:hidden}
+@media (prefers-reduced-motion:reduce){.crm-body{transition:none}}
 .crm-t{scrollbar-width:none}.crm-t::-webkit-scrollbar{display:none}
 .pc-more{margin:0 0 0 20px;font-size:11.5px;font-weight:500;color:var(--s-faint);text-decoration:underline;text-underline-offset:3px;text-decoration-color:color-mix(in srgb,currentColor 45%,transparent)}
 .kf-modal .kll-how{color:color-mix(in srgb,var(--d) 78%,#fff);background:color-mix(in srgb,var(--d) 24%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--d) 34%,transparent);font-weight:700}
@@ -2275,8 +2279,8 @@ button.ls-nm:hover b{text-decoration:underline;text-underline-offset:3px}
                   <button class="pc-add crm-addl" onClick="{{ g.addLead }}">+ Add a lead</button>
                 </sc-if>
               </div>
-              <sc-if value="{{ g.showTable }}" hint-placeholder-val="{{ true }}">
-              <div class="crm-body">
+              <sc-if value="{{ g.hasRows }}" hint-placeholder-val="{{ true }}">
+              <div class="crm-body {{ g.bodyCls }}">
                 <div class="crm-t">
                   <div class="crm-r crm-h {{ g.valCls }}">
                     <span>Lead</span><span>Contact</span><span>Status</span><span class="a">Attempts</span><span class="v">Value</span><span>{{ g.dateHead }}</span><span></span>
@@ -9962,14 +9966,15 @@ class Component extends DCLogic {
     groups.forEach(g => {
       const def = !g.isEmpty && (g._k === 'leads' || g._k === 'pipeline' || grp !== 'all');
       const on = searching || (fold[g.key] === undefined ? def : !!fold[g.key]);
-      g.open = on; g.chevT = CHEV(on); g.showTable = on && !g.isEmpty;
+      g.open = on; g.chevT = CHEV(on); g.showTable = on && !g.isEmpty; g.hasRows = !g.isEmpty; g.bodyCls = on ? 'open' : '';
       g.toggle = () => this.setState(st => { const f = { ...(st.crmFold || {}) }; f[g.key] = !on; return { crmFold: f }; });
       g.isEmpty = on && g.isEmpty;
       // 1109y: compact rows, value column only when the list has values, header total only when not $0
       const hasVal = (g.rows || []).some(r => r.valueText);
       g.valCls = (hasVal ? 'hv' : '') + ((g.rows || []).some(r => r.att) ? ' ha' : ''); g.hasTotal = !!g.totalValue && g.totalValue !== '$0'; g.chevCls = on ? 'on' : '';
       (g.rows || []).forEach(r => { r.valCls = g.valCls; r.selCls = r.selBorder && r.selBorder !== 'transparent' ? 'sel' : ''; r.statusBx = r.statusB || ''; r.att = r.att || ''; r.attCls = r.att ? '' : 'none'; r.heartCls = r.heartColor === 'var(--s-orange)' ? 'on' : ''; if (r.sub === undefined) r.sub = r.company || ''; if (r.dateMain === undefined) { r.dateMain = r.dateA; r.dateMainColor = r.dateAColor; r.dateSub = r.dateB; } r.dateTip = r.dateTip || ''; });
-      g.toggle = (e) => this._crmFoldAnim(e, g.key, on);
+      // 1110a: the body stays in the page and folds with a CSS grid transition (no re-render timing, no flash)
+      g.toggle = () => this.setState(st => { const f = { ...(st.crmFold || {}) }; f[g.key] = !on; return { crmFold: f }; });
       // 1109z: Eclipse month picker instead of the native select
       const mv = g.monthValue || 'all', goM = (v) => { this._pipeNav = true; this.setState({ pipelineMonth: v }); };
       g.mp = g.isPipeline ? this._monthPicker('crm_' + g.key, mv, goM, () => goM('all')) : { open: false };
