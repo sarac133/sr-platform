@@ -1022,6 +1022,8 @@ button.ls-nm:hover b{text-decoration:underline;text-underline-offset:3px}
 .kl2-eye{margin-left:0;justify-self:end}
 .kll-modal{width:640px}
 .kf-modal{width:min(760px,94vw);overflow-x:hidden}
+.kf-modal .kll-how.can{cursor:pointer;transition:filter .15s}
+.kf-modal .kll-how.can:hover{filter:brightness(1.25);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--d) 45%,transparent)}
 .kf-modal .pc-mh{gap:12px;min-width:0}
 .kf-modal .ls-title{white-space:nowrap}
 .kf-modal .ls-n{white-space:normal;min-width:0}
@@ -3057,11 +3059,11 @@ button.ls-nm:hover b{text-decoration:underline;text-underline-offset:3px}
               <div class="ls-row kf-row">
                 <div class="ls-nm kf-nm" onClick="{{ r.open }}" title="Open the card"><b>{{ r.name }}</b><small>{{ r.company }}</small></div>
                 <span class="ls-d">{{ r.date }}</span>
-                <span class="kll-how" style="--d: {{ r.resColor }};">{{ r.res }}</span>
+                <span class="kll-how {{ r.resCls }}" style="--d: {{ r.resColor }};" title="{{ r.resTip }}" onClick="{{ r.cycle }}">{{ r.res }}</span>
                 <span class="ls-stage" style="color: {{ r.stageColor }};">{{ r.stage }}</span>
               </div>
             </sc-for>
-            <sc-if value="{{ kfEmpty }}" hint-placeholder-val="{{ false }}"><div class="kl2-empty" style="border-top: 0;">No intro calls held in this month yet.</div></sc-if>
+            <sc-if value="{{ kfEmpty }}" hint-placeholder-val="{{ false }}"><div class="kl2-empty" style="border-top: 0;">{{ kfEmptyTx }}</div></sc-if>
           </div>
         </div>
       </div>
@@ -3641,6 +3643,7 @@ class Component extends DCLogic {
     const nk = (l) => String(l.name || '').replace(/[\u200e\s]+/g, ' ').trim().toLowerCase();
     const LATE = ['Sales Call Booked', 'In Negotiation', 'Closed Won'];
     F.list = []; // 1108w: intro calls held in the period, for the View lists on Goals & KPIs
+    F.intros = []; // 1109v: every intro call in the period, for the Intro show-up list
     Object.entries(s.crmData || {}).forEach(([rid, rd]) => ['pipeline', 'recycle'].forEach(g => (rd[g] || []).forEach((l, idx) => {
       if (g === 'recycle' && !l.recycledFrom && !l.pipelineDate) return;
       const id = nk(l) || l.id; if (id && seen.has(id)) return; if (id) seen.add(id);
@@ -3651,6 +3654,7 @@ class Component extends DCLogic {
       if (bOn ? inP(bOn) : inP(introD)) F.booked++;
       if (!inP(introD)) return;
       const r = this._callResult(l, today);
+      F.intros.push({ l, rid, g, idx, introD, r });
       if (r === 'upcoming') { F.introUpcoming++; return; }
       if (r === 'noShow') { F.introNoShow++; return; }
       if (r !== 'held') return;
@@ -4007,7 +4011,7 @@ class Component extends DCLogic {
           return {
             stage: STAGES[ri] || '', hasStage: !!STAGES[ri],
             hasList: k === 'ins' || k === 'pns' || k === 'i2p' || k === 'pclose',
-            openList: () => k === 'i2p' || k === 'pclose' || k === 'pns' ? this.setState({ kfList: { ch, k } }) : this.setState({ nsReview: { ch }, nsWeek: 'all', nsAsk: null }),
+            openList: () => k === 'i2p' || k === 'pclose' || k === 'pns' || k === 'ins' ? this.setState({ kfList: { ch, k } }) : this.setState({ nsReview: { ch }, nsWeek: 'all', nsAsk: null }),
             label, sub: sub + ' · ' + (d > 0 ? n + ' of ' + d : 'no data yet') + extra,
             tip: label + ': ' + n + ' of ' + d + (has ? ' (typed over, auto ' + this._fmtP(auto) + ')' : ''),
             result: blank ? '—' : this._fmtP(res) + (has ? ' ✎' : ''),
@@ -4052,12 +4056,25 @@ class Component extends DCLogic {
       ...(() => {
         // 1108w: View on Intro to proposal call and Clients closed: who got there
         const Q = s.kfList; if (!Q) return { kfOpen: false, kfRows: [] };
-        const F = this._funnel(s, start, end, Q.ch), i2p = Q.k === 'i2p', pns = Q.k === 'pns';
+        const F = this._funnel(s, start, end, Q.ch), i2p = Q.k === 'i2p', pns = Q.k === 'pns', ins = Q.k === 'ins';
         const fd = (d) => d ? new Date(String(d).slice(0, 10) + 'T12:00:00').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }) : '—';
         const STC = { 'Disc Call Booked': 'var(--s-gold)', 'Cancelled / Re-book': 'var(--s-orange)', 'Sales Call Being Booked': 'var(--s-muted)', 'Sales Call Booked': '#5A93C9', 'In Negotiation': '#7FB0E0', 'Closed Lost': 'var(--s-red)', 'Closed Won': 'var(--s-green)' };
         // 1109t: Proposal show-up rate lists every proposal call booked from the period's intro calls, with its result
         const pDate = (x) => { const l = x.l; if (l.proposalDate) return l.proposalDate; const ev = this._leadAttendance(l).filter(e => e.stage === 'sales' && e.date).pop(); if (ev) return String(ev.date).slice(0, 10); const d = (l.pipelineDate || '').slice(0, 10); return d && d > x.introD ? d : ''; };
-        const list = F.list.filter(x => i2p || (pns ? x.pBooked : x.pHeld)).map(x => {
+        // 1109v: Intro show-up rate in the same pop-up: every intro call of the period; click the result to fix it
+        const INS = { held: ['Showed', 'var(--s-green)'], ns: ['No-show', 'var(--s-red)'], cx: ['Cancelled', 'var(--s-orange)'], up: ['Upcoming', 'var(--s-faint)'], pend: ['Needs a result', 'var(--s-muted)'] };
+        const insV = (x) => x.r === 'upcoming' ? 'up' : x.r === 'noShow' ? 'ns' : x.r === 'held' ? 'held' : x.l.callOutcome === 'cancelled' || (x.l.pipelineStage === 'Cancelled / Re-book' && !x.l.callOutcome) ? 'cx' : 'pend';
+        const insNext = { pend: 'held', held: 'ns', ns: 'held', cx: 'held' };
+        const src = ins ? F.intros : F.list;
+        const list = src.filter(x => ins || i2p || (pns ? x.pBooked : x.pHeld)).map(x => {
+          if (ins) {
+            const st = x.g === 'recycle' ? (x.l.notFit ? 'Not a fit' : 'Recycle') : (x.l.pipelineStage || x.l.dealStage || ''), v = insV(x), nv = insNext[v];
+            return { sort: x.introD || '', name: x.l.name || '(no name)', company: x.l.company || '', date: fd(x.introD), res: INS[v][0], resColor: INS[v][1], pns: v === 'held' ? 1 : v === 'ns' ? 0 : -1,
+              resCls: v === 'up' ? '' : 'can', resTip: v === 'up' ? 'This call has not happened yet' : 'Click to change to ' + INS[nv][0],
+              cycle: () => { if (v !== 'up') this._nsSet(x.rid, x.g, x.l.id, nv); },
+              stage: Component.stageName(st) || st || '—', stageColor: STC[st] || 'var(--s-muted)',
+              open: () => this.setState({ kfList: null, crmLeadDetail: { regionId: x.rid, group: x.g, leadIdx: x.idx }, crmNewNote: '' }) };
+          }
           const st = x.g === 'recycle' ? (x.l.notFit ? 'Not a fit' : 'Recycle') : (x.l.pipelineStage || x.l.dealStage || '');
           if (pns) {
             const pd = pDate(x), [res, rc] = x.pHeld ? ['Showed', 'var(--s-green)'] : x.pNoShow ? ['No-show', 'var(--s-red)'] : st === 'Sales Call Booked' && (!pd || pd >= this._todayIso()) ? ['Upcoming', 'var(--s-faint)'] : ['Needs a result', 'var(--s-muted)'];
@@ -4070,12 +4087,12 @@ class Component extends DCLogic {
           return { sort: (i2p ? x.introD : (x.l.proposalDate || x.introD)) || '', name: x.l.name || '(no name)', company: x.l.company || '', date: fd(i2p ? x.introD : x.l.proposalDate), res, resColor: rc,
             stage: Component.stageName(st) || st || '—', stageColor: STC[st] || 'var(--s-muted)',
             open: () => this.setState({ kfList: null, crmLeadDetail: { regionId: x.rid, group: x.g, leadIdx: x.idx }, crmNewNote: '' }) };
-        }).sort((a, b) => a.sort.localeCompare(b.sort));
+        }).map(r => ({ resCls: '', resTip: '', cycle: () => {}, ...r })).sort((a, b) => a.sort.localeCompare(b.sort));
         const hit = list.filter(r => r.resColor === 'var(--s-green)').length, due = list.filter(r => r.pns === 1 || r.pns === 0).length;
         const pRate = (due ? Math.round(hit / due * 100) + '% showed · ' + hit + ' of ' + due : 'None held yet') + (list.length > due ? ' · ' + (list.length - due) + ' to come' : '');
-        return { kfOpen: true, kfRows: list, kfEmpty: !list.length, kfTitle: i2p ? 'Intro to proposal call' : pns ? 'Proposal show-up rate' : 'Clients closed',
+        return { kfOpen: true, kfRows: list, kfEmpty: !list.length, kfTitle: i2p ? 'Intro to proposal call' : pns ? 'Proposal show-up rate' : ins ? 'Intro show-up rate' : 'Clients closed',
           kfPeriod: (Q.ch === 'email' ? 'Email' : 'Cold calls') + ' · ' + new Date(mk + '-01T12:00:00').toLocaleDateString('en-GB', { month: 'long', year: 'numeric' }),
-          kfRate: pns ? pRate : hit + ' / ' + list.length + (i2p ? ' booked a proposal call' : ' closed'), kfDateH: i2p ? 'Intro call' : 'Proposal call',
+          kfRate: pns || ins ? pRate : hit + ' / ' + list.length + (i2p ? ' booked a proposal call' : ' closed'), kfDateH: i2p || ins ? 'Intro call' : 'Proposal call', kfEmptyTx: ins ? 'No intro calls in this month yet.' : pns ? 'No proposal calls booked from this month yet.' : 'No intro calls held in this month yet.',
           kfClose: () => this.setState({ kfList: null }) };
       })(),
       klAny: (Number(lostB.klTotal) || 0) > 0, kgPopCycle: kgPop === 'cycle', kgPopLost: kgPop === 'lost',
