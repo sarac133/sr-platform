@@ -1022,6 +1022,17 @@ button.ls-nm:hover b{text-decoration:underline;text-underline-offset:3px}
 .kl2-eye{margin-left:0;justify-self:end}
 .kll-modal{width:640px}
 .kf-modal{width:min(760px,94vw);overflow-x:hidden}
+.crm-li{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;padding:8px 12px;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;font-family:inherit;text-align:left;border:1px solid transparent;border-left:3px solid var(--t,transparent);background:transparent;color:var(--s-muted)!important;transition:background .15s,color .15s}
+.crm-li span:last-child{font-size:12px;font-weight:700}
+.crm-li:hover{background:color-mix(in srgb,var(--s-text) 6%,transparent);color:var(--s-text)!important}
+.crm-li.on{background:color-mix(in srgb,var(--t,var(--s-text)) 18%,var(--g-field,transparent));border-color:color-mix(in srgb,var(--t,var(--s-text)) 30%,transparent);border-left-color:var(--t,transparent);color:var(--s-text)!important;font-weight:700}
+.crm-rg{flex:1;border-left:1px solid transparent}
+.crm-rg.on{background:#142C49;border-color:#1E3D63;color:#fff!important}
+.crm-addrg{margin:6px 0 0;width:100%;text-align:center}
+.rg-modal{width:380px}
+.rg-in{width:100%;box-sizing:border-box;margin:4px 0 2px;padding:11px 13px;border-radius:10px;border:1px solid var(--g-line2);background:var(--g-field);color:var(--s-text);font-family:inherit;font-size:14px;outline:none}
+.rg-in:focus{border-color:color-mix(in srgb,var(--s-text) 30%,transparent)}
+.rg-err{font-size:12px;color:var(--s-red);padding:2px 2px 0}
 .kf-modal .kll-how{color:color-mix(in srgb,var(--d) 78%,#fff);background:color-mix(in srgb,var(--d) 24%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--d) 34%,transparent);font-weight:700}
 :root[data-theme="light"] .kf-modal .kll-how{color:color-mix(in srgb,var(--d) 80%,#000)}
 .kf-modal .ls-stage{background:color-mix(in srgb,currentColor 20%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,currentColor 30%,transparent);filter:saturate(1.25) brightness(1.1)}
@@ -2101,11 +2112,16 @@ button.ls-nm:hover b{text-decoration:underline;text-underline-offset:3px}
       <button onClick="{{ showCrmAddRegion }}" style="padding: 7px 11px; background: transparent; border: 1px dashed var(--s-border); color: var(--s-faint); border-radius: 8px; font-size: 12px; cursor: pointer; font-family: inherit; white-space: nowrap;" style-hover="border-color: var(--s-blue); color: var(--s-blue);">+ Region</button>
     </div>
     </sc-if>
+    <!-- 1109x: New region pop-up in the Add lead style -->
     <sc-if value="{{ crmAddRegionMode }}" hint-placeholder-val="{{ false }}">
-      <div style="display: flex; gap: 6px; align-items: center; margin-bottom: 12px;">
-        <input type="text" value="{{ crmAddRegionName }}" onChange="{{ onCrmRegionNameChange }}" placeholder="Region name..." style="background: var(--s-card); border: 1px solid #5A93C9; color: var(--s-text); padding: 8px 12px; border-radius: 8px; font-family: inherit; font-size: 13px; width: 200px;">
-        <button onClick="{{ confirmCrmAddRegion }}" style="padding: 7px 14px; background: var(--s-fill); color: var(--s-filltx); border: none; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer; font-family: inherit;">Add</button>
-        <button onClick="{{ cancelCrmAddRegion }}" style="padding: 7px 14px; background: var(--s-card2); border: 1px solid var(--s-border); color: var(--s-muted); border-radius: 6px; font-size: 12px; cursor: pointer; font-family: inherit;">Cancel</button>
+      <div class="pc-ov" onClick="{{ cancelCrmAddRegion }}" style="z-index: 2950;">
+        <div class="pc-modal pc-compact rg-modal" onClick="{{ stopPropagation }}">
+          <div class="pc-mh"><div class="ls-title">New region</div><div style="flex: 1;"></div>
+            <button class="pc-ib" title="Close" onClick="{{ cancelCrmAddRegion }}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6 6 18"></path></svg></button></div>
+          <input class="rg-in" type="text" value="{{ crmAddRegionName }}" onChange="{{ onCrmRegionNameChange }}" onKeyDown="{{ crmRegionKey }}" placeholder="e.g. Middle East" autofocus>
+          <sc-if value="{{ crmRegionTaken }}" hint-placeholder-val="{{ false }}"><div class="rg-err">A region with this name already exists.</div></sc-if>
+          <div class="pc-foot2"><button class="c" onClick="{{ cancelCrmAddRegion }}">Cancel</button><button class="pc-main" onClick="{{ confirmCrmAddRegion }}" style="opacity: {{ crmRegionOk }};">Add region</button></div>
+        </div>
       </div>
     </sc-if>
     <sc-if value="{{ hasCsvImport }}" hint-placeholder-val="{{ false }}">
@@ -2137,7 +2153,7 @@ button.ls-nm:hover b{text-decoration:underline;text-underline-offset:3px}
           <div style="display: flex; flex-direction: column; gap: 3px;">
             <div style="font-size: 10px; font-weight: 700; color: var(--s-faint); text-transform: uppercase; letter-spacing: 0.8px; padding: 0 4px 4px;">Lists</div>
             <sc-for list="{{ crmRailLists }}" as="rl" hint-placeholder-count="5">
-              <button onClick="{{ rl.select }}" style="display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 12px; border-radius: 7px; font-size: 13px; font-weight: 600; cursor: pointer; font-family: inherit; border: 1px solid transparent; border-left: 3px solid {{ rl.tone }}; background: {{ rl.bg }}; color: {{ rl.color }}; text-align: left;">
+              <button class="crm-li {{ rl.cls }}" onClick="{{ rl.select }}" style="--t: {{ rl.tone }};">
                 <span>{{ rl.label }}</span><span style="font-size: 12px; font-weight: 700; opacity: 0.85;">{{ rl.count }}</span>
               </button>
             </sc-for>
@@ -2146,23 +2162,14 @@ button.ls-nm:hover b{text-decoration:underline;text-underline-offset:3px}
             <div style="font-size: 10px; font-weight: 700; color: var(--s-faint); text-transform: uppercase; letter-spacing: 0.8px; padding: 0 4px 4px;">Region</div>
             <sc-for list="{{ crmRegionTabs }}" as="rt" hint-placeholder-count="4">
               <div style="display: flex; align-items: center; gap: 2px;">
-                <button onClick="{{ rt.select }}" style="flex: 1; text-align: left; padding: 8px 12px; border-radius: 7px; font-size: 13px; font-weight: 600; cursor: pointer; font-family: inherit; border: 1px solid transparent; background: {{ rt.bgColor }}; color: {{ rt.textColor }};">{{ rt.name }}</button>
+                <button class="crm-li crm-rg {{ rt.cls }}" onClick="{{ rt.select }}">{{ rt.name }}</button>
                 <sc-if value="{{ rt.showRemove }}" hint-placeholder-val="{{ false }}">
                   <button onClick="{{ rt.remove }}" title="Delete this region" style="width: 22px; height: 22px; background: none; border: none; border-radius: 5px; color: var(--s-faint); cursor: pointer; font-size: 11px; padding: 0; opacity: 0.4;" style-hover="color: var(--s-red); opacity: 1;">✕</button>
                 </sc-if>
               </div>
             </sc-for>
-            <button onClick="{{ showCrmAddRegion }}" style="text-align: left; padding: 7px 12px; background: transparent; border: 1px dashed var(--s-border); color: var(--s-faint); border-radius: 7px; font-size: 12px; cursor: pointer; font-family: inherit; margin-top: 3px;" style-hover="border-color: var(--s-blue); color: var(--s-blue);">+ Region</button>
+            <button class="pc-add crm-addrg" onClick="{{ showCrmAddRegion }}">+ Region</button>
           </div>
-          <div style="background: var(--s-card); border: 1px solid var(--s-border); border-radius: 10px; padding: 10px 14px; display: flex; flex-direction: column; gap: 8px;">
-            <button class="kg-fold" onClick="{{ crmTotToggle }}" style="font-size: 12px; font-weight: 700; color: var(--s-muted);"><svg class="kg-chev" style="transform: {{ crmTotChevT }};" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"></path></svg>Totals</button>
-            <sc-if value="{{ crmTotOpen }}" hint-placeholder-val="{{ false }}">
-            <div style="display: flex; justify-content: space-between; font-size: 12px; color: var(--s-muted);"><span>Open pipeline</span><b style="color: var(--s-green);">{{ crmRailPipelineValue }}</b></div>
-            <div style="display: flex; justify-content: space-between; font-size: 12px; color: var(--s-muted);"><span>Recycle</span><b style="color: var(--s-red);">{{ crmRailRecycleValue }}</b></div>
-            <div style="display: flex; justify-content: space-between; font-size: 12px; color: var(--s-muted);"><span>Nurture</span><b style="color: var(--s-orange);">{{ crmRailNurtureValue }}</b></div>
-            </sc-if>
-          </div>
-          <button onClick="{{ setCrmClassic }}" style="text-align: left; background: none; border: none; color: var(--s-faint); font-family: inherit; font-size: 12px; cursor: pointer; padding: 0 4px;" style-hover="color: var(--s-blue);">Use the classic table view</button>
         </aside>
         <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 14px;">
           <sc-if value="{{ crmNfOldShow }}" hint-placeholder-val="{{ false }}"><div class="cc-mig"><span><b>{{ crmNfOld }} older Closed Lost card(s)</b> were marked not a fit before the Not a fit list existed.</span><button onClick="{{ crmNfMigrate }}">Move to Not a fit</button></div></sc-if>
@@ -8750,7 +8757,7 @@ class Component extends DCLogic {
       onCrmSearchChange: (e) => this.setState({ crmSearch: e.target.value }),
       // Region selector
       crmActiveRegion: s.crmActiveRegion || 'all',
-      crmRegionTabs: [{ id: 'all', name: 'All Regions', canRemove: false, isActive: (s.crmActiveRegion || 'all') === 'all', showRemove: false, remove: () => {}, bgColor: (s.crmActiveRegion || 'all') === 'all' ? 'var(--s-fill)' : 'var(--s-card2)', textColor: (s.crmActiveRegion || 'all') === 'all' ? 'var(--s-card)' : 'var(--s-muted)', select: () => this.setState({ crmActiveRegion: 'all' }) }, ...(s.crmRegions || []).map(r => ({ id: r.id, name: r.name, canRemove: (s.crmRegions || []).length > 1, isActive: s.crmActiveRegion === r.id, showRemove: (s.crmRegions || []).length > 1 && s.crmActiveRegion === r.id, remove: () => { if (window.confirm('Delete the region "' + r.name + '" and every lead, pipeline card and recycle row in it?')) this.crmRemoveRegion(r.id); }, bgColor: s.crmActiveRegion === r.id ? 'var(--s-fill)' : 'var(--s-card2)', textColor: s.crmActiveRegion === r.id ? 'var(--s-card)' : 'var(--s-muted)', select: () => this.setState({ crmActiveRegion: r.id }) }))],
+      crmRegionTabs: [{ id: 'all', name: 'All Regions', canRemove: false, cls: (s.crmActiveRegion || 'all') === 'all' ? 'on' : '', isActive: (s.crmActiveRegion || 'all') === 'all', showRemove: false, remove: () => {}, bgColor: (s.crmActiveRegion || 'all') === 'all' ? 'var(--s-fill)' : 'var(--s-card2)', textColor: (s.crmActiveRegion || 'all') === 'all' ? 'var(--s-card)' : 'var(--s-muted)', select: () => this.setState({ crmActiveRegion: 'all' }) }, ...(s.crmRegions || []).map(r => ({ id: r.id, name: r.name, cls: s.crmActiveRegion === r.id ? 'on' : '', canRemove: (s.crmRegions || []).length > 1, isActive: s.crmActiveRegion === r.id, showRemove: (s.crmRegions || []).length > 1 && s.crmActiveRegion === r.id, remove: () => { if (window.confirm('Delete the region "' + r.name + '" and every lead, pipeline card and recycle row in it?')) this.crmRemoveRegion(r.id); }, bgColor: s.crmActiveRegion === r.id ? 'var(--s-fill)' : 'var(--s-card2)', textColor: s.crmActiveRegion === r.id ? 'var(--s-card)' : 'var(--s-muted)', select: () => this.setState({ crmActiveRegion: r.id }) }))],
       // Overdue filter
       crmFilterOverdue: s.crmFilterOverdue || false,
       notCrmFilterOverdue: !s.crmFilterOverdue,
@@ -8821,9 +8828,9 @@ class Component extends DCLogic {
       crmNurtureColor: s.crmActiveGroup === 'nurture' ? 'var(--s-card)' : 'var(--s-orange)',
       setCrmGroupNurture: () => this.setState({ crmActiveGroup: 'nurture' }),
       nurtureRows: this.buildNurtureRows(s),
-      crmClassic: !!s.crmClassic, crmNew: !s.crmClassic,
-      _navPost: (() => { const v = !!(s.crmLeadDetail && s.activeTab === 'crm' && !s.crmClassic); if (window.__navLast !== v) { window.__navLast = v; try { if (window.parent !== window) window.parent.postMessage({ sr: 'nav', compact: v }, '*'); } catch (e) {} } return 0; })(),
-      crmClassicNurture: !!s.crmClassic && s.crmActiveGroup === 'nurture',
+      crmClassic: false, crmNew: true, // 1109x: the classic table view is gone
+      _navPost: (() => { const v = !!(s.crmLeadDetail && s.activeTab === 'crm'); if (window.__navLast !== v) { window.__navLast = v; try { if (window.parent !== window) window.parent.postMessage({ sr: 'nav', compact: v }, '*'); } catch (e) {} } return 0; })(),
+      crmClassicNurture: false,
       showLeadDock: false, showLeadModal: false,
       setCrmClassic: () => this.setState(st => ({ crmClassic: !st.crmClassic })),
       ...this.buildCrmB(s),
@@ -8857,6 +8864,8 @@ class Component extends DCLogic {
       cancelCrmAddRegion: () => this.setState({ crmAddRegionMode: false }),
       onCrmRegionNameChange: (e) => this.setState({ crmAddRegionName: e.target.value }),
       confirmCrmAddRegion: () => this.crmAddRegion(),
+      crmRegionKey: (e) => { if (e.key === 'Enter') this.crmAddRegion(); else if (e.key === 'Escape') this.setState({ crmAddRegionMode: false }); },
+      ...(() => { const nm = (s.crmAddRegionName || '').trim().toLowerCase(), id = nm.replace(/[^a-z0-9]+/g, '-'); const taken = !!nm && (s.crmRegions || []).some(r => r.id === id || String(r.name).trim().toLowerCase() === nm); return { crmRegionTaken: taken, crmRegionOk: nm && !taken ? 1 : 0.45 }; })(),
       crmSections: this.buildCrmSections(s),
 
       // Goals per month
@@ -9744,7 +9753,7 @@ class Component extends DCLogic {
     const railDefs = [['all', 'All lists', sum.leads + sum.pipeline + sum.recycle + nf.length + nur.length], ['leads', 'Leads', sum.leads], ['pipeline', 'Pipeline', sum.pipeline], ['nurture', 'Nurture', nur.length], ['recycle', 'Recycle', sum.recycle], ['notfit', 'Not a fit', nf.length]];
     const crmRailLists = railDefs.map(([k, label, count]) => ({
       key: k, label, count, tone: tones[k],
-      bg: grp === k ? 'var(--s-card3)' : 'transparent', color: grp === k ? 'var(--s-text)' : 'var(--s-muted)',
+      bg: grp === k ? 'var(--s-card3)' : 'transparent', color: grp === k ? 'var(--s-text)' : 'var(--s-muted)', cls: grp === k ? 'on' : '',
       select: () => this.setState({ crmActiveGroup: k }),
     }));
     const groups = [];
@@ -10421,6 +10430,8 @@ class Component extends DCLogic {
     const name = (this.state.crmAddRegionName || '').trim();
     if (!name) return;
     const id = name.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+    // 1109x: never reuse an existing region (that would replace its leads with an empty list)
+    if (!id || (this.state.crmRegions || []).some(r => r.id === id || String(r.name).trim().toLowerCase() === name.toLowerCase()) || (this.state.crmData || {})[id]) return;
     this.setState(s => ({
       crmRegions: [...(s.crmRegions || []), { id, name }],
       crmData: { ...s.crmData, [id]: { leads: [], pipeline: [], prospects: [], recycle: [] } },
