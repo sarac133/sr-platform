@@ -979,12 +979,26 @@ button.ls-nm:hover b{text-decoration:underline;text-underline-offset:3px}
 .mp-pop .rv-mg button.now:not(.on){box-shadow:inset 0 0 0 1px color-mix(in srgb,currentColor 22%,transparent)}
 .ov-top{display:flex;align-items:center;gap:10px;flex-wrap:wrap;position:relative;z-index:5}
 .ov-top:has(.mp-pop){z-index:60}
+.ov-top{gap:8px}
+.ov-top .ov-per{margin-right:4px}
+.ov-wa{width:35px;height:35px;flex:none;display:inline-flex;align-items:center;justify-content:center;border-radius:10px;border:1px solid var(--g-line2);background:var(--g-field);color:var(--s-text2);cursor:pointer;transition:background .18s,color .18s,transform .4s var(--spring)}
+.ov-wa:hover{color:var(--s-text);background:color-mix(in srgb,var(--s-text) 10%,var(--g-field))}
+.ov-wa:active{transform:scale(.92)}
+.ov-wa.off{opacity:.35;pointer-events:none}
+.ov-top .mp-btn{min-width:150px;justify-content:center}
+.ov-top .mp-pop{left:0;right:auto}
+.wk-l button{color:#E6E6E4!important}
+:root[data-theme="light"] .wk-l button{color:#1B1B1B!important}
+.wk-l .wn{opacity:.5}
+.wk-l button.on{background:var(--pc-btn,#F2F2F0)}
+.wk-l button.on{color:var(--pc-btnt,#141414)!important}
+.wk-l button.fut{opacity:.3}
 .ov-top .pc-today{height:35px;box-sizing:border-box;border-radius:10px;border:1px solid var(--g-line2);background:var(--g-field);color:var(--s-text2)}
 .mp-cnt{font-size:12px;font-weight:500;color:var(--s-muted);white-space:nowrap;cursor:help}
 .wk-pop{min-width:250px}
 .wk-l{display:flex;flex-direction:column;gap:2px}
-.wk-l button{display:flex;align-items:center;gap:10px;padding:7px 9px;border:0;border-radius:9px;background:transparent;color:inherit;opacity:.8;font-family:inherit;font-size:13px;font-weight:600;cursor:pointer;text-align:left}
-.wk-l button span{min-width:30px;font-size:11px;font-weight:600;opacity:.55}
+.wk-l button{display:flex;align-items:center;gap:10px;padding:7px 9px;border:0;border-radius:9px;background:transparent;color:inherit;font-family:inherit;font-size:13px;font-weight:600;cursor:pointer;text-align:left}
+.wk-l .wn{min-width:30px;font-size:11px;font-weight:600}
 .wk-l button:hover{opacity:1;background:color-mix(in srgb,currentColor 9%,transparent)}
 .wk-l button.now:not(.on){box-shadow:inset 0 0 0 1px color-mix(in srgb,currentColor 22%,transparent)}
 .wk-l button.on{opacity:1;background:var(--pc-btn);color:var(--pc-btnt)}
@@ -1383,16 +1397,14 @@ button.ls-nm:hover b{text-decoration:underline;text-underline-offset:3px}
       <div class="ov-per">
         <sc-for list="{{ ovViewOpts }}" as="vo" hint-placeholder-count="2"><button class="{{ vo.cls }}" onClick="{{ vo.pick }}">{{ vo.label }}</button></sc-for>
       </div>
-      <div style="flex: 1;"></div>
-      <sc-if value="{{ ovIsMonth }}" hint-placeholder-val="{{ true }}"><span class="mp-cnt" title="{{ ovCntTip }}">Counting {{ ovCnt }}</span></sc-if>
-      <sc-if value="{{ ovNotNow }}" hint-placeholder-val="{{ false }}"><button class="pc-today" onClick="{{ ovToday }}">{{ ovTodayLabel }}</button></sc-if>
+      <sc-if value="{{ ovIsWeek }}" hint-placeholder-val="{{ false }}"><button class="ov-wa" onClick="{{ ovPrev }}" title="Previous week"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"></path></svg></button></sc-if>
       <div class="mp-wrap mp-k">
         <button class="pc-add mp-btn" title="{{ ovCntTip }}" onClick="{{ ovMp.toggle }}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="3"></rect><path d="M3.5 10h17M8 3v4M16 3v4"></path></svg>{{ ovPerLabel }}</button>
         <sc-if value="{{ ovMp.open }}" hint-placeholder-val="{{ false }}">
           <sc-if value="{{ ovIsWeek }}" hint-placeholder-val="{{ false }}">
             <div class="mp-pop rv-mp wk-pop" onClick="{{ stopPropagation }}">
               <div class="mp-range">{{ ovMp.range }}</div><div class="rv-yr"><button onClick="{{ ovMp.yrPrev }}">‹</button><b>{{ ovMp.yrLabel }}</b><button onClick="{{ ovMp.yrNext }}">›</button></div>
-              <div class="wk-l"><sc-for list="{{ ovMp.weeks }}" as="w" hint-placeholder-count="5"><button class="{{ w.cls }}" onClick="{{ w.pick }}"><span>{{ w.no }}</span>{{ w.label }}</button></sc-for></div>
+              <div class="wk-l"><sc-for list="{{ ovMp.weeks }}" as="w" hint-placeholder-count="5"><button class="{{ w.cls }}" onClick="{{ w.pick }}"><span class="wn">{{ w.no }}</span>{{ w.label }}</button></sc-for></div>
               <div class="mp-foot"><button class="mp-now {{ ovMp.nowCls }}" onClick="{{ ovMp.now }}">This week</button></div>
             </div>
           </sc-if>
@@ -1405,6 +1417,8 @@ button.ls-nm:hover b{text-decoration:underline;text-underline-offset:3px}
           </sc-if>
         </sc-if>
       </div>
+      <sc-if value="{{ ovIsWeek }}" hint-placeholder-val="{{ false }}"><button class="ov-wa {{ ovNextCls }}" onClick="{{ ovNext }}" title="Next week"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"></path></svg></button></sc-if>
+      <sc-if value="{{ ovNotNow }}" hint-placeholder-val="{{ false }}"><button class="pc-today" onClick="{{ ovToday }}">{{ ovTodayLabel }}</button></sc-if>
     </div>
     <!-- 1106g: closed won card removed from the screen (ovWon* values still built) -->
     <div class="ov-lanes">
@@ -8861,7 +8875,7 @@ class Component extends DCLogic {
         const toOff = (ym) => { const a = this._pipeCurMonth().split('-').map(Number), b = ym.split('-').map(Number); return (b[0] - a[0]) * 12 + b[1] - a[1]; };
         const notNow = wk ? !!(s.ovWeekOffset || 0) : !!(s.overviewMonthOffset || 0);
         return { ovPerLabel: wk ? f(d0) + ' to ' + f(d1) : this._mShort(ovMonthKey), ovIsWeek: wk, ovIsMonth: !wk,
-          ovCnt: W.label, ovCntTip: this._cntTip(W), ovNotNow: notNow, ovTodayLabel: wk ? 'This week' : 'This month',
+          ovCnt: W.label, ovCntTip: this._cntTip(W), ovNotNow: notNow, ovNextCls: (s.ovWeekOffset || 0) >= 0 ? 'off' : '', ovTodayLabel: wk ? 'This week' : 'This month',
           ovToday: () => this._ovSync(wk ? { ovWeekOffset: 0 } : { overviewMonthOffset: 0 }),
           ovMp: wk ? this._weekPicker('ovw', iso(d0), (mon) => this._ovSync({ ovWeekOffset: Math.round((new Date(mon + 'T12:00:00') - curMon) / 6048e5) }))
                    : this._monthPicker('ovm', ovMonthKey, (ym) => this._ovSync({ overviewMonthOffset: toOff(ym) })),
