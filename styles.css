@@ -3432,3 +3432,70 @@ button.fin-tr:hover,.fin-pay:hover{background:var(--g-hover)}
 /* 1110h: installed app on iPhone: full-screen panels keep clear of the status bar and the home bar */
 @media (max-width:860px){.sr-panel{padding-top:env(safe-area-inset-top)!important;padding-bottom:env(safe-area-inset-bottom)!important;box-sizing:border-box}}
 @media (display-mode:standalone){html,body{overscroll-behavior-y:none}}
+
+/* ===== 1110i: phone redesign (Matt's notes). Desktop untouched: everything below sits in max-width media queries ===== */
+.hm-whosel{display:none}
+@media (max-width:860px){
+  /* Home: view switch and person dropdown on 1 line, no "N open" (Report stays) */
+  .hm-bar{flex-wrap:nowrap!important;justify-content:space-between}
+  .hm-bar .hm-who{display:none!important}
+  .hm-whosel{display:inline-flex;flex:none}
+  .hm-whosel .sp-btn{height:36px;font-size:13.5px}
+  .dg-open{display:none}
+  /* Home task rows: 1 compact row. Name (and small deadline line) on the left; battlefront, How and person in the right corner */
+  .task{flex-wrap:nowrap!important;align-items:flex-start!important;padding:0 10px 0 0!important}
+  .task .cb{padding:10px 8px 0 10px!important}
+  .task .tx{flex:1 1 auto!important;min-width:0;padding:9px 6px 9px 2px!important}
+  .task .tx .t,.nt .task .tx .t{font-size:14.5px!important;gap:2px!important}
+  .task .tx .m{gap:0 8px!important}
+  .task .tx .m .chip{font-size:11px!important;padding:0!important;background:none!important;border:0!important}
+  .task .fname{order:3!important;flex:none;margin:9px 0 0 0!important;max-width:74px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:11px!important;padding:2px 7px!important}
+  .task .pill.hw{order:4!important;flex:none;margin:9px 0 0 5px!important;font-size:10.5px!important;padding:2px 6px!important}
+  .task>span[aria-label^="Owner"],.task .sr-av{transform:scale(.9)}
+  .task>span[aria-label^="Owner"]{order:5!important;flex:none;margin:9px 0 0 6px!important}
+  .task>*:not(.cb):not(.tx):not(.fname):not(.grip):not(.pick):not(.pill):not([aria-label^="Owner"]){margin:9px 0 0 6px!important}
+}
+/* 1110i Clients on phones: search on top, then View dropdown (left) and Sort dropdown (right); a small warning line above
+   the name (nothing when on track), end date small on the right of that line, fee next to the name */
+.cl-vsel{display:none}
+@media (max-width:860px){
+  .cl-bar{display:flex!important;flex-wrap:wrap!important;align-items:center;gap:8px!important}
+  .cl-bar > .hm-seg{display:none!important}
+  .cl-vsel{display:inline-flex}
+  .cl-bar .cl-sort{margin-left:auto}
+  .cl-bar .cl-sort > span:first-child{display:none}
+  .cl-vsel .sp-btn,.cl-bar .cl-sel .sp-btn{height:34px;font-size:13px}
+  .cl-table .nrow,.cl-table .nrow[style]{row-gap:2px!important;padding:10px 12px!important}
+  .cl-table .nrow>*:nth-child(1){grid-row:2!important}
+  .cl-table .nrow>*:nth-child(3){grid-row:1!important;padding-left:34px}
+  .cl-table .nrow>*:nth-child(3) .ntag{background:none!important;padding:0!important;font-size:11px!important;font-weight:600}
+  .cl-table .nrow>*:nth-child(3) .ntag::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:currentColor;margin-right:6px;vertical-align:1px}
+  .cl-table .nrow>*:nth-child(3) .ntag.g{display:none}
+  .cl-table .nrow>*:nth-child(4){grid-row:2!important}
+  .cl-table .nrow>*:nth-child(5){grid-row:1!important;font-size:11px!important;opacity:.75}
+}
+/* 1110i Finance: client icons are solid tiles in the client colour with a white glyph in dark mode (were faint outlines) */
+.nsbd .fn-in .sr-cmark{background:color-mix(in srgb,var(--cc) 80%,#000)!important;color:#fff!important;box-shadow:none!important}
+.fn-m{display:none}
+/* 1110i Finance on phones: the 4 numbers in 1 row (label and number only); payments as 2 clean lines:
+   icon, name, amount / date · month, status; spend rows: name, date, amount */
+@media (max-width:700px){
+  .fn-strip{grid-template-columns:repeat(4,minmax(0,1fr))!important;row-gap:0!important;padding:12px 0!important}
+  .fn-n{padding:0 8px!important}.fn-n + .fn-n{border-left:1px solid var(--g-line)!important}
+  .fn-n .fn-l{font-size:10.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+  .fn-n b{font-size:15px!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .fn-n em{display:none!important}
+  .fn-in,.fn-in[class]{grid-template-columns:minmax(0,1fr) auto!important;grid-template-rows:auto auto;row-gap:0!important;column-gap:10px!important;min-height:0!important;padding:9px 12px!important}
+  .fn-in .fn-d{display:none}
+  .fn-in .fn-nm{grid-column:1;grid-row:1/3;align-self:center}
+  .fn-in .fn-nm em:not(.fn-m){display:none}
+  .fn-in .fn-m{display:block;font-size:11.5px}
+  .fn-in .fn-a{grid-column:2;grid-row:1;text-align:right;font-size:14px}
+  .fn-in .fn-st{grid-column:2;grid-row:2;background:none!important;padding:0!important;font-size:11px;justify-self:end}
+  .fn-sp .fn-nm em{display:none}
+  .fn-sp .fn-d{font-size:11.5px}
+}
+@media (max-width:700px){
+  .fn-n .fn-l{font-size:0!important}.fn-n .fn-l::after{content:attr(data-s);font-size:10.5px}
+  .fn-strip > .fn-n:nth-child(3){order:4}
+}

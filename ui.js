@@ -865,7 +865,7 @@ window.SR = window.SR || {};
             onDrop=${p.dnd && g.date !== null ? function (e) { e.preventDefault(); e.currentTarget.classList.remove('dover'); var id = SR._drag; SR._drag = null; if (id != null) SR.dnd.dropOnDay(id, g.date); } : null}>
             <div style="display:flex;justify-content:space-between;align-items:baseline;margin-top:18px;padding-bottom:6px;border-bottom:1px solid var(--border)">
               <h3 style=${'margin:0;font-family:\'DM Sans\',system-ui,sans-serif;font-size:19px;color:' + (g.danger ? 'var(--red)' : 'var(--text)')}>${g.label}</h3>
-              <span class="mr-wrap"><span style="font-size:12px;color:var(--muted)">${g.open} open</span>${p.report !== undefined && g.date === SR.TODAY ? html`<${MrBtn} items=${p.reportItems || []} person=${p.report} />` : null}</span></div>
+              <span class="mr-wrap"><span class="dg-open" style="font-size:12px;color:var(--muted)">${g.open} open</span>${p.report !== undefined && g.date === SR.TODAY ? html`<${MrBtn} items=${p.reportItems || []} person=${p.report} />` : null}</span></div>
             ${g.items.map(function (t) { return row(t, g); })}
           </div>`;
         })}

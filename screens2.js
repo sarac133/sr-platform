@@ -2499,7 +2499,7 @@ window.SR = window.SR || {};
       var colOf = {}; spList.forEach(function (s, i) { colOf[s.id] = SPLITC[i % 6]; });
       var openSpend = function (s) { setMd({ t: 'spend', f: s ? Object.assign({}, s) : { kind: 'rec', every: 'month', start: today, cat: 'Sales tools', pot: '' } }); };
       var openIncome = function (x) { setMd({ t: 'income', f: x ? Object.assign({}, x) : { date: mo === today.slice(0, 7) ? today : mo + '-01', client: '' } }); };
-      var num = function (label, val, cls, sub) { return html`<div class="fn-n"><span class="fn-l">${label}</span><b class=${cls || ''}>${val}</b>${sub ? html`<em>${sub}</em>` : null}</div>`; };
+      var num = function (label, val, cls, sub) { return html`<div class="fn-n"><span class="fn-l" data-s=${label === 'Unpaid invoices' ? 'Unpaid' : label}>${label}</span><b class=${cls || ''}>${val}</b>${sub ? html`<em>${sub}</em>` : null}</div>`; };
       var dd = function (d) { return (+d.slice(8, 10)) + ' ' + MS[+d.slice(5, 7) - 1]; };
 
       return html`<div class="fin fn2">
@@ -2521,7 +2521,7 @@ window.SR = window.SR || {};
             ${rows.map(function (r) {
               return html`<button key=${r.k} type="button" class="fn-r fn-in" title=${r.bill ? 'From client billing. Opens the Account tab' : 'Edit payment'} onClick=${r.fn}>
                 <span class="fn-d">${dd(r.d)}</span>
-                <span class="fn-nm">${r.c ? SR.ClientMark(r.c, 26, cic[r.c.id]) : html`<span class="fn-av">${r.n.slice(0, 1)}</span>`}<span><b>${r.n}</b>${r.sub ? html`<em>${r.sub}</em>` : null}</span></span>
+                <span class="fn-nm">${r.c ? SR.ClientMark(r.c, 26, cic[r.c.id]) : html`<span class="fn-av">${r.n.slice(0, 1)}</span>`}<span><b>${r.n}</b>${r.sub ? html`<em>${r.sub}</em>` : null}<em class="fn-m">${dd(r.d)}${r.sub ? ' · ' + r.sub : ''}</em></span></span>
                 <b class="fn-a">${fm(r.a)}</b>
                 <span class=${'fn-st ' + (r.st === 'Paid' ? 'g' : r.st === 'Overdue' ? 'r' : 'y')}>${r.st}</span></button>`;
             })}

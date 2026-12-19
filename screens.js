@@ -67,6 +67,7 @@ window.SR = window.SR || {};
         <div class="hm-bar">
           <div class="hm-seg" role="tablist" aria-label="View">${[['date', 'By date'], ['list', 'List'], ['client', 'By client']].map(function (v) { return html`<button key=${v[0]} type="button" role="tab" aria-selected=${view === v[0]} class=${view === v[0] ? 'on' : ''} onClick=${function () { setView(v[0]); }}>${v[1]}</button>`; })}</div>
           <div class="hm-seg hm-who" role="group" aria-label="Filter by person">${[['all', 'Everyone']].concat(SR.TEAM.map(function (n) { return [n, n]; })).map(function (c) { return html`<button key=${c[0]} type="button" class=${who === c[0] ? 'on' : ''} aria-pressed=${who === c[0]} onClick=${function () { p.setWho(c[0]); }}><span>${c[1]}</span><span class="hm-n">${chipCount(c[0])}</span></button>`; })}</div>
+          ${/* 1110i: phones show the person filter as 1 frosted dropdown on the same line as the view switch */ ''}<${SR.Select} cls="hm-whosel" label="Filter by person" value=${who === 'none' ? 'all' : who} onChange=${function (v) { p.setWho(v); }} options=${[{ v: 'all', l: 'Everyone · ' + chipCount('all') }].concat(SR.TEAM.map(function (n) { return { v: n, l: n + ' · ' + chipCount(n) }; }))} />
         </div>
         <div style="height:10px"></div>
         ${view === 'client' ? (function () {
@@ -576,6 +577,7 @@ window.SR = window.SR || {};
         <button type="button" class="cl-primary" onClick=${function () { p.go('onboard'); }}><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5.5v13M5.5 12h13"/></svg>Onboard client</button></div>
       <div class="cl-bar" role="toolbar" aria-label="View, search, filter and sort">
         <div class="hm-seg" role="tablist" aria-label="View">${[['table', 'Table'], ['board', 'Board'], ['life', 'Lifecycle']].map(function (v) { return html`<button key=${v[0]} type="button" role="tab" aria-selected=${view === v[0]} class=${view === v[0] ? 'on' : ''} onClick=${function () { setView(v[0]); }}>${v[1]}</button>`; })}</div>
+        <${SR.Select} cls="cl-vsel" label="View" value=${view === 'renew' ? 'life' : view} onChange=${function (v) { setView(v); }} options=${[{ v: 'table', l: 'Table' }, { v: 'board', l: 'Board' }, { v: 'life', l: 'Lifecycle' }]} />
         <label class="cl-search">${SR.NavIcon ? SR.NavIcon('search', 15) : null}<input type="search" placeholder="Search clients" aria-label="Search clients" value=${q} onInput=${function (e) { setQ(e.target.value); }} />${q ? html`<button type="button" class="cl-x" aria-label="Clear search" onClick=${function () { setQ(''); }}>×</button>` : null}</label>
         ${view === 'life' ? stats : html`<span class="cl-sort"><span>Sort</span><${SR.Select} cls="cl-sel" w=${190} value=${sort} label="Sort clients" options=${[{ v: 'attn', l: 'Needs attention' }, { v: 'mrr', l: 'Fee, high to low' }, { v: 'end', l: 'Contract end' }, { v: 'name', l: 'Name' }]} onChange=${setSort} /></span>`}
       </div>

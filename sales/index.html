@@ -1295,6 +1295,49 @@ button.ls-nm:hover b{text-decoration:underline;text-underline-offset:3px}
   .pc-board{scroll-snap-type:x mandatory;grid-auto-columns:minmax(78vw,1fr)!important;-webkit-overflow-scrolling:touch}
   .pc-col{scroll-snap-align:start}
 }
+/* 1110i: phone redesign (Matt's notes). Desktop: .crm-chips is display:contents and .crm-mtop hidden, so nothing changes there. */
+.crm-chips{display:contents}
+.crm-mtop{display:none}
+@media (max-width:700px){
+  /* CRM: search, then 1 sideways row of list and region chips with a thin divider */
+  .crm-aside{gap:8px!important}
+  .crm-chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 -2px;padding:0 2px 2px}
+  .crm-chips::-webkit-scrollbar{display:none}
+  .crm-chips > div{display:flex!important;flex-direction:row!important;gap:6px!important;overflow:visible!important;padding:0!important;flex:none}
+  .crm-chips > div > div:first-child{display:none!important}
+  .crm-chips > div + div{border-left:1px solid var(--g-line2);padding-left:8px!important;margin-left:2px}
+  .crm-aside .crm-li{font-size:12.5px!important;padding:6px 10px!important}
+  .crm-aside .crm-addrg{flex:none;height:30px;padding:0 10px;font-size:12px;border-radius:999px}
+  .crm-aside input{padding:8px 12px!important}
+  /* 1 Add a lead and 1 Import CSV on top; none inside each list */
+  .crm-mtop{display:flex;justify-content:flex-end;gap:8px}
+  .crm-mtop .pc-add{height:34px;font-size:12.5px;padding:0 13px}
+  .crm-gh .crm-imp,.crm-gh .crm-addl{display:none!important}
+  .crm-gh{flex-wrap:nowrap!important;gap:8px!important;min-width:0}
+  .crm-gh .crm-mbtn{height:28px;font-size:11.5px;padding:0 8px}
+  /* Pipeline header: Pipeline | Active | Closed won on line 1; month and Add lead on line 2 */
+  .pc-top2{gap:10px!important;padding:12px 14px!important}
+  .pc-top2 h2,.kg-top h2{font-size:18px}
+  .pc-top2 .kg-mini,.kg-top .kg-mini{font-size:12px;white-space:nowrap}
+  .pc-top2 > .pc-chip{display:none}
+  .pc-top2 > div[style*="flex: 1"],.kg-top > div[style*="flex: 1"]{flex:0 0 100%!important;height:0}
+  .pc-top2 .mp-wrap{margin-right:auto}
+  .pc-top2 .pc-add,.kg-top .pc-add,.pc-top2 .pc-today,.kg-top .pc-today{height:34px;font-size:13px;padding:0 12px}
+  /* KPIs bar: KPIs | Goal pill on line 1; Sales cycle, Lost leads and the month on line 2, smaller */
+  .kg-top{gap:8px!important;padding:12px 14px!important}
+  .kg-top > .pc-sep,.pc-top2 > .pc-sep{display:none}
+  .kg-top .kg-tb{height:32px;font-size:12.5px;padding:0 10px;gap:5px}
+  .kg-top .kg-tb > svg.po-i{display:none}
+  .kg-top .mp-btn{height:32px!important;font-size:12.5px!important;padding:0 10px!important}
+  .kg-top .mp-wrap{margin-left:auto}
+  /* pop-ups (Add lead and the rest) fit the screen: no sideways scrolling */
+  .pc-ov{padding:10px!important;box-sizing:border-box}
+  .pc-modal,.pc-compact,.pc-compact.dp2{width:100%!important;max-width:100%!important;box-sizing:border-box;overflow-x:hidden}
+  .pc-modal .pc-g3,.pc-modal .pc-g4{grid-template-columns:1fr 1fr!important}
+  .pc-modal input,.pc-modal select,.pc-modal textarea{font-size:16px!important;min-width:0;max-width:100%;box-sizing:border-box}
+  .pc-modal .pc-f,.pc-modal .pc-g2 > *,.pc-modal .pc-g3 > *,.pc-modal .pc-g4 > *{min-width:0}
+  .pc-modal input[type=date],.pc-modal input[type=time]{width:100%!important;-webkit-appearance:none;appearance:none}
+}
 </style>
 <script>
 (function(){function t(){var v=null;try{v=localStorage.getItem('sr_theme')}catch(e){}if(v!=='dark'&&v!=='light')v=(window.matchMedia&&matchMedia('(prefers-color-scheme: light)').matches)?'light':'dark';document.documentElement.setAttribute('data-theme',v)}t();window.addEventListener('storage',t);if(window.matchMedia)matchMedia('(prefers-color-scheme: dark)').addEventListener('change',t)})();
@@ -2254,6 +2297,7 @@ button.ls-nm:hover b{text-decoration:underline;text-underline-offset:3px}
       <div class="crm-lay" style="display: flex; gap: 18px; align-items: flex-start;">
         <aside class="crm-aside" style="width: 204px; flex: none; display: flex; flex-direction: column; gap: 18px; position: sticky; top: 12px;">
           <input type="text" value="{{ crmSearch }}" onChange="{{ onCrmSearchChange }}" placeholder="Search name, company, email..." style="background: var(--s-card); border: 1px solid var(--s-border); color: var(--s-text); padding: 9px 12px; border-radius: 8px; font-family: inherit; font-size: 13px; width: 100%; box-sizing: border-box;" style-focus="border-color: var(--s-blue);">
+          <div class="crm-chips">
           <div style="display: flex; flex-direction: column; gap: 3px;">
             <div style="font-size: 10px; font-weight: 700; color: var(--s-faint); text-transform: uppercase; letter-spacing: 0.8px; padding: 0 4px 4px;">Lists</div>
             <sc-for list="{{ crmRailLists }}" as="rl" hint-placeholder-count="5">
@@ -2274,9 +2318,11 @@ button.ls-nm:hover b{text-decoration:underline;text-underline-offset:3px}
             </sc-for>
             <button class="pc-add crm-addrg" onClick="{{ showCrmAddRegion }}">+ Add a region</button>
           </div>
+          </div>
         </aside>
         <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 14px;">
           <sc-if value="{{ crmNfOldShow }}" hint-placeholder-val="{{ false }}"><div class="cc-mig"><span><b>{{ crmNfOld }} older Closed Lost card(s)</b> were marked not a fit before the Not a fit list existed.</span><button onClick="{{ crmNfMigrate }}">Move to Not a fit</button></div></sc-if>
+          <sc-if value="{{ crmTopCan }}" hint-placeholder-val="{{ true }}"><div class="crm-mtop"><button class="pc-add crm-imp" onClick="{{ crmTopImport }}" title="Import leads from a CSV file">Import CSV</button><button class="pc-add crm-addl" onClick="{{ crmTopAdd }}">+ Add a lead</button></div></sc-if>
           <sc-for list="{{ crmBGroups }}" as="g" hint-placeholder-count="2">
             <div class="crm-grp" data-k="{{ g.key }}">
               <div class="crm-gh">
@@ -10006,6 +10052,8 @@ class Component extends DCLogic {
     return {
       crmTotOpen: totOn, crmTotChevT: CHEV(totOn), crmTotToggle: () => this.setState(st => ({ crmFold: { ...(st.crmFold || {}), __totals: !totOn } })),
       crmRailLists, crmBGroups: groups, crmBEmpty: groups.length === 0,
+      /* 1110i: phones show 1 Add a lead and 1 Import CSV above the lists (the first list that takes new leads) */
+      crmTopCan: groups.some(g => g.canAdd), crmTopAdd: () => { const g0 = groups.find(g => g.canAdd); if (g0) g0.addLead(); }, crmTopImport: () => { const g0 = groups.find(g => g.canAdd); if (g0) g0.importCsv(); },
       crmRailPipelineValue: money(val.pipeline), crmRailRecycleValue: money(val.recycle), crmRailNurtureValue: money(nurVal),
     };
   }
