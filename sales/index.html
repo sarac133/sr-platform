@@ -1273,6 +1273,28 @@ button.ls-nm:hover b{text-decoration:underline;text-underline-offset:3px}
 .pc-cdl{display:flex;align-items:center;gap:10px;margin-top:12px;padding:10px 12px;border-radius:11px;background:var(--pc-field);border:1px solid var(--pc-line);font-size:12.5px;color:var(--s-text2)}
 .pc-cdl span{flex:1;min-width:0}
 .pc-cdl button{border:0;background:var(--pc-btn);color:var(--pc-btnt);font-family:inherit;font-size:12px;font-weight:700;padding:6px 12px;border-radius:9px;cursor:pointer}
+/* 1110h: phone layout. CRM stacks (lists and regions as a sideways chip row, then the table full width, rows show name, status, date);
+   Pipeline columns snap one by one when swiped. */
+@media (max-width:700px){
+  .crm-lay{flex-direction:column;gap:12px!important}
+  .crm-aside{width:100%!important;position:static!important;gap:10px!important}
+  .crm-aside > div{flex-direction:row!important;overflow-x:auto;scrollbar-width:none;gap:6px!important;padding-bottom:2px}
+  .crm-aside > div::-webkit-scrollbar{display:none}
+  .crm-aside > div > div:first-child{display:none}
+  .crm-aside .crm-li{flex:none;width:auto!important;white-space:nowrap;padding:7px 11px!important;border-radius:999px!important;gap:7px}
+  .crm-aside .crm-rgw{flex:none}
+  .crm-aside .crm-li .n,.crm-aside .crm-li b{margin-left:4px}
+  .crm-aside input{font-size:16px!important}
+  .crm-lay > :last-child{width:100%;min-width:0}
+  .crm-r,.crm-r.hv,.crm-r.ha,.crm-r.ha.hv{min-width:0!important;grid-template-columns:minmax(0,1fr) auto 76px 22px!important;column-gap:10px!important;padding-left:12px!important;padding-right:10px!important}
+  .crm-r > :nth-child(2),.crm-r > :nth-child(4),.crm-r > :nth-child(5){display:none!important}
+  .crm-r .st{max-width:112px}
+  .crm-r .st small{display:none}
+  .crm-heart{opacity:.55}
+  .crm-fold{min-width:0;max-width:100%}
+  .pc-board{scroll-snap-type:x mandatory;grid-auto-columns:minmax(78vw,1fr)!important;-webkit-overflow-scrolling:touch}
+  .pc-col{scroll-snap-align:start}
+}
 </style>
 <script>
 (function(){function t(){var v=null;try{v=localStorage.getItem('sr_theme')}catch(e){}if(v!=='dark'&&v!=='light')v=(window.matchMedia&&matchMedia('(prefers-color-scheme: light)').matches)?'light':'dark';document.documentElement.setAttribute('data-theme',v)}t();window.addEventListener('storage',t);if(window.matchMedia)matchMedia('(prefers-color-scheme: dark)').addEventListener('change',t)})();
@@ -2229,8 +2251,8 @@ button.ls-nm:hover b{text-decoration:underline;text-underline-offset:3px}
     </sc-if>
     <!-- CRM LAYOUT B: rail, grouped rows, docked lead panel -->
     <sc-if value="{{ crmNew }}" hint-placeholder-val="{{ true }}">
-      <div style="display: flex; gap: 18px; align-items: flex-start;">
-        <aside style="width: 204px; flex: none; display: flex; flex-direction: column; gap: 18px; position: sticky; top: 12px;">
+      <div class="crm-lay" style="display: flex; gap: 18px; align-items: flex-start;">
+        <aside class="crm-aside" style="width: 204px; flex: none; display: flex; flex-direction: column; gap: 18px; position: sticky; top: 12px;">
           <input type="text" value="{{ crmSearch }}" onChange="{{ onCrmSearchChange }}" placeholder="Search name, company, email..." style="background: var(--s-card); border: 1px solid var(--s-border); color: var(--s-text); padding: 9px 12px; border-radius: 8px; font-family: inherit; font-size: 13px; width: 100%; box-sizing: border-box;" style-focus="border-color: var(--s-blue);">
           <div style="display: flex; flex-direction: column; gap: 3px;">
             <div style="font-size: 10px; font-weight: 700; color: var(--s-faint); text-transform: uppercase; letter-spacing: 0.8px; padding: 0 4px 4px;">Lists</div>

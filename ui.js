@@ -40,6 +40,8 @@ window.SR = window.SR || {};
     var t = SR.THEMES[name], r = document.documentElement;
     Object.keys(t).forEach(function (k) { r.style.setProperty('--' + k, t[k]); });
     r.style.setProperty('color-scheme', name);
+    /* 1110h: phone status bar and app switcher follow the theme */
+    var tc = document.getElementById('sr-tc'); if (tc) tc.setAttribute('content', name === 'dark' ? '#141415' : '#F4F4F1');
     if (SR.applyAccent) SR.applyAccent();
   };
   SR.ACCENTS = ['#2F5C99', '#6D4AE0', '#0E8F7E', '#D9622B', '#C2347A', '#3E8E3E'];
