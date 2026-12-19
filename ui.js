@@ -816,10 +816,10 @@ window.SR = window.SR || {};
       '\n\nAccuracy (missions eliminated / total missions x 100): ' + acc.toFixed(2) + '%' +
       '\n\nFlawless Day (100 % acc.): ' + (total && done === total ? 'Yes' : 'No') +
       '\n\nMomentum Counter (>85% accuracy): ' + streak + ' DAY' + (streak === 1 ? '' : 'S');
-    /* plain text: **bold** title (Markdown chats); rich copy: real bold for Slack, Docs, Gmail */
+    /* plain text without marks; rich copy: real bold title for Slack, Docs, Gmail */
     var esc = function (x) { return x.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); };
     var htm = '<b>' + esc(head) + '</b><br><br>' + esc(rest).replace(/\n/g, '<br>').replace(/ {2}/g, '&nbsp; ');
-    return { text: '**' + head + '**\n\n' + rest, html: htm, done: done, failed: failed, acc: acc, streak: streak, total: total };
+    return { text: head + '\n\n' + rest, html: htm, done: done, failed: failed, acc: acc, streak: streak, total: total };
   };
   var MrBtn = function (p) {
     var s = React.useState(false), ok = s[0], setOk = s[1];
