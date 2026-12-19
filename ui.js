@@ -780,13 +780,18 @@ window.SR = window.SR || {};
     return keys.map(function (k) { var x = g[k]; x.items.sort(function (a, b) { return (fin(a) ? 1 : 0) - (fin(b) ? 1 : 0); }); return x; });
   };
 
-  /* 1110d: Mission Report. The small copy button next to "N open" on Home's Today group copies a report of the tasks
+  /* 1110e: Mission Report (1110d, emojis and bold title 1110e). The small copy button next to "N open" on Home's Today group copies a report of the tasks
      listed for today: done = missions eliminated, open = failed (subitems listed under their task, not counted),
      accuracy, Flawless Day and Momentum (days in a row above 85%). Each copy saves that day's accuracy in
      SR.uiprefs.mreport[person][date]; the streak counts those, and a weekend day with no report does not break it. */
-  SR.copyText = function (txt) {
+  SR.copyText = function (txt, htm) {
     var old = function () { var ta = document.createElement('textarea'); ta.value = txt; ta.style.cssText = 'position:fixed;top:-1000px;opacity:0'; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); } catch (e) {} document.body.removeChild(ta); };
-    try { if (navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(txt).catch(old); } catch (e) {}
+    var plain = function () { return navigator.clipboard.writeText(txt).catch(old); };
+    try {
+      /* rich copy too, so the bold title stays bold when pasted into Slack, Docs or Gmail */
+      if (htm && window.ClipboardItem && navigator.clipboard && navigator.clipboard.write) return navigator.clipboard.write([new ClipboardItem({ 'text/plain': new Blob([txt], { type: 'text/plain' }), 'text/html': new Blob([htm], { type: 'text/html' }) })]).catch(plain);
+      if (navigator.clipboard && navigator.clipboard.writeText) return plain();
+    } catch (e) {}
     old(); return Promise.resolve();
   };
   SR.missionReport = function (tasks, person) {
@@ -795,8 +800,8 @@ window.SR = window.SR || {};
     var done = 0, failed = 0, lines = [];
     tasks.forEach(function (t) {
       if (t.done) done++; else failed++;
-      lines.push('* ' + String(t.name || 'Untitled').trim() + (t.done ? '' : ' —> failed'));
-      (t.subs || []).forEach(function (s) { lines.push('   * [Sub] ' + String(s.name || '').trim() + (s.done ? '' : ' —> not done')); });
+      lines.push((t.done ? '✅ ' : '❌ ') + String(t.name || 'Untitled').trim());
+      (t.subs || []).forEach(function (s) { lines.push('      ' + (s.done ? '✅ ' : '❌ ') + '[Sub] ' + String(s.name || '').trim()); });
     });
     var total = done + failed, acc = total ? Math.round(done / total * 10000) / 100 : 0;
     var R = Object.assign({}, SR.uiprefs.mreport || {}), mine = Object.assign({}, R[person || 'me'] || {});
@@ -807,11 +812,14 @@ window.SR = window.SR || {};
       if (v == null) { var wd = new Date(day + 'T12:00:00').getDay(); if (wd === 0 || wd === 6) continue; break; }
       if (v > 85) streak++; else break;
     }
-    var text = head + '\n\n' + lines.join('\n') + '\n\nMissions eliminated: ' + done + '\nMissions failed: ' + failed +
+    var rest = lines.join('\n') + '\n\nMissions eliminated: ' + done + '\nMissions failed: ' + failed +
       '\n\nAccuracy (missions eliminated / total missions x 100): ' + acc.toFixed(2) + '%' +
       '\n\nFlawless Day (100 % acc.): ' + (total && done === total ? 'Yes' : 'No') +
       '\n\nMomentum Counter (>85% accuracy): ' + streak + ' DAY' + (streak === 1 ? '' : 'S') + ' (back to back)';
-    return { text: text, done: done, failed: failed, acc: acc, streak: streak, total: total };
+    /* plain text: **bold** title (Markdown chats); rich copy: real bold for Slack, Docs, Gmail */
+    var esc = function (x) { return x.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); };
+    var htm = '<b>' + esc(head) + '</b><br><br>' + esc(rest).replace(/\n/g, '<br>').replace(/ {2}/g, '&nbsp; ');
+    return { text: '**' + head + '**\n\n' + rest, html: htm, done: done, failed: failed, acc: acc, streak: streak, total: total };
   };
   var MrBtn = function (p) {
     var s = React.useState(false), ok = s[0], setOk = s[1];
@@ -820,7 +828,7 @@ window.SR = window.SR || {};
       if (!list.length) list = p.items;
       if (!list.length) { if (SR.toast) SR.toast('No missions today to report'); return; }
       var r = SR.missionReport(list, p.person);
-      SR.copyText(r.text).then(function () { setOk(true); setTimeout(function () { setOk(false); }, 1600);
+      SR.copyText(r.text, r.html).then(function () { setOk(true); setTimeout(function () { setOk(false); }, 1600);
         if (SR.toast) SR.toast('Mission report copied · ' + r.acc.toFixed(2) + '% · ' + r.streak + ' day' + (r.streak === 1 ? '' : 's') + ' streak'); });
     };
     return html`<button type="button" class=${'mr-btn' + (ok ? ' ok' : '')} title="Copy today's mission report" aria-label="Copy today's mission report" onClick=${go}>${ok
