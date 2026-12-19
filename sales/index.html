@@ -1338,6 +1338,50 @@ button.ls-nm:hover b{text-decoration:underline;text-underline-offset:3px}
   .pc-modal .pc-f,.pc-modal .pc-g2 > *,.pc-modal .pc-g3 > *,.pc-modal .pc-g4 > *{min-width:0}
   .pc-modal input[type=date],.pc-modal input[type=time]{width:100%!important;-webkit-appearance:none;appearance:none}
 }
+/* 1110j: phone CRM: list and region dropdowns, import icon and + Add on 1 line; the chip row and the per-list month pickers hidden */
+@media (max-width:700px){
+  .crm-chips{display:none!important}
+  .crm-mtop{align-items:center;gap:6px!important;justify-content:flex-start!important}
+  .crm-ddsp{flex:1}
+  .crm-dd{position:relative}
+  .crm-ddb{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 11px;border-radius:10px;border:1px solid var(--g-line2);background:var(--g-field);color:var(--s-text);font:600 13px inherit;font-family:inherit;cursor:pointer;white-space:nowrap;max-width:128px;overflow:hidden;text-overflow:ellipsis}
+  .crm-ddb svg{flex:none;opacity:.6}
+  .crm-ddbg{position:fixed;inset:0;z-index:60}
+  .crm-ddp{position:absolute;top:40px;left:0;z-index:61;min-width:180px;padding:5px;border-radius:12px;background:#1E1E20;border:1px solid var(--g-line2);box-shadow:0 14px 40px rgba(0,0,0,.45);display:flex;flex-direction:column;gap:1px}
+  :root[data-theme="light"] .crm-ddp{background:#fff}
+  .crm-ddp button{display:flex;align-items:center;gap:8px;width:100%;text-align:left;padding:9px 10px;border:0;border-radius:8px;background:none;color:var(--s-text2);font:500 13.5px inherit;font-family:inherit;cursor:pointer}
+  .crm-ddp button{justify-content:flex-start}.crm-ddp button .sc-interp,.crm-ddp button > span.sc-interp{text-align:left;flex:none}
+  .crm-ddp button.on{background:var(--g-field);color:var(--s-text);font-weight:600}
+  .crm-ddp button i{width:7px;height:7px;border-radius:50%;flex:none}
+  .crm-ddp button .ct{margin-left:auto;font-size:12px;color:var(--s-faint)}
+  .crm-ddp .crm-ddadd{color:var(--s-faint);border-top:1px solid var(--g-line);border-radius:0 0 8px 8px;margin-top:3px}
+  .crm-impi{width:34px;padding:0!important;justify-content:center}
+  .crm-gh .mp-wrap{display:none!important}
+}
+/* 1110j: Sales cycle pop-up on phones: 4 tight columns, no lead counts, no note under it, no sideways scroll */
+@media (max-width:700px){
+  .kgp-modal{overflow-x:hidden}
+  .kgp-modal .kcy-row{grid-template-columns:minmax(0,1.5fr) 74px minmax(0,1fr) minmax(0,1fr)!important;gap:6px!important;padding:8px 10px!important;font-size:12px}
+  .kgp-modal .kcy-row > b em{display:none}
+  .kgp-modal .kcy-row .kg-t{white-space:normal;line-height:1.25}
+  .kgp-modal .kcy-tg button{width:20px;height:20px}
+  .kgp-modal .kcy-note{display:none}
+  .kgp-modal .kcy-row.kg-th > span{display:block!important}
+}
+/* 1110j: Cold calls and Email KPI cards on phones: title on line 1, "Plan 60 dials per day|week" on line 2; metric names get the room
+   (result 36px, stepper 90px, pen 16px), long names wrap to 2 lines instead of running into the result */
+@media (max-width:700px){
+  .kg-head{gap:6px!important;padding:12px 12px!important}
+  .kg-head > div:nth-child(2){flex:0 0 100%!important;height:0}
+  .kg-head .kg-vol{width:58px!important;height:30px}
+  .kg-head .kg-lbl{font-size:12.5px}
+  .kg-head .kg-per button{padding:4px 9px!important;font-size:12px}
+  .kg-row,.kg-row.kg-th{grid-template-columns:minmax(0,1fr) 36px 90px 16px!important;gap:6px!important;padding-left:12px!important;padding-right:10px!important}
+  .kg-row > :first-child{min-width:0}
+  .kg-row .kg-t{white-space:normal!important;line-height:1.25;font-size:13px;min-width:0;flex-wrap:wrap}
+  .kg-row .kg-res{text-align:right;font-size:13px}
+  .kg-row .kg-step{transform:scale(.92);transform-origin:center}
+}
 </style>
 <script>
 (function(){function t(){var v=null;try{v=localStorage.getItem('sr_theme')}catch(e){}if(v!=='dark'&&v!=='light')v=(window.matchMedia&&matchMedia('(prefers-color-scheme: light)').matches)?'light':'dark';document.documentElement.setAttribute('data-theme',v)}t();window.addEventListener('storage',t);if(window.matchMedia)matchMedia('(prefers-color-scheme: dark)').addEventListener('change',t)})();
@@ -2322,7 +2366,15 @@ button.ls-nm:hover b{text-decoration:underline;text-underline-offset:3px}
         </aside>
         <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 14px;">
           <sc-if value="{{ crmNfOldShow }}" hint-placeholder-val="{{ false }}"><div class="cc-mig"><span><b>{{ crmNfOld }} older Closed Lost card(s)</b> were marked not a fit before the Not a fit list existed.</span><button onClick="{{ crmNfMigrate }}">Move to Not a fit</button></div></sc-if>
-          <sc-if value="{{ crmTopCan }}" hint-placeholder-val="{{ true }}"><div class="crm-mtop"><button class="pc-add crm-imp" onClick="{{ crmTopImport }}" title="Import leads from a CSV file">Import CSV</button><button class="pc-add crm-addl" onClick="{{ crmTopAdd }}">+ Add a lead</button></div></sc-if>
+          <sc-if value="{{ crmTopCan }}" hint-placeholder-val="{{ true }}"><div class="crm-mtop">
+            <div class="crm-dd"><button class="crm-ddb" onClick="{{ ddL.toggle }}">{{ ddL.label }}<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>
+              <sc-if value="{{ ddL.open }}" hint-placeholder-val="{{ false }}"><div class="crm-ddbg" onClick="{{ ddL.close }}"></div><div class="crm-ddp"><sc-for list="{{ ddL.items }}" as="it" hint-placeholder-count="5"><button class="{{ it.cls }}" onClick="{{ it.pick }}"><i style="background: {{ it.tone }};"></i>{{ it.label }}<span class="ct">{{ it.count }}</span></button></sc-for></div></sc-if></div>
+            <div class="crm-dd"><button class="crm-ddb" onClick="{{ ddR.toggle }}">{{ ddR.label }}<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>
+              <sc-if value="{{ ddR.open }}" hint-placeholder-val="{{ false }}"><div class="crm-ddbg" onClick="{{ ddR.close }}"></div><div class="crm-ddp"><sc-for list="{{ ddR.items }}" as="it" hint-placeholder-count="4"><button class="{{ it.cls }}" onClick="{{ it.pick }}">{{ it.label }}</button></sc-for><button class="crm-ddadd" onClick="{{ ddR.addRegion }}">+ Add a region</button></div></sc-if></div>
+            <span class="crm-ddsp"></span>
+            <button class="pc-add crm-imp crm-impi" onClick="{{ crmTopImport }}" title="Import leads from a CSV file" aria-label="Import CSV"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V4M7.5 8.5 12 4l4.5 4.5M5 15v3.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V15"/></svg></button>
+            <button class="pc-add crm-addl" onClick="{{ crmTopAdd }}">+ Add</button>
+          </div></sc-if>
           <sc-for list="{{ crmBGroups }}" as="g" hint-placeholder-count="2">
             <div class="crm-grp" data-k="{{ g.key }}">
               <div class="crm-gh">
@@ -10053,6 +10105,19 @@ class Component extends DCLogic {
       crmTotOpen: totOn, crmTotChevT: CHEV(totOn), crmTotToggle: () => this.setState(st => ({ crmFold: { ...(st.crmFold || {}), __totals: !totOn } })),
       crmRailLists, crmBGroups: groups, crmBEmpty: groups.length === 0,
       /* 1110i: phones show 1 Add a lead and 1 Import CSV above the lists (the first list that takes new leads) */
+      /* 1110j: phone CRM picks the list and the region from 2 dropdowns (UI state on this._crmDd, never saved) */
+      ...(() => {
+        const U = this._crmDd || (this._crmDd = {}), set = (k) => { U.open = U.open === k ? null : k; this.forceUpdate(); }, close = () => { U.open = null; this.forceUpdate(); };
+        const curL = crmRailLists.find(x => x.cls === 'on') || crmRailLists[0];
+        const rid = s.crmActiveRegion || 'all', regs = s.crmRegions || [], curR = regs.find(r => r.id === rid);
+        return {
+          ddL: { open: U.open === 'l', label: curL ? curL.label : 'All lists', toggle: () => set('l'), close,
+            items: crmRailLists.map(x => ({ label: x.label, count: x.count, tone: x.tone, cls: x.cls, pick: () => { U.open = null; x.select(); } })) },
+          ddR: { open: U.open === 'r', label: curR ? curR.name : 'All regions', toggle: () => set('r'), close,
+            items: [{ id: 'all', name: 'All regions' }].concat(regs).map(r => ({ label: r.name, cls: r.id === rid ? 'on' : '', pick: () => { U.open = null; this.setState({ crmActiveRegion: r.id }); } })),
+            addRegion: () => { U.open = null; this.setState({ crmAddRegionMode: true, crmAddRegionName: '' }); } },
+        };
+      })(),
       crmTopCan: groups.some(g => g.canAdd), crmTopAdd: () => { const g0 = groups.find(g => g.canAdd); if (g0) g0.addLead(); }, crmTopImport: () => { const g0 = groups.find(g => g.canAdd); if (g0) g0.importCsv(); },
       crmRailPipelineValue: money(val.pipeline), crmRailRecycleValue: money(val.recycle), crmRailNurtureValue: money(nurVal),
     };

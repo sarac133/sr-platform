@@ -3499,3 +3499,43 @@ button.fin-tr:hover,.fin-pay:hover{background:var(--g-hover)}
   .fn-n .fn-l{font-size:0!important}.fn-n .fn-l::after{content:attr(data-s);font-size:10.5px}
   .fn-strip > .fn-n:nth-child(3){order:4}
 }
+/* 1110j Clients on phones: 1 line per client: icon, name, a coloured warning dot when something needs attention
+   (hover or long-press shows why), fee on the right. No end date. */
+@media (max-width:860px){
+  .cl-table .nrow,.cl-table .nrow[style]{grid-template-columns:minmax(0,1fr) auto auto!important;grid-template-rows:auto!important;padding:11px 12px!important}
+  .cl-table .nrow>*:nth-child(1){grid-column:1!important;grid-row:1!important}
+  .cl-table .nrow>*:nth-child(3){grid-column:2!important;grid-row:1!important;padding-left:0!important}
+  .cl-table .nrow>*:nth-child(3) .ntag{font-size:0!important;width:8px;height:8px;padding:0!important;display:inline-block}
+  .cl-table .nrow>*:nth-child(3) .ntag::before{width:8px!important;height:8px!important;margin:0!important;vertical-align:middle!important}
+  .cl-table .nrow>*:nth-child(4){grid-column:3!important;grid-row:1!important}
+  .cl-table .nrow>*:nth-child(5){display:none!important}
+}
+/* 1110j Onboard client on phones: 3 steps (Client, Project, Deal) with Back / Next; desktop unchanged */
+.ob-steps,.ob-ph{display:none}
+@media (max-width:640px){
+  .ob-modal .ob-sub{display:none}
+  .ob-steps{display:block;font-size:12px;color:var(--muted);margin:2px 0 10px}
+  .ob-modal .ob-box:not(.cur){display:none}
+  .ob-ph{display:inline-flex}
+  .ob-dk,.ob-dkm{display:none!important}
+  .ob-foot .ob-ph.c{margin-right:auto}
+}
+@media (max-width:700px){.fn-in .fn-m{display:none!important}.fn-in .fn-nm{grid-row:1/3}}
+/* 1110j Home by client on phones: the whole client header folds the list (big tap target), rows start at the left edge */
+.fgh{cursor:pointer}
+@media (max-width:860px){
+  .fgh{height:44px;padding:0 6px;gap:10px;background:var(--g-field);border:1px solid var(--g-line);border-radius:12px}
+  .fcar{width:26px;height:26px;font-size:10px}
+  .ftag{font-size:13.5px}
+  .fcnt{margin-left:auto;padding-right:6px}
+  .frows{padding-left:0}
+}
+/* 1110j Notifications on phones: a full-width sheet under the top bar, inside the screen with normal padding */
+@media (max-width:860px){
+  .tb-bell .bell-pop{position:fixed!important;left:10px!important;right:10px!important;top:calc(60px + env(safe-area-inset-top))!important;width:auto!important;max-width:none!important;max-height:calc(100dvh - 150px);overflow:auto;border-radius:14px!important;z-index:90}
+  .tb-bell .bell-pop .bell-h{flex-wrap:wrap;gap:8px}
+  .tb-bell .bell-pop > *{box-sizing:border-box}
+  .tb-bell .bell-pop p,.tb-bell .bell-pop .bell-empty{padding-left:14px;padding-right:14px}
+}
+/* other pop-ups (Settings, Keyboard and the rest) stay inside the screen */
+@media (max-width:640px){.mdl{max-width:calc(100vw - 20px)!important;max-height:calc(100dvh - 40px)!important}}

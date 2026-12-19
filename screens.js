@@ -77,8 +77,8 @@ window.SR = window.SR || {};
           if (!ids.length) return html`<div style="padding:16px 0;font-size:14px;color:var(--muted)">Nothing here.</div>`;
           return html`<div>${ids.map(function (cid) {
             var c = SR.clientById(p.clients, cid), list = filtered.filter(function (t) { return t.clientId === cid; }).sort(function (a, b) { return (a.done ? 1 : 0) - (b.done ? 1 : 0); });
-            return html`<div key=${cid} class="dgroup" style="margin-top:18px" onDragOver=${function (e) { if (SR._drag != null) e.preventDefault(); }} onDragEnter=${function (e) { if (SR._drag != null) e.currentTarget.classList.add('dover'); }} onDragLeave=${function (e) { if (!e.relatedTarget || !e.currentTarget.contains(e.relatedTarget)) e.currentTarget.classList.remove('dover'); }} onDrop=${function (e) { e.preventDefault(); e.currentTarget.classList.remove('dover'); var id = SR._drag; SR._drag = null; if (id != null) SR.dnd.dropOnClient(id, cid); }}><div class="fgh"><button type="button" class="fcar" aria-expanded=${colB[cid] ? 'false' : 'true'} aria-label=${(colB[cid] ? 'Expand ' : 'Collapse ') + c.name} onClick=${function () { setColB(function (o) { var n = Object.assign({}, o); n[cid] = !o[cid]; return n; }); }}>${colB[cid] ? '\u25B6' : '\u25BC'}</button><span class="ftag" style=${'background:color-mix(in srgb,' + c.color + ' 24%,transparent);color:color-mix(in srgb,' + c.color + ' 72%,var(--text))'}><span class="fdot" style=${'background:' + c.color}></span>${c.name}</span><span class="fcnt">${list.filter(function (t) { return !t.done; }).length}</span></div>
-              ${colB[cid] ? null : html`<div class="frows">${list.map(function (t) { return html`<${SR.TaskRow} key=${t.id} task=${t} selected=${!!sel[t.id]} active=${p.openId === t.id} just=${!!just[t.id]} showClient=${false} clientColor=${c.color} clientName=${c.name} dnd=${true} dropDate=${undefined} onToggle=${p.onToggle} onOpen=${p.onOpen} onSelect=${p.onSelect} />`; })}</div>`}</div>`;
+            return html`<div key=${cid} class="dgroup" style="margin-top:18px" onDragOver=${function (e) { if (SR._drag != null) e.preventDefault(); }} onDragEnter=${function (e) { if (SR._drag != null) e.currentTarget.classList.add('dover'); }} onDragLeave=${function (e) { if (!e.relatedTarget || !e.currentTarget.contains(e.relatedTarget)) e.currentTarget.classList.remove('dover'); }} onDrop=${function (e) { e.preventDefault(); e.currentTarget.classList.remove('dover'); var id = SR._drag; SR._drag = null; if (id != null) SR.dnd.dropOnClient(id, cid); }}><div class="fgh" onClick=${function () { setColB(function (o) { var n = Object.assign({}, o); n[cid] = !o[cid]; return n; }); }}><button type="button" class="fcar" aria-expanded=${colB[cid] ? 'false' : 'true'} aria-label=${(colB[cid] ? 'Expand ' : 'Collapse ') + c.name}>${colB[cid] ? '\u25B6' : '\u25BC'}</button><span class="ftag" style=${'background:color-mix(in srgb,' + c.color + ' 24%,transparent);color:color-mix(in srgb,' + c.color + ' 72%,var(--text))'}><span class="fdot" style=${'background:' + c.color}></span>${c.name}</span><span class="fcnt">${list.filter(function (t) { return !t.done; }).length}</span></div>
+              ${colB[cid] ? null : html`<div class="frows">${list.map(function (t) { return html`<${SR.TaskRow} key=${t.id} task=${t} selected=${!!sel[t.id]} active=${p.openId === t.id} just=${!!just[t.id]} showClient=${false} showOwner=${true} clientColor=${c.color} clientName=${c.name} dnd=${true} dropDate=${undefined} onToggle=${p.onToggle} onOpen=${p.onOpen} onSelect=${p.onSelect} />`; })}</div>`}</div>`;
           })}</div>`;
         })() : null}
         ${view === 'client' ? null : view === 'people' ? html`<${SR.Workload} tasks=${filtered} clients=${p.clients} onOpen=${p.onOpen} openId=${p.openId} />` : html`<${SR.TaskList} report=${p.me || ''} reportItems=${myToday} tasks=${filtered} clients=${p.clients} showClient=${true} selected=${p.sel} flat=${view !== 'date'} dnd=${true} noOver=${true}
@@ -516,7 +516,7 @@ window.SR = window.SR || {};
         return html`<div key=${c.id} class="nrow" role="row" tabindex="0" onContextMenu=${function (e) { SR.clientMenu(e, c); }} onClick=${function () { open(c); }} onKeyDown=${function (e) { if (e.key === 'Enter') open(c); }}>
           <span style="display:flex;align-items:center;gap:10px;min-width:0">${dot(c)}<b style="font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${c.name}</b></span>
           <span class="cl-pjs">${r.projs.map(function (x) { return html`<span key=${x.t} class="cl-pj" style=${'--pc:' + x.color} title=${(x.pct.src === 'results' ? 'Latest result vs target: ' : 'Setup progress: ') + x.pct.v + '%'}><i></i>${x.label}<em>${x.pct.v}%</em></span>`; })}</span>
-          <span>${tag(r.h, r.why || null)}</span>
+          <span class="cl-hw" title=${r.why || SR.HLAB[r.h][0]}>${tag(r.h, r.why || null)}</span>
           <span style="font-variant-numeric:tabular-nums"><b style="font-weight:500">${SR.money(r.mrr)}</b></span>
           <span class="m">${r.H.end ? SR.fmtDay(r.H.end) : '—'}</span></div>`; })}
       </div>`;
@@ -595,24 +595,28 @@ window.SR = window.SR || {};
     var ok = String(f.name || '').trim().length > 0;
     var esc = function (e) { if (e.key === 'Escape') p.onClose(); };
     React.useEffect(function () { window.addEventListener('keydown', esc); return function () { window.removeEventListener('keydown', esc); }; }, []);
-    var submit = function (e) { if (e) e.preventDefault(); if (ok) p.onCreate(); };
+    /* 1110j: on phones the pop-up goes in 3 steps (Client, Project, Deal); desktop shows all at once */
+    var sts = useState(0), st = sts[0], setSt = sts[1];
+    var phone = function () { return window.matchMedia && window.matchMedia('(max-width:640px)').matches; };
+    var submit = function (e) { if (e) e.preventDefault(); if (phone() && st < 2) { if (st === 0 && !ok) return; setSt(st + 1); return; } if (ok) p.onCreate(); };
     return html`<div class="ob-ov" onMouseDown=${function (e) { if (e.target === e.currentTarget) p.onClose(); }}>
       <form class="ob-modal" role="dialog" aria-modal="true" aria-label="Onboard client" onSubmit=${submit}>
         <div class="ob-mh"><span class="ob-pill">New client</span><span style="flex:1"></span><button type="button" class="ob-ib" aria-label="Close" onClick=${p.onClose}>✕</button></div>
         <div class="ob-title">Onboard client</div>
         <div class="ob-sub">The basics and the deal. Targets and numbers can be set later on the client page.</div>
-        <div class="ob-box"><div class="h">Client</div>
+        <div class="ob-steps">Step ${st + 1} of 3</div>
+        <div class=${'ob-box' + (st === 0 ? ' cur' : '')}><div class="h">Client</div>
           <div class="ob-g2">${fld('name', 'Client name', 'text', 'Company name', 'span2')}${fld('contact', 'Main contact', 'text', 'Full name')}${fld('email', 'Email', 'email', 'name@company.com')}${fld('region', 'Market', 'text', 'e.g. Marbella')}<div class="ob-f"><label>Account owner</label>${seg('owner', SR.TEAM.slice())}</div></div>
         </div>
-        <div class="ob-box"><div class="h">Project</div>
+        <div class=${'ob-box' + (st === 1 ? ' cur' : '')}><div class="h">Project</div>
           <div class="ob-seg ob-proj">${['gads', 'meta', 'seo'].map(function (k) { var T = SR.TEMPLATES[k] || {}; return html`<button key=${k} type="button" class=${p.proj === k ? 'on' : ''} aria-pressed=${p.proj === k} onClick=${function () { p.setProj(k); }}><b>${T.label || k}</b><small>${T.kind === 'ads' ? 'Paid ads · leads' : 'Organic · visibility'}</small></button>`; })}</div>
           ${p.proj === 'seo' ? html`<div class="ob-g2" style="margin-top:12px">${fld('domain', 'Website', 'text', 'company.com', 'span2')}</div>` : null}
         </div>
-        <div class="ob-box"><div class="h">Deal</div>
+        <div class=${'ob-box' + (st === 2 ? ' cur' : '')}><div class="h">Deal</div>
           <div class="ob-g3">${fld('retainer', 'Retainer ($ / month)', 'number', '0')}${fld('setup', 'Set-up fee ($)', 'number', '0')}${fld('start', 'Kick-off', 'date')}</div>
           <div class="ob-g2"><div class="ob-f"><label>Minimum term</label>${seg('term', ['3 months', '6 months', '12 months'])}</div><div class="ob-f"><label>Client updates</label>${seg('updates', ['Weekly', 'Fortnightly', 'Monthly'])}</div></div>
         </div>
-        <div class="ob-foot"><button type="button" class="c" onClick=${p.onClose}>Cancel</button><button type="submit" class="ob-main" disabled=${!ok}>Onboard client</button></div>
+        <div class="ob-foot"><button type="button" class="c ob-dk" onClick=${p.onClose}>Cancel</button><button type="button" class="c ob-ph" onClick=${function () { if (st > 0) setSt(st - 1); else p.onClose(); }}>${st > 0 ? 'Back' : 'Cancel'}</button><button type="submit" class=${'ob-main' + (st < 2 ? ' ob-dkm' : '')} disabled=${!ok}>Onboard client</button>${st < 2 ? html`<button type="submit" class="ob-main ob-ph" disabled=${st === 0 && !ok}>Next</button>` : null}</div>
       </form></div>`;
   };
 

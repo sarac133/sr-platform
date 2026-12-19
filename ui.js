@@ -762,7 +762,7 @@ window.SR = window.SR || {};
       </button>
       ${t.how && t.how.length ? html`<button type="button" class="pill hw" onClick=${function () { p.onOpen(t.id, true); }} aria-label=${'How to: ' + t.name}>How</button>` : null}
       ${p.rail ? html`<span class="fname" title=${p.clientName}>${p.clientName}</span>` : null}
-      ${p.showClient || (t.owner && t.owner !== (SR.ME ? SR.ME.username : '')) ? SR.Avatar(t.owner, 22) : null}
+      ${p.showClient || p.showOwner || (t.owner && t.owner !== (SR.ME ? SR.ME.username : '')) ? SR.Avatar(t.owner, 22) : null}
       <button type="button" class="pick" onClick=${function () { p.onSelect(t.id); }} aria-pressed=${sel ? 'true' : 'false'} aria-label="Select task">✓</button>
     </div>`;
   };
