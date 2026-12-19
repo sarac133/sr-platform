@@ -1382,6 +1382,75 @@ button.ls-nm:hover b{text-decoration:underline;text-underline-offset:3px}
   .kg-row .kg-res{text-align:right;font-size:13px}
   .kg-row .kg-step{transform:scale(.92);transform-origin:center}
 }
+/* 1110k: Cold calling bar on 1 line (person switch + white date button with the week list); Call Out Box Josh / Matt in the tab row */
+.cct-bar{flex-wrap:nowrap}
+.cct-bar .mp-wrap{margin-left:auto}
+.cct-bar .mp-btn{margin-left:0}
+.cc-wkpop{left:auto!important;right:0!important}
+.cb-bar .cb-who{margin-left:2px}
+/* 1110k: Email tab. Filters is the white button everywhere. Phone (700px and less): Sync sits in the Apollo campaigns header, no "N in the numbers",
+   filters pop-up solid and compact with Status / Ran dropdowns, campaign rows 2 lines (name, then status · dates, sent, reply rate), no Hide,
+   period and replies tabs become dropdowns, no Full sync. Desktop keeps its tabs and chips. */
+.em-filt{background:var(--pc-btn)!important;color:var(--pc-btnt)!important;border-color:transparent!important;font-weight:700}
+.xdd.ph,.em-sync1{display:none}
+.xdd{position:relative}
+.xddb{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 11px;border-radius:10px;border:1px solid var(--g-line2);background:var(--g-field);color:var(--s-text);font-weight:600;font-size:12.5px;font-family:inherit;cursor:pointer;white-space:nowrap}
+.xddb svg{flex:none;opacity:.6}
+.xddbg{position:fixed;inset:0;z-index:60}
+.xddp{position:absolute;top:38px;right:0;z-index:61;min-width:190px;padding:5px;border-radius:12px;background:#1E1E20;border:1px solid var(--g-line2);box-shadow:0 14px 40px rgba(0,0,0,.45);display:flex;flex-direction:column;gap:1px}
+:root[data-theme="light"] .xddp{background:#fff}
+.xddp button{display:flex;align-items:center;justify-content:flex-start;gap:8px;width:100%;text-align:left;padding:9px 10px;border:0;border-radius:8px;background:none;color:var(--s-text2);font-weight:500;font-size:13.5px;font-family:inherit;cursor:pointer;white-space:nowrap}
+.xddp button.on{background:var(--g-field);color:var(--s-text);font-weight:600}
+.xddp button .ct{margin-left:auto;padding-left:14px;font-size:12px;color:var(--s-faint)}
+@media (max-width:700px){
+  .xdd.ph{display:block}
+  .em-sync0,.em-cnt,.em-full,.em-h,.em-rt,.em-ei,.sq-chips{display:none!important}
+  .em-sync1{display:inline-flex;align-items:center;padding:6px 11px!important;font-size:12px!important}
+  .em-filt{margin-left:0!important;padding:6px 12px!important;font-size:12px!important}
+  .em-hd{padding:14px 14px 10px!important;gap:8px!important}
+  .em-hd h3{font-size:16px}
+  .em-pt{display:none}
+  .em-hd > .xdd.ph:first-of-type .xddp{left:0;right:auto}
+  .em-eidd{padding:0 14px 10px}
+  .em-eidd .xddp{left:0;right:auto}
+  .sv-card:has(.sq-pop){position:relative;z-index:50}
+  .em-grid .sv-card .sq-pop.sq-pop{position:absolute!important;left:10px!important;right:10px!important;top:-4px!important;width:auto!important;max-width:none!important;padding:12px 14px!important;gap:12px!important;background:#1E1E20!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;border:1px solid var(--g-line2)!important;box-shadow:0 18px 50px rgba(0,0,0,.55)!important}
+  :root[data-theme="light"] .em-grid .sv-card .sq-pop.sq-pop{background:#fff!important}
+  .sq-pop > div{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
+  .sq-pop > div > .sq-lb{margin:0!important;flex:1}
+  .sq-pop > div > input{flex:0 0 100%}
+  .sq-pop input{padding:8px 11px!important;font-size:16px!important}
+  .sq-pop .sq-ran{display:flex!important;flex:0 0 100%}.sq-pop .sq-ran > button{display:none}
+  .sq-pop > div:last-child{padding-top:10px!important}
+  .sq-pop > div:last-child button{padding:6px 10px!important}
+  .em-seq{grid-template-columns:minmax(0,1fr) auto auto!important;gap:2px 14px!important;padding:10px 14px!important}
+  .em-seq .em-sn{display:contents}
+  .em-seq .em-sn .nm{grid-column:1/-1;grid-row:1;font-size:13px;white-space:normal;line-height:1.3}
+  .em-seq .em-sn .ran{grid-column:1;grid-row:2;font-size:11px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .em-seq .em-c{grid-row:2;display:flex;align-items:baseline;gap:3px;justify-content:flex-end}
+  .em-seq .em-c b{display:inline;font-size:13px}
+  .em-seq .em-c > span{font-size:11px}
+  .em-seq .em-c:nth-of-type(3),.em-seq .em-c:nth-of-type(5){display:none!important}
+  .em-seq .em-pbar{grid-row:3}
+}
+/* 1110k: Revenue on phones: Goal, By and Update MRR on 1 line; How? table bigger and simpler (no rates); chart with room on both sides */
+@media (max-width:700px){
+  .rv-hr{display:flex!important;flex-wrap:nowrap!important;gap:6px!important;align-items:center}
+  .rv-hr .rv-pk{flex:0 1 auto;min-width:0}
+  .rv-hr .rv-pb{padding:7px 9px!important;gap:5px!important;font-size:12.5px!important;white-space:nowrap}
+  .rv-hr .rv-pb svg{display:none}
+  .rv-hr .rv-pb span{font-size:11.5px}
+  .rv-hr .rv-add{margin-left:auto!important;padding:7px 10px!important;font-size:12.5px!important;white-space:nowrap;gap:4px!important}
+  .rv-hr .rv-pop{left:0;right:auto}
+  .rv-hr .rv-pk:nth-child(2) .rv-pop{left:auto;right:-60px}
+  .rv-ft{padding:6px 0}
+  .rv-fr{grid-template-columns:minmax(0,1.5fr) 52px 62px 48px!important;gap:6px!important;padding:6px 12px!important;font-size:13.5px!important}
+  .rv-fr > b em{display:none}
+  .rv-fr.hd > b{font-size:11.5px!important}
+  .rv-plot{margin:12px 46px 6px 34px!important;height:230px!important}
+  .rv-lbl{font-size:11px!important}
+  .rv-pill{font-size:10.5px!important;padding:3px 7px!important}
+}
 </style>
 <script>
 (function(){function t(){var v=null;try{v=localStorage.getItem('sr_theme')}catch(e){}if(v!=='dark'&&v!=='light')v=(window.matchMedia&&matchMedia('(prefers-color-scheme: light)').matches)?'light':'dark';document.documentElement.setAttribute('data-theme',v)}t();window.addEventListener('storage',t);if(window.matchMedia)matchMedia('(prefers-color-scheme: dark)').addEventListener('change',t)})();
@@ -1591,7 +1660,7 @@ button.ls-nm:hover b{text-decoration:underline;text-underline-offset:3px}
   </div>
   <div class="sv-right">
     <sc-if value="{{ isEmails }}" hint-placeholder-val="{{ false }}">
-      <button class="sv-btn" onClick="{{ syncApollo }}" title="Sync Apollo · last sync {{ apolloLastSync }}">↻ Sync</button>
+      <button class="sv-btn em-sync0" onClick="{{ syncApollo }}" title="Sync Apollo · last sync {{ apolloLastSync }}">↻ Sync</button>
     </sc-if>
   </div>
 </div>
@@ -1670,23 +1739,24 @@ button.ls-nm:hover b{text-decoration:underline;text-underline-offset:3px}
     <div class="sv-card" style="overflow: visible;">
       <div class="em-hd">
         <h3>Apollo campaigns</h3>
-        <span class="em-sub" title="{{ sqSummary }}">{{ filteredApolloCounted }} in the numbers</span>
-        <button class="sv-ghost" style="margin-left: auto;" onClick="{{ toggleSqPop }}">☰ Filters<sc-if value="{{ sqFilterCount }}" hint-placeholder-val="{{ false }}"> · {{ sqFilterCount }}</sc-if></button>
+        <span class="em-sub em-cnt" title="{{ sqSummary }}">{{ filteredApolloCounted }} in the numbers</span>
+        <button class="sv-ghost em-sync1" style="margin-left: auto;" onClick="{{ syncApollo }}" title="Sync Apollo · last sync {{ apolloLastSync }}">↻ Sync</button>
+        <button class="sv-ghost em-filt" style="margin-left: auto;" onClick="{{ toggleSqPop }}">☰ Filters<sc-if value="{{ sqFilterCount }}" hint-placeholder-val="{{ false }}"> · {{ sqFilterCount }}</sc-if></button>
       </div>
       <sc-if value="{{ sqPop }}" hint-placeholder-val="{{ false }}">
         <div onClick="{{ toggleSqPop }}" style="position: fixed; inset: 0; z-index: 40;"></div>
         <div style="position: relative; height: 0;">
-          <div style="position: absolute; right: 22px; top: -6px; z-index: 41; width: 480px; max-width: calc(100% - 44px); background: var(--s-card); border: 1px solid var(--s-border); border-radius: 14px; box-shadow: 0 18px 50px rgba(0,0,0,0.5); padding: 20px; display: flex; flex-direction: column; gap: 18px;">
+          <div class="sq-pop" style="position: absolute; right: 22px; top: -6px; z-index: 41; width: 480px; max-width: calc(100% - 44px); background: var(--s-card); border: 1px solid var(--s-border); border-radius: 14px; box-shadow: 0 18px 50px rgba(0,0,0,0.5); padding: 20px; display: flex; flex-direction: column; gap: 18px;">
             <div><div style="font-size: 10px; font-weight: 700; letter-spacing: 0.9px; text-transform: uppercase; color: var(--s-faint); margin-bottom: 8px;">Apollo API key</div>
               <input type="password" value="{{ apolloApiKey }}" onChange="{{ onApolloApiKeyChange }}" placeholder="API key…" style="width: 100%; box-sizing: border-box; background: var(--s-card3); border: 1px solid var(--s-border); color: var(--s-text); padding: 9px 12px; border-radius: 9px; font-family: inherit; font-size: 13px;"></div>
             <div><div style="font-size: 10px; font-weight: 700; letter-spacing: 0.9px; text-transform: uppercase; color: var(--s-faint); margin-bottom: 8px;">Campaign name contains</div>
               <input type="text" value="{{ apolloSearchFilter }}" onChange="{{ onApolloSearchChange }}" placeholder="Filter campaigns…" style="width: 100%; box-sizing: border-box; background: var(--s-card3); border: 1px solid var(--s-border); color: var(--s-text); padding: 9px 12px; border-radius: 9px; font-family: inherit; font-size: 13px;"></div>
-            <div><div style="font-size: 10px; font-weight: 700; letter-spacing: 0.9px; text-transform: uppercase; color: var(--s-faint); margin-bottom: 8px;">Status</div><div style="display: flex; gap: 6px; flex-wrap: wrap;">
+            <div><div style="font-size: 10px; font-weight: 700; letter-spacing: 0.9px; text-transform: uppercase; color: var(--s-faint); margin-bottom: 8px;" class="sq-lb">Status</div><div class="xdd ph"><button class="xddb" onClick="{{ sqStatusDd.toggle }}">{{ sqStatusDd.btn }}<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button><sc-if value="{{ sqStatusDd.open }}" hint-placeholder-val="{{ false }}"><div class="xddbg" onClick="{{ sqStatusDd.close }}"></div><div class="xddp"><sc-for list="{{ sqStatusDd.items }}" as="it" hint-placeholder-count="4"><button class="{{ it.cls }}" onClick="{{ it.pick }}">{{ it.label }}<span class="ct">{{ it.count }}</span></button></sc-for></div></sc-if></div><div class="sq-chips" style="display: flex; gap: 6px; flex-wrap: wrap;">
           <sc-for list="{{ sqStatusChips }}" as="c" hint-placeholder-count="4">
             <button onClick="{{ c.pick }}" style="padding: 6px 12px; border-radius: 8px; font-size: 12px; font-weight: 600; cursor: pointer; font-family: inherit; white-space: nowrap; background: {{ c.bg }}; color: {{ c.fg }}; border: 1px solid {{ c.border }};">{{ c.label }}</button>
           </sc-for>
             </div></div>
-            <div><div style="font-size: 10px; font-weight: 700; letter-spacing: 0.9px; text-transform: uppercase; color: var(--s-faint); margin-bottom: 8px;">Ran</div><div style="display: flex; gap: 6px; flex-wrap: wrap; align-items: center;">
+            <div><div style="font-size: 10px; font-weight: 700; letter-spacing: 0.9px; text-transform: uppercase; color: var(--s-faint); margin-bottom: 8px;" class="sq-lb">Ran</div><div class="xdd ph"><button class="xddb" onClick="{{ sqPeriodDd.toggle }}">{{ sqPeriodDd.btn }}<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button><sc-if value="{{ sqPeriodDd.open }}" hint-placeholder-val="{{ false }}"><div class="xddbg" onClick="{{ sqPeriodDd.close }}"></div><div class="xddp"><sc-for list="{{ sqPeriodDd.items }}" as="it" hint-placeholder-count="4"><button class="{{ it.cls }}" onClick="{{ it.pick }}">{{ it.label }}<span class="ct">{{ it.count }}</span></button></sc-for></div></sc-if></div><div class="sq-chips sq-ran" style="display: flex; gap: 6px; flex-wrap: wrap; align-items: center;">
           <sc-for list="{{ sqPeriodChips }}" as="c" hint-placeholder-count="4">
             <button onClick="{{ c.pick }}" style="padding: 6px 12px; border-radius: 8px; font-size: 12px; font-weight: 600; cursor: pointer; font-family: inherit; white-space: nowrap; background: {{ c.bg }}; color: {{ c.fg }}; border: 1px solid {{ c.border }};">{{ c.label }}</button>
           </sc-for>
@@ -1734,8 +1804,9 @@ button.ls-nm:hover b{text-decoration:underline;text-underline-offset:3px}
     <div style="display: flex; flex-direction: column; gap: 18px; min-width: 0;">
       <!-- PERIOD NUMBERS -->
       <div class="sv-card">
-        <div class="em-hd"><h3>{{ emTitle }}</h3>
-          <div class="em-tabs" style="margin: 0 0 0 auto;"><sc-for list="{{ emRangeTabs }}" as="t" hint-placeholder-count="4"><button class="em-tab" onClick="{{ t.pick }}" style="background: {{ t.bg }}; color: {{ t.fg }};">{{ t.label }}</button></sc-for></div>
+        <div class="em-hd"><h3 class="em-pt">{{ emTitle }}</h3>
+          <div class="xdd ph"><button class="xddb" onClick="{{ emRangeDd.toggle }}">{{ emRangeDd.btn }}<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button><sc-if value="{{ emRangeDd.open }}" hint-placeholder-val="{{ false }}"><div class="xddbg" onClick="{{ emRangeDd.close }}"></div><div class="xddp"><sc-for list="{{ emRangeDd.items }}" as="it" hint-placeholder-count="4"><button class="{{ it.cls }}" onClick="{{ it.pick }}">{{ it.label }}<span class="ct">{{ it.count }}</span></button></sc-for></div></sc-if></div>
+          <div class="em-tabs em-rt" style="margin: 0 0 0 auto;"><sc-for list="{{ emRangeTabs }}" as="t" hint-placeholder-count="4"><button class="em-tab" onClick="{{ t.pick }}" style="background: {{ t.bg }}; color: {{ t.fg }};">{{ t.label }}</button></sc-for></div>
         </div>
         <div class="em-kv"><span>Total sent</span><b>{{ emSent }}</b></div>
         <div class="em-kv"><span>Replies</span><b style="color: var(--s-green);">{{ emReplies }}</b></div>
@@ -1751,10 +1822,11 @@ button.ls-nm:hover b{text-decoration:underline;text-underline-offset:3px}
           <h3>Email replies</h3>
           <span class="em-sub" style="margin-left: auto;">Synced {{ apolloContactsLastSync }}</span>
           <button class="sv-btn" onClick="{{ syncApolloContacts }}">Sync replies</button>
-          <button class="sv-ghost" onClick="{{ syncApolloContactsFull }}" title="Re-pull every campaign, even the ones that have not changed">Full</button>
+          <button class="sv-ghost em-full" onClick="{{ syncApolloContactsFull }}" title="Re-pull every campaign, even the ones that have not changed">Full</button>
         </div>
         <sc-if value="{{ apolloContactsProgress }}" hint-placeholder-val="{{ false }}"><div style="padding: 0 20px 10px; font-size: 11px; color: var(--s-blue);">{{ apolloContactsProgress }}</div></sc-if>
-        <div class="em-tabs">
+        <div class="em-eidd"><div class="xdd ph"><button class="xddb" onClick="{{ eiDd.toggle }}">{{ eiDd.btn }}<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button><sc-if value="{{ eiDd.open }}" hint-placeholder-val="{{ false }}"><div class="xddbg" onClick="{{ eiDd.close }}"></div><div class="xddp"><sc-for list="{{ eiDd.items }}" as="it" hint-placeholder-count="4"><button class="{{ it.cls }}" onClick="{{ it.pick }}">{{ it.label }}<span class="ct">{{ it.count }}</span></button></sc-for></div></sc-if></div></div>
+        <div class="em-tabs em-ei">
           <sc-for list="{{ eiTabs }}" as="t" hint-placeholder-count="5">
             <button onClick="{{ t.pick }}" onDragOver="{{ t.over }}" onDrop="{{ t.drop }}" class="em-tab" style="background: {{ t.bg }}; color: {{ t.fg }};">{{ t.label }} <span>{{ t.count }}</span></button>
           </sc-for>
@@ -1817,10 +1889,16 @@ button.ls-nm:hover b{text-decoration:underline;text-underline-offset:3px}
         <button class="cc-sg" onClick="{{ setPersonJosh }}" style="background: {{ joshBtnBg }};">Josh</button>
         <button class="cc-sg" onClick="{{ setPersonMatt }}" style="background: {{ mattBtnBg }};">Matt</button>
       </div>
-      <div class="pc-mnav cc-wk">
-        <button class="pc-mb" title="Previous week" onClick="{{ prevWeek }}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
-        <span class="cc-wl">{{ currentWeek }}</span>
-        <button class="pc-mb" title="Next week" onClick="{{ nextWeek }}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg></button>
+      <!-- 1110k: the week is the white date button with the week list (same as Overview), on the same line as Josh / Matt -->
+      <div class="mp-wrap mp-k cc-wk2">
+        <button class="pc-add mp-btn" onClick="{{ ccMp.toggle }}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="3"></rect><path d="M3.5 10h17M8 3v4M16 3v4"></path></svg>{{ currentWeek }}</button>
+        <sc-if value="{{ ccMp.open }}" hint-placeholder-val="{{ false }}">
+          <div class="mp-pop rv-mp wk-pop cc-wkpop" onClick="{{ stopPropagation }}">
+            <div class="mp-range">{{ ccMp.range }}</div><div class="rv-yr"><button onClick="{{ ccMp.yrPrev }}">‹</button><b>{{ ccMp.yrLabel }}</b><button onClick="{{ ccMp.yrNext }}">›</button></div>
+            <div class="wk-l"><sc-for list="{{ ccMp.weeks }}" as="w" hint-placeholder-count="5"><button class="{{ w.cls }}" onClick="{{ w.pick }}"><span class="wn">{{ w.no }}</span>{{ w.label }}</button></sc-for></div>
+            <div class="mp-foot"><button class="mp-now {{ ccMp.nowCls }}" onClick="{{ ccMp.now }}">This week</button></div>
+          </div>
+        </sc-if>
       </div>
     </div>
 
@@ -1898,14 +1976,13 @@ button.ls-nm:hover b{text-decoration:underline;text-underline-offset:3px}
       <div style="padding-bottom: {{ cbPad }};">
         <div class="cb-head">
           <h2>Call Out Box</h2>
-          <div style="margin-left: auto; display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
-            <div class="cb-seg"><button class="{{ cbJoshCls }}" onClick="{{ cbSetJosh }}">Josh</button><button class="{{ cbMattCls }}" onClick="{{ cbSetMatt }}">Matt</button></div>
-          </div>
         </div>
         <div class="cb-bar">
           <div class="cb-seg">
             <sc-for list="{{ cbViewTabs }}" as="t" hint-placeholder-count="4"><button class="{{ t.cls }}" onClick="{{ t.pick }}">{{ t.label }} <small>{{ t.count }}</small></button></sc-for>
           </div>
+          <!-- 1110k: Josh / Matt on the same row as Today, This week, Later -->
+          <div class="cb-seg cb-who"><button class="{{ cbJoshCls }}" onClick="{{ cbSetJosh }}">Josh</button><button class="{{ cbMattCls }}" onClick="{{ cbSetMatt }}">Matt</button></div>
           <div class="cb-legend"><span><i style="background: var(--s-gold);"></i>Book intro call</span><span><i style="background: #5A93C9;"></i>Follow up</span><span><i style="background: var(--s-orange);"></i>Re-book</span><span><i style="background: var(--s-red);"></i>Recycle</span></div>
         </div>
         <sc-for list="{{ cbGroups }}" as="g" hint-placeholder-count="1">
@@ -4134,6 +4211,15 @@ class Component extends DCLogic {
     return 'Counts ' + f(W.from) + ' to ' + f(W.to) + '. Dials by the day logged, booked calls by the day they were booked, show-ups and no-shows by the day of the call, wins by the day they closed.';
   }
   // 1109q: week dropdown (Overview week view): the weeks of a sales month, switch months with the arrows; no future weeks
+  // 1110k: small solid dropdown for a list of {label, count, on, pick} (phone Email tab). UI state on this._xddU, never saved
+  _xdd(id, list) {
+    const U = this._xddU || (this._xddU = {});
+    if (!this._xddDoc) { this._xddDoc = 1; document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && this._xddU && this._xddU.open) { this._xddU.open = null; this.forceUpdate(); } }); }
+    const cur = list.find((x) => x.on) || list[0] || {};
+    return { open: U.open === id, btn: cur.label + (cur.count != null && cur.count !== '' ? ' · ' + cur.count : ''),
+      toggle: () => { U.open = U.open === id ? null : id; this.forceUpdate(); }, close: () => { U.open = null; this.forceUpdate(); },
+      items: list.map((x) => ({ label: x.label, count: x.count == null ? '' : x.count, cls: x.on ? 'on' : '', pick: () => { U.open = null; x.pick(); this.forceUpdate(); } })) };
+  }
   _weekPicker(id, curMon, pick) {
     const U = this._mpUi || (this._mpUi = {});
     if (!this._mpDocOn) { this._mpDocOn = 1; document.addEventListener('mousedown', (e) => { if (this._mpUi && this._mpUi.open && !(e.target.closest && e.target.closest('.mp-k'))) { this._mpUi.open = null; this.forceUpdate(); } }); }
@@ -4752,13 +4838,13 @@ class Component extends DCLogic {
     rows = rows.map(r => ({ ...r, ini: String(r.name || '?').split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase(), dragStart: (e) => { window.__eiDrag = (k) => dragTo(r, k); try { e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', 'ei'); } catch (x) {} } }));
     const counts = { new: newOnes.length, follow: crm.follow.length, booked: crm.booked.length, notint: crm.notint.length, trash: trashAp.length + trashCrm.length };
     const eiTabs = [['new', 'New'], ['follow', 'In Call Out Box'], ['booked', 'Booked'], ['notint', 'Not interested'], ['trash', 'Trash']].map(([k, l]) => ({
-      label: l, count: counts[k], bg: tab === k ? 'var(--s-fill)' : 'transparent', fg: tab === k ? 'var(--s-filltx)' : 'var(--s-text2)', border: tab === k ? 'var(--s-fill)' : 'var(--s-border)',
+      label: l, count: counts[k], on: tab === k, bg: tab === k ? 'var(--s-fill)' : 'transparent', fg: tab === k ? 'var(--s-filltx)' : 'var(--s-text2)', border: tab === k ? 'var(--s-fill)' : 'var(--s-border)',
       pick: () => this.setState({ eiTab: k, eiBook: null }),
       over: (e) => { if (window.__eiDrag && k !== tab) e.preventDefault(); },
       drop: (e) => { e.preventDefault(); const f = window.__eiDrag; window.__eiDrag = null; if (f) f(k); },
     }));
     const empty = { new: 'No new replies. Press ↻ Sync replies to pull the latest from Apollo.', follow: 'Nobody from email is in the Call Out Box.', booked: 'No calls booked from email yet.', notint: 'Nothing here.', trash: 'Trash is empty. Use Trash on a reply that is not a good fit or should not be here.' }[tab];
-    return { eiTabs, eiRows: rows, eiHasRows: rows.length > 0, eiEmpty: rows.length === 0, eiEmptyText: empty, eiNewCount: counts.new };
+    return { eiTabs, eiDd: this._xdd('ei', eiTabs), eiRows: rows, eiHasRows: rows.length > 0, eiEmpty: rows.length === 0, eiEmptyText: empty, eiNewCount: counts.new };
   }
 
   // ✉ cards with a call date in [start, end]; positive = booked + email leads that replied in range
@@ -5566,6 +5652,7 @@ class Component extends DCLogic {
     const pct = (x) => (x / 10).toFixed(2) + '%', topP = (y) => (y / 280 * 100).toFixed(2) + '%';
     /* 1107o: chart marks are frosted pills; clear goal, deadline, today and hit points */
     const labels = [], dots = [], pills = [];
+    const ph = typeof window !== 'undefined' && window.innerWidth <= 700, gap = ph ? 230 : 70; // 1110k: phones get fewer x labels
     const L = (x, y, text, color, tf, o = {}) => labels.push({ left: pct(x), top: topP(y), text, color, tf, weight: o.w || 400, bg: 'transparent', pad: '0' });
     const Pl = (x, y, text, cls, tf) => pills.push({ left: pct(x), top: topP(y), text, cls: 'rv-pill ' + cls, tf });
     const Dt = (x, y, cls) => dots.push({ left: pct(x), top: topP(y), cls: 'rv-dot ' + cls });
@@ -5587,7 +5674,7 @@ class Component extends DCLogic {
       const end = addMo(END);
       for (let d = new Date(T0.getFullYear(), T0.getMonth(), 1, 12); d <= end; d.setMonth(d.getMonth() + 1)) dayTicks.forEach(dd => {
         const x = new Date(d.getFullYear(), d.getMonth(), dd, 12), t = tOf(x);
-        if (t < 0.12 || t > END - 0.02 || (left <= END && Math.abs(X(t) - X(left)) < 70)) return;
+        if (t < 0.12 || t > END - 0.02 || (left <= END && Math.abs(X(t) - X(left)) < gap) || (ph && (dd !== 1 || X(t) < 200))) return;
         L(X(t), 266, dd === 1 ? x.toLocaleDateString('en-GB', { month: 'short' }) : String(dd), dd === 1 ? 'var(--s-muted)' : 'var(--s-faint)', 'translate(-50%,-50%)', { w: dd === 1 ? 600 : 400 });
       });
     }
@@ -5596,17 +5683,18 @@ class Component extends DCLogic {
       if (!(i === 0 || i === END || i % every === 0) || (i === END && END % every && END - Math.floor(END / every) * every < every / 2)) continue;
       const txt = new Date(yy, mm - 1, 1).toLocaleDateString('en-GB', { month: 'short' }) + (mm === 1 || i === 0 ? ' ' + String(yy).slice(2) : '');
       const tf = i === 0 ? 'translate(0,-50%)' : i === END ? 'translate(-100%,-50%)' : 'translate(-50%,-50%)';
-      if (i && left <= END && Math.abs(X(i) - X(left)) < 70) continue;
+      if (i && left <= END && Math.abs(X(i) - X(left)) < gap) continue;
+      if (ph && i && i !== END && X(i) < 200) continue;
       L(X(i), 266, txt, 'var(--s-faint)', tf);
     }
     /* 1107p: calm marks. Goal label sits in the right margin, the deadline is a highlighted tick with the time after it shaded, max 3 chips */
     const tone = ok ? 'ok' : 'bad';
-    const side = (x, up) => x > 760 ? 'translate(calc(-100% - 12px), ' + (up ? 'calc(-100% - 8px))' : '8px)') : 'translate(12px, ' + (up ? 'calc(-100% - 8px))' : '8px)');
-    L(1000, Y(GOAL), 'Goal ' + k(GOAL), '#5DB98B', 'translate(10px, -50%)', { w: 600 });
-    if (left <= END && left > 0) L(X(left), 266, 'Deadline ' + (dayTicks ? dTxt(dAt(left)) : ml(BY)), 'var(--s-text)', left === END ? 'translate(-100%,-50%)' : 'translate(-50%,-50%)', { w: 600 });
+    const side = (x, up) => x > (ph ? 560 : 760) ? 'translate(calc(-100% - 12px), ' + (up ? 'calc(-100% - 8px))' : '8px)') : 'translate(12px, ' + (up ? 'calc(-100% - 8px))' : '8px)');
+    L(1000, Y(GOAL), (ph ? '' : 'Goal ') + k(GOAL), '#5DB98B', 'translate(10px, -50%)', { w: 600 });
+    if (left <= END && left > 0) L(X(left), 266, (ph ? '' : 'Deadline ') + (dayTicks ? dTxt(dAt(left)) : ml(BY)), 'var(--s-text)', left === END ? 'translate(-100%,-50%)' : 'translate(-50%,-50%)', { w: 600 });
     Dt(X(NOW), Y(now), 'now');
     Pl(X(NOW), Y(now), 'Today ' + k(now), 'now', 'translate(12px, 8px)');
-    if (LAGc / DAY < END) L(X(LAGc / DAY), 12, 'Sales cycle · ' + LAG + ' work days', 'var(--s-faint)', 'translate(8px, -50%)');
+    if (!ph && LAGc / DAY < END) L(X(LAGc / DAY), 12, 'Sales cycle · ' + LAG + ' work days', 'var(--s-faint)', 'translate(8px, -50%)');
     curve.steps.slice(0, 40).forEach(d => Dt(X(d / DAY), Y(plan.Md[d]), 'step ' + tone));
     const dHit = plan.Md.findIndex(v => v >= GOAL), tHit = dHit > 0 ? dHit / DAY : -1;
     if (tHit > 0 && tHit <= END) { Dt(X(tHit), Y(plan.Md[dHit]), tone + ' ring'); Pl(X(tHit), Y(plan.Md[dHit]), 'Goal ' + (ok ? 'hit ' : 'hit late ') + dTxt(dAt(tHit)), tone, side(X(tHit), true)); }
@@ -5735,7 +5823,7 @@ class Component extends DCLogic {
               t5PlanText: now >= GOAL ? '' : tooSoon ? LAG + ' work day cycle, ' + wdLeft + ' work days left · pipeline brings ' + pTx
                 : n(cnt) + ' new client' + (cnt === 1 ? '' : 's') + ' ' + unit + ' · ' + Math.ceil(iB - 1e-6) + ' intro + ' + Math.ceil(pB - 1e-6) + ' proposal calls' + (short ? '' : ' a month') + outTx,
               t5Fun: rows.map((rw, i) => ({
-                label: i === 0 ? 'Outreach' : rw.length > 1 ? rw[0] + ' · ' + rw[1] : rw[0],
+                label: i === 0 ? 'Outreach' : rw.length > 1 ? (window.innerWidth <= 700 ? (i === 1 ? 'Replies' : 'Positive') : rw[0] + ' · ' + rw[1]) : rw[0], // 1110k: short on phones
                 e: sh ? n(E.v[i]) : '–', er: i && sh ? pc(E.r[i - 1]) : '',
                 c: sh < 1 ? n(C.v[i]) : '–', cr: i && sh < 1 ? pc(C.r[i - 1]) : '',
                 t: i >= 3 ? n(E.v[i] + C.v[i]) : '', cls: i === 0 ? 'rv-fr top' : i === 7 ? 'rv-fr end' : i === 3 || i === 5 ? 'rv-fr key' : 'rv-fr',
@@ -6114,7 +6202,8 @@ class Component extends DCLogic {
       emailMonthLabel: d.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' }),
       prevEmailMonth: () => this.setState(st => ({ emailMonthOffset: (st.emailMonthOffset || 0) - 1 })),
       nextEmailMonth: () => this.setState(st => ({ emailMonthOffset: (st.emailMonthOffset || 0) + 1 })),
-      emRangeTabs: [['week', 'This week'], ['month', 'This month'], ['lastmonth', 'Last month'], ['all', 'All time']].map(([k, l]) => ({ label: l, bg: range === k ? 'var(--s-fill)' : 'transparent', fg: range === k ? 'var(--s-filltx)' : 'var(--s-muted)', pick: () => this.setState({ emRange: k }) })),
+      emRangeTabs: this._emRT = [['week', 'This week'], ['month', 'This month'], ['lastmonth', 'Last month'], ['all', 'All time']].map(([k, l]) => ({ label: l, on: range === k, bg: range === k ? 'var(--s-fill)' : 'transparent', fg: range === k ? 'var(--s-filltx)' : 'var(--s-muted)', pick: () => this.setState({ emRange: k }) })),
+      emRangeDd: this._xdd('emr', this._emRT),
       emSourceNote: (range === 'all' ? 'Apollo campaign totals' : range === 'week' ? (hasDaily ? 'Mon–Sun this week' : 'Press ↻ Sync replies to load day-by-day numbers') : (m.hasMonthly ? new Date(key + '-01T12:00:00').toLocaleDateString('en-GB', { month: 'long', year: 'numeric' }) : 'Press ↻ Sync replies to load month-by-month numbers'))
         + (tabSeqs.length && tabSeqs.length < (s.apolloSequences || []).length ? ` · ${tabSeqs.length} campaign${tabSeqs.length === 1 ? '' : 's'} in filter` : '')
         + (ovList.length ? ` · ${ovList.join(', ')} from Goals & KPIs` : ''),
@@ -8633,6 +8722,7 @@ class Component extends DCLogic {
       setPersonJosh: () => this.setState({ activePerson: 'josh' }),
       setPersonMatt: () => this.setState({ activePerson: 'matt' }),
       prevWeek: () => this._ccSync(-1),
+      ccMp: (() => { const t = new Date(); t.setHours(12, 0, 0, 0); const m0 = new Date(t); m0.setDate(t.getDate() - ((t.getDay() + 6) % 7)); const cm = new Date(m0); cm.setDate(m0.getDate() + 7 * (s.weekOffset || 0)); return this._weekPicker('ccw', this._monIso(cm), (mon) => { const off = Math.round((new Date(mon + 'T12:00:00') - m0) / 6048e5); this._ccSync(off - (this.state.weekOffset || 0)); }); })(),
       nextWeek: () => this._ccSync(1),
 
       // Totals
@@ -8833,12 +8923,13 @@ class Component extends DCLogic {
         const fReplies = counted.reduce((sum, sq) => sum + (sq.replies || 0), 0);
         const fBounces = counted.reduce((sum, sq) => sum + (sq.bounces || 0), 0);
         const hidCount = all.filter(sq => hiddenMap[sq.id]).length;
-        const mkChip = (cur, key, label, set) => ({ label, bg: cur === key ? 'var(--s-fill)' : 'transparent', fg: cur === key ? 'var(--s-filltx)' : 'var(--s-text2)', border: cur === key ? 'var(--s-fill)' : 'var(--s-border)', pick: () => set(key) });
+        const mkChip = (cur, key, label, set) => ({ label, on: cur === key, bg: cur === key ? 'var(--s-fill)' : 'transparent', fg: cur === key ? 'var(--s-filltx)' : 'var(--s-text2)', border: cur === key ? 'var(--s-fill)' : 'var(--s-border)', pick: () => set(key) });
         const curK = s.sqStatus || 'all', curP = s.sqPeriod || 'any';
         const kcount = (k) => all.filter(sq => !(sq.name || '').toLowerCase().includes('atrium') && (!search || (sq.name || '').toLowerCase().includes(search)) && !hiddenMap[sq.id] && this._seqKind(s, sq) === k).length;
         Object.assign(this, { _sqUi: {
-          sqStatusChips: [['all', 'All'], ['sending', 'Sending now (' + kcount('sending') + ')'], ['paused', 'Paused (' + kcount('paused') + ')'], ['finished', 'Finished (' + kcount('finished') + ')']].map(([k, l]) => mkChip(curK, k, l, (v) => this.setState({ sqStatus: v }))),
-          sqPeriodChips: [['any', 'Any time'], ['thisweek', 'This week'], ['lastweek', 'Last week'], ['4weeks', 'Last 4 weeks'], ['month', 'This month'], ['custom', 'Pick dates']].map(([k, l]) => mkChip(curP, k, l, (v) => this.setState({ sqPeriod: v }))),
+          sqStatusChips: this._sqS = [['all', 'All'], ['sending', 'Sending now (' + kcount('sending') + ')'], ['paused', 'Paused (' + kcount('paused') + ')'], ['finished', 'Finished (' + kcount('finished') + ')']].map(([k, l]) => mkChip(curK, k, l, (v) => this.setState({ sqStatus: v }))),
+          sqPeriodChips: this._sqP = [['any', 'Any time'], ['thisweek', 'This week'], ['lastweek', 'Last week'], ['4weeks', 'Last 4 weeks'], ['month', 'This month'], ['custom', 'Pick dates']].map(([k, l]) => mkChip(curP, k, l, (v) => this.setState({ sqPeriod: v }))),
+          sqStatusDd: this._xdd('sqs', this._sqS), sqPeriodDd: this._xdd('sqp', this._sqP),
           sqIsCustom: curP === 'custom', sqFrom: s.sqFrom || '', sqTo: s.sqTo || '',
           onSqFrom: (e) => this.setState({ sqFrom: e.target.value }), onSqTo: (e) => this.setState({ sqTo: e.target.value }),
           sqPop: !!s.sqPop, toggleSqPop: () => this.setState(st => ({ sqPop: !st.sqPop })),
