@@ -815,7 +815,7 @@ window.SR = window.SR || {};
     var rest = lines.join('\n') + '\n\nMissions eliminated: ' + done + '\nMissions failed: ' + failed +
       '\n\nAccuracy (missions eliminated / total missions x 100): ' + acc.toFixed(2) + '%' +
       '\n\nFlawless Day (100 % acc.): ' + (total && done === total ? 'Yes' : 'No') +
-      '\n\nMomentum Counter (>85% accuracy): ' + streak + ' DAY' + (streak === 1 ? '' : 'S') + ' (back to back)';
+      '\n\nMomentum Counter (>85% accuracy): ' + streak + ' DAY' + (streak === 1 ? '' : 'S');
     /* plain text: **bold** title (Markdown chats); rich copy: real bold for Slack, Docs, Gmail */
     var esc = function (x) { return x.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); };
     var htm = '<b>' + esc(head) + '</b><br><br>' + esc(rest).replace(/\n/g, '<br>').replace(/ {2}/g, '&nbsp; ');
@@ -824,9 +824,8 @@ window.SR = window.SR || {};
   var MrBtn = function (p) {
     var s = React.useState(false), ok = s[0], setOk = s[1];
     var go = function () {
-      var list = p.all && p.person ? p.items.filter(function (t) { return t.owner === p.person; }) : p.items;
-      if (!list.length) list = p.items;
-      if (!list.length) { if (SR.toast) SR.toast('No missions today to report'); return; }
+      var list = p.items || [];
+      if (!list.length) { if (SR.toast) SR.toast('No missions for you today to report'); return; }
       var r = SR.missionReport(list, p.person);
       SR.copyText(r.text, r.html).then(function () { setOk(true); setTimeout(function () { setOk(false); }, 1600);
         if (SR.toast) SR.toast('Mission report copied · ' + r.acc.toFixed(2) + '% · ' + r.streak + ' day' + (r.streak === 1 ? '' : 's') + ' streak'); });
@@ -864,7 +863,7 @@ window.SR = window.SR || {};
             onDrop=${p.dnd && g.date !== null ? function (e) { e.preventDefault(); e.currentTarget.classList.remove('dover'); var id = SR._drag; SR._drag = null; if (id != null) SR.dnd.dropOnDay(id, g.date); } : null}>
             <div style="display:flex;justify-content:space-between;align-items:baseline;margin-top:18px;padding-bottom:6px;border-bottom:1px solid var(--border)">
               <h3 style=${'margin:0;font-family:\'DM Sans\',system-ui,sans-serif;font-size:19px;color:' + (g.danger ? 'var(--red)' : 'var(--text)')}>${g.label}</h3>
-              <span class="mr-wrap"><span style="font-size:12px;color:var(--muted)">${g.open} open</span>${p.report !== undefined && g.date === SR.TODAY ? html`<${MrBtn} items=${g.items} person=${p.report} all=${!!p.reportAll} />` : null}</span></div>
+              <span class="mr-wrap"><span style="font-size:12px;color:var(--muted)">${g.open} open</span>${p.report !== undefined && g.date === SR.TODAY ? html`<${MrBtn} items=${p.reportItems || []} person=${p.report} />` : null}</span></div>
             ${g.items.map(function (t) { return row(t, g); })}
           </div>`;
         })}
