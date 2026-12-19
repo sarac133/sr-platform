@@ -63,7 +63,6 @@ window.SR = window.SR || {};
     renew.slice(0, 2).forEach(function (x) { attn.push({ k: 'b', c: x.c, t: x.c.name + ' contract ends in ' + x.H.dl + ' day' + (x.H.dl === 1 ? '' : 's') + '. Plan the renewal.' }); });
     return html`<div ref=${hr} class=${'home' + (narrow ? ' narrow' : '')} style="display:flex;flex-direction:column;gap:20px">
       <div><div style="font-size:14px;color:var(--muted);margin-bottom:6px">${(function () { var n = SR.nowParts(); return n.date + ' · ' + n.time + ' ' + n.zone; })()}</div>${H1((function () { var h = new Date().getHours(); return (h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening') + (p.me ? ', ' + String(p.me).split(' ')[0] : ''); })())}<${SR.Ed} tag="p" id="home.desc" def="" ph="Add a description" style="margin:6px 0 0;font-size:14px;color:var(--muted)" /></div>
-      ${SR.Habits ? html`<${SR.Habits} me=${p.me} />` : null}
       <section style="padding:4px 0">
         <div class="hm-bar">
           <div class="hm-seg" role="tablist" aria-label="View">${[['date', 'By date'], ['list', 'List'], ['client', 'By client']].map(function (v) { return html`<button key=${v[0]} type="button" role="tab" aria-selected=${view === v[0]} class=${view === v[0] ? 'on' : ''} onClick=${function () { setView(v[0]); }}>${v[1]}</button>`; })}</div>

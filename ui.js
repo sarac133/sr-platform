@@ -805,9 +805,6 @@ window.SR = window.SR || {};
       lines.push((t.done ? '✅ ' : '❌ ') + String(t.name || 'Untitled').trim());
       (t.subs || []).forEach(function (s) { lines.push('      ' + (s.done ? '✅ ' : '❌ ') + '[Sub] ' + String(s.name || '').trim()); });
     });
-    /* 1110n: business habits due today count like missions (personal habits stay private) */
-    var hab = SR.habit && person ? SR.habit.reportItems(person) : [], hDone = 0;
-    if (hab.length) { lines.push(''); lines.push('Habits'); hab.forEach(function (h) { if (h.done) { done++; hDone++; } else failed++; lines.push((h.done ? '✅ ' : '❌ ') + String(h.name || '').trim()); }); }
     var total = done + failed, acc = total ? Math.round(done / total * 10000) / 100 : 0;
     var R = Object.assign({}, SR.uiprefs.mreport || {}), mine = Object.assign({}, R[person || 'me'] || {});
     mine[T] = acc; R[person || 'me'] = mine; SR.uiprefs.mreport = R;
@@ -817,7 +814,7 @@ window.SR = window.SR || {};
       if (v == null) { var wd = new Date(day + 'T12:00:00').getDay(); if (wd === 0 || wd === 6) continue; break; }
       if (v > 85) streak++; else break;
     }
-    var rest = lines.join('\n') + '\n\nMissions eliminated: ' + done + '\nMissions failed: ' + failed + (hab.length ? '\nHabits kept: ' + hDone + ' of ' + hab.length : '') +
+    var rest = lines.join('\n') + '\n\nMissions eliminated: ' + done + '\nMissions failed: ' + failed +
       '\n\nAccuracy (missions eliminated / total missions x 100): ' + acc.toFixed(2) + '%' +
       '\n\nFlawless Day (100 % acc.): ' + (total && done === total ? 'Yes' : 'No') +
       '\n\nMomentum Counter (>85% accuracy): ' + streak + ' DAY' + (streak === 1 ? '' : 'S');
@@ -830,7 +827,7 @@ window.SR = window.SR || {};
     var s = React.useState(false), ok = s[0], setOk = s[1];
     var go = function () {
       var list = p.items || [];
-      if (!list.length && !(SR.habit && SR.habit.reportItems(p.person).length)) { if (SR.toast) SR.toast('No missions for you today to report'); return; }
+      if (!list.length) { if (SR.toast) SR.toast('No missions for you today to report'); return; }
       var r = SR.missionReport(list, p.person);
       SR.copyText(r.text, r.html).then(function () { setOk(true); setTimeout(function () { setOk(false); }, 1600);
         if (SR.toast) SR.toast('Mission report copied · ' + r.acc.toFixed(2) + '% · ' + r.streak + ' day' + (r.streak === 1 ? '' : 's') + ' streak'); });
