@@ -2506,8 +2506,8 @@ window.SR = window.SR || {};
         <div class="fn-head">
           <${SR.Ed} tag="h1" id="finance.title" def="Finance" style="margin:0;font-family:'DM Sans',system-ui,sans-serif;font-size:30px" ph="Add a title" />
           <span style="flex:1"></span>
-          <div class="fin-mnav"><button type="button" aria-label="Previous month" onClick=${function () { setMo(shift(mo, -1)); }}>‹</button><span>${mlabel(mo)}</span><button type="button" aria-label="Next month" onClick=${function () { setMo(shift(mo, 1)); }}>›</button></div>
-          <button type="button" class="fin-add" aria-label="Add" onClick=${function (e) { var b = e.currentTarget.getBoundingClientRect(); SR.openMenuAt(b.right - 190, b.bottom + 6, [{ label: 'Spend', fn: function () { openSpend(); } }, { label: 'Money in', fn: function () { openIncome(); } }, { sep: true }, { label: 'Import from Wise', fn: function () { setMd({ t: 'import', text: '' }); } }]); }}>${PLUS}Add</button>
+          <div class="fn-hr"><${SR.MonthPick} value=${mo} onChange=${setMo} />
+          <button type="button" class="fin-add" aria-label="Add" onClick=${function (e) { var b = e.currentTarget.getBoundingClientRect(); SR.openMenuAt(b.right - 190, b.bottom + 6, [{ label: 'Spend', fn: function () { openSpend(); } }, { label: 'Money in', fn: function () { openIncome(); } }, { sep: true }, { label: 'Import from Wise', fn: function () { setMd({ t: 'import', text: '' }); } }]); }}>${PLUS}Add</button></div>
         </div>
         <div class="fn-strip">
           ${num('Money in', fm(inTot), 'g', dueTot > 0 ? fm(dueTot) + ' still to come' : '')}
@@ -2830,6 +2830,23 @@ window.SR = window.SR || {};
     return html`<span class=${'sp-sel' + (p.cls ? ' ' + p.cls : '')}><button type="button" ref=${bt} class=${'sp-btn' + (open ? ' on' : '') + (cur ? '' : ' ph')} aria-haspopup="listbox" aria-expanded=${open} aria-label=${p.label || null} onClick=${function () { setOpen(!open); }}><span class="sp-v">${cur ? cur.l : (p.ph || 'Pick')}</span>${chev}</button>
       ${open ? html`<${SR.Pop} anchor=${bt.current} w=${p.w} role="listbox" onClose=${function () { setOpen(false); }}>${groups.map(function (g) { return html`<div key=${'g' + g} class="sp-grp">${g ? html`<div class="sp-gh">${g}</div>` : null}${seen[g].map(function (x) { return html`<button type="button" key=${x.v} role="option" aria-selected=${x.v === p.value} class=${'sp-opt' + (x.v === p.value ? ' on' : '')} onClick=${function () { setOpen(false); if (x.v !== p.value) p.onChange(x.v); }}><span>${x.l}${x.d ? html`<small>${x.d}</small>` : null}</span>${x.v === p.value ? html`<i>✓</i>` : null}</button>`; })}</div>`; })}<//>` : null}</span>`;
   };
+  /* 1110m: white month button (calendar icon + month) that opens a month grid with a year switch and This month; value 'YYYY-MM' */
+  SR.MonthPick = function (p) {
+    var o = useState(false), open = o[0], setOpen = o[1], bt = React.useRef(null);
+    var MS3 = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    var MSL = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+    var now = new Date(), nowM = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0');
+    var y0 = +p.value.slice(0, 4), m0 = +p.value.slice(5, 7) - 1, ys = useState(y0), yr = ys[0], setYr = ys[1];
+    var lab = y0 === now.getFullYear() ? MSL[m0] : MS3[m0] + ' ' + y0;
+    var pick = function (v) { setOpen(false); p.onChange(v); };
+    return html`<span class=${'mpk' + (p.cls ? ' ' + p.cls : '')}><button type="button" ref=${bt} class="mpk-btn" aria-haspopup="dialog" aria-expanded=${open} onClick=${function () { setYr(y0); setOpen(!open); }}><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>${lab}</button>
+      ${open ? html`<${SR.Pop} anchor=${bt.current} w=${244} h=${230} onClose=${function () { setOpen(false); }}><div class="mpk-pop">
+        <div class="dp-h"><button type="button" class="dp-nav" aria-label="Previous year" onClick=${function () { setYr(yr - 1); }}>‹</button><b>${yr}</b><button type="button" class="dp-nav" aria-label="Next year" onClick=${function () { setYr(yr + 1); }}>›</button></div>
+        <div class="mpk-g">${MS3.map(function (m, i) { var v = yr + '-' + String(i + 1).padStart(2, '0'); return html`<button type="button" key=${v} class=${'dp-d' + (v === p.value ? ' on' : '') + (v === nowM ? ' now' : '')} onClick=${function () { pick(v); }}>${m}</button>`; })}</div>
+        <div class="dp-f"><span></span><button type="button" class="mpk-now" onClick=${function () { pick(nowM); }}>This month</button></div>
+      </div></${SR.Pop}>` : null}</span>`;
+  };
+
   var MN = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
   var dIso = function (y, m, d) { return y + '-' + String(m + 1).padStart(2, '0') + '-' + String(d).padStart(2, '0'); };
   SR.DateField = function (p) {

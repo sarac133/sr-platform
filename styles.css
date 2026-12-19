@@ -3539,3 +3539,23 @@ button.fin-tr:hover,.fin-pay:hover{background:var(--g-hover)}
 }
 /* other pop-ups (Settings, Keyboard and the rest) stay inside the screen */
 @media (max-width:640px){.mdl{max-width:calc(100vw - 20px)!important;max-height:calc(100dvh - 40px)!important}}
+/* 1110m: white month button (SR.MonthPick): same white fill as + Add, calendar icon, month grid in a solid pop-up */
+.mpk-btn{height:32px;padding:0 13px 0 11px;display:inline-flex;align-items:center;gap:7px;border-radius:999px;border:0;background:var(--text);color:var(--bg);font:inherit;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap;transition:transform .2s var(--spring),opacity .2s}
+.mpk-btn:hover{opacity:.88}.mpk-btn:active{transform:scale(.96)}
+.sp-pop:has(.mpk-pop){background:#1E1E20!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;padding:10px}
+.nsb:not(.nsbd) .sp-pop:has(.mpk-pop){background:#fff!important}
+.mpk-g{display:grid;grid-template-columns:repeat(4,1fr);gap:3px}
+.mpk-g .dp-d{height:36px}
+.mpk-now{height:28px;padding:0 12px;border:0;border-radius:999px;background:var(--text);color:var(--bg);font:inherit;font-size:12px;font-weight:600;cursor:pointer}.mpk-now:hover{opacity:.88}
+.fn-hr{display:flex;align-items:center;gap:8px;flex:none}
+@media (max-width:860px){.fn2 .fn-head{flex-wrap:nowrap!important}.fn2 .fn-head h1{font-size:26px!important;min-width:0}}
+/* 1110m: native selects open this solid list (script at the end of ui.js) */
+.nsel-pop{position:fixed;z-index:9999;overflow-y:auto;padding:5px;border-radius:12px;background:#1E1E20;border:1px solid rgba(255,255,255,.12);box-shadow:0 14px 40px rgba(0,0,0,.45);display:flex;flex-direction:column;gap:1px;box-sizing:border-box;animation:nselIn .18s var(--spring,ease-out)}
+.nsb:not(.nsbd) .nsel-pop{background:#fff;border-color:rgba(0,0,0,.1);box-shadow:0 14px 40px rgba(0,0,0,.14)}
+.nsel-pop button{display:flex;align-items:center;width:100%;text-align:left;padding:8px 10px;border:0;border-radius:8px;background:none;color:var(--text);font:inherit;font-size:13px;font-weight:500;cursor:pointer;white-space:nowrap}
+.nsel-pop button:hover{background:var(--g-hover,rgba(127,127,127,.12))}
+.nsel-pop button.on{background:var(--g-hover,rgba(127,127,127,.14));font-weight:600}
+.nsel-pop button:disabled{opacity:.4;cursor:default}
+.nsel-h{font-size:10.5px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:var(--muted);padding:7px 10px 3px}
+@keyframes nselIn{from{opacity:0;transform:translateY(-4px) scale(.98)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.nsel-pop{animation:none}}

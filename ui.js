@@ -974,7 +974,7 @@ window.SR = window.SR || {};
     /* 1106v: click anywhere outside the panel closes it (task rows, pickers, menus and pop-ups excepted) */
     var closeRef = R.useRef(p.onClose); closeRef.current = p.onClose;
     R.useEffect(function () {
-      var md = function (e) { var el = e.target; if (!el || !el.closest || !document.contains(el)) return; if (el.closest('.sr-panel,.sp-pop,.ctx,.sr-navmenu,.ob-ov,.mdl-bg,.task,.sr-bulkwrap,.toast,#toast,[role="dialog"],[role="menu"]')) return; closeRef.current(); };
+      var md = function (e) { var el = e.target; if (!el || !el.closest || !document.contains(el)) return; if (el.closest('.sr-panel,.sp-pop,.nsel-pop,.ctx,.sr-navmenu,.ob-ov,.mdl-bg,.task,.sr-bulkwrap,.toast,#toast,[role="dialog"],[role="menu"]')) return; closeRef.current(); };
       document.addEventListener('mousedown', md); return function () { document.removeEventListener('mousedown', md); };
     }, []);
     var lab = function (txt, sub) { return html`<div><div class="sr-lab">${txt}</div>${sub ? html`<div class="sr-sub" style="margin-top:4px">${sub}</div>` : null}</div>`; };
@@ -1266,3 +1266,44 @@ window.SR = window.SR || {};
       </div></div>`;
   };
 })(window.SR);
+
+/* 1110m: every native <select> opens the platform's own solid list when clicked with a mouse (touch keeps the phone's own picker).
+   Picking sets the value and fires a normal change event, so every existing onChange keeps working. Keyboard stays native. */
+(function () {
+  if (window.__srNsel) return; window.__srNsel = 1;
+  var pop = null, ptr = 'mouse';
+  var close = function () { if (pop) { pop.remove(); pop = null; } };
+  document.addEventListener('pointerdown', function (e) { ptr = e.pointerType || 'mouse'; }, true);
+  document.addEventListener('mousedown', function (e) {
+    var sel = e.target && e.target.closest ? e.target.closest('select') : null;
+    if (!sel) { if (pop && !pop.contains(e.target)) close(); return; }
+    if (ptr !== 'mouse' || sel.multiple || sel.size > 1 || sel.disabled || sel.hasAttribute('data-native')) return;
+    e.preventDefault(); try { sel.focus({ preventScroll: true }); } catch (x) {}
+    if (pop && pop._sel === sel) { close(); return; }
+    close();
+    var r = sel.getBoundingClientRect();
+    pop = document.createElement('div'); pop.className = 'nsel-pop'; pop._sel = sel; pop.setAttribute('role', 'listbox');
+    var setV = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set;
+    var addOpt = function (o) {
+      if (o.hidden) return;
+      var b = document.createElement('button'); b.type = 'button'; b.textContent = o.text; b.setAttribute('role', 'option');
+      if (o.disabled) b.disabled = true; if (o.selected) b.className = 'on';
+      b.addEventListener('click', function () { setV.call(sel, o.value); sel.dispatchEvent(new Event('input', { bubbles: true })); sel.dispatchEvent(new Event('change', { bubbles: true })); close(); });
+      pop.appendChild(b);
+    };
+    Array.prototype.forEach.call(sel.children, function (c) {
+      if (c.tagName === 'OPTGROUP') { var h = document.createElement('div'); h.className = 'nsel-h'; h.textContent = c.label; pop.appendChild(h); Array.prototype.forEach.call(c.children, addOpt); }
+      else if (c.tagName === 'OPTION') addOpt(c);
+    });
+    var vh = window.innerHeight, below = vh - r.bottom > 260 || r.top < vh / 2;
+    pop.style.left = Math.max(8, Math.min(r.left, window.innerWidth - Math.max(r.width, 180) - 8)) + 'px';
+    pop.style.minWidth = Math.max(r.width, 180) + 'px';
+    if (below) { pop.style.top = (r.bottom + 4) + 'px'; pop.style.maxHeight = (vh - r.bottom - 16) + 'px'; }
+    else { pop.style.bottom = (vh - r.top + 4) + 'px'; pop.style.maxHeight = (r.top - 16) + 'px'; }
+    (document.querySelector('.nsb') || document.body).appendChild(pop);
+    var on = pop.querySelector('.on'); if (on) on.scrollIntoView({ block: 'nearest' });
+  }, true);
+  document.addEventListener('keydown', function (e) { if (pop && e.key === 'Escape') { e.stopPropagation(); close(); } }, true);
+  window.addEventListener('scroll', function (e) { if (pop && !pop.contains(e.target)) close(); }, true);
+  window.addEventListener('resize', close);
+})();
