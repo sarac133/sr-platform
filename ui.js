@@ -780,6 +780,54 @@ window.SR = window.SR || {};
     return keys.map(function (k) { var x = g[k]; x.items.sort(function (a, b) { return (fin(a) ? 1 : 0) - (fin(b) ? 1 : 0); }); return x; });
   };
 
+  /* 1110d: Mission Report. The small copy button next to "N open" on Home's Today group copies a report of the tasks
+     listed for today: done = missions eliminated, open = failed (subitems listed under their task, not counted),
+     accuracy, Flawless Day and Momentum (days in a row above 85%). Each copy saves that day's accuracy in
+     SR.uiprefs.mreport[person][date]; the streak counts those, and a weekend day with no report does not break it. */
+  SR.copyText = function (txt) {
+    var old = function () { var ta = document.createElement('textarea'); ta.value = txt; ta.style.cssText = 'position:fixed;top:-1000px;opacity:0'; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); } catch (e) {} document.body.removeChild(ta); };
+    try { if (navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(txt).catch(old); } catch (e) {}
+    old(); return Promise.resolve();
+  };
+  SR.missionReport = function (tasks, person) {
+    var T = SR.TODAY, d = new Date(T + 'T12:00:00'), mon = d.toLocaleDateString('en-US', { month: 'short' });
+    var head = 'Mission Report ' + d.toLocaleDateString('en-US', { weekday: 'long' }) + ' ' + mon + (mon === 'May' ? '' : '.') + ' ' + d.getDate();
+    var done = 0, failed = 0, lines = [];
+    tasks.forEach(function (t) {
+      if (t.done) done++; else failed++;
+      lines.push('* ' + String(t.name || 'Untitled').trim() + (t.done ? '' : ' —> failed'));
+      (t.subs || []).forEach(function (s) { lines.push('   * [Sub] ' + String(s.name || '').trim() + (s.done ? '' : ' —> not done')); });
+    });
+    var total = done + failed, acc = total ? Math.round(done / total * 10000) / 100 : 0;
+    var R = Object.assign({}, SR.uiprefs.mreport || {}), mine = Object.assign({}, R[person || 'me'] || {});
+    mine[T] = acc; R[person || 'me'] = mine; SR.uiprefs.mreport = R;
+    var streak = 0;
+    for (var i = 0; i < 730; i++) {
+      var day = SR.addDays(T, -i), v = mine[day];
+      if (v == null) { var wd = new Date(day + 'T12:00:00').getDay(); if (wd === 0 || wd === 6) continue; break; }
+      if (v > 85) streak++; else break;
+    }
+    var text = head + '\n\n' + lines.join('\n') + '\n\nMissions eliminated: ' + done + '\nMissions failed: ' + failed +
+      '\n\nAccuracy (missions eliminated / total missions x 100): ' + acc.toFixed(2) + '%' +
+      '\n\nFlawless Day (100 % acc.): ' + (total && done === total ? 'Yes' : 'No') +
+      '\n\nMomentum Counter (>85% accuracy): ' + streak + ' DAY' + (streak === 1 ? '' : 'S') + ' (back to back)';
+    return { text: text, done: done, failed: failed, acc: acc, streak: streak, total: total };
+  };
+  var MrBtn = function (p) {
+    var s = React.useState(false), ok = s[0], setOk = s[1];
+    var go = function () {
+      var list = p.all && p.person ? p.items.filter(function (t) { return t.owner === p.person; }) : p.items;
+      if (!list.length) list = p.items;
+      if (!list.length) { if (SR.toast) SR.toast('No missions today to report'); return; }
+      var r = SR.missionReport(list, p.person);
+      SR.copyText(r.text).then(function () { setOk(true); setTimeout(function () { setOk(false); }, 1600);
+        if (SR.toast) SR.toast('Mission report copied · ' + r.acc.toFixed(2) + '% · ' + r.streak + ' day' + (r.streak === 1 ? '' : 's') + ' streak'); });
+    };
+    return html`<button type="button" class=${'mr-btn' + (ok ? ' ok' : '')} title="Copy today's mission report" aria-label="Copy today's mission report" onClick=${go}>${ok
+      ? html`<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>`
+      : html`<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="3.5" width="8" height="3.5" rx="1.2"/><path d="M8 5.2H6.5A1.5 1.5 0 0 0 5 6.7v12.8A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5V6.7a1.5 1.5 0 0 0-1.5-1.5H16"/><path d="M8.5 12h7M8.5 15.5h5"/></svg>`}<span>Report</span></button>`;
+  };
+
   /* task list (Home) */
   SR.TaskList = function (p) {
     var rf = React.useRef(null); SR.useFlip(rf, '.task[data-tid]', 'data-tid');
@@ -808,7 +856,7 @@ window.SR = window.SR || {};
             onDrop=${p.dnd && g.date !== null ? function (e) { e.preventDefault(); e.currentTarget.classList.remove('dover'); var id = SR._drag; SR._drag = null; if (id != null) SR.dnd.dropOnDay(id, g.date); } : null}>
             <div style="display:flex;justify-content:space-between;align-items:baseline;margin-top:18px;padding-bottom:6px;border-bottom:1px solid var(--border)">
               <h3 style=${'margin:0;font-family:\'DM Sans\',system-ui,sans-serif;font-size:19px;color:' + (g.danger ? 'var(--red)' : 'var(--text)')}>${g.label}</h3>
-              <span style="font-size:12px;color:var(--muted)">${g.open} open</span></div>
+              <span class="mr-wrap"><span style="font-size:12px;color:var(--muted)">${g.open} open</span>${p.report !== undefined && g.date === SR.TODAY ? html`<${MrBtn} items=${g.items} person=${p.report} all=${!!p.reportAll} />` : null}</span></div>
             ${g.items.map(function (t) { return row(t, g); })}
           </div>`;
         })}
