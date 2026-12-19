@@ -1451,6 +1451,19 @@ button.ls-nm:hover b{text-decoration:underline;text-underline-offset:3px}
   .rv-lbl{font-size:11px!important}
   .rv-pill{font-size:10.5px!important;padding:3px 7px!important}
 }
+/* 1110l: Call Out Box on phones: Today / This week / Later / No date is a dropdown with Josh / Matt next to it; legend hidden.
+   Revenue chart: pinch to zoom, drag while zoomed, double tap or Reset zoom; .rv-zw clips the zoomed chart on phones */
+.rv-zw{position:relative}
+.rv-zr{display:none}
+.rv-zw:has(.rv-plot.bad) + .rv-legend .f::before{background:#D9A35B}.rv-zw:has(.rv-plot.ok) + .rv-legend .f::before{background:#5DB98B}
+@media (max-width:700px){
+  .cb-vtabs,.cb-legend{display:none!important}
+  .cb-bar{flex-wrap:nowrap!important;gap:8px!important}
+  .cb-vdd .xddp{left:0;right:auto}
+  .rv-zw{overflow:hidden;border-radius:10px}
+  .rv-zw .rv-plot{will-change:transform}
+  .rv-zw.zoomed .rv-zr{display:block;position:absolute;top:6px;right:8px;z-index:5;padding:5px 10px;border-radius:999px;border:1px solid var(--g-line2);background:var(--g-pop);color:var(--s-text);font-size:11.5px;font-weight:600;font-family:inherit;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+}
 </style>
 <script>
 (function(){function t(){var v=null;try{v=localStorage.getItem('sr_theme')}catch(e){}if(v!=='dark'&&v!=='light')v=(window.matchMedia&&matchMedia('(prefers-color-scheme: light)').matches)?'light':'dark';document.documentElement.setAttribute('data-theme',v)}t();window.addEventListener('storage',t);if(window.matchMedia)matchMedia('(prefers-color-scheme: dark)').addEventListener('change',t)})();
@@ -1978,7 +1991,8 @@ button.ls-nm:hover b{text-decoration:underline;text-underline-offset:3px}
           <h2>Call Out Box</h2>
         </div>
         <div class="cb-bar">
-          <div class="cb-seg">
+          <div class="xdd ph cb-vdd"><button class="xddb" onClick="{{ cbViewDd.toggle }}">{{ cbViewDd.btn }}<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button><sc-if value="{{ cbViewDd.open }}" hint-placeholder-val="{{ false }}"><div class="xddbg" onClick="{{ cbViewDd.close }}"></div><div class="xddp"><sc-for list="{{ cbViewDd.items }}" as="it" hint-placeholder-count="4"><button class="{{ it.cls }}" onClick="{{ it.pick }}">{{ it.label }}<span class="ct">{{ it.count }}</span></button></sc-for></div></sc-if></div>
+          <div class="cb-seg cb-vtabs">
             <sc-for list="{{ cbViewTabs }}" as="t" hint-placeholder-count="4"><button class="{{ t.cls }}" onClick="{{ t.pick }}">{{ t.label }} <small>{{ t.count }}</small></button></sc-for>
           </div>
           <!-- 1110k: Josh / Matt on the same row as Today, This week, Later -->
@@ -2180,6 +2194,7 @@ button.ls-nm:hover b{text-decoration:underline;text-underline-offset:3px}
             <div><b class="rv-res" style="color: {{ t5ResColor }};">{{ t5Result }}</b><span class="rv-rs">{{ t5ResultSub }}</span></div>
             <sc-if value="{{ t5ViewsOn }}" hint-placeholder-val="{{ false }}"><div class="rv-seg"><sc-for list="{{ t5Views }}" as="v" hint-placeholder-count="4"><button class="{{ v.cls }}" onClick="{{ v.pick }}">{{ v.label }}</button></sc-for></div></sc-if>
           </div>
+          <div class="rv-zw"><button class="rv-zr" onClick="{{ t5ZoomReset }}">Reset zoom</button>
           <div class="{{ t5PlotCls }}" onMouseMove="{{ t5Move }}" onMouseLeave="{{ t5Leave }}">
             <svg viewBox="0 0 1000 280" preserveAspectRatio="none">
               <defs>
@@ -2211,6 +2226,7 @@ button.ls-nm:hover b{text-decoration:underline;text-underline-offset:3px}
               <span class="rv-hdot" style="left: {{ t5HovX }}; top: {{ t5HovY }};"></span>
               <div class="rv-tip" style="left: {{ t5HovX }}; top: {{ t5HovY }}; transform: {{ t5HovTf }};"><span>{{ t5HovMonth }}</span><b>{{ t5HovVal }}</b><em>{{ t5HovSub }}</em></div>
             </sc-if>
+          </div>
           </div>
           <div class="rv-legend"><span class="f">Forecast</span><span class="g">Goal</span><sc-if value="{{ t5ShowCapLegend }}" hint-placeholder-val="{{ false }}"><span class="c">Team limit</span></sc-if></div>
         </div>
@@ -4211,6 +4227,44 @@ class Component extends DCLogic {
     return 'Counts ' + f(W.from) + ' to ' + f(W.to) + '. Dials by the day logged, booked calls by the day they were booked, show-ups and no-shows by the day of the call, wins by the day they closed.';
   }
   // 1109q: week dropdown (Overview week view): the weeks of a sales month, switch months with the arrows; no future weeks
+  // 1110l: pinch to zoom the Revenue chart with 2 fingers, drag with 1 finger while zoomed, double tap or Reset zoom to go back.
+  // Transform only (nothing saved, no re-render); the wrapper .rv-zw clips it on phones.
+  _rvZoomInit() {
+    if (this._rvZOn) return; this._rvZOn = 1;
+    const Z = this._rvZ = { s: 1, x: 0, y: 0, el: null };
+    const apply = () => { const el = Z.el; if (!el) return; const on = Z.s > 1.01; el.style.transformOrigin = '0 0'; el.style.transform = on ? 'translate(' + Z.x + 'px,' + Z.y + 'px) scale(' + Z.s + ')' : ''; el.style.touchAction = on ? 'none' : ''; if (el.parentElement) el.parentElement.classList.toggle('zoomed', on); };
+    const clamp = () => { const el = Z.el, w = el.offsetWidth, h = el.offsetHeight; Z.s = Math.min(5, Math.max(1, Z.s)); Z.x = Math.min(0, Math.max(w - w * Z.s, Z.x)); Z.y = Math.min(0, Math.max(h - h * Z.s, Z.y)); };
+    this._rvZoomReset = () => { Z.s = 1; Z.x = 0; Z.y = 0; apply(); };
+    let g = null, lastTap = 0;
+    const origin = () => { const r = Z.el.getBoundingClientRect(); return { x: r.left - Z.x, y: r.top - Z.y }; };
+    document.addEventListener('touchstart', (e) => {
+      const el = e.target.closest && e.target.closest('.rv-plot'); if (!el) { g = null; return; }
+      if (Z.el !== el) { Z.el = el; Z.s = 1; Z.x = 0; Z.y = 0; }
+      const o = origin(), t = e.touches;
+      if (t.length >= 2) {
+        const mx = (t[0].clientX + t[1].clientX) / 2, my = (t[0].clientY + t[1].clientY) / 2;
+        g = { k: 'pinch', d0: Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY) || 1, s0: Z.s, lx: (mx - o.x - Z.x) / Z.s, ly: (my - o.y - Z.y) / Z.s, o };
+        e.preventDefault();
+      } else if (t.length === 1) {
+        const now = Date.now();
+        if (now - lastTap < 300 && Z.s > 1.01) { this._rvZoomReset(); lastTap = 0; g = null; e.preventDefault(); return; }
+        lastTap = now;
+        g = Z.s > 1.01 ? { k: 'pan', x0: t[0].clientX, y0: t[0].clientY, zx: Z.x, zy: Z.y } : null;
+      }
+    }, { passive: false });
+    document.addEventListener('touchmove', (e) => {
+      if (!g || !Z.el) return; const t = e.touches;
+      if (g.k === 'pinch' && t.length >= 2) {
+        const mx = (t[0].clientX + t[1].clientX) / 2, my = (t[0].clientY + t[1].clientY) / 2;
+        Z.s = g.s0 * Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY) / g.d0;
+        Z.s = Math.min(5, Math.max(1, Z.s));
+        Z.x = mx - g.o.x - g.lx * Z.s; Z.y = my - g.o.y - g.ly * Z.s;
+      } else if (g.k === 'pan' && t.length === 1) { Z.x = g.zx + t[0].clientX - g.x0; Z.y = g.zy + t[0].clientY - g.y0; }
+      else return;
+      clamp(); apply(); e.preventDefault();
+    }, { passive: false });
+    document.addEventListener('touchend', (e) => { if (g && e.touches.length === 0) g = null; else if (g && g.k === 'pinch' && e.touches.length === 1 && Z.s > 1.01) g = { k: 'pan', x0: e.touches[0].clientX, y0: e.touches[0].clientY, zx: Z.x, zy: Z.y }; });
+  }
   // 1110k: small solid dropdown for a list of {label, count, on, pick} (phone Email tab). UI state on this._xddU, never saved
   _xdd(id, list) {
     const U = this._xddU || (this._xddU = {});
@@ -5506,6 +5560,7 @@ class Component extends DCLogic {
   }
 
   buildRevenue(s) {
+    this._rvZoomInit();
     const S = s.revPlan || {};
     const setP = (o) => this.setState(st => ({ revPlan: { ...(st.revPlan || {}), ...o } }));
     const fm = (v) => '$' + Math.round(v || 0).toLocaleString('en-US');
@@ -5782,6 +5837,7 @@ class Component extends DCLogic {
       t5EndLabel: ml(ymAdd(todayM, END), true),
       t5NeedOld: pth(Array.from({ length: END + 1 }, (_, i) => i <= left ? now + (GOAL - now) * i / left : GOAL), NOW),
       t5Views: viewOpts.map(([kk, lb]) => ({ label: lb, pick: () => setP({ view: kk }), cls: view === kk ? 'on' : '', bg: view === kk ? 'rgba(140,187,232,0.14)' : 'transparent', border: view === kk ? 'var(--s-blue)' : 'var(--s-border)', color: view === kk ? 'var(--s-blue)' : 'var(--s-muted)' })),
+      t5ZoomReset: () => this._rvZoomReset && this._rvZoomReset(),
       t5Labels: labels, t5Dots: dots, t5Pills: pills, t5PlotCls: 'rv-plot ' + tone, t5DlX: X(Math.min(left, END)).toFixed(1), t5DlOp: left <= END ? 1 : 0,
       t5FcFill: ok ? 'url(#t5gOk)' : 'url(#t5gBad)',
       /* 1107o: hero pickers and plan line. UI state lives on the instance (this._rvUi), never saved */
@@ -10734,7 +10790,8 @@ class Component extends DCLogic {
     if (cbv === 'nodate' && !cbGroups.length) cbGroups = [grp('No date set', '', [], 'Everyone has a date.')];
     const wkN = inB('today').length + strip.reduce((a, iso) => a + inB(iso).length, 0);
     const cbViewTabs = [['today', 'Today', inB('today').length], ['week', 'This week', wkN], ['later', 'Later', inB('later').length], ['nodate', 'No date', inB('nodate').length]].map(([k, label, count]) => ({
-      label, count, cls: cbv === k ? 'on' : '', pick: () => this.setState({ cbFilter: k, cbLog: null, cbExpanded: null }) }));
+      label, count, on: cbv === k, cls: cbv === k ? 'on' : '', pick: () => this.setState({ cbFilter: k, cbLog: null, cbExpanded: null }) }));
+    const cbViewDd = this._xdd('cbv', cbViewTabs); // 1110l: phone dropdown
     const selE = L ? entries.find(e => keyOf(e) === L.key) : null;
     const cbTodayAll = entriesAll.filter(e => e.next && e.next <= todayIso).length;
     const pinned = s.cbPinned || '';
@@ -10752,7 +10809,7 @@ class Component extends DCLogic {
         return 'Follow-ups this week: ' + calls + ' call' + (calls === 1 ? '' : 's') + ' · ' + booked + ' booked · not counted as cold calls';
       })(),
       cbTotal: entries.length, cbSections, cbFilters,
-      cbGroups, cbViewTabs, cbIsToday: cbv === 'today', cbSheet: !!selE, cbS: selE ? Object.assign(mkCard(selE), this._cbHead(s, selE), (() => { const st1 = !L || L.col == null; return { showEmailRow: st1 && !!selE.lead.email, showLast: st1 && !!(selE.lead.activity || []).length }; })(), { openDetails: () => this.setState({ cbLog: null, cbExpanded: null, crmLeadDetail: { regionId: selE.rid, group: selE.group, leadIdx: selE.idx }, crmNewNote: '' }), phoneTxt: selE.lead.phone || 'No number yet', emailTxt: selE.lead.email || '—' }) : {}, cbClose: () => this.setState({ cbLog: null, cbExpanded: null }),
+      cbGroups, cbViewTabs, cbViewDd, cbIsToday: cbv === 'today', cbSheet: !!selE, cbS: selE ? Object.assign(mkCard(selE), this._cbHead(s, selE), (() => { const st1 = !L || L.col == null; return { showEmailRow: st1 && !!selE.lead.email, showLast: st1 && !!(selE.lead.activity || []).length }; })(), { openDetails: () => this.setState({ cbLog: null, cbExpanded: null, crmLeadDetail: { regionId: selE.rid, group: selE.group, leadIdx: selE.idx }, crmNewNote: '' }), phoneTxt: selE.lead.phone || 'No number yet', emailTxt: selE.lead.email || '—' }) : {}, cbClose: () => this.setState({ cbLog: null, cbExpanded: null }),
       cbTodayCount: cbTodayAll, cbHasToday: cbTodayAll > 0, cbPad: '0px',
       cbSetJosh: setP('josh'), cbSetMatt: setP('matt'), cbJoshCls: isJ ? 'on' : '', cbMattCls: !isJ ? 'on' : '',
       cbJoshBg: isJ ? 'var(--s-fill)' : 'transparent', cbJoshFg: isJ ? 'var(--s-filltx)' : 'var(--s-muted)',
