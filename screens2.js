@@ -3279,27 +3279,51 @@ window.SR = window.SR || {};
     </div>`;
   };
 
-  /* 1110b: Strategy page (Goals > Strategy). 1 plan per year that runs the yearly planning meeting:
-     Today vs expected, Foundations, Vision and goal, Breakdown (goal > area > target), KPIs, plus own sections.
-     Numbers can be typed or linked to a live Eclipse metric (same SYNC kinds as battlefront targets).
-     Limits on purpose: 5 areas, 5 targets per area, 10 KPIs; a target without owner, date or goal shows as Draft.
-     Meeting mode shows 1 section at a time. Saved in SR.uiprefs.strategy {plans: {2027: plan}} (undoable, UIK). */
+  /* 1110c: Strategy (Goals > Strategy) = your own pages made of blocks. A page starts blank or from a template
+     (Year plan, Quarter plan, Monthly review); templates only pre-fill blocks you can rename, move or delete.
+     Blocks: Text, Numbers (plan vs real), Goal (1 big number, optional scenarios), Targets (owner, date, number,
+     what success looks like), KPIs, Scorecard (rate things 1 to 5). Numbers are typed or live from Eclipse (SYNC).
+     Meeting mode steps through a page block by block. Saved in SR.uiprefs.strategy.pages (undoable, UIK).
+     1110b year plans (strategy.plans) are read once into pages and kept as they were. */
   var ST_UNITS = [{ v: '$', l: 'Money ($)' }, { v: '', l: 'Number' }, { v: '%', l: 'Percent (%)' }, { v: 'x', l: 'Times (x)' }];
-  var ST_MAX = { areas: 5, targets: 5, kpis: 10 };
+  var ST_BT = [['text', 'Text', 'Notes, bullets, links'], ['nums', 'Numbers', 'Plan vs real'], ['goal', 'Goal', '1 big number'], ['targets', 'Targets', 'Owner, date, number'], ['kpis', 'KPIs', 'Cards to watch'], ['score', 'Scorecard', 'Rate things 1 to 5']];
+  var ST_BN = {}; ST_BT.forEach(function (x) { ST_BN[x[0]] = x[1]; });
   var stId = function (p) { return (p || 's') + Date.now().toString(36) + Math.random().toString(36).slice(2, 5); };
-  var stDef = function (y) {
-    var a = function (id, n) { return { id: id, name: n, score: 0, works: '', gap: '', targets: [] }; };
-    return { v: 1,
-      today: { rows: [{ id: 'r1', label: 'Revenue', kind: 'revenue', unit: '$', exp: 0 }, { id: 'r2', label: 'MRR', kind: 'mrr', unit: '$', exp: 0 }, { id: 'r3', label: 'Active clients', kind: 'clients', unit: '', exp: 0 }], mission: '', note: '' },
-      areas: [a('a1', 'Sales'), a('a2', 'Marketing'), a('a3', 'Account management'), a('a4', 'Product / offer')],
-      vision: '', mission: '', goal: '', gKind: 'mrr', gUnit: '$', gCur: 0, gDue: y + '-12-31', main: 'base',
-      scen: [{ id: 'cons', name: 'Conservative', value: 0 }, { id: 'base', name: 'Base', value: 0 }, { id: 'str', name: 'Stretch', value: 0 }],
-      lines: [{ id: 'l1', label: 'Systems', text: '' }, { id: 'l2', label: 'Process', text: '' }, { id: 'l3', label: 'Team and hiring', text: '' }],
-      kpis: [], names: {}, hide: {}, docs: {}, notes: [] };
+  var stBlock = function (type, title, extra) {
+    var b = { id: stId('b'), type: type, title: title || ST_BN[type] };
+    if (type === 'text') b.text = ''; else if (type === 'nums') { b.rows = []; b.year = SR.TODAY.slice(0, 4); }
+    else if (type === 'goal') Object.assign(b, { kind: '', unit: '$', cur: 0, start: SR.TODAY, due: '', scen: [{ id: 'g1', name: 'Goal', value: 0 }], main: 'g1' });
+    else b.items = [];
+    return Object.assign(b, extra || {});
   };
-  var ST_SECS = [['today', 'Today vs expected', 'Where we are now against what we planned.'], ['found', 'Foundations', 'Score each area, then what works and what is missing.'],
-    ['vision', 'Vision and goal', 'Where we want to go, the number for the year, and the systems, process and team behind it.'],
-    ['plan', 'Breakdown', 'The goal split into areas and targets. Each target: owner, date, 1 number, and what success looks like.'], ['kpis', 'KPIs', 'Success beyond revenue. Up to 10 numbers to watch all year.']];
+  var ST_TPL = [['blank', 'Blank page', 'Start empty and add the blocks you need.'], ['year', 'Year plan', 'Where we are, foundations, vision, goal, targets, KPIs.'],
+    ['quarter', 'Quarter plan', 'Focus, 1 goal, targets and KPIs for 90 days.'], ['month', 'Monthly review', 'Numbers vs plan, what went wrong and why, what we try next.']];
+  var stTpl = function (k) {
+    var y = String(+SR.TODAY.slice(0, 4) + (+SR.TODAY.slice(5, 7) >= 10 ? 1 : 0)), py = String(+y - 1), r = function (label, kind, unit) { return { id: stId('r'), label: label, kind: kind, unit: unit, exp: 0 }; };
+    if (k === 'year') return { title: y + ' plan', blocks: [stBlock('text', 'Where we are today'), stBlock('nums', py + ': plan vs real', { year: py, rows: [r('Revenue', 'revenue', '$'), r('MRR', 'mrr', '$'), r('Active clients', 'clients', '')] }),
+      stBlock('score', 'Foundations', { items: ['Sales', 'Marketing', 'Account management', 'Product / offer'].map(function (n) { return { id: stId('i'), name: n, score: 0, works: '', gap: '' }; }) }),
+      stBlock('text', 'Vision and mission'), stBlock('goal', 'Goal for ' + y, { kind: 'mrr', due: y + '-12-31', scen: [{ id: 'g1', name: 'Conservative', value: 0 }, { id: 'g2', name: 'Base', value: 0 }, { id: 'g3', name: 'Stretch', value: 0 }], main: 'g2' }),
+      stBlock('text', 'Systems, process and team'), stBlock('targets', 'Targets'), stBlock('kpis', 'KPIs')] };
+    if (k === 'quarter') { var q = Math.floor((+SR.TODAY.slice(5, 7) - 1) / 3), qy = +SR.TODAY.slice(0, 4), nq = q === 3 ? 0 : q + 1, ny = q === 3 ? qy + 1 : qy, qEnd = ny + '-' + ['03-31', '06-30', '09-30', '12-31'][nq];
+      return { title: 'Q' + (nq + 1) + ' ' + ny, blocks: [stBlock('text', 'Focus this quarter'), stBlock('goal', 'Quarter goal', { due: qEnd }), stBlock('targets', 'Targets'), stBlock('kpis', 'KPIs')] }; }
+    if (k === 'month') { var m0 = new Date(SR.TODAY + 'T12:00:00').toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
+      return { title: 'Review ' + m0, blocks: [stBlock('nums', 'This month vs plan', { rows: [r('MRR', 'mrr', '$'), r('Deals closed won', 'won', ''), r('Calls made', 'dials', '')] }), stBlock('text', 'What went well'), stBlock('text', 'What went wrong and why'), stBlock('targets', 'What we try next'), stBlock('text', 'Notes')] }; }
+    return { title: 'Untitled page', blocks: [] };
+  };
+  /* 1110b year plans become pages (same ids each time, so nothing jumps before the first save) */
+  var stMigrate = function (plans) {
+    return Object.keys(plans || {}).sort().map(function (y) { var P = plans[y] || {}, n = 0, id = function () { n++; return 'm' + y + '_' + n; }, B = [], tx = function (t, s) { B.push({ id: id(), type: 'text', title: t, text: s || '' }); };
+      var td = P.today || {}; B.push({ id: id(), type: 'nums', title: 'Today vs expected', year: String(+y - 1), rows: (td.rows || []).slice() });
+      if (td.mission || td.note) tx('What the numbers tell us', [td.mission, td.note].filter(Boolean).join('\n\n'));
+      B.push({ id: id(), type: 'score', title: 'Foundations', items: (P.areas || []).map(function (a) { return { id: a.id, name: a.name, score: a.score || 0, works: a.works || '', gap: a.gap || '' }; }) });
+      tx('Vision and mission', ['Vision: ' + (P.vision || ''), 'Mission: ' + (P.mission || ''), P.goal ? 'Goal: ' + P.goal : ''].filter(function (s) { return s && !/: $/.test(s); }).join('\n'));
+      B.push({ id: id(), type: 'goal', title: 'Goal for ' + y, kind: P.gKind || '', unit: P.gUnit || '$', cur: P.gCur || 0, start: y + '-01-01', due: P.gDue || y + '-12-31', scen: (P.scen || []).slice(), main: P.main || '' });
+      if ((P.lines || []).some(function (l) { return l.text; })) tx('Systems, process and team', (P.lines || []).filter(function (l) { return l.text; }).map(function (l) { return l.label + ': ' + l.text; }).join('\n'));
+      var T = []; (P.areas || []).forEach(function (a) { (a.targets || []).forEach(function (t) { T.push(Object.assign({}, t, { tag: a.name })); }); }); B.push({ id: id(), type: 'targets', title: 'Targets', items: T });
+      B.push({ id: id(), type: 'kpis', title: 'KPIs', items: (P.kpis || []).slice() });
+      (P.notes || []).forEach(function (x) { tx(x.title || 'Notes', x.text); });
+      return { id: 'mp' + y, title: y + ' plan', blocks: B }; });
+  };
   /* one line or a growing text box that saves when you leave it (Esc puts the old text back) */
   var StTxt = function (p) {
     var s = useState(null), v = s[0] == null ? (p.value || '') : s[0], ref = React.useRef(null), esc = React.useRef(false);
@@ -3310,181 +3334,181 @@ window.SR = window.SR || {};
     if (p.line) return html`<input ref=${ref} class=${cls} value=${v} placeholder=${p.ph || ''} aria-label=${p.label || p.ph || 'Text'} onInput=${function (e) { s[1](e.target.value); }} onBlur=${done} onKeyDown=${kd} />`;
     return html`<textarea ref=${ref} rows="1" class=${cls} value=${v} placeholder=${p.ph || ''} aria-label=${p.label || p.ph || 'Text'} onInput=${function (e) { s[1](e.target.value); }} onBlur=${done} onKeyDown=${kd}></textarea>`;
   };
+  var stFocus = function (el) { if (el && !el._f) { el._f = 1; setTimeout(function () { el.focus(); }, 30); } };
   SR.Strategy = function (p) {
     var rs = useState(0), re = function () { rs[1](function (x) { return x + 1; }); };
-    var defY = String(+SR.TODAY.slice(0, 4) + (+SR.TODAY.slice(5, 7) >= 10 ? 1 : 0));
-    var yS = useState(function () { try { return localStorage.getItem('sr_styear') || defY; } catch (e) { return defY; } }), yr = yS[0];
-    var setYr = function (y) { yS[1](y); try { localStorage.setItem('sr_styear', y); } catch (e) {} };
-    var plans = (SR.uiprefs.strategy || {}).plans || {}, saved = !!plans[yr], P = plans[yr] || stDef(yr);
-    var save = function (fn) { var S = SR.uiprefs.strategy || {}, pl = Object.assign({}, S.plans || {}), cur = JSON.parse(JSON.stringify(pl[yr] || stDef(yr))); fn(cur); pl[yr] = cur; SR.uiprefs.strategy = Object.assign({}, S, { plans: pl }); re(); };
+    var S = SR.uiprefs.strategy || {}, pages = S.pages || stMigrate(S.plans);
+    var cS = useState(function () { try { return localStorage.getItem('sr_stpage') || ''; } catch (e) { return ''; } }), setCur = function (id) { cS[1](id); try { localStorage.setItem('sr_stpage', id); } catch (e) {} };
+    var pg = pages.filter(function (x) { return x.id === cS[0]; })[0] || pages[0] || null;
+    var savePages = function (fn) { var S0 = SR.uiprefs.strategy || {}, L = JSON.parse(JSON.stringify(S0.pages || stMigrate(S0.plans))); fn(L); SR.uiprefs.strategy = Object.assign({}, S0, { pages: L }); re(); };
+    var savePg = function (fn) { var id = pg && pg.id; savePages(function (L) { L.forEach(function (x) { if (x.id === id) fn(x); }); }); };
+    var saveB = function (bid, fn) { savePg(function (x) { x.blocks.forEach(function (b) { if (b.id === bid) fn(b); }); }); };
     var shS = useState(null), sh = shS[0], setSh = shS[1], setF = function (o) { setSh(function (x) { return Object.assign({}, x, o); }); };
     var mS = useState(null), meet = mS[0], setMeet = mS[1];
-    var navS = useState('today'), navOn = navS[0], setNavOn = navS[1];
     var liveC = (p.clients || []).filter(function (c) { return !c.ended; });
+    var blocks = pg ? pg.blocks : [];
     /* live numbers */
-    var kinds = []; P.today.rows.concat(P.kpis).forEach(function (r) { if (r.kind) kinds.push(r.kind); }); if (P.gKind) kinds.push(P.gKind);
-    P.areas.forEach(function (a) { a.targets.forEach(function (t) { if (t.kind) kinds.push(t.kind); }); });
+    var kinds = []; blocks.forEach(function (b) { if (b.kind) kinds.push(b.kind); (b.rows || []).concat(b.items || []).forEach(function (r) { if (r.kind) kinds.push(r.kind); }); });
     var kRef = React.useRef([]); kRef.current = kinds;
     var sd = SR.salesData(re, kinds);
     React.useEffect(function () { var iv = setInterval(function () { SR.salesData(re, kRef.current); }, 20000); return function () { clearInterval(iv); }; }, []);
-    var live = function (k, y) { if (!k || !SYNC[k]) return null; return +tval({ kind: k, rm: 'mission' }, { sd: sd, M: { start: y + '-01-01', due: y + '-12-31' }, F: { id: '_strategy' }, clients: liveC, tasks: p.tasks }) || 0; };
+    var live = function (k, from, to) { if (!k || !SYNC[k]) return null; return +tval({ kind: k, rm: 'mission' }, { sd: sd, M: { start: from, due: to }, F: { id: '_strategy' }, clients: liveC, tasks: p.tasks }) || 0; };
     var SRC = [{ v: '', l: 'I type it', g: '' }].concat(Object.keys(SYNC).filter(function (k) { return !SYNC[k].cl && k !== 'tasksdone'; }).map(function (k) { return { v: k, l: SYNC[k].l, g: 'Live from Eclipse' }; }));
     var unitOf = function (r) { return r.kind && SYNC[r.kind] ? (MONEY[r.kind] ? '$' : (SYNC[r.kind].unit || '')) : (r.unit || ''); };
     var lowOf = function (r) { return r.kind && SYNC[r.kind] ? !!SYNC[r.kind].lower : !!r.lower; };
     var fmt = function (n, u) { n = +n || 0; if (u === '$') return n >= 10000 ? '$' + (Math.round(n / 100) / 10) + 'k' : SR.money(n); if (u === '%') return Math.round(n) + '%'; if (u === 'x') return (Math.round(n * 10) / 10) + 'x'; return (Math.round(n * 10) / 10).toLocaleString(); };
-    var valOf = function (r, y) { var v = live(r.kind, y); return v == null ? (+r.cur || 0) : v; };
+    var valOf = function (r, from, to) { var v = live(r.kind, from, to); return v == null ? (+r.cur || 0) : v; };
     var pcOf = function (v, g, low) { return low ? (v <= 0 ? (g > 0 ? 100 : 0) : pct(g, v)) : pct(v, g); };
     var day = function (d) { return new Date(d + 'T12:00:00'); };
-    var yEl = (function () { var a = day(yr + '-01-01'), b = day(yr + '-12-31'), t = day(SR.TODAY); return t <= a ? 0 : t >= b ? 100 : Math.round((t - a) / (b - a) * 100); })();
+    var elOf = function (a, b) { if (!a || !b || b <= a) return null; var t = day(SR.TODAY); return t <= day(a) ? 0 : t >= day(b) ? 100 : Math.round((t - day(a)) / (day(b) - day(a)) * 100); };
     var pace = function (pc, el) { return pc >= 100 ? 'ok' : !el ? 'none' : pc + 10 >= el ? 'ok' : pc + 25 >= el ? 'warn' : 'bad'; };
     var short = function (d) { return d ? day(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : ''; };
+    var longD = function (d) { return d ? day(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : ''; };
+    var Y = SR.TODAY.slice(0, 4);
     var team = (SR.TEAM || []).map(function (n) { return { v: n, l: n }; });
-    var docOpen = function (id) { setSh({ t: 'doc', id: id, url: P.docs[id] || '' }); };
-    var secName = function (id, def) { return P.names[id] || def; };
-    var secs = ST_SECS.filter(function (s) { return !P.hide[s[0]]; }).map(function (s) { return { id: s[0], name: secName(s[0], s[1]), sub: s[2] }; })
-      .concat(P.notes.map(function (n) { return { id: n.id, name: n.title || 'Untitled section', sub: '', note: n }; }));
-    var hidden = ST_SECS.filter(function (s) { return P.hide[s[0]]; });
-    var secMenu = function (e, s) { var b = e.currentTarget.getBoundingClientRect();
-      SR.openMenuAt(b.right - 190, b.bottom + 4, [{ label: P.docs[s.id] ? 'Change the Google Doc link' : 'Link a Google Doc', fn: function () { docOpen(s.id); } }, { sep: true },
-        s.note ? { label: 'Delete section', danger: true, fn: function () { if (window.confirm('Delete the section "' + s.name + '"?')) save(function (c) { c.notes = c.notes.filter(function (n) { return n.id !== s.id; }); }); } }
-          : { label: 'Hide section', fn: function () { save(function (c) { c.hide[s.id] = 1; }); } }]); };
-    var head = function (s, i) {
-      return html`<div class="st-sh"><span class="st-no">${i + 1}</span><div class="st-tt">
-        <${StTxt} line=${true} cls="st-h" value=${s.name} label="Section name" onChange=${function (v) { v = v.trim(); save(function (c) { if (s.note) c.notes.forEach(function (n) { if (n.id === s.id) n.title = v; }); else if (v) c.names[s.id] = v; else delete c.names[s.id]; }); }} />
-        ${s.sub ? html`<div class="st-sub">${s.sub}</div>` : null}</div>
-        ${P.docs[s.id] ? html`<a class="st-doc" href=${P.docs[s.id]} target="_blank" rel="noopener noreferrer">Doc ↗</a>` : null}
-        <button type="button" class="st-more" aria-label=${'Options for ' + s.name} onClick=${function (e) { secMenu(e, s); }}>⋯</button></div>`; };
     var chip = function (st, tx) { return html`<span class=${'st-chip ' + st}>${tx}</span>`; };
-    var dots = function (a) { return html`<span class="st-dots" role="group" aria-label=${'Score for ' + a.name}>${[1, 2, 3, 4, 5].map(function (n) { return html`<button type="button" key=${n} class=${n <= (a.score || 0) ? 'on s' + a.score : ''} aria-label=${n + ' of 5'} onClick=${function () { save(function (c) { c.areas.forEach(function (x) { if (x.id === a.id) x.score = x.score === n ? 0 : n; }); }); }}></button>`; })}</span>`; };
-    /* sections */
-    var secToday = function () {
-      var py = String(+yr - 1);
+    var numF = function (val, u, label, fn) { return html`<${SR.NumField} value=${val || ''} pre=${u === '$' ? '$' : ''} suf=${u === '$' ? '' : u} label=${label} onChange=${fn} />`; };
+    var moveB = function (b, d) { savePg(function (x) { var i = x.blocks.map(function (y) { return y.id; }).indexOf(b.id), j = i + d; if (i < 0 || j < 0 || j >= x.blocks.length) return; var t = x.blocks[i]; x.blocks[i] = x.blocks[j]; x.blocks[j] = t; }); };
+    var delB = function (b) { savePg(function (x) { x.blocks = x.blocks.filter(function (y) { return y.id !== b.id; }); }); if (SR.toast) SR.toast('Block deleted', function () { if (SR.globalUndo) SR.globalUndo(); }); };
+    var bMenu = function (e, b, i) { var r = e.currentTarget.getBoundingClientRect();
+      SR.openMenuAt(r.right - 190, r.bottom + 4, [i > 0 ? { label: 'Move up', fn: function () { moveB(b, -1); } } : null, i < blocks.length - 1 ? { label: 'Move down', fn: function () { moveB(b, 1); } } : null,
+        { label: b.doc ? 'Change the Google Doc link' : 'Link a Google Doc', fn: function () { setSh({ t: 'doc', bid: b.id, url: b.doc || '' }); } }, { sep: true },
+        { label: 'Delete block', danger: true, fn: function () { delB(b); } }].filter(Boolean)); };
+    var addB = function (type) { var nb = stBlock(type); savePg(function (x) { x.blocks.push(nb); }); setTimeout(function () { var el = document.getElementById('st-' + nb.id); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 60); };
+    var pgMenu = function (e) { var r = e.currentTarget.getBoundingClientRect();
+      SR.openMenuAt(r.right - 190, r.bottom + 4, [{ label: 'Duplicate page', fn: function () { var cp = JSON.parse(JSON.stringify(pg)); cp.id = stId('p'); cp.title = pg.title + ' (copy)'; cp.blocks.forEach(function (b) { b.id = stId('b'); }); savePages(function (L) { L.push(cp); }); setCur(cp.id); } }, { sep: true },
+        { label: 'Delete page', danger: true, fn: function () { var id = pg.id; savePages(function (L) { var i = L.map(function (x) { return x.id; }).indexOf(id); if (i > -1) L.splice(i, 1); }); setCur(''); if (SR.toast) SR.toast('Page deleted', function () { if (SR.globalUndo) SR.globalUndo(); }); } }]); };
+    var dots = function (b, it) { return html`<span class="st-dots" role="group" aria-label=${'Score for ' + it.name}>${[1, 2, 3, 4, 5].map(function (n) { return html`<button type="button" key=${n} class=${n <= (it.score || 0) ? 'on s' + it.score : ''} aria-label=${n + ' of 5'} onClick=${function () { saveB(b.id, function (x) { x.items.forEach(function (y) { if (y.id === it.id) y.score = y.score === n ? 0 : n; }); }); }}></button>`; })}</span>`; };
+    var hint = function (n, max, tx) { return n > max ? html`<div class="st-mut st-hint">${tx}</div>` : null; };
+    /* blocks */
+    var bText = function (b) { return html`<${StTxt} cls="big" value=${b.text} ph="Write anything: notes, bullets, decisions, links." onChange=${function (v) { saveB(b.id, function (x) { x.text = v; }); }} />`; };
+    var bNums = function (b) { var yy = b.year || Y, from = yy + '-01-01', to = yy + '-12-31';
       return html`<div class="st-tbl">
-        <div class="st-th"><span>Number</span><span>Expected</span><span>Actual</span><span>Difference</span><span></span></div>
-        ${P.today.rows.map(function (r) { var u = unitOf(r), v = valOf(r, py), e0 = +r.exp || 0, lo = lowOf(r), pc = e0 ? pcOf(v, e0, lo) : null, d = v - e0;
+        <div class="st-th"><span>Number</span><span>Plan</span><span>Real</span><span>Difference</span><span></span></div>
+        ${(b.rows || []).map(function (r) { var u = unitOf(r), v = valOf(r, from, to), e0 = +r.exp || 0, pc = e0 ? pcOf(v, e0, lowOf(r)) : null, d = v - e0;
           return html`<div class="st-tr" key=${r.id}>
-            <button type="button" class="st-lab" onClick=${function () { setSh({ t: 'row', id: r.id, label: r.label, kind: r.kind || '', unit: r.unit || '', cur: r.cur || 0, lower: !!r.lower }); }}>${r.label}${r.kind && !(SYNC[r.kind] || {}).now ? html`<small>${py}</small>` : null}</button>
-            <${SR.NumField} value=${r.exp || ''} pre=${u === '$' ? '$' : ''} suf=${u === '$' ? '' : u} label=${'Expected ' + r.label} onChange=${function (n) { save(function (c) { c.today.rows.forEach(function (x) { if (x.id === r.id) x.exp = n; }); }); }} />
-            ${r.kind ? html`<span class="st-live"><b>${fmt(v, u)}</b><small>live</small></span>` : html`<${SR.NumField} value=${r.cur || ''} pre=${u === '$' ? '$' : ''} suf=${u === '$' ? '' : u} label=${'Actual ' + r.label} onChange=${function (n) { save(function (c) { c.today.rows.forEach(function (x) { if (x.id === r.id) x.cur = n; }); }); }} />`}
-            <span>${pc == null ? html`<span class="st-mut">Set expected</span>` : chip(pc >= 100 ? 'ok' : pc >= 85 ? 'warn' : 'bad', (d >= 0 ? '+' : '−') + fmt(Math.abs(d), u) + ' · ' + pc + '%')}</span>
-            <button type="button" class="st-x" aria-label=${'Remove ' + r.label} onClick=${function () { save(function (c) { c.today.rows = c.today.rows.filter(function (x) { return x.id !== r.id; }); }); }}>✕</button></div>`; })}
-        <button type="button" class="st-add" onClick=${function () { setSh({ t: 'row', id: null, label: '', kind: '', unit: '$', cur: 0, lower: false }); }}>+ Add a number</button></div>
-        <div class="st-g2">
-          <div class="st-f"><label>Vision and mission: how did we do?</label><${StTxt} value=${P.today.mission} ph="Did we live up to what we said we stand for? What changed?" onChange=${function (v) { save(function (c) { c.today.mission = v; }); }} /></div>
-          <div class="st-f"><label>What the numbers tell us</label><${StTxt} value=${P.today.note} ph="3 short points. What grew, what fell, what surprised us." onChange=${function (v) { save(function (c) { c.today.note = v; }); }} /></div></div>`; };
-    var secFound = function () {
-      return html`<div class="st-areas">${P.areas.map(function (a) {
-        return html`<div class="st-area" key=${a.id}><div class="st-ah"><${StTxt} line=${true} cls="st-an" value=${a.name} label="Area name" onChange=${function (v) { v = v.trim(); if (v) save(function (c) { c.areas.forEach(function (x) { if (x.id === a.id) x.name = v; }); }); }} />${dots(a)}
-          <button type="button" class="st-x" aria-label=${'Remove ' + a.name} onClick=${function () { if (a.targets.length && !window.confirm(a.name + ' has ' + a.targets.length + ' target' + (a.targets.length === 1 ? '' : 's') + '. Remove the area and its targets?')) return; save(function (c) { c.areas = c.areas.filter(function (x) { return x.id !== a.id; }); }); }}>✕</button></div>
-          <div class="st-f"><label>What works</label><${StTxt} value=${a.works} ph="Strengths to build on" onChange=${function (v) { save(function (c) { c.areas.forEach(function (x) { if (x.id === a.id) x.works = v; }); }); }} /></div>
-          <div class="st-f"><label>What is missing</label><${StTxt} value=${a.gap} ph="Gaps, risks, what holds us back" onChange=${function (v) { save(function (c) { c.areas.forEach(function (x) { if (x.id === a.id) x.gap = v; }); }); }} /></div></div>`; })}
-        ${P.areas.length < ST_MAX.areas ? html`<button type="button" class="st-area st-anew" onClick=${function () { save(function (c) { c.areas.push({ id: stId('a'), name: 'New area', score: 0, works: '', gap: '', targets: [] }); }); }}>+ Add an area</button>` : html`<div class="st-area st-anew st-lim">5 areas is the limit. Fewer areas keep the year focused.</div>`}</div>`; };
-    var gU = unitOf({ kind: P.gKind, unit: P.gUnit }), gMain = P.scen.filter(function (x) { return x.id === P.main; })[0] || P.scen[1] || P.scen[0];
-    var secVision = function () {
-      return html`<div class="st-g2">
-          <div class="st-f"><label>Vision</label><${StTxt} cls="big" value=${P.vision} ph="Where we want to be in a few years" onChange=${function (v) { save(function (c) { c.vision = v; }); }} /></div>
-          <div class="st-f"><label>Mission</label><${StTxt} cls="big" value=${P.mission} ph="What we do, for whom, and why" onChange=${function (v) { save(function (c) { c.mission = v; }); }} /></div></div>
-        <div class="st-f"><label>Our goal for ${yr}</label><${StTxt} cls="big" value=${P.goal} ph=${'In 1 sentence: what does a great ' + yr + ' look like?'} onChange=${function (v) { save(function (c) { c.goal = v; }); }} /></div>
-        <div class="st-f"><label>The number for ${yr} · pick 1 as the main goal</label>
-          <div class="st-scen">${P.scen.map(function (x) { var on = x.id === P.main;
-            return html`<div key=${x.id} class=${'st-sc' + (on ? ' on' : '')}><div class="st-sch"><${StTxt} line=${true} cls="st-scn" value=${x.name} label="Scenario name" onChange=${function (v) { v = v.trim(); if (v) save(function (c) { c.scen.forEach(function (y) { if (y.id === x.id) y.name = v; }); }); }} />
-              <button type="button" class="st-mk" aria-pressed=${on} onClick=${function () { save(function (c) { c.main = x.id; }); }}>${on ? 'Main goal' : 'Make main'}</button></div>
-              <${SR.NumField} value=${x.value || ''} pre=${gU === '$' ? '$' : ''} suf=${gU === '$' ? '' : gU} label=${x.name + ' goal'} onChange=${function (n) { save(function (c) { c.scen.forEach(function (y) { if (y.id === x.id) y.value = n; }); }); }} /></div>`; })}</div>
-          <div class="st-g3"><div class="st-f"><label>Measured by</label><${SR.Select} value=${P.gKind || ''} options=${SRC} w=${260} label="Measured by" onChange=${function (v) { save(function (c) { c.gKind = v; }); }} /></div>
-            ${P.gKind ? null : html`<div class="st-f"><label>Counted in</label><${SR.Select} value=${P.gUnit || ''} options=${ST_UNITS} label="Unit" onChange=${function (v) { save(function (c) { c.gUnit = v; }); }} /></div>`}
-            ${P.gKind ? null : html`<div class="st-f"><label>Where we are now</label><${SR.NumField} value=${P.gCur || ''} pre=${gU === '$' ? '$' : ''} suf=${gU === '$' ? '' : gU} label="Now" onChange=${function (n) { save(function (c) { c.gCur = n; }); }} /></div>`}
-            <div class="st-f"><label>By</label><${SR.DateField} value=${P.gDue || ''} ph="Pick a date" label="Goal date" onChange=${function (d) { save(function (c) { c.gDue = d; }); }} /></div></div></div>
-        <div class="st-f"><label>What has to be true</label><div class="st-lines">${P.lines.map(function (l) {
-          return html`<div class="st-line" key=${l.id}><${StTxt} line=${true} cls="st-ll" value=${l.label} label="Line name" onChange=${function (v) { v = v.trim(); if (v) save(function (c) { c.lines.forEach(function (x) { if (x.id === l.id) x.label = v; }); }); }} />
-            <${StTxt} value=${l.text} ph=${'What ' + l.label.toLowerCase() + ' do we need in place by the end of ' + yr + '?'} onChange=${function (v) { save(function (c) { c.lines.forEach(function (x) { if (x.id === l.id) x.text = v; }); }); }} />
-            <button type="button" class="st-x" aria-label=${'Remove ' + l.label} onClick=${function () { save(function (c) { c.lines = c.lines.filter(function (x) { return x.id !== l.id; }); }); }}>✕</button></div>`; })}
-          <button type="button" class="st-add" onClick=${function () { save(function (c) { c.lines.push({ id: stId('l'), label: 'New line', text: '' }); }); }}>+ Add a line</button></div></div>`; };
-    var tInfo = function (t) { var ms = t.type === 'ms', u = unitOf(t), v = ms ? (t.done ? 1 : 0) : valOf(t, yr), g = +t.goal || 0, pc = ms ? (t.done ? 100 : 0) : pcOf(v, g, lowOf(t));
-      var draft = !t.owner || !t.due || (!ms && !g); return { ms: ms, u: u, v: v, g: g, pc: pc, draft: draft, st: draft ? 'none' : pace(pc, yEl) }; };
-    var secPlan = function () {
-      var gv = P.gKind ? live(P.gKind, yr) : (+P.gCur || 0), gg = +(gMain && gMain.value) || 0, gpc = pcOf(gv, gg, lowOf({ kind: P.gKind }));
-      return html`<div class="st-goal"><div class="st-gl"><span class="st-mut">Main goal${gMain ? ' · ' + gMain.name : ''}</span><b>${gg ? fmt(gg, gU) : 'Set the number in Vision and goal'}${P.gDue && gg ? ' by ' + day(P.gDue).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : ''}</b></div>
-          ${gg ? html`<div class="st-gr"><span class="st-mut">Now ${fmt(gv, gU)}</span><div class="st-bar big"><i class=${pace(gpc, yEl)} style=${'width:' + gpc + '%'}></i><em style=${'left:' + yEl + '%'} title="Time passed this year"></em></div><b class=${'st-pc ' + pace(gpc, yEl)}>${gpc}%</b></div>` : null}</div>
-        ${P.areas.map(function (a) {
-          return html`<div class="st-ag" key=${a.id}><div class="st-agh"><b>${a.name}</b><span class="st-mut">${a.targets.length} of ${ST_MAX.targets}</span><span style="flex:1"></span>
-              ${a.targets.length < ST_MAX.targets ? html`<button type="button" class="st-add sm" onClick=${function () { setSh({ t: 'tg', area: a.id, id: null, name: '', type: 'num', kind: '', cur: 0, goal: 0, unit: '', lower: false, owner: p.me || '', due: yr + '-12-31', success: '' }); }}>+ Add target</button>` : html`<span class="st-mut">Limit reached</span>`}</div>
-            ${a.targets.length ? a.targets.map(function (t) { var I = tInfo(t);
-              return html`<div key=${t.id} class="st-t" role="button" tabindex="0" onClick=${function () { setSh(Object.assign({ t: 'tg', area: a.id }, t)); }} onKeyDown=${function (e) { if (e.key === 'Enter') setSh(Object.assign({ t: 'tg', area: a.id }, t)); }}>
-                ${I.ms ? html`<button type="button" class=${'st-tick' + (t.done ? ' on' : '')} aria-label=${t.done ? 'Mark as not reached' : 'Mark as reached'} onClick=${function (e) { e.stopPropagation(); save(function (c) { c.areas.forEach(function (x) { x.targets.forEach(function (y) { if (y.id === t.id) y.done = !y.done; }); }); }); }}>${t.done ? '✓' : ''}</button>` : html`<span class="st-ring"></span>`}
-                <div class="st-tm"><b>${t.name}</b>${t.success ? html`<span>${t.success}</span>` : null}</div>
-                ${I.draft ? chip('none', 'Draft') : null}
-                ${t.owner ? SR.Avatar(t.owner, 20) : html`<span class="st-mut">No owner</span>`}
-                <span class="st-due">${short(t.due)}</span>
-                ${I.ms ? html`<span class="st-tv">${t.done ? 'Reached' : 'Not yet'}</span>` : html`<span class="st-tv">${fmt(I.v, I.u)} <small>of ${fmt(I.g, I.u)}</small></span>`}
-                <div class="st-bar"><i class=${I.st} style=${'width:' + I.pc + '%'}></i></div><b class=${'st-pc ' + I.st}>${I.pc}%</b></div>`; }) : html`<div class="st-empty">No targets yet. What does ${a.name} need to deliver for the goal?</div>`}</div>`; })}`; };
-    var secKpis = function () {
-      return html`<div class="st-kpis">${P.kpis.map(function (k) { var u = unitOf(k), v = valOf(k, yr), g = +k.goal || 0, pc = pcOf(v, g, lowOf(k)), st = g ? (pc >= 100 ? 'ok' : pc >= 85 ? 'warn' : 'bad') : 'none';
-          return html`<button type="button" key=${k.id} class="st-k" onClick=${function () { setSh(Object.assign({ t: 'kpi' }, k)); }}><span class="st-kn">${k.name}${k.kind ? html`<small>live</small>` : null}</span>
+            <button type="button" class="st-lab" onClick=${function () { setSh({ t: 'row', bid: b.id, id: r.id, label: r.label, kind: r.kind || '', unit: r.unit || '', cur: r.cur || 0, lower: !!r.lower }); }}>${r.label}</button>
+            ${numF(r.exp, u, 'Plan for ' + r.label, function (n) { saveB(b.id, function (x) { x.rows.forEach(function (y) { if (y.id === r.id) y.exp = n; }); }); })}
+            ${r.kind ? html`<span class="st-live"><b>${fmt(v, u)}</b><small>live</small></span>` : numF(r.cur, u, 'Real ' + r.label, function (n) { saveB(b.id, function (x) { x.rows.forEach(function (y) { if (y.id === r.id) y.cur = n; }); }); })}
+            <span>${pc == null ? html`<span class="st-mut">Add a plan</span>` : chip(pc >= 100 ? 'ok' : pc >= 85 ? 'warn' : 'bad', (d >= 0 ? '+' : '−') + fmt(Math.abs(d), u) + ' · ' + pc + '%')}</span>
+            <button type="button" class="st-x" aria-label=${'Remove ' + r.label} onClick=${function () { saveB(b.id, function (x) { x.rows = x.rows.filter(function (y) { return y.id !== r.id; }); }); }}>✕</button></div>`; })}
+        <div class="st-foot"><button type="button" class="st-add" onClick=${function () { setSh({ t: 'row', bid: b.id, id: null, label: '', kind: '', unit: '$', cur: 0, lower: false }); }}>+ Add a number</button>
+          ${(b.rows || []).some(function (r) { return r.kind && !(SYNC[r.kind] || {}).now; }) ? html`<span class="st-yr2"><span class="st-mut">Live numbers count</span><button type="button" class="st-yb" aria-label="Year before" onClick=${function () { saveB(b.id, function (x) { x.year = String(+yy - 1); }); }}>‹</button><b>${yy}</b><button type="button" class="st-yb" aria-label="Year after" onClick=${function () { saveB(b.id, function (x) { x.year = String(+yy + 1); }); }}>›</button></span>` : null}</div></div>`; };
+    var bGoal = function (b) { var u = unitOf(b), main = (b.scen || []).filter(function (x) { return x.id === b.main; })[0] || (b.scen || [])[0], g = +(main && main.value) || 0;
+      var from = b.start || (b.due ? b.due.slice(0, 4) + '-01-01' : Y + '-01-01'), to = b.due || Y + '-12-31', v = b.kind ? live(b.kind, from, to) : (+b.cur || 0), pc = pcOf(v, g, lowOf(b)), el = elOf(from, to), st = pace(pc, el), many = (b.scen || []).length > 1;
+      return html`<div class="st-goal"><div class="st-gl"><span class="st-mut">${many && main ? main.name : 'Goal'}</span><b>${g ? fmt(g, u) : 'Set the number below'}${b.due && g ? ' by ' + longD(b.due) : ''}</b></div>
+          ${g ? html`<div class="st-gr"><span class="st-mut">Now ${fmt(v, u)}</span><div class="st-bar big"><i class=${st} style=${'width:' + pc + '%'}></i>${el != null ? html`<em style=${'left:' + el + '%'} title="Time passed"></em>` : null}</div><b class=${'st-pc ' + st}>${pc}%</b></div>` : null}</div>
+        <div class="st-scen">${(b.scen || []).map(function (x) { var on = x.id === (main && main.id);
+          return html`<div key=${x.id} class=${'st-sc' + (on && many ? ' on' : '')}><div class="st-sch"><${StTxt} line=${true} cls="st-scn" value=${x.name} label="Name" onChange=${function (val) { val = val.trim(); if (val) saveB(b.id, function (y) { y.scen.forEach(function (z) { if (z.id === x.id) z.name = val; }); }); }} />
+            ${many ? html`<button type="button" class="st-mk" aria-pressed=${on} onClick=${function () { saveB(b.id, function (y) { y.main = x.id; }); }}>${on ? 'Main' : 'Make main'}</button>
+              <button type="button" class="st-x" aria-label=${'Remove ' + x.name} onClick=${function () { saveB(b.id, function (y) { y.scen = y.scen.filter(function (z) { return z.id !== x.id; }); if (y.main === x.id) y.main = (y.scen[0] || {}).id || ''; }); }}>✕</button>` : null}</div>
+            ${numF(x.value, u, x.name, function (n) { saveB(b.id, function (y) { y.scen.forEach(function (z) { if (z.id === x.id) z.value = n; }); }); })}</div>`; })}
+          <button type="button" class="st-sc st-scadd" onClick=${function () { saveB(b.id, function (y) { y.scen.push({ id: stId('g'), name: y.scen.length === 1 ? 'Stretch' : 'Scenario', value: 0 }); }); }}>+ Add a scenario</button></div>
+        <div class="st-g3"><div class="st-f"><label>Measured by</label><${SR.Select} value=${b.kind || ''} options=${SRC} w=${260} label="Measured by" onChange=${function (val) { saveB(b.id, function (y) { y.kind = val; }); }} /></div>
+          ${b.kind ? null : html`<div class="st-f"><label>Counted in</label><${SR.Select} value=${b.unit || ''} options=${ST_UNITS} label="Unit" onChange=${function (val) { saveB(b.id, function (y) { y.unit = val; }); }} /></div>`}
+          ${b.kind ? null : html`<div class="st-f"><label>Where we are now</label>${numF(b.cur, u, 'Now', function (n) { saveB(b.id, function (y) { y.cur = n; }); })}</div>`}
+          <div class="st-f"><label>From</label><${SR.DateField} value=${b.start || ''} ph="Start" label="Start date" onChange=${function (d) { saveB(b.id, function (y) { y.start = d; }); }} /></div>
+          <div class="st-f"><label>By</label><${SR.DateField} value=${b.due || ''} ph="Pick a date" label="Goal date" onChange=${function (d) { saveB(b.id, function (y) { y.due = d; }); }} /></div></div>`; };
+    var tInfo = function (t) { var ms = t.type === 'ms', u = unitOf(t), to = t.due || Y + '-12-31', from = t.start || to.slice(0, 4) + '-01-01', v = ms ? 0 : valOf(t, from, to), g = +t.goal || 0, pc = ms ? (t.done ? 100 : 0) : pcOf(v, g, lowOf(t));
+      var draft = !t.owner || !t.due || (!ms && !g); return { ms: ms, u: u, v: v, g: g, pc: pc, draft: draft, st: draft ? 'none' : pace(pc, elOf(from, to)) }; };
+    var bTargets = function (b) { var items = b.items || [];
+      return html`<div class="st-tl">${items.length ? items.map(function (t) { var I = tInfo(t), open = function () { setSh(Object.assign({ t: 'tg', bid: b.id }, t)); };
+          return html`<div key=${t.id} class="st-t" role="button" tabindex="0" onClick=${open} onKeyDown=${function (e) { if (e.key === 'Enter') open(); }}>
+            ${I.ms ? html`<button type="button" class=${'st-tick' + (t.done ? ' on' : '')} aria-label=${t.done ? 'Mark as not done' : 'Mark as done'} onClick=${function (e) { e.stopPropagation(); saveB(b.id, function (x) { x.items.forEach(function (y) { if (y.id === t.id) y.done = !y.done; }); }); }}>${t.done ? '✓' : ''}</button>` : html`<span class="st-ring"></span>`}
+            <div class="st-tm"><b>${t.name}</b>${t.success ? html`<span>${t.success}</span>` : null}</div>
+            ${t.tag ? html`<span class="st-ttag">${t.tag}</span>` : html`<span></span>`}
+            ${I.draft ? chip('none', 'Draft') : html`<span></span>`}
+            ${t.owner ? SR.Avatar(t.owner, 20) : html`<span></span>`}
+            <span class="st-due">${short(t.due)}</span>
+            ${I.ms ? html`<span class="st-tv">${t.done ? 'Done' : 'Not yet'}</span>` : html`<span class="st-tv">${fmt(I.v, I.u)} <small>of ${fmt(I.g, I.u)}</small></span>`}
+            <div class="st-bar"><i class=${I.st} style=${'width:' + I.pc + '%'}></i></div><b class=${'st-pc ' + I.st}>${I.pc}%</b></div>`; }) : html`<div class="st-empty">No targets yet.</div>`}
+        <div class="st-foot"><button type="button" class="st-add" onClick=${function () { setSh({ t: 'tg', bid: b.id, id: null, name: '', type: 'num', kind: '', cur: 0, goal: 0, unit: '', lower: false, owner: p.me || '', due: '', success: '', tag: '' }); }}>+ Add a target</button></div>
+        ${hint(items.length, 8, 'Long list. Fewer targets are easier to follow; you can split them into 2 blocks.')}</div>`; };
+    var bKpis = function (b) { var items = b.items || [], from = Y + '-01-01', to = Y + '-12-31';
+      return html`<div class="st-kpis">${items.map(function (k) { var u = unitOf(k), v = valOf(k, k.start || from, k.due || to), g = +k.goal || 0, pc = pcOf(v, g, lowOf(k)), st = g ? (pc >= 100 ? 'ok' : pc >= 85 ? 'warn' : 'bad') : 'none';
+          return html`<button type="button" key=${k.id} class="st-k" onClick=${function () { setSh(Object.assign({ t: 'kpi', bid: b.id }, k)); }}><span class="st-kn">${k.name}${k.kind ? html`<small>live</small>` : null}</span>
             <b class=${'st-kv ' + st}>${fmt(v, u)}</b><span class="st-mut">${g ? (lowOf(k) ? 'goal at most ' : 'goal ') + fmt(g, u) : 'No goal yet'}</span></button>`; })}
-        ${P.kpis.length < ST_MAX.kpis ? html`<button type="button" class="st-k st-knew" onClick=${function () { setSh({ t: 'kpi', id: null, name: '', kind: '', cur: 0, goal: 0, unit: '%', lower: false }); }}>+ Add KPI</button>` : null}</div>
-        ${P.kpis.length >= ST_MAX.kpis ? html`<div class="st-mut" style="margin-top:8px">10 KPIs is the limit. If everything is a KPI, nothing stands out.</div>` : null}`; };
-    var secNote = function (n) { return html`<${StTxt} cls="big" value=${n.text} ph="Write anything: decisions, ideas, risks, notes from the meeting." onChange=${function (v) { save(function (c) { c.notes.forEach(function (x) { if (x.id === n.id) x.text = v; }); }); }} />`; };
-    var body = function (s) { return s.note ? secNote(s.note) : s.id === 'today' ? secToday() : s.id === 'found' ? secFound() : s.id === 'vision' ? secVision() : s.id === 'plan' ? secPlan() : secKpis(); };
-    var goTo = function (id) { setNavOn(id); var el = document.getElementById('st-' + id); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+        <button type="button" class="st-k st-knew" onClick=${function () { setSh({ t: 'kpi', bid: b.id, id: null, name: '', kind: '', cur: 0, goal: 0, unit: '%', lower: false }); }}>+ Add a KPI</button></div>
+        ${hint(items.length, 10, 'More than 10 KPIs. If everything is a KPI, nothing stands out.')}`; };
+    var bScore = function (b) { var items = b.items || [];
+      return html`<div class="st-areas">${items.map(function (a) {
+          return html`<div class="st-area" key=${a.id}><div class="st-ah"><${StTxt} line=${true} cls="st-an" value=${a.name} label="Name" onChange=${function (v) { v = v.trim(); if (v) saveB(b.id, function (x) { x.items.forEach(function (y) { if (y.id === a.id) y.name = v; }); }); }} />${dots(b, a)}
+            <button type="button" class="st-x" aria-label=${'Remove ' + a.name} onClick=${function () { saveB(b.id, function (x) { x.items = x.items.filter(function (y) { return y.id !== a.id; }); }); }}>✕</button></div>
+            <${StTxt} value=${a.works} ph="What works" onChange=${function (v) { saveB(b.id, function (x) { x.items.forEach(function (y) { if (y.id === a.id) y.works = v; }); }); }} />
+            <${StTxt} value=${a.gap} ph="What is missing" onChange=${function (v) { saveB(b.id, function (x) { x.items.forEach(function (y) { if (y.id === a.id) y.gap = v; }); }); }} /></div>`; })}
+        <button type="button" class="st-area st-anew" onClick=${function () { saveB(b.id, function (x) { x.items.push({ id: stId('i'), name: 'New', score: 0, works: '', gap: '' }); }); }}>+ Add</button></div>`; };
+    var body = function (b) { return b.type === 'text' ? bText(b) : b.type === 'nums' ? bNums(b) : b.type === 'goal' ? bGoal(b) : b.type === 'targets' ? bTargets(b) : b.type === 'kpis' ? bKpis(b) : bScore(b); };
+    var block = function (b, i) {
+      return html`<section key=${b.id} id=${'st-' + b.id} class="st-sec"><div class="st-sh"><div class="st-tt"><${StTxt} line=${true} cls="st-h" value=${b.title} ph=${ST_BN[b.type]} label="Block name" onChange=${function (v) { saveB(b.id, function (x) { x.title = v.trim(); }); }} /></div>
+        <span class="st-tag">${ST_BN[b.type]}</span>
+        ${b.doc ? html`<a class="st-doc" href=${b.doc} target="_blank" rel="noopener noreferrer">Doc ↗</a>` : null}
+        <button type="button" class="st-more" aria-label=${'Options for ' + (b.title || ST_BN[b.type])} onClick=${function (e) { bMenu(e, b, i); }}>⋯</button></div>${body(b)}</section>`; };
     /* meeting mode keys */
     React.useEffect(function () { if (meet == null) return;
       var kd = function (e) { var tg = e.target, typing = tg && (tg.tagName === 'INPUT' || tg.tagName === 'TEXTAREA' || tg.isContentEditable); if (document.querySelector('.ob-ov,.sp-pop')) return;
-        if (e.key === 'Escape') setMeet(null); else if (!typing && e.key === 'ArrowRight') setMeet(function (m) { return Math.min(secs.length - 1, m + 1); }); else if (!typing && e.key === 'ArrowLeft') setMeet(function (m) { return Math.max(0, m - 1); }); };
-      document.addEventListener('keydown', kd); return function () { document.removeEventListener('keydown', kd); }; }, [meet, secs.length]);
+        if (e.key === 'Escape') setMeet(null); else if (!typing && e.key === 'ArrowRight') setMeet(function (m) { return Math.min(blocks.length - 1, m + 1); }); else if (!typing && e.key === 'ArrowLeft') setMeet(function (m) { return Math.max(0, m - 1); }); };
+      document.addEventListener('keydown', kd); return function () { document.removeEventListener('keydown', kd); }; }, [meet, blocks.length]);
     /* pop-ups */
     var sheet = null;
     if (sh && sh.t === 'doc') {
       var okU = !sh.url || /^https?:\/\//i.test(String(sh.url).trim());
-      sheet = html`<${SR.Sheet} pill="Google Doc" title="Link a doc to this section" sub="Keep the long thinking in Google Docs. The section shows a Doc button that opens it." cta="Save link" disabled=${!okU} onClose=${function () { setSh(null); }}
-        onSubmit=${function () { var u = String(sh.url || '').trim(); save(function (c) { if (u) c.docs[sh.id] = u; else delete c.docs[sh.id]; }); setSh(null); }}>
-        <div class="ob-box"><div class="ob-f"><label>Link</label><input type="url" ref=${function (el) { if (el && !el._f) { el._f = 1; setTimeout(function () { el.focus(); }, 30); } }} value=${sh.url} placeholder="https://docs.google.com/..." onChange=${function (e) { setF({ url: e.target.value }); }} /></div>
+      sheet = html`<${SR.Sheet} pill="Google Doc" title="Link a doc to this block" sub="Keep the long thinking in Google Docs. The block shows a Doc button that opens it." cta="Save link" disabled=${!okU} onClose=${function () { setSh(null); }}
+        onSubmit=${function () { var u = String(sh.url || '').trim(); saveB(sh.bid, function (x) { if (u) x.doc = u; else delete x.doc; }); setSh(null); }}>
+        <div class="ob-box"><div class="ob-f"><label>Link</label><input type="url" ref=${stFocus} value=${sh.url} placeholder="https://docs.google.com/..." onChange=${function (e) { setF({ url: e.target.value }); }} /></div>
         ${okU ? null : html`<div class="sp-hint st-err">The link has to start with https://</div>`}</div><//>`;
+    } else if (sh && sh.t === 'page') {
+      var okP = !!String(sh.title || '').trim();
+      sheet = html`<${SR.Sheet} pill="Strategy" title="New page" sub="Start blank or from a template. Templates only pre-fill blocks you can change or delete." cta="Create page" disabled=${!okP} onClose=${function () { setSh(null); }}
+        onSubmit=${function () { var T = stTpl(sh.tpl), np = { id: stId('p'), title: String(sh.title).trim(), blocks: T.blocks }; savePages(function (L) { L.push(np); }); setCur(np.id); setSh(null); }}>
+        <div class="ob-box"><div class="h">Start from</div><div class="sp-tiles">${ST_TPL.map(function (t) { return html`<button type="button" key=${t[0]} class=${'sp-tile' + (sh.tpl === t[0] ? ' on' : '')} onClick=${function () { setF({ tpl: t[0], title: sh.edited ? sh.title : stTpl(t[0]).title.replace('Untitled page', '') }); }}><b>${t[1]}</b><small>${t[2]}</small></button>`; })}</div></div>
+        <div class="ob-box"><div class="ob-f"><label>Page name</label><input type="text" ref=${stFocus} value=${sh.title} placeholder="2027 plan, Q1 sales push, Hiring ..." onChange=${function (e) { setF({ title: e.target.value, edited: true }); }} /></div></div><//>`;
     } else if (sh && (sh.t === 'row' || sh.t === 'kpi' || sh.t === 'tg')) {
       var isT = sh.t === 'tg', isR = sh.t === 'row', ms = isT && sh.type === 'ms', su = unitOf(sh), nm = String(isR ? sh.label : sh.name || '').trim();
-      var ok = !!nm && (!isT || ms || +sh.goal > 0 || !!sh.kind);
-      var fields = ['label', 'name', 'type', 'kind', 'cur', 'goal', 'unit', 'lower', 'owner', 'due', 'success'];
-      var pick = function () { var o = {}; fields.forEach(function (f) { if (sh[f] !== undefined) o[f] = sh[f]; }); if (isR) o.label = nm; else o.name = nm; if (o.kind) { delete o.unit; delete o.lower; delete o.cur; } return o; };
-      var del = function () { save(function (c) { if (isR) c.today.rows = c.today.rows.filter(function (x) { return x.id !== sh.id; }); else if (isT) c.areas.forEach(function (a) { a.targets = a.targets.filter(function (x) { return x.id !== sh.id; }); }); else c.kpis = c.kpis.filter(function (x) { return x.id !== sh.id; }); }); setSh(null); };
-      var aName = isT ? ((P.areas.filter(function (a) { return a.id === sh.area; })[0] || {}).name || '') : '';
-      sheet = html`<${SR.Sheet} pill=${isT ? 'Target · ' + aName : isR ? 'Today vs expected' : 'KPI'} title=${sh.id ? (isT ? 'Edit target' : isR ? 'Edit number' : 'Edit KPI') : (isT ? 'Add a target' : isR ? 'Add a number' : 'Add a KPI')}
-        sub=${isT ? 'Give it an owner, a date and 1 number, or it stays a draft.' : isR ? 'Compare what we planned with where we are.' : 'A number that shows the year is going well, beyond revenue.'}
+      var ok = !!nm;
+      var fields = ['label', 'name', 'type', 'kind', 'cur', 'goal', 'unit', 'lower', 'owner', 'due', 'success', 'tag'];
+      var pick = function () { var o = {}; fields.forEach(function (f) { if (sh[f] !== undefined) o[f] = sh[f]; }); if (isR) o.label = nm; else o.name = nm; return o; };
+      var listOf = function (x) { return isR ? 'rows' : 'items'; };
+      var del = function () { saveB(sh.bid, function (x) { x[listOf()] = x[listOf()].filter(function (y) { return y.id !== sh.id; }); }); setSh(null); };
+      sheet = html`<${SR.Sheet} pill=${isT ? 'Target' : isR ? 'Number' : 'KPI'} title=${sh.id ? (isT ? 'Edit target' : isR ? 'Edit number' : 'Edit KPI') : (isT ? 'Add a target' : isR ? 'Add a number' : 'Add a KPI')}
+        sub=${isT ? 'Owner, date and a number make it clear who delivers what by when.' : isR ? 'Compare what you planned with what happened.' : 'A number to watch.'}
         cta=${sh.id ? 'Save' : 'Add'} disabled=${!ok} onClose=${function () { setSh(null); }}
         onSubmit=${function () { var o = pick(), id = sh.id || stId(isT ? 't' : isR ? 'r' : 'k');
-          save(function (c) { var put = function (list) { var hit = false; list = list.map(function (x) { if (x.id !== id) return x; hit = true; return Object.assign({}, x, o); }); if (!hit) list.push(Object.assign({ id: id }, o)); return list; };
-            if (isR) c.today.rows = put(c.today.rows); else if (isT) c.areas.forEach(function (a) { if (a.id === sh.area) a.targets = put(a.targets); }); else c.kpis = put(c.kpis); });
+          saveB(sh.bid, function (x) { var L = x[listOf()] = x[listOf()] || [], hit = false; x[listOf()] = L.map(function (y) { if (y.id !== id) return y; hit = true; return Object.assign({}, y, o); }); if (!hit) x[listOf()].push(Object.assign({ id: id }, o)); });
           setSh(null); }}>
         <div class="ob-box"><div class="ob-g2">
-          <div class="ob-f span2"><label>Name</label><input type="text" ref=${function (el) { if (el && !el._f) { el._f = 1; setTimeout(function () { el.focus(); }, 30); } }} value=${isR ? sh.label : sh.name} placeholder=${isT ? 'Win 12 new clients' : isR ? 'Revenue' : 'Client retention'} onChange=${function (e) { setF(isR ? { label: e.target.value } : { name: e.target.value }); }} /></div>
+          <div class="ob-f span2"><label>Name</label><input type="text" ref=${stFocus} value=${isR ? sh.label : sh.name} placeholder=${isT ? 'Win 12 new clients' : isR ? 'Revenue' : 'Client retention'} onChange=${function (e) { setF(isR ? { label: e.target.value } : { name: e.target.value }); }} /></div>
           ${isT ? html`<div class="ob-f span2"><label>Type</label><div class="ob-seg"><button type="button" class=${ms ? '' : 'on'} onClick=${function () { setF({ type: 'num' }); }}>A number</button><button type="button" class=${ms ? 'on' : ''} onClick=${function () { setF({ type: 'ms', kind: '' }); }}>Done or not done</button></div></div>` : null}
           ${ms ? null : html`<div class="ob-f span2"><label>Measured by</label><${SR.Select} value=${sh.kind || ''} options=${SRC} w=${300} label="Measured by" onChange=${function (v) { setF({ kind: v }); }} /></div>`}
           ${ms || sh.kind ? null : html`<div class="ob-f"><label>Counted in</label><${SR.Select} value=${sh.unit || ''} options=${ST_UNITS} label="Unit" onChange=${function (v) { setF({ unit: v }); }} /></div>`}
           ${ms || sh.kind ? null : html`<div class="ob-f"><label>Better when</label><div class="ob-seg"><button type="button" class=${sh.lower ? '' : 'on'} onClick=${function () { setF({ lower: false }); }}>Higher</button><button type="button" class=${sh.lower ? 'on' : ''} onClick=${function () { setF({ lower: true }); }}>Lower</button></div></div>`}
-          ${ms || sh.kind ? null : html`<div class="ob-f"><label>${isR ? 'Actual' : 'Now'}</label><${SR.NumField} value=${sh.cur || ''} pre=${su === '$' ? '$' : ''} suf=${su === '$' ? '' : su} label="Now" onChange=${function (n) { setF({ cur: n }); }} /></div>`}
-          ${ms || isR ? null : html`<div class="ob-f"><label>Goal</label><${SR.NumField} value=${sh.goal || ''} pre=${su === '$' ? '$' : ''} suf=${su === '$' ? '' : su} label="Goal" onChange=${function (n) { setF({ goal: n }); }} /></div>`}
+          ${ms || sh.kind ? null : html`<div class="ob-f"><label>${isR ? 'Real' : 'Now'}</label>${numF(sh.cur, su, 'Now', function (n) { setF({ cur: n }); })}</div>`}
+          ${ms || isR ? null : html`<div class="ob-f"><label>Goal</label>${numF(sh.goal, su, 'Goal', function (n) { setF({ goal: n }); })}</div>`}
           ${isT ? html`<div class="ob-f"><label>Owner</label><${SR.Select} value=${sh.owner || ''} options=${[{ v: '', l: 'No owner' }].concat(team)} label="Owner" onChange=${function (v) { setF({ owner: v }); }} /></div>
             <div class="ob-f"><label>By</label><${SR.DateField} value=${sh.due || ''} ph="Pick a date" label="Due date" onChange=${function (d) { setF({ due: d }); }} /></div>
+            <div class="ob-f"><label>Label (optional)</label><input type="text" value=${sh.tag || ''} placeholder="Sales, Hiring ..." onChange=${function (e) { setF({ tag: e.target.value }); }} /></div>
             <div class="ob-f span2"><label>What success looks like</label><textarea class="st-sta" rows="2" value=${sh.success || ''} placeholder="1 new client a month, mostly from cold calls, $2.5k average" onInput=${function (e) { setF({ success: e.target.value }); }}></textarea></div>` : null}
-        </div>${sh.kind ? html`<div class="sp-hint">${(SYNC[sh.kind] || {}).now ? 'Shows the number right now and updates by itself.' : 'Counts the whole of ' + (isR ? String(+yr - 1) : yr) + ' and updates by itself.'}</div>` : null}
+        </div>${sh.kind ? html`<div class="sp-hint">${(SYNC[sh.kind] || {}).now ? 'Shows the number right now and updates by itself.' : isT ? 'Counts from 1 January of the due year to the due date, and updates by itself.' : isR ? 'Counts the year picked under the block, and updates by itself.' : 'Counts this year and updates by itself.'}</div>` : null}
         ${sh.id ? html`<button type="button" class="st-del" onClick=${del}>Delete</button>` : null}</div><//>`;
     }
     var meetEl = null;
-    if (meet != null && secs[meet]) { var ms0 = secs[meet];
-      meetEl = ReactDOM.createPortal(html`<div class="st-meet" role="dialog" aria-label="Meeting mode"><div class="st-mh"><span class="st-mut">${yr} strategy · ${meet + 1} of ${secs.length}</span>
-          <div class="st-mdots">${secs.map(function (s, i) { return html`<button type="button" key=${s.id} class=${i === meet ? 'on' : ''} aria-label=${s.name} onClick=${function () { setMeet(i); }}></button>`; })}</div>
+    if (meet != null && blocks[meet]) { var mb = blocks[meet];
+      meetEl = ReactDOM.createPortal(html`<div class="st-meet" role="dialog" aria-label="Meeting mode"><div class="st-mh"><span class="st-mut">${pg.title} · ${meet + 1} of ${blocks.length}</span>
+          <div class="st-mdots">${blocks.map(function (b, i) { return html`<button type="button" key=${b.id} class=${i === meet ? 'on' : ''} aria-label=${b.title || ST_BN[b.type]} onClick=${function () { setMeet(i); }}></button>`; })}</div>
           <button type="button" class="st-mx" onClick=${function () { setMeet(null); }}>Close · Esc</button></div>
-        <div class="st-mb" key=${ms0.id}><div class="st-mt">${ms0.name}</div>${ms0.sub ? html`<div class="st-sub">${ms0.sub}</div>` : null}<div class="st-mc">${body(ms0)}</div></div>
-        <div class="st-mf"><button type="button" class="st-mn" disabled=${meet === 0} onClick=${function () { setMeet(meet - 1); }}>‹ ${meet > 0 ? secs[meet - 1].name : ''}</button>
-          <button type="button" class="st-mn" disabled=${meet === secs.length - 1} onClick=${function () { setMeet(meet + 1); }}>${meet < secs.length - 1 ? secs[meet + 1].name : ''} ›</button></div></div>`, document.querySelector('.nsb') || document.body); }
-    var years = Object.keys(plans).concat([yr, defY]).filter(function (y, i, a) { return a.indexOf(y) === i; }).sort();
+        <div class="st-mb" key=${mb.id}><div class="st-mt">${mb.title || ST_BN[mb.type]}</div><div class="st-mc">${body(mb)}</div></div>
+        <div class="st-mf"><button type="button" class="st-mn" disabled=${meet === 0} onClick=${function () { setMeet(meet - 1); }}>‹ ${meet > 0 ? blocks[meet - 1].title || ST_BN[blocks[meet - 1].type] : ''}</button>
+          <button type="button" class="st-mn" disabled=${meet === blocks.length - 1} onClick=${function () { setMeet(meet + 1); }}>${meet < blocks.length - 1 ? blocks[meet + 1].title || ST_BN[blocks[meet + 1].type] : ''} ›</button></div></div>`, document.querySelector('.nsb') || document.body); }
+    var newPage = function () { setSh({ t: 'page', tpl: 'blank', title: '' }); };
     return html`<div class="st">
-      <aside class="st-nav"><div class="st-yr"><button type="button" class="st-yb" aria-label="Previous year" onClick=${function () { setYr(String(+yr - 1)); }}>‹</button><b>${yr}</b><button type="button" class="st-yb" aria-label="Next year" onClick=${function () { setYr(String(+yr + 1)); }}>›</button></div>
-        ${secs.map(function (s, i) { return html`<button type="button" key=${s.id} class=${'st-ni' + (navOn === s.id ? ' on' : '')} onClick=${function () { goTo(s.id); }}><span>${i + 1}</span>${s.name}</button>`; })}
-        <button type="button" class="st-ni st-nadd" onClick=${function () { var id = stId('n'); save(function (c) { c.notes.push({ id: id, title: 'New section', text: '' }); }); setTimeout(function () { goTo(id); }, 60); }}><span>+</span>Add a section</button>
-        ${hidden.length ? html`<div class="st-hid"><span class="st-mut">Hidden</span>${hidden.map(function (s) { return html`<button type="button" key=${s[0]} onClick=${function () { save(function (c) { delete c.hide[s[0]]; }); }}>${secName(s[0], s[1])} · Show</button>`; })}</div>` : null}
-        <button type="button" class="st-meetb" onClick=${function () { setMeet(0); }}>▶ Meeting mode</button>
-        ${saved ? null : html`<div class="st-mut st-tip">This is an empty ${yr} plan. It saves as soon as you type.</div>`}
-        ${years.length > 1 ? html`<div class="st-mut st-tip">Plans: ${years.join(', ')}</div>` : null}</aside>
-      <div class="st-main">${secs.map(function (s, i) { return html`<section key=${s.id} id=${'st-' + s.id} class="st-sec">${head(s, i)}${body(s)}</section>`; })}</div>
+      <div class="st-pages" role="tablist" aria-label="Strategy pages">${pages.map(function (x) { return html`<button type="button" key=${x.id} role="tab" aria-selected=${pg && x.id === pg.id} class=${'st-pg' + (pg && x.id === pg.id ? ' on' : '')} onClick=${function () { setCur(x.id); }}>${x.title || 'Untitled page'}</button>`; })}
+        <button type="button" class="st-pg st-pgnew" onClick=${newPage}>+ New page</button></div>
+      ${pg ? html`<div class="st-ph"><${StTxt} line=${true} cls="st-pt" value=${pg.title} ph="Untitled page" label="Page name" onChange=${function (v) { savePg(function (x) { x.title = v.trim(); }); }} />
+          ${blocks.length ? html`<button type="button" class="st-meetb" onClick=${function () { setMeet(0); }}>▶ Meeting mode</button>` : null}
+          <button type="button" class="st-more" aria-label="Page options" onClick=${pgMenu}>⋯</button></div>
+        ${blocks.map(block)}
+        <div class="st-addb"><span class="st-mut">Add a block</span><div class="st-bts">${ST_BT.map(function (t) { return html`<button type="button" key=${t[0]} onClick=${function () { addB(t[0]); }}><b>${t[1]}</b><small>${t[2]}</small></button>`; })}</div></div>`
+      : html`<div class="st-start"><b>Plan anything here</b><span class="st-mut">A page is yours to fill: a year plan, a quarter push, a monthly review, hiring. Start blank or from a template.</span>
+          <div class="st-bts">${ST_TPL.map(function (t) { return html`<button type="button" key=${t[0]} onClick=${function () { setSh({ t: 'page', tpl: t[0], title: stTpl(t[0]).title.replace('Untitled page', '') }); }}><b>${t[1]}</b><small>${t[2]}</small></button>`; })}</div></div>`}
       ${sheet}${meetEl}</div>`;
   };
 
