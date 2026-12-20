@@ -3542,11 +3542,18 @@ window.SR = window.SR || {};
     var id = String(v).split('::')[0], f = SR.FRONTS && SR.FRONTS[id]; if (f) return f.name;
     var c = (clients || []).filter(function (x) { return String(x.id) === id; })[0]; return c ? c.name : 'Battlefront';
   };
+  /* 1110q: a habit wears its battlefront's colour (client colour or the battlefront's own); no battlefront = its own colour */
+  H.colOf = function (h) {
+    var id = String(h && h.bf || '').split('::')[0]; if (!id) return h.color || '#5DB98B';
+    var c = (SR._clients || []).filter(function (x) { return String(x.id) === id; })[0]; if (c && c.color) return c.color;
+    var f = (SR.fronts ? SR.fronts([]) : []).filter(function (x) { return x.id === id; })[0];
+    return f && f.color || h.color || '#5DB98B';
+  };
   H.bfMark = function (v, clients, z) {
     var id = String(v || '').split('::')[0], c = (clients || []).filter(function (x) { return String(x.id) === id; })[0];
     if (c && SR.ClientMark) return SR.ClientMark(c, z || 22, SR.clientIcons(clients)[c.id]);
     var f = (SR.fronts ? SR.fronts([]) : []).filter(function (x) { return x.id === id; })[0];
-    return f && SR.FrontMark ? SR.FrontMark(f, z || 22) : html`<span class="hp-nobf" style=${'width:' + (z || 22) + 'px;height:' + (z || 22) + 'px'}></span>`;
+    return f && SR.FrontMark ? SR.FrontMark(f, z || 22) : SR.FrontMark ? SR.FrontMark({ id: 'personal', name: 'Personal', icon: 'heart' }, z || 22) : null;
   };
   H.targetsOf = function (v) {
     if (!v) return [];
@@ -3628,7 +3635,7 @@ window.SR = window.SR || {};
       return click ? html`<button type="button" key=${sl.k} class=${'hb-c ' + cls} title=${tip} aria-label=${tip} onClick=${click}>${inner}</button>` : html`<span key=${sl.k} class=${'hb-c ' + cls} title=${tip}>${inner}</span>`;
     };
     var cells = function (h, n, st, canMe) {
-      var c = H.cad(h), col = h.color || '#5DB98B';
+      var c = H.cad(h), col = H.colOf(h);
       if (c.t === 'days') {
         var map = {}; st.slots.forEach(function (s) { map[s.from] = s; });
         return week.map(function (d) {
@@ -3655,7 +3662,7 @@ window.SR = window.SR || {};
       return out;
     };
     var action = function (h, n, st, canMe) {
-      var col = h.color || '#5DB98B', c = H.cad(h), ms = n === me ? st : c.t !== 'days' ? H.stats(h, me) : st, cur = ms.slots[ms.slots.length - 1];
+      var col = H.colOf(h), c = H.cad(h), ms = n === me ? st : c.t !== 'days' ? H.stats(h, me) : st, cur = ms.slots[ms.slots.length - 1];
       if (!canMe) return html`<span class="hp-who">${h.who === 'me' ? h.owner : ''}</span>`;
       if (H.isPaused(h)) return html`<span class="hp-who">Paused</span>`;
       if (!H.dueToday(h, me)) { var nx = ''; if (c.t === 'days') for (var k = 1; k < 15 && !nx; k++) { var dd = A(T, k); if ((c.days || []).indexOf(wdOf(dd)) > -1 && !H.dayOff(dd, me) && !H.paused(h, dd)) nx = k === 1 ? 'Tomorrow' : DLN[wdOf(dd)]; } return html`<span class="hp-who" title=${T < H.startOf(h) ? 'Starts ' + short(H.startOf(h)) : 'Not a habit day today. Check in opens on the next habit day.'}>${T < H.startOf(h) ? 'Starts ' + dm(H.startOf(h)) : nx === 'Tomorrow' ? 'Tomorrow' : nx ? 'Next ' + nx : 'Not today'}</span>`; }
@@ -3672,7 +3679,7 @@ window.SR = window.SR || {};
       return html`<button type="button" class=${'hp-ci' + (full ? ' done' : '')} style=${'--hc:' + col} aria-pressed=${mine} title=${mine ? 'Done today. Click to undo.' : full ? 'Done for this period. Click to log today too.' : 'Check in for today'} onClick=${function (e) { bump(h, T, mine ? -H.val(me, h, T) : 1, e.currentTarget); }}>${full ? html`${check}<span>Done</span>` : html`<span>Check in</span>`}${sub ? html`<small>${sub}</small>` : null}</button>`;
     };
     return html`${list.map(function (h) {
-      var ppl = H.people(h), canMe = ppl.indexOf(me) > -1, n = H.sk(h, canMe ? me : ppl[0]), st = H.stats(h, n), paused = H.isPaused(h), col = h.color || '#5DB98B';
+      var ppl = H.people(h), canMe = ppl.indexOf(me) > -1, n = H.sk(h, canMe ? me : ppl[0]), st = H.stats(h, n), paused = H.isPaused(h), col = H.colOf(h);
       var whoL = h.who === 'me' ? (h.owner === me ? 'Just me' : h.owner) : h.who === 'team' ? 'Team total' : 'Everyone';
       var aU = H.isAuto(h) ? H.AUTO[h.src].unit || '' : h.unit;
       var sub = (H.isAuto(h) ? 'Auto · ' : '') + whoL + ' · ' + H.cadLabel(h) + (H.isCheck(h) ? '' : ' · ' + H.goalOf(h) + (aU ? ' ' + aU : ''));
@@ -3739,7 +3746,7 @@ window.SR = window.SR || {};
         <div class="hp-ring" title="Today"><svg viewBox="0 0 36 36" width="40" height="40"><circle cx="18" cy="18" r="15" class="tr" /><circle cx="18" cy="18" r="15" class="fg" style=${'stroke-dasharray:' + C.toFixed(1) + ';stroke-dashoffset:' + (C * (1 - pct)).toFixed(1)} /></svg>${dueDay.length && pct === 1 ? check : null}</div>
         <div class="hp-t"><h1>Habits</h1><small>${dueDay.length ? doneDay + ' of ' + dueDay.length + ' done today' : 'Nothing due today'}${score.length ? ' · This week ' : ''}${score.map(function (x, i) { return html`<span key=${x.n} class="hp-sc">${i ? ' · ' : ''}${lead && lead.n === x.n && lead.pct > 0 ? html`<span class="hp-crown" title="Leading this week">♛</span>` : null}${x.n} <b>${x.pct}%</b></span>`; })}</small></div>
         <div class="hp-tools">
-          <div class="hm-seg" role="tablist" aria-label="Whose habits">${[['all', 'All'], ['me', 'Just me'], ['shared', 'Everyone']].map(function (v) { return html`<button key=${v[0]} type="button" role="tab" aria-selected=${view === v[0]} class=${view === v[0] ? 'on' : ''} onClick=${function () { setView(v[0]); }}>${v[1]}</button>`; })}</div>
+          <div class="hm-seg" role="tablist" aria-label="Whose habits">${[['me', 'Just me'], ['shared', 'Everyone'], ['all', 'All']].map(function (v) { return html`<button key=${v[0]} type="button" role="tab" aria-selected=${view === v[0]} class=${view === v[0] ? 'on' : ''} onClick=${function () { setView(v[0]); }}>${v[1]}</button>`; })}</div>
           <button type="button" class="hp-off" onClick=${function () { setOffOpen(true); }}>${SR.Icon ? SR.Icon('clock', 14) : null}<span>Days off</span></button>
           <button type="button" class="hb-add" onClick=${function () { setSheet({}); }}><span>+</span><span class="hb-al"> New habit</span></button>
         </div>
@@ -3747,7 +3754,7 @@ window.SR = window.SR || {};
       ${keys.length ? keys.map(function (k) {
         var L = groups[k], dd = L.filter(function (h) { return H.people(h).indexOf(me) > -1 && H.dueToday(h, me) && H.cad(h).t === 'days'; });
         return html`<section key=${k || 'none'} class="hbk hp-g">
-          <div class="hp-gh">${H.bfMark(k, clients, 22)}<b>${H.bfName(k, clients)}</b><small>${L.length} habit${L.length > 1 ? 's' : ''}${dd.length ? ' · ' + dd.filter(function (h) { return H.dayDone(h.who === 'team' ? '__team' : me, h, T); }).length + ' of ' + dd.length + ' today' : ''}</small><span style="flex:1"></span><button type="button" class="hp-gadd" aria-label=${'Add a habit to ' + H.bfName(k, clients)} title="Add a habit here" onClick=${function () { setSheet({ bf: k }); }}>+</button></div>
+          <div class="hp-gh">${H.bfMark(k, clients, 22)}<b>${k ? H.bfName(k, clients) : 'Personal'}</b><span style="flex:1"></span><button type="button" class="hp-gadd" aria-label=${'Add a habit to ' + H.bfName(k, clients)} title="Add a habit here" onClick=${function () { setSheet({ bf: k }); }}>+</button></div>
           <div class="hb-l"><${SR.HabitRows} me=${me} list=${L} re=${re} showTgt=${true} onOpen=${function (h) { setOpenId(h.id); window.scrollTo(0, 0); }} onEdit=${function (h) { setSheet(h); }} /></div>
         </section>`;
       }) : all.length ? html`<section class="hbk hp-empty"><b>${view === 'me' ? 'No habits just for you yet' : 'No habits for everyone yet'}</b><button type="button" class="hb-add" onClick=${function () { setSheet({ who: view === 'me' ? 'me' : 'all' }); }}><span>+</span> New habit</button></section>` : html`<section class="hbk hp-empty"><b>Build your first habit</b><p>Pick a battlefront, choose how often, and check in each time you do it. Streaks, shields and the team score do the rest.</p><button type="button" class="hb-add" onClick=${function () { setSheet({}); }}><span>+</span> New habit</button></section>`}
@@ -3908,7 +3915,7 @@ window.SR = window.SR || {};
   var WDN = ['Sundays', 'Mondays', 'Tuesdays', 'Wednesdays', 'Thursdays', 'Fridays', 'Saturdays'];
   SR.HabitDetail = function (p) {
     var h = p.h, me = p.me, T = SR.TODAY, ppl = H.people(h), canMe = ppl.indexOf(me) > -1, n = H.sk(h, canMe ? me : ppl[0]);
-    var st = H.stats(h, n), c = H.cad(h), col = h.color || '#5DB98B', goal = H.goalOf(h), isDay = c.t === 'days', auto = H.isAuto(h);
+    var st = H.stats(h, n), c = H.cad(h), col = H.colOf(h), goal = H.goalOf(h), isDay = c.t === 'days', auto = H.isAuto(h);
     var gridRef = React.useRef(null);
     React.useEffect(function () { var g = gridRef.current; if (g) g.scrollLeft = g.scrollWidth; }, [h.id]);
     var slots = st.slots, map = {}; slots.forEach(function (s) { map[s.from] = s; });
