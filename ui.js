@@ -822,10 +822,20 @@ window.SR = window.SR || {};
       '\n\nAccuracy (missions eliminated / total missions x 100): ' + acc.toFixed(2) + '%' +
       '\n\nFlawless Day (100 % acc.): ' + (total && done === total ? 'Yes' : 'No') +
       '\n\nMomentum Counter (>85% accuracy): ' + streak + ' DAY' + (streak === 1 ? '' : 'S');
+    /* 1110r: plan for tomorrow: my tasks dated for the next day (open ones, plus repeating ones I ticked whose next date is that day).
+       Friday or Saturday with nothing on the weekend plans Monday. Left out when there is nothing planned. */
+    var all = SR._tasks || [], who = person || '';
+    var planOf = function (day) { return all.filter(function (t) { return t.owner === who && !t.milestone && ((!t.done && SR.dueDay(t) === day) || (t.done && t.next === day)); }); };
+    var pd = SR.addDays(T, 1), pl = planOf(pd);
+    while (!pl.length && [0, 6].indexOf(new Date(pd + 'T12:00:00').getDay()) > -1) { pd = SR.addDays(pd, 1); pl = planOf(pd); }
+    var pdd = new Date(pd + 'T12:00:00'), pmon = pdd.toLocaleDateString('en-US', { month: 'short' });
+    var planHead = pl.length ? 'Plan for ' + (pd === SR.addDays(T, 1) ? 'tomorrow, ' : '') + pdd.toLocaleDateString('en-US', { weekday: 'long' }) + ' ' + pmon + (pmon === 'May' ? '' : '.') + ' ' + pdd.getDate() : '';
+    var planBody = pl.map(function (t) { return '• ' + String(t.name || 'Untitled').trim() + (t.subs || []).filter(function (x) { return !x.done; }).map(function (x) { return '\n      ◦ ' + String(x.name || '').trim(); }).join(''); }).join('\n');
     /* plain text without marks; rich copy: real bold title for Slack, Docs, Gmail */
     var esc = function (x) { return x.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); };
-    var htm = '<b>' + esc(head) + '</b><br><br>' + esc(rest).replace(/\n/g, '<br>').replace(/ {2}/g, '&nbsp; ');
-    return { text: head + '\n\n' + rest, html: htm, done: done, failed: failed, acc: acc, streak: streak, total: total };
+    var br = function (x) { return esc(x).replace(/\n/g, '<br>').replace(/ {2}/g, '&nbsp; '); };
+    var htm = '<b>' + esc(head) + '</b><br><br>' + br(rest) + (planHead ? '<br><br><b>' + esc(planHead) + '</b><br>' + br(planBody) : '');
+    return { text: head + '\n\n' + rest + (planHead ? '\n\n' + planHead + '\n' + planBody : ''), html: htm, plan: pl.length, done: done, failed: failed, acc: acc, streak: streak, total: total };
   };
   var MrBtn = function (p) {
     var s = React.useState(false), ok = s[0], setOk = s[1];
@@ -834,7 +844,7 @@ window.SR = window.SR || {};
       if (!list.length && !(SR.habit && SR.habit.reportItems(p.person).length)) { if (SR.toast) SR.toast('No missions for you today to report'); return; }
       var r = SR.missionReport(list, p.person);
       SR.copyText(r.text, r.html).then(function () { setOk(true); setTimeout(function () { setOk(false); }, 1600);
-        if (SR.toast) SR.toast('Mission report copied · ' + r.acc.toFixed(2) + '% · ' + r.streak + ' day' + (r.streak === 1 ? '' : 's') + ' streak'); });
+        if (SR.toast) SR.toast('Mission report copied · ' + r.acc.toFixed(2) + '% · ' + r.streak + ' day' + (r.streak === 1 ? '' : 's') + ' streak' + (r.plan ? ' · plan of ' + r.plan : '')); });
     };
     return html`<button type="button" class=${'mr-btn' + (ok ? ' ok' : '')} title="Copy today's mission report" aria-label="Copy today's mission report" onClick=${go}>${ok
       ? html`<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>`
