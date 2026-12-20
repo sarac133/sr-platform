@@ -830,7 +830,8 @@ window.SR = window.SR || {};
     while (!pl.length && [0, 6].indexOf(new Date(pd + 'T12:00:00').getDay()) > -1) { pd = SR.addDays(pd, 1); pl = planOf(pd); }
     var pdd = new Date(pd + 'T12:00:00'), pmon = pdd.toLocaleDateString('en-US', { month: 'short' });
     var planHead = pl.length ? 'Plan for ' + (pd === SR.addDays(T, 1) ? 'tomorrow, ' : '') + pdd.toLocaleDateString('en-US', { weekday: 'long' }) + ' ' + pmon + (pmon === 'May' ? '' : '.') + ' ' + pdd.getDate() : '';
-    var planBody = pl.map(function (t) { return '• ' + String(t.name || 'Untitled').trim() + (t.subs || []).filter(function (x) { return !x.done; }).map(function (x) { return '\n      ◦ ' + String(x.name || '').trim(); }).join(''); }).join('\n');
+    var bfOf = function (t) { if (!t.clientId) return ''; var c = SR.clientById(SR._clients || [], t.clientId); return c && c.name ? c.name + ' - ' : ''; };
+    var planBody = pl.map(function (t) { return '• ' + bfOf(t) + String(t.name || 'Untitled').trim() + (t.subs || []).filter(function (x) { return !x.done; }).map(function (x) { return '\n      ◦ ' + String(x.name || '').trim(); }).join(''); }).join('\n');
     /* plain text without marks; rich copy: real bold title for Slack, Docs, Gmail */
     var esc = function (x) { return x.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); };
     var br = function (x) { return esc(x).replace(/\n/g, '<br>').replace(/ {2}/g, '&nbsp; '); };
