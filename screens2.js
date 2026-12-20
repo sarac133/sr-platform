@@ -2872,7 +2872,7 @@ window.SR = window.SR || {};
     React.useEffect(function () { var kd = function (e) { if (e.key === 'Escape' && !document.querySelector('.sp-pop')) p.onClose(); }; document.addEventListener('keydown', kd); return function () { document.removeEventListener('keydown', kd); }; }, []);
     var host = document.querySelector('.nsb') || document.body;
     return ReactDOM.createPortal(html`<div class="ob-ov" onMouseDown=${function (e) { if (e.target === e.currentTarget) p.onClose(); }}><form class="ob-modal sp-sheet" onSubmit=${function (e) { e.preventDefault(); if (!p.disabled) p.onSubmit(); }}>
-      <div class="ob-mh">${p.pill ? html`<span class="ob-pill">${p.pill}</span>` : null}<span style="flex:1"></span><button type="button" class="ob-ib" aria-label="Close" onClick=${p.onClose}>✕</button></div>
+      <div class=${'ob-mh' + (p.pill ? '' : ' np')}>${p.pill ? html`<span class="ob-pill">${p.pill}</span>` : null}<span style="flex:1"></span><button type="button" class="ob-ib" aria-label="Close" onClick=${p.onClose}>✕</button></div>
       <div class="ob-title">${p.title}</div>${p.sub ? html`<div class="ob-sub">${p.sub}</div>` : null}
       ${p.children}
       <div class="ob-foot"><button type="button" class="c" onClick=${p.onClose}>Cancel</button><button type="submit" class="ob-main" disabled=${!!p.disabled}>${p.cta}</button></div></form></div>`, host);
@@ -3811,7 +3811,7 @@ window.SR = window.SR || {};
       if (D.cad.t === 'days' && !(D.cad.days || []).length) { setErr('Pick at least 1 day'); return; }
       if (D.kind === 'count' && !(+D.goal > 0)) { setErr('Set a goal above 0'); return; }
       var who = D.who === 'all' ? (h0.who === 'team' ? 'team' : 'all') : 'me';
-      var h = Object.assign({}, h0, { name: nm, kind: D.kind, goal: D.kind === 'count' ? +D.goal : undefined, unit: D.kind === 'count' ? String(D.unit || '').trim() : undefined, bf: D.bf, tgt: D.bf ? D.tgt : '', who: who, owner: h0.owner || me, rep: !!D.rep, cad: D.cad, icon: D.icon, color: D.color, start: h0.start || SR.TODAY, pauses: h0.pauses || [] });
+      var h = Object.assign({}, h0, { name: nm, kind: D.kind, goal: D.kind === 'count' ? +D.goal : undefined, unit: D.kind === 'count' ? String(D.unit || '').trim() : undefined, bf: D.bf, tgt: D.bf ? D.tgt : '', who: who, owner: h0.owner || me, rep: true, cad: D.cad, icon: D.icon, color: D.color, start: h0.start || SR.TODAY, pauses: h0.pauses || [] });
       if (isNew) h.id = 'h' + Date.now().toString(36);
       H.upsert(h);
       if (SR.toast) SR.toast(isNew ? 'Habit added. Check in to start the streak.' : 'Habit saved');
@@ -3839,7 +3839,7 @@ window.SR = window.SR || {};
           <div class="ob-f"><label>Kind</label><div class="ob-seg">${[['check', 'Check-in'], ['count', 'Count']].map(function (t) { return html`<button key=${t[0]} type="button" class=${D.kind === t[0] ? 'on' : ''} onClick=${function () { up({ kind: t[0] }); }}>${t[1]}</button>`; })}</div></div>
           <div class="ob-f"><label>Who</label><div class="ob-seg">${[['me', 'Just me'], ['all', 'Everyone']].map(function (t) { return html`<button key=${t[0]} type="button" class=${D.who === t[0] ? 'on' : ''} onClick=${function () { up({ who: t[0], rep: t[0] === 'me' ? D.rep : true }); }}>${t[1]}</button>`; })}</div></div>
         </div>
-        ${D.kind === 'count' ? html`<div class="ob-g2" style="margin-top:0"><div class="ob-f"><label>Goal per day</label><${SR.NumField} label="Goal" value=${D.goal} onChange=${function (v) { up({ goal: v }); }} /></div><div class="ob-f"><label>Unit</label><input value=${D.unit} placeholder="calls, glasses, pages" onInput=${function (e) { up({ unit: e.target.value }); }} /></div></div>` : null}
+        ${html`<div class=${'hs-fold' + (D.kind === 'count' ? ' open' : '')} aria-hidden=${D.kind !== 'count'}><div class="hs-fold-in"><div class="ob-g2" style="margin-top:0"><div class="ob-f"><label>Goal per day</label><${SR.NumField} label="Goal" value=${D.goal} onChange=${function (v) { up({ goal: v }); }} /></div><div class="ob-f"><label>Unit</label><input value=${D.unit} placeholder="calls, glasses, pages" onInput=${function (e) { up({ unit: e.target.value }); }} /></div></div></div></div>`}
         <div class=${tg.length ? 'ob-g2' : ''} style="margin-top:0">
           <div class="ob-f"><label>Battlefront</label><${SR.Select} label="Battlefront" value=${D.bf} ph="Pick a battlefront" options=${[{ v: '', l: 'No battlefront' }].concat(H.bfOpts(clients))} onChange=${function (v) { up({ bf: v, tgt: '' }); }} /></div>
           ${tg.length ? html`<div class="ob-f"><label>Link to a target</label><${SR.Select} label="Link to a target" value=${D.tgt} ph="Not linked" options=${[{ v: '', l: 'Not linked' }].concat(tg)} onChange=${function (v) { up({ tgt: v }); }} /></div>` : null}
@@ -3849,7 +3849,7 @@ window.SR = window.SR || {};
         <div class="hs-row2">
           <div class="ob-f"><label>Icon</label><${PickPop} label="Icon" face=${html`<span class="hs-face" style=${'color:' + D.color}>${ic(D.icon, 17)}</span>`} w=${312} items=${function (close) { return PICK_ICONS.map(function (n) { return html`<button key=${n} type="button" class=${'hs-i' + (D.icon === n ? ' on' : '')} style=${'--hc:' + D.color} aria-label=${n} onClick=${function () { up({ icon: n }); close(); }}>${ic(n, 16)}</button>`; }); }} /></div>
           <div class="ob-f"><label>Colour</label><${PickPop} label="Colour" face=${html`<span class="hs-dot" style=${'background:' + D.color}></span>`} w=${196} cls="cols" items=${function (close) { return COLORS.map(function (c) { return html`<button key=${c} type="button" class=${'hs-col' + (D.color === c ? ' on' : '')} style=${'background:' + c} aria-label=${'Colour ' + c} onClick=${function () { up({ color: c }); close(); }}></button>`; }); }} /></div>
-          <label class="hs-rep"><span><b>In the Mission Report</b></span><button type="button" role="switch" aria-checked=${!!D.rep} class=${'hs-sw' + (D.rep ? ' on' : '')} onClick=${function () { up({ rep: !D.rep }); }}><i></i></button></label>
+          
         </div>
         ${err ? html`<div class="hs-err" role="alert">${err}</div>` : null}
       </div>`}

@@ -3755,3 +3755,13 @@ button.hb-c.full i{animation:hbPop .45s var(--spring,cubic-bezier(.3,1.6,.5,1))}
 .hp-offa>*:first-child{min-width:0;width:100%}
 .hp-offa .sp-btn{width:100%;height:40px;border-color:var(--ob-line);background:var(--ob-field)}
 .hp-offw button{white-space:nowrap;padding:0 12px}
+/* 1110n round 3 */
+.ob-modal{position:relative}
+.ob-mh.np{position:absolute;top:16px;right:18px;z-index:2}
+.ob-mh.np + .ob-title{margin-top:2px;padding-right:44px}
+.hs-fold{display:grid;grid-template-rows:0fr;opacity:0;margin-top:-12px;transition:grid-template-rows .32s var(--spring,ease),opacity .22s ease,margin .32s var(--spring,ease)}
+.hs-fold.open{grid-template-rows:1fr;opacity:1;margin-top:0}
+.hs-fold-in{min-height:0;overflow:hidden}
+.hs-fold:not(.open) .hs-fold-in{visibility:hidden;transition:visibility 0s .32s}
+.hs-row2{grid-template-columns:auto auto 1fr}
+@media (prefers-reduced-motion:reduce){.hs-fold{transition:none}}
