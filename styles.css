@@ -3832,3 +3832,28 @@ button.hb-c.full i{animation:hbPop .45s var(--spring,cubic-bezier(.3,1.6,.5,1))}
 }
 @media (prefers-reduced-motion:reduce){.hd-bt i{transition:none}}
 .hb-add.hd-edit{width:auto;padding:0 16px;flex:none}
+/* 1110p: battlefront panels: quiet link + white add in the header, compact habit rows like missions */
+.ms-ph{align-items:center}
+.ms-lk{display:inline-flex;align-items:center;gap:2px;border:0;background:none;color:var(--muted);font:inherit;font-size:12.5px;font-weight:600;cursor:pointer;padding:4px 2px;border-radius:8px;transition:color .15s}
+.ms-lk:hover{color:var(--text)}.ms-lk svg{transition:transform .25s var(--spring,ease)}.ms-lk:hover svg{transform:translateX(2px)}
+.ms-addw{height:28px;padding:0 12px;display:inline-flex;align-items:center;gap:5px;border-radius:999px;border:0;background:var(--text);color:var(--bg);font:inherit;font-size:12.5px;font-weight:600;cursor:pointer;white-space:nowrap;margin-left:4px;transition:transform .2s var(--spring,ease)}
+.ms-addw:active{transform:scale(.96)}
+.hp-bfp .hb-l{margin:0}
+.hp-bfp .hb-r.hp-r{grid-template-columns:24px minmax(0,1fr) auto auto;min-height:0;padding:7px 0;gap:10px;border-top:0;border-bottom:1px solid var(--g-line)}
+.hp-bfp .hb-r.hp-r .hb-ic{width:24px;height:24px;border-radius:7px}.hp-bfp .hb-r.hp-r .hb-ic svg{width:14px;height:14px}
+.hp-bfp .hb-nm small{display:none}.hp-bfp .hb-nm b{font-size:14px;font-weight:500}
+.hp-bfp .hb-wk,.hp-bfp .hb-more{display:none}
+.hp-bfp .hb-st{display:inline-flex}
+.hp-bfp .hp-act{justify-self:end}.hp-bfp .hp-who,.hp-bfp .hp-auto{font-size:12.5px}
+.hp-bfp .hp-auto,.hp-bfp .hp-ci{height:26px;min-width:0}
+.hp-bfp .hs-note{color:var(--muted);font-size:13px}
+/* 1110p: calmer habit colours: neutral icon tiles (colour only on the glyph), soft tinted Done, quiet misses */
+.hb-ic{background:color-mix(in srgb,var(--text) 7%,transparent);color:color-mix(in srgb,var(--hc) 85%,var(--text))}
+.hp-ci.done{background:color-mix(in srgb,var(--hc) 18%,transparent);border-color:color-mix(in srgb,var(--hc) 35%,transparent);color:color-mix(in srgb,var(--hc) 80%,var(--text))}
+.hp-ci.done small{color:inherit;opacity:.8}
+.hp-auto.ok{background:color-mix(in srgb,var(--hc) 18%,transparent);border-color:color-mix(in srgb,var(--hc) 35%,transparent);color:color-mix(in srgb,var(--hc) 80%,var(--text))}
+.hp-auto.ok svg,.hp-auto.ok b{color:inherit}
+.hb-c.miss i{border-color:color-mix(in srgb,#E5807A 45%,transparent);background:none}
+.hb-c.miss i::after{content:'';width:8px;height:1.5px;border-radius:2px;background:color-mix(in srgb,#E5807A 70%,transparent);transform:rotate(-45deg)}
+.hb-c.got:not(.full) i{border-color:color-mix(in srgb,var(--hc) 60%,transparent)}
+.hd-ic{background:color-mix(in srgb,var(--text) 7%,transparent);color:color-mix(in srgb,var(--hc) 85%,var(--text))}

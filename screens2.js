@@ -3016,7 +3016,7 @@ window.SR = window.SR || {};
     var all = (p.allTasks || []).filter(function (t) { return t.clientId === F.id && (!p.proj || (t.proj || F.type) === p.proj); });
     var openT = all.filter(function (t) { return !t.done; }).sort(function (a, b) { return String(a.date || '9999').localeCompare(String(b.date || '9999')); });
     var doneT = all.filter(function (t) { return t.done && t.doneDay === SR.TODAY; });
-    var missions = html`<div class="ms-pan"><div class="ms-ph"><b>Missions</b><span class="ms-sp"></span><small>${openT.length} open</small>${p.goTasks ? html`<button type="button" class="ms-tg2" onClick=${p.goTasks}>See all</button>` : null}</div>
+    var missions = html`<div class="ms-pan"><div class="ms-ph"><b>Missions</b><span class="ms-sp"></span><small>${openT.length} open</small>${p.goTasks ? html`<button type="button" class="ms-lk" onClick=${p.goTasks}>See all<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>` : null}</div>
       ${openT.concat(doneT).map(function (x) { var late = SR.isLate(x, SR.TODAY); return html`<div class="ms-tk" key=${x.id}><button type="button" class=${'gl-cb' + (x.done ? ' d' : '')} aria-label="Tick mission" onClick=${function () { p.onToggle(x.id); setTimeout(re, 50); }}>${x.done ? '✓' : ''}</button><span class=${'ms-tkn' + (x.done ? ' dn' : '')} onClick=${function () { p.onOpen(x.id); }}>${x.name}</span><span class=${'ms-dt2' + (late ? ' late' : '')}>${late ? 'Late' : x.date === SR.TODAY ? 'Today' : x.date ? short(x.date) : ''}</span>${x.owner ? SR.Avatar(x.owner, 20) : null}</div>`; })}</div>`;
 
     /* ---------- Habits: week checklist ---------- */
@@ -3694,8 +3694,8 @@ window.SR = window.SR || {};
   /* ---------- Habits page ---------- */
   SR.HabitsPage = function (p) {
     var me = p.me, clients = p.clients || [], rs = useState(0), re = function () { rs[1](function (x) { return x + 1; }); };
-    var vw = useState(function () { return localStorage.getItem('sr_habview') || 'mine'; }), view = vw[0], setView0 = vw[1];
-    var setView = function (v) { setView0(v); try { localStorage.setItem('sr_habview', v); } catch (e) {} };
+    var vw = useState(function () { var v = localStorage.getItem('sr_habview2'); return v === 'me' || v === 'shared' ? v : 'all'; }), view = vw[0], setView0 = vw[1];
+    var setView = function (v) { setView0(v); try { localStorage.setItem('sr_habview2', v); } catch (e) {} };
     var sh = useState(null), sheet = sh[0], setSheet = sh[1];
     var of = useState(false), offOpen = of[0], setOffOpen = of[1];
     var op = useState(function () { var x = SR._habFocus || null; SR._habFocus = null; return x; }), openId = op[0], setOpenId = op[1];
@@ -3714,7 +3714,8 @@ window.SR = window.SR || {};
     if (openH) return html`<div><${SR.HabitDetail} me=${me} h=${openH} clients=${clients} re=${re} onBack=${function () { setOpenId(null); }} onEdit=${function (h) { setSheet(h); }} />
       ${sheet ? html`<${SR.HabitSheet} me=${me} clients=${clients} habit=${sheet} onClose=${function () { setSheet(null); }} onSaved=${function () { setSheet(null); re(); }} />` : null}</div>`;
     var T = SR.TODAY, all = H.visible(me);
-    var list = view === 'mine' ? all.filter(function (h) { return H.people(h).indexOf(me) > -1; }) : all;
+    /* 1110p: All = everything you see, Just me = your own habits, Everyone = habits the whole team does */
+    var list = view === 'me' ? all.filter(function (h) { return h.who === 'me'; }) : view === 'shared' ? all.filter(function (h) { return h.who !== 'me'; }) : all;
     /* today */
     var dueDay = list.filter(function (h) { return H.people(h).indexOf(me) > -1 && H.cad(h).t === 'days' && H.dueToday(h, me); });
     var doneDay = dueDay.filter(function (h) { return H.dayDone(h.who === 'team' ? '__team' : me, h, T); }).length;
@@ -3738,7 +3739,7 @@ window.SR = window.SR || {};
         <div class="hp-ring" title="Today"><svg viewBox="0 0 36 36" width="40" height="40"><circle cx="18" cy="18" r="15" class="tr" /><circle cx="18" cy="18" r="15" class="fg" style=${'stroke-dasharray:' + C.toFixed(1) + ';stroke-dashoffset:' + (C * (1 - pct)).toFixed(1)} /></svg>${dueDay.length && pct === 1 ? check : null}</div>
         <div class="hp-t"><h1>Habits</h1><small>${dueDay.length ? doneDay + ' of ' + dueDay.length + ' done today' : 'Nothing due today'}${score.length ? ' · This week ' : ''}${score.map(function (x, i) { return html`<span key=${x.n} class="hp-sc">${i ? ' · ' : ''}${lead && lead.n === x.n && lead.pct > 0 ? html`<span class="hp-crown" title="Leading this week">♛</span>` : null}${x.n} <b>${x.pct}%</b></span>`; })}</small></div>
         <div class="hp-tools">
-          <div class="hm-seg" role="tablist" aria-label="Whose habits">${[['mine', 'Mine'], ['all', 'Everyone']].map(function (v) { return html`<button key=${v[0]} type="button" role="tab" aria-selected=${view === v[0]} class=${view === v[0] ? 'on' : ''} onClick=${function () { setView(v[0]); }}>${v[1]}</button>`; })}</div>
+          <div class="hm-seg" role="tablist" aria-label="Whose habits">${[['all', 'All'], ['me', 'Just me'], ['shared', 'Everyone']].map(function (v) { return html`<button key=${v[0]} type="button" role="tab" aria-selected=${view === v[0]} class=${view === v[0] ? 'on' : ''} onClick=${function () { setView(v[0]); }}>${v[1]}</button>`; })}</div>
           <button type="button" class="hp-off" onClick=${function () { setOffOpen(true); }}>${SR.Icon ? SR.Icon('clock', 14) : null}<span>Days off</span></button>
           <button type="button" class="hb-add" onClick=${function () { setSheet({}); }}><span>+</span><span class="hb-al"> New habit</span></button>
         </div>
@@ -3749,7 +3750,7 @@ window.SR = window.SR || {};
           <div class="hp-gh">${H.bfMark(k, clients, 22)}<b>${H.bfName(k, clients)}</b><small>${L.length} habit${L.length > 1 ? 's' : ''}${dd.length ? ' · ' + dd.filter(function (h) { return H.dayDone(h.who === 'team' ? '__team' : me, h, T); }).length + ' of ' + dd.length + ' today' : ''}</small><span style="flex:1"></span><button type="button" class="hp-gadd" aria-label=${'Add a habit to ' + H.bfName(k, clients)} title="Add a habit here" onClick=${function () { setSheet({ bf: k }); }}>+</button></div>
           <div class="hb-l"><${SR.HabitRows} me=${me} list=${L} re=${re} showTgt=${true} onOpen=${function (h) { setOpenId(h.id); window.scrollTo(0, 0); }} onEdit=${function (h) { setSheet(h); }} /></div>
         </section>`;
-      }) : html`<section class="hbk hp-empty"><b>Build your first habit</b><p>Pick a battlefront, choose how often, and check in each time you do it. Streaks, shields and the team score do the rest.</p><button type="button" class="hb-add" onClick=${function () { setSheet({}); }}><span>+</span> New habit</button></section>`}
+      }) : all.length ? html`<section class="hbk hp-empty"><b>${view === 'me' ? 'No habits just for you yet' : 'No habits for everyone yet'}</b><button type="button" class="hb-add" onClick=${function () { setSheet({ who: view === 'me' ? 'me' : 'all' }); }}><span>+</span> New habit</button></section>` : html`<section class="hbk hp-empty"><b>Build your first habit</b><p>Pick a battlefront, choose how often, and check in each time you do it. Streaks, shields and the team score do the rest.</p><button type="button" class="hb-add" onClick=${function () { setSheet({}); }}><span>+</span> New habit</button></section>`}
       ${sheet ? html`<${SR.HabitSheet} me=${me} clients=${clients} habit=${sheet} onClose=${function () { setSheet(null); }} onSaved=${function () { setSheet(null); re(); }} />` : null}
       ${offOpen ? html`<${DaysOff} me=${me} onClose=${function () { setOffOpen(false); re(); }} />` : null}
     </div>`;
@@ -3761,9 +3762,8 @@ window.SR = window.SR || {};
     React.useEffect(function () { if (H.migrate()) re(); }, []);
     var key = String(p.bfKey || ''), bf = key.replace(':', '::');
     var L = H.visible(me).filter(function (h) { return h.tgt && String(h.bf || '').replace('::', ':') === key; });
-    return html`<div class="ms-pan hp-bfp"><div class="ms-ph"><b>Habits</b><span class="ms-sp"></span>${SR.goScreen ? html`<button type="button" class="ms-tg2" onClick=${function () { SR.goScreen('habits'); }}>All habits</button>` : null}</div>
+    return html`<div class="ms-pan hp-bfp"><div class="ms-ph"><b>Habits</b><span class="ms-sp"></span><small>${L.length} habit${L.length === 1 ? '' : 's'}</small>${SR.goScreen ? html`<button type="button" class="ms-lk" onClick=${function () { SR.goScreen('habits'); }}>All habits<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>` : null}<button type="button" class="ms-addw" onClick=${function () { setSheet({ bf: bf, tgt: p.target && p.target.id || '' }); }}><span>+</span>Add habit</button></div>
       ${L.length ? html`<div class="hb-l"><${SR.HabitRows} me=${me} list=${L} re=${re} onEdit=${function (h) { setSheet(h); }} /></div>` : html`<div class="hs-note" style="padding:6px 0 4px">Habits linked to this target show here.</div>`}
-      <button type="button" class="bf-addh" onClick=${function () { setSheet({ bf: bf, tgt: p.target && p.target.id || '' }); }}><span>+</span>Add habit</button>
       ${sheet ? html`<${SR.HabitSheet} me=${me} clients=${p.clients} habit=${sheet} onClose=${function () { setSheet(null); }} onSaved=${function () { setSheet(null); re(); }} />` : null}
     </div>`;
   };
@@ -3780,8 +3780,7 @@ window.SR = window.SR || {};
     booked: { l: 'Calls booked', g: 'Cold calling', unit: 'booked', f: 'booked', src: 'the cold call tracker' },
     cblog: { l: 'Calls logged in the Call Out Box', g: 'Call Out Box', unit: 'calls', src: 'the Call Out Box' },
     cbclear: { l: 'Call Out Box cleared (nothing due)', g: 'Call Out Box', check: 1, live: 1, src: 'the Call Out Box' },
-    tasks: { l: "All today's tasks done", g: 'Tasks', check: 1, live: 1, src: 'your tasks for today' },
-    tasksdone: { l: 'Tasks completed', g: 'Tasks', unit: 'tasks', src: 'your completed tasks' }
+    tasks: { l: 'Task list completed', g: 'Tasks', check: 1, live: 1, src: 'your task list for today' }
   };
   H.isAuto = function (h) { return !!h && h.kind === 'auto' && !!H.AUTO[h.src]; };
   H.isCheck = function (h) { return h.kind === 'check' || (H.isAuto(h) && !!H.AUTO[h.src].check); };
@@ -3820,7 +3819,6 @@ window.SR = window.SR || {};
     } else if (SR._tasks) {
       var tk = SR._tasks;
       if (h.src === 'tasks') { var mine = tk.filter(function (t) { return t.owner === n && !t.deleted && (SR.dueDay ? SR.dueDay(t) : t.due) && (SR.dueDay ? SR.dueDay(t) : t.due) <= T && (!t.done || t.doneDay === T); }); v = mine.every(function (t) { return t.done; }) ? 1 : 0; }
-      else if (h.src === 'tasksdone') v = tk.filter(function (t) { return t.owner === n && t.done && t.doneDay === d; }).length;
     }
     H._cache[ck] = v; return v;
   };
@@ -3843,18 +3841,32 @@ window.SR = window.SR || {};
     return ch;
   };
   /* 3 default auto habits, added once; delete or change them like any other */
+  /* default habits for everyone: v1 (1110o) added dials, Call Out Box and tasks; v2 (1110p) moves the cold call ones to
+     start 5 Jan 2027, renames the tasks one, adds 1 booked a day and the task list check-in. Deleted ones never come back. */
+  var JAN5 = '2027-01-05';
   H.seedAuto = function (clients) {
-    if (SR.uiprefs.habitAutoSeeded) return false;
+    var v = +SR.uiprefs.habitAutoSeeded || 0; if (v >= 2) return false;
     var o = H.bfOpts(clients), f = function (re) { var x = o.filter(function (q) { return re.test(q.l); })[0]; return x ? x.v : ''; };
-    var sales = f(/^sales$/i) || f(/sales/i), adm = f(/admin|agency/i), T = SR.TODAY, wk = { t: 'days', days: [1, 2, 3, 4, 5] };
-    var have = {}; H.list().forEach(function (h) { have[h.id] = 1; });
-    var add = [
-      { id: 'ha_dials', name: '50 cold calls a day', kind: 'auto', src: 'dials', goal: 50, unit: 'dials', bf: sales, who: 'all', owner: SR.TEAM[0] || '', rep: true, cad: wk, icon: 'phone', color: '#D9A35B', start: A(T, -28), pauses: [] },
-      { id: 'ha_cb', name: 'Clear the Call Out Box', kind: 'auto', src: 'cbclear', goal: 1, bf: sales, who: 'all', owner: SR.TEAM[0] || '', rep: true, cad: wk, icon: 'chat', color: '#4FC1B0', start: T, pauses: [] },
-      { id: 'ha_tasks', name: "Finish today's tasks", kind: 'auto', src: 'tasks', goal: 1, bf: adm, who: 'all', owner: SR.TEAM[0] || '', rep: true, cad: wk, icon: 'target', color: '#8CBBE8', start: T, pauses: [] }
-    ].filter(function (x) { return !have[x.id]; });
-    SR.uiprefs.habitAutoSeeded = 1;
-    if (add.length) H.save(H.list().concat(add));
+    var sales = f(/^sales$/i) || f(/sales/i), adm = f(/^admin$/i) || f(/admin|agency/i), T = SR.TODAY, wk = { t: 'days', days: [1, 2, 3, 4, 5] }, ow = SR.TEAM[0] || '';
+    var base = { who: 'all', owner: ow, rep: true, cad: wk, pauses: [] };
+    var defs = {
+      ha_dials: { name: '50 cold calls a day', kind: 'auto', src: 'dials', goal: 50, unit: 'dials', bf: sales, icon: 'phone', color: '#D9A35B', start: JAN5 },
+      ha_booked: { name: '1 call booked a day', kind: 'auto', src: 'booked', goal: 1, unit: 'booked', bf: sales, icon: 'trend', color: '#5DB98B', start: JAN5 },
+      ha_cb: { name: 'Clear the Call Out Box', kind: 'auto', src: 'cbclear', goal: 1, bf: sales, icon: 'chat', color: '#4FC1B0', start: JAN5 },
+      ha_tasks: { name: 'Complete your task list', kind: 'auto', src: 'tasks', goal: 1, bf: adm, icon: 'target', color: '#8CBBE8', start: T },
+      ha_plan: { name: 'Make your task list in Eclipse and post accountability', kind: 'check', bf: adm, icon: 'pen', color: '#B48CF2', start: T }
+    };
+    var fresh = v < 1 ? Object.keys(defs) : ['ha_booked', 'ha_plan'], have = {};
+    var l = H.list().map(function (h) {
+      have[h.id] = 1;
+      if ((h.id === 'ha_dials' || h.id === 'ha_cb') && H.startOf(h) < JAN5) return Object.assign({}, h, { start: JAN5 });
+      if (h.id === 'ha_tasks' && h.name === "Finish today's tasks") return Object.assign({}, h, { name: defs.ha_tasks.name });
+      if (h.kind === 'auto' && h.src === 'tasksdone') return Object.assign({}, h, { src: 'tasks', goal: 1, unit: undefined });
+      return h;
+    });
+    fresh.forEach(function (id) { if (!have[id]) l.push(Object.assign({ id: id }, base, defs[id])); });
+    SR.uiprefs.habitAutoSeeded = 2;
+    H.save(l);
     return true;
   };
   H.AUTO_TPL = [
@@ -3863,8 +3875,7 @@ window.SR = window.SR || {};
     { g: 'Auto', name: '1 call booked a day', kind: 'auto', src: 'booked', goal: 1, icon: 'trend' },
     { g: 'Auto', name: 'Clear the Call Out Box', kind: 'auto', src: 'cbclear', goal: 1, icon: 'chat' },
     { g: 'Auto', name: '20 follow-up calls logged', kind: 'auto', src: 'cblog', goal: 20, icon: 'chat' },
-    { g: 'Auto', name: "Finish today's tasks", kind: 'auto', src: 'tasks', goal: 1, icon: 'target' },
-    { g: 'Auto', name: 'Complete 5 tasks', kind: 'auto', src: 'tasksdone', goal: 5, icon: 'target' }
+    { g: 'Auto', name: 'Complete your task list', kind: 'auto', src: 'tasks', goal: 1, icon: 'target' }
   ];
 
   /* ---------- 1110o: nudges. SR.uiprefs.habitNudge = {'habit|to|day': {from, ts, done}}, 1 per person, habit and day ---------- */
@@ -4025,7 +4036,7 @@ window.SR = window.SR || {};
     var k = 'e' + c.n + c.u; return OFTEN.some(function (o) { return o.v === k; }) ? k : 'custom';
   };
   /* own template list (editable), defaults until the first edit */
-  H.tpls = function () { var l = Array.isArray(SR.uiprefs.habitTpl) ? SR.uiprefs.habitTpl : H.TEMPLATES; return l.some(function (t) { return t.g === 'Auto'; }) || SR.uiprefs.habitTplNoAuto ? l : l.concat(H.AUTO_TPL); };
+  H.tpls = function () { var l = Array.isArray(SR.uiprefs.habitTpl) ? SR.uiprefs.habitTpl : H.TEMPLATES; l = l.filter(function (t) { return t.src !== 'tasksdone'; }); return l.some(function (t) { return t.g === 'Auto'; }) || SR.uiprefs.habitTplNoAuto ? l : l.concat(H.AUTO_TPL); };
   H.saveTpls = function (l) { SR.uiprefs.habitTpl = l; SR.uiprefs.habitTplNoAuto = !l.some(function (t) { return t.g === 'Auto'; }); };
   var stepper = function (v, set, min, max, lab) { return html`<span class="hs-step" aria-label=${lab}><button type="button" aria-label="Less" onClick=${function () { set(Math.max(min, v - 1)); }}>−</button><b>${v}</b><button type="button" aria-label="More" onClick=${function () { set(Math.min(max, v + 1)); }}>+</button></span>`; };
   var PickPop = function (p) {
