@@ -3033,10 +3033,8 @@ window.SR = window.SR || {};
         : html`<span key=${dy} class=${cls} title=${tip}><i style=${bg ? 'background:' + bg : ''}></i></span>`;
     };
     var addHabit = function (o) { B.habits = (B.habits || []).concat([{ id: 'h' + Date.now().toString(36), name: 'New habit', mode: o ? 'owned' : 'shared', owner: o || '', days: [1, 2, 3, 4, 5] }]); saveB(); setTimeout(function () { var ins = document.querySelectorAll('.hw-n'); if (ins.length) { var i = ins[ins.length - 1]; i.focus(); i.select(); } }, 60); };
-    var habitsP = html`<div class="ms-pan"><div class="ms-ph"><b>Habits</b><span class="ms-sp"></span>${todayH.length ? html`<small>${todayD} of ${todayH.length} done today</small>` : null}</div>
-      ${habs.length ? html`<div class="hw"><div class="hw-r hw-h"><span></span>${wk.map(function (dy, i) { return html`<span key=${dy} class=${'hw-d' + (dy === SR.TODAY ? ' today' : '')}>${DL[i]}</span>`; })}<span></span></div>
-        ${habs.map(function (h) { return html`<div class="hw-r" key=${h.id}><input class="hw-n" value=${h.name} aria-label="Habit name" onChange=${function (e) { h.name = e.target.value; saveB(); }} />${wk.map(function (dy) { return hcell(h, dy); })}<button type="button" class="ms-rm" title="Remove habit" aria-label="Remove habit" onClick=${function () { SR.undoable('Habit "' + h.name + '" removed. Ctrl+Z to undo', function () { B.habits = B.habits.filter(function (x) { return x !== h; }); saveB(); }); }}>×</button></div>`; })}</div>` : null}
-      <button type="button" class="bf-addh" onClick=${function (e) { SR.openMenu(e, [{ head: 'Who ticks it' }, { label: 'Everyone', fn: function () { addHabit(''); } }].concat(people.map(function (n) { return { label: n + ' only', fn: function () { addHabit(n); } }; }))); }}><span>+</span>Add habit</button></div>`;
+    /* 1110n: habits live on the Habits page; here only the ones linked to this battlefront's target or KPIs */
+    var habitsP = SR.BfHabits ? html`<${SR.BfHabits} me=${me} bfKey=${bfKey} clients=${p.clients} target=${B.target} />` : null;
 
     return html`<div class="gl gl-one"><div class="gl-right ms bf" style=${'--mcol:' + color}>
       ${hero}${mlRow}${kpiRow}${sheet}
@@ -3282,7 +3280,7 @@ window.SR = window.SR || {};
         <span class="gt-v">${r.T ? r.goal : null}</span>
         <button type="button" class="gt-more" aria-label=${'Options for ' + F.name} onClick=${function (e) { rowMenu(e, r); }}>⋯</button></div>`; };
     return html`<div ref=${hr} class="gh">
-      <div class="gh-head"><h1>Goals</h1>
+      <div class="gh-head"><h1>Battlefronts</h1>
         <div class="gh-acts">${view === 'map' ? null : html`<button type="button" class="gt-add" onClick=${function () { setNaming({ id: '__new', v: '' }); }}>+ New front</button>`}
         <div class="hm-seg" role="tablist" aria-label="View">${[['cards', 'Table'], ['map', 'Map']].map(function (v) { return html`<button key=${v[0]} type="button" role="tab" aria-selected=${view === v[0]} class=${view === v[0] ? 'on' : ''} onClick=${function () { setView(v[0]); }}>${v[1]}</button>`; })}</div></div></div>
       ${view === 'map' ? html`<${SR.GoalsMap} groups=${GG.map(function (g) { return { g: g, list: rows.filter(function (r) { return grpOf(r) === g.id; }) }; })} icons=${cIc} open=${open} />` : html`<div class="gt">
@@ -3397,4 +3395,435 @@ window.SR = window.SR || {};
     </div>`;
   };
 
+})(window.SR);
+
+/* 1110n: Habits page (SR.HabitsPage under Battlefronts in the menu), pop-up SR.HabitSheet, rows SR.HabitRows
+   (also on a battlefront page for habits linked to its target), helpers SR.habit.
+   Saved in SR.uiprefs.habits = [{id, name, kind 'check'|'count', goal, unit, bf (battlefront: front id, client id
+   or client::project), tgt (target or KPI id, optional), who 'me'|'all'|'team', owner, rep (in Mission Report),
+   cad {t:'days', days} | {t:'week', n} | {t:'month', n} | {t:'every', n, u 'd'|'w'|'m'}, icon, color, start, pauses}].
+   Ticks: per person SR.gt(name)[habit id][day] = number (1 for a check-in), same store as the old battlefront habits.
+   Days off: SR.uiprefs.habitOff = {team: [day], people: {name: [day]}}; day based habits skip them.
+   Rules: a period that ends short resets the streak; 7 in a row earns a shield (max 2) that saves 1 miss;
+   a period that ended yesterday can still be done today; paused days and days off never count.
+   Old battlefront habits are copied in once with the same ids (ticks carry over); the old lists stay saved. */
+(function (SR) {
+  var html = SR.html, useState = React.useState;
+  var DL = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+  var COLORS = ['#5DB98B', '#8CBBE8', '#D9A35B', '#B48CF2', '#4FC1B0', '#E07A8B', '#E8C35A', '#9AA0A6'];
+  var HI = {
+    target: ['<circle cx="12" cy="12" r="8.4"/>', '<circle cx="12" cy="12" r="8.4"/><circle cx="12" cy="12" r="4.6"/><circle cx="12" cy="12" r="1" fill="currentColor"/>'],
+    phone: ['<path d="M6.6 3.6h2.2l1.6 4-1.6 1.6a11 11 0 005.6 5.6l1.6-1.6 4 1.6v2.2a2 2 0 01-2.1 2A15.6 15.6 0 014.6 5.7a2 2 0 012-2.1z"/>', '<path d="M6.6 3.6h2.2l1.6 4-1.6 1.6a11 11 0 005.6 5.6l1.6-1.6 4 1.6v2.2a2 2 0 01-2.1 2A15.6 15.6 0 014.6 5.7a2 2 0 012-2.1z"/>'],
+    mail: ['<rect x="3" y="5.6" width="18" height="12.8" rx="2.7"/>', '<rect x="3" y="5.6" width="18" height="12.8" rx="2.7"/><path d="M3.8 7.4l7 5.1a2 2 0 002.4 0l7-5.1"/>'],
+    chat: ['<path d="M4 6.4A2.4 2.4 0 016.4 4h11.2A2.4 2.4 0 0120 6.4v7.8a2.4 2.4 0 01-2.4 2.4H10l-4.6 3.4v-3.4h-.1A1.3 1.3 0 014 15.3z"/>', '<path d="M4 6.4A2.4 2.4 0 016.4 4h11.2A2.4 2.4 0 0120 6.4v7.8a2.4 2.4 0 01-2.4 2.4H10l-4.6 3.4v-3.4h-.1A1.3 1.3 0 014 15.3z"/><path d="M8.4 9.4h7.2M8.4 12.4h4.4"/>'],
+    pen: ['<path d="M15.6 4.4l4 4L9 19H5v-4z"/>', '<path d="M15.6 4.4l4 4L9 19H5v-4z"/><path d="M13.4 6.6l4 4"/>'],
+    trend: ['<path d="M8 15.2l3.2-3.6 2.7 2.5L19.3 8v11.2H8z"/>', '<path d="M4 4.2v14a1.8 1.8 0 001.8 1.8H20"/><path d="M8 15.2l3.2-3.6 2.7 2.5L19.3 8"/><path d="M15.7 8h3.6v3.6"/>'],
+    gym: ['<rect x="6.6" y="7" width="3" height="10" rx="1.2"/><rect x="14.4" y="7" width="3" height="10" rx="1.2"/>', '<rect x="6.6" y="7" width="3" height="10" rx="1.2"/><rect x="14.4" y="7" width="3" height="10" rx="1.2"/><path d="M9.6 12h4.8M3.6 9.6v4.8M20.4 9.6v4.8M3.6 12h3M17.4 12h3"/>'],
+    book: ['<path d="M4.4 5.4c2.6-.9 5.2-.6 7.6 1v13c-2.4-1.6-5-1.9-7.6-1z"/>', '<path d="M4.4 5.4c2.6-.9 5.2-.6 7.6 1v13c-2.4-1.6-5-1.9-7.6-1zM19.6 5.4c-2.6-.9-5.2-.6-7.6 1v13c2.4-1.6 5-1.9 7.6-1z"/>'],
+    moon: ['<path d="M19.2 14.6A7.8 7.8 0 019.4 4.8a7.8 7.8 0 109.8 9.8z"/>', '<path d="M19.2 14.6A7.8 7.8 0 019.4 4.8a7.8 7.8 0 109.8 9.8z"/>'],
+    drop: ['<path d="M12 3.6c3.4 4 5.6 7.2 5.6 10a5.6 5.6 0 01-11.2 0c0-2.8 2.2-6 5.6-10z"/>', '<path d="M12 3.6c3.4 4 5.6 7.2 5.6 10a5.6 5.6 0 01-11.2 0c0-2.8 2.2-6 5.6-10z"/><path d="M9.4 14.2a2.6 2.6 0 002.4 2.4"/>'],
+    walk: ['<circle cx="13.4" cy="4.8" r="1.8"/>', '<circle cx="13.4" cy="4.8" r="1.8"/><path d="M10.4 20l2-5.6 2.8 2.4V20M12.4 14.4l.8-5.2-3.4 1.6-1.4 3M13.2 9.2l2.4 2.6 2.6.8"/>'],
+    sun: ['<circle cx="12" cy="12" r="4"/>', '<circle cx="12" cy="12" r="4"/><path d="M12 3.4v1.8M12 18.8v1.8M3.4 12h1.8M18.8 12h1.8M5.9 5.9l1.3 1.3M16.8 16.8l1.3 1.3M5.9 18.1l1.3-1.3M16.8 7.2l1.3-1.3"/>'],
+    heart: ['<path d="M12 19.4s-7.4-4.4-7.4-9.6A4.1 4.1 0 0112 7.4a4.1 4.1 0 017.4 2.4c0 5.2-7.4 9.6-7.4 9.6z"/>', '<path d="M12 19.4s-7.4-4.4-7.4-9.6A4.1 4.1 0 0112 7.4a4.1 4.1 0 017.4 2.4c0 5.2-7.4 9.6-7.4 9.6z"/>'],
+    flame: ['<path d="M12 20.4a6 6 0 01-6-6c0-3.4 2.6-5.4 3.6-8.8 1.4 1.6 2 3 2.2 4.4 1-.6 1.6-1.6 1.8-2.8 2.4 2 4.4 4.6 4.4 7.2a6 6 0 01-6 6z"/>', '<path d="M12 20.4a6 6 0 01-6-6c0-3.4 2.6-5.4 3.6-8.8 1.4 1.6 2 3 2.2 4.4 1-.6 1.6-1.6 1.8-2.8 2.4 2 4.4 4.6 4.4 7.2a6 6 0 01-6 6z"/>'],
+    shield: ['<path d="M12 3.6l7 2.6v5.4c0 4.4-3 7.6-7 8.8-4-1.2-7-4.4-7-8.8V6.2z"/>', '<path d="M12 3.6l7 2.6v5.4c0 4.4-3 7.6-7 8.8-4-1.2-7-4.4-7-8.8V6.2z"/>']
+  };
+  var PICK_ICONS = ['target', 'phone', 'mail', 'chat', 'pen', 'trend', 'gym', 'book', 'moon', 'drop', 'walk', 'sun', 'heart'];
+  var ic = function (n, z) { var I = HI[n] || HI.target; return html`<svg class="ni hbi" viewBox="0 0 24 24" width=${z || 16} height=${z || 16} fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" dangerouslySetInnerHTML=${{ __html: '<g class="ni-s">' + I[0] + '</g>' + I[1] }}></svg>`; };
+  var check = html`<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="hb-ck" d="M5.5 12.5l4.5 4.5 9-9"/></svg>`;
+  var A = function (d, n) { return SR.addDays(d, n); };
+  var wdOf = function (d) { return new Date(d + 'T12:00:00').getDay(); };
+  var monOf = function (d) { return A(d, -((wdOf(d) + 6) % 7)); };
+  var addM = function (d, n) { var y = +d.slice(0, 4), m = +d.slice(5, 7) - 1 + n, dd = +d.slice(8, 10); var t = new Date(Date.UTC(y, m, 1)); var last = new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth() + 1, 0)).getUTCDate(); t.setUTCDate(Math.min(dd, last)); return t.toISOString().slice(0, 10); };
+  var short = function (d) { return new Date(d + 'T12:00:00').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }); };
+  var dm = function (d) { return new Date(d + 'T12:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }); };
+
+  var H = SR.habit = {};
+  H.TEMPLATES = [
+    { g: 'Business', name: 'Plan tomorrow before 6pm', icon: 'pen' }, { g: 'Business', name: '90 minutes deep work, no email', icon: 'target' },
+    { g: 'Business', name: '20 cold calls before 10am', kind: 'count', goal: 20, unit: 'calls', icon: 'phone' }, { g: 'Business', name: '5 LinkedIn comments on prospects', kind: 'count', goal: 5, unit: 'comments', icon: 'chat' },
+    { g: 'Business', name: 'Post on LinkedIn', cad: { t: 'week', n: 3 }, icon: 'pen' }, { g: 'Business', name: 'Record 1 short video', cad: { t: 'week', n: 2 }, icon: 'sun' },
+    { g: 'Business', name: 'Send a Loom update to a client', cad: { t: 'week', n: 1 }, icon: 'mail' }, { g: 'Business', name: 'Ask a client for a review or referral', cad: { t: 'month', n: 1 }, icon: 'heart' },
+    { g: 'Business', name: '30 minutes learning', icon: 'book' }, { g: 'Business', name: 'Listen back to 1 sales call', cad: { t: 'week', n: 1 }, icon: 'phone' },
+    { g: 'Business', name: 'Inbox zero by end of day', icon: 'mail' }, { g: 'Business', name: 'Team stand-up held', who: 'all', icon: 'chat' },
+    { g: 'Business', name: 'Weekly review', cad: { t: 'days', days: [5] }, icon: 'trend' }, { g: 'Business', name: 'Quarterly strategy review', cad: { t: 'every', n: 3, u: 'm' }, icon: 'target' },
+    { g: 'Personal', name: 'Gym or training', cad: { t: 'week', n: 4 }, icon: 'gym' }, { g: 'Personal', name: '10k steps', kind: 'count', goal: 10000, unit: 'steps', cad: { t: 'days', days: [0, 1, 2, 3, 4, 5, 6] }, icon: 'walk' },
+    { g: 'Personal', name: 'Water', kind: 'count', goal: 8, unit: 'glasses', cad: { t: 'days', days: [0, 1, 2, 3, 4, 5, 6] }, icon: 'drop' }, { g: 'Personal', name: 'Read 10 pages', cad: { t: 'days', days: [0, 1, 2, 3, 4, 5, 6] }, icon: 'book' },
+    { g: 'Personal', name: 'Sleep by 11pm', cad: { t: 'days', days: [0, 1, 2, 3, 4, 5, 6] }, icon: 'moon' }, { g: 'Personal', name: 'No phone the first hour', cad: { t: 'days', days: [0, 1, 2, 3, 4, 5, 6] }, icon: 'sun' },
+    { g: 'Personal', name: 'Meditate 10 minutes', cad: { t: 'days', days: [0, 1, 2, 3, 4, 5, 6] }, icon: 'heart' }, { g: 'Personal', name: 'Journal, 3 lines', cad: { t: 'days', days: [0, 1, 2, 3, 4, 5, 6] }, icon: 'pen' },
+    { g: 'Personal', name: 'Protein goal', kind: 'count', goal: 150, unit: 'g', cad: { t: 'days', days: [0, 1, 2, 3, 4, 5, 6] }, icon: 'gym' }, { g: 'Personal', name: 'Call family or a friend', cad: { t: 'week', n: 1 }, icon: 'phone' }
+  ];
+
+  /* ---------- data ---------- */
+  H.list = function () { return Array.isArray(SR.uiprefs.habits) ? SR.uiprefs.habits : []; };
+  H.save = function (arr) { SR.uiprefs.habits = arr; };
+  H.visible = function (me) { return H.list().filter(function (h) { return h.who !== 'me' || h.owner === me; }); };
+  H.people = function (h) { return h.who === 'me' ? [h.owner] : SR.TEAM.slice(); };
+  H.startOf = function (h) {
+    if (h.start) return h.start;
+    var ms = /^h[0-9a-z]+$/.test(h.id || '') ? parseInt(h.id.slice(1), 36) : 0;
+    return ms > 1.5e12 && ms < 4e12 ? new Date(ms).toISOString().slice(0, 10) : SR.TODAY;
+  };
+  H.cad = function (h) { return h.cad && h.cad.t ? h.cad : { t: 'days', days: h.days && h.days.length ? h.days : [1, 2, 3, 4, 5] }; };
+  H.off = function () { var o = SR.uiprefs.habitOff || {}; return { team: o.team || [], people: o.people || {} }; };
+  H.paused = function (h, d) { return (h.pauses || []).some(function (p) { return p[0] <= d && (!p[1] || d <= p[1]); }); };
+  H.isPaused = function (h) { return (h.pauses || []).some(function (p) { return !p[1]; }); };
+  H.dayOff = function (d, n) { var o = H.off(); return o.team.indexOf(d) > -1 || (n && n !== '__team' && (o.people[n] || []).indexOf(d) > -1) || (n === '__team' && Object.keys(o.people).some(function (k) { return (o.people[k] || []).indexOf(d) > -1; })); };
+  H.val = function (n, h, d) { if (n === '__team') return SR.TEAM.reduce(function (s, x) { return s + H.val(x, h, d); }, 0); var m = SR.gt(n)[h.id]; return m && m[d] ? +m[d] || 0 : 0; };
+  H.goalOf = function (h) { return h.kind === 'count' ? Math.max(1, +h.goal || 1) : 1; };
+  H.dayDone = function (n, h, d) { return H.val(n, h, d) >= H.goalOf(h); };
+  /* who carries a streak: each person, or the team as 1 */
+  H.streakers = function (h) { return h.who === 'team' ? ['__team'] : H.people(h); };
+  /* periods (slots) from the start to today: {from, to, need} */
+  H.slots = function (h, n) {
+    var T = SR.TODAY, c = H.cad(h), st = H.startOf(h), lim = A(T, -400), out = [], d, i;
+    if (st < lim) st = lim;
+    if (c.t === 'days') {
+      for (d = st, i = 0; d <= T && i < 420; d = A(d, 1), i++) if ((c.days || []).indexOf(wdOf(d)) > -1 && !H.paused(h, d) && !H.dayOff(d, n)) out.push({ from: d, to: d, need: 1 });
+    } else if (c.t === 'week') {
+      for (d = monOf(st), i = 0; d <= T && i < 60; d = A(d, 7), i++) { var e = A(d, 6); if (!H.paused(h, d) && !H.paused(h, e)) out.push({ from: d < st ? st : d, to: e, need: Math.max(1, +c.n || 1) }); }
+    } else if (c.t === 'month') {
+      for (d = st.slice(0, 8) + '01', i = 0; d <= T && i < 14; d = addM(d, 1), i++) { var e2 = A(addM(d, 1), -1); if (!H.paused(h, e2)) out.push({ from: d < st ? st : d, to: e2, need: Math.max(1, +c.n || 1) }); }
+    } else {
+      var N = Math.max(1, +c.n || 1), nx = function (x) { return c.u === 'm' ? addM(x, N) : A(x, c.u === 'w' ? 7 * N : N); };
+      for (d = H.startOf(h), i = 0; d <= T && i < 400; d = nx(d), i++) { var e3 = A(nx(d), -1); if (e3 >= lim && !H.paused(h, e3)) out.push({ from: d, to: e3, need: 1 }); }
+    }
+    return out;
+  };
+  H.doneIn = function (n, h, s) { var k = 0; for (var d = s.from; d <= s.to && d <= SR.TODAY; d = A(d, 1)) if (H.dayDone(n, h, d)) k++; return k; };
+  /* streak, best, shields, per-slot state: done | miss | saved | open | now */
+  H.stats = function (h, n) {
+    var T = SR.TODAY, Y = A(T, -1), r = { cur: 0, best: 0, sh: 0, lost: null, slots: [] };
+    H.slots(h, n).forEach(function (s) {
+      var got = H.doneIn(n, h, s), ok = got >= s.need, x = { from: s.from, to: s.to, need: s.need, got: got, st: '' };
+      if (s.to >= T) { x.st = ok ? 'done' : 'now'; if (ok) { r.cur++; } }
+      else if (ok) { x.st = 'done'; r.cur++; if (r.cur % 7 === 0 && r.sh < 2) r.sh++; }
+      else if (s.to === Y) x.st = 'open';
+      else if (r.sh > 0) { r.sh--; x.st = 'saved'; }
+      else { if (r.cur >= 3) r.lost = { n: r.cur, d: s.to }; r.cur = 0; x.st = 'miss'; }
+      if (r.cur > r.best) r.best = r.cur;
+      r.slots.push(x);
+    });
+    return r;
+  };
+  H.cadLabel = function (h) {
+    var c = H.cad(h);
+    if (c.t === 'week') return c.n + 'x a week'; if (c.t === 'month') return c.n + 'x a month';
+    if (c.t === 'every') { var u = { d: 'day', w: 'week', m: 'month' }[c.u || 'd']; if (c.u === 'm' && c.n == 3) return 'Every quarter'; if (c.u === 'm' && c.n == 12) return 'Every year'; return +c.n === 1 ? 'Every ' + u : 'Every ' + c.n + ' ' + u + 's'; }
+    var s = (c.days || []).slice().sort().join('');
+    if (s === '0123456') return 'Every day'; if (s === '12345') return 'Weekdays'; if (s === '06') return 'Weekends';
+    var N = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+    return [1, 2, 3, 4, 5, 6, 0].filter(function (x) { return (c.days || []).indexOf(x) > -1; }).map(function (x) { return N[x]; }).join(', ');
+  };
+  H.dueToday = function (h, n) { var c = H.cad(h), T = SR.TODAY; if (H.paused(h, T) || T < H.startOf(h)) return false; if (c.t === 'days') return (c.days || []).indexOf(wdOf(T)) > -1 && !H.dayOff(T, n); return true; };
+  H.upsert = function (h) {
+    var keep = ['id', 'name', 'kind', 'goal', 'unit', 'bf', 'tgt', 'who', 'owner', 'rep', 'cad', 'icon', 'color', 'start', 'pauses', 'from'], c = {};
+    keep.forEach(function (k) { if (h[k] !== undefined) c[k] = h[k]; });
+    var l = H.list(), has = l.some(function (x) { return x.id === h.id; });
+    H.save(has ? l.map(function (x) { return x.id === h.id ? c : x; }) : l.concat([c]));
+  };
+  H.remove = function (h) { H.save(H.list().filter(function (x) { return x.id !== h.id; })); };
+  H.setPause = function (h, on) {
+    var T = SR.TODAY, ps = (h.pauses || []).map(function (p) { return p.slice(); });
+    if (on) { if (!ps.some(function (p) { return !p[1]; })) ps.push([T, null]); }
+    else ps = ps.map(function (p) { return p[1] ? p : p[0] >= T ? null : [p[0], A(T, -1)]; }).filter(Boolean);
+    H.upsert(Object.assign({}, h, { pauses: ps }));
+  };
+  /* battlefronts: options, names and marks */
+  H.bfOpts = function (clients) { return SR.frontOpts ? SR.frontOpts(clients) : []; };
+  H.bfName = function (v, clients) {
+    if (!v) return 'No battlefront';
+    var o = H.bfOpts(clients).filter(function (x) { return x.v === v; })[0];
+    if (o) return o.l + (o.d && String(v).indexOf('::') > -1 ? ' · ' + o.d : '');
+    var id = String(v).split('::')[0], f = SR.FRONTS && SR.FRONTS[id]; if (f) return f.name;
+    var c = (clients || []).filter(function (x) { return String(x.id) === id; })[0]; return c ? c.name : 'Battlefront';
+  };
+  H.bfMark = function (v, clients, z) {
+    var id = String(v || '').split('::')[0], c = (clients || []).filter(function (x) { return String(x.id) === id; })[0];
+    if (c && SR.ClientMark) return SR.ClientMark(c, z || 22, SR.clientIcons(clients)[c.id]);
+    var f = (SR.fronts ? SR.fronts([]) : []).filter(function (x) { return x.id === id; })[0];
+    return f && SR.FrontMark ? SR.FrontMark(f, z || 22) : html`<span class="hp-nobf" style=${'width:' + (z || 22) + 'px;height:' + (z || 22) + 'px'}></span>`;
+  };
+  H.targetsOf = function (v) {
+    if (!v) return [];
+    var key = String(v).replace('::', ':'), B = ((SR.uiprefs.goals || {}).bf || {})[key];
+    if (!B) return [];
+    return (B.target ? [{ v: B.target.id, l: 'Target: ' + (B.target.title || B.target.name) }] : []).concat((B.kpis || []).map(function (k) { return { v: k.id, l: 'KPI: ' + k.name }; })).filter(function (x) { return x.v; });
+  };
+  /* copy the old battlefront habits in once (same ids, so ticks carry over); old lists stay saved */
+  H.migrate = function () {
+    var G = SR.uiprefs.goals; if (!G || !G.bf) return false;
+    var add = [], have = {}, moved = false; H.list().forEach(function (h) { have[h.id] = 1; });
+    Object.keys(G.bf).forEach(function (k) {
+      var B = G.bf[k]; if (!B || B.habitsMoved || !(B.habits || []).length) return;
+      B.habits.forEach(function (o) { if (!o.id || have[o.id]) return; have[o.id] = 1;
+        add.push({ id: o.id, name: o.name || 'Habit', kind: 'check', bf: String(k).replace(':', '::'), tgt: B.target && B.target.id || '', who: o.mode === 'owned' && o.owner ? 'me' : 'all', owner: o.owner || SR.TEAM[0], rep: true, cad: { t: 'days', days: o.days || [1, 2, 3, 4, 5] }, icon: 'target', color: '#8CBBE8', start: H.startOf(o), pauses: [], from: 'bf' }); });
+      moved = true;
+    });
+    if (!moved) return false;
+    var bf = Object.assign({}, G.bf); Object.keys(bf).forEach(function (k) { if (bf[k] && (bf[k].habits || []).length && !bf[k].habitsMoved) bf[k] = Object.assign({}, bf[k], { habitsMoved: true }); });
+    SR.uiprefs.goals = Object.assign({}, G, { bf: bf });
+    if (add.length) H.save(H.list().concat(add));
+    return true;
+  };
+  /* Mission Report: habits due today that this person ticks and that are set to show there */
+  H.reportItems = function (me) {
+    if (!me) return [];
+    return H.visible(me).filter(function (h) { return h.rep !== false && H.people(h).indexOf(me) > -1 && H.dueToday(h, me); }).map(function (h) {
+      var n = h.who === 'team' ? '__team' : me, st = H.stats(h, n), cur = st.slots[st.slots.length - 1], c = H.cad(h);
+      /* day habits: done or failed today. Weekly, monthly and every-N habits: listed when done today, or failed when their period ends today short */
+      if (c.t === 'days') return { name: h.name, done: H.dayDone(n, h, SR.TODAY) };
+      if (H.dayDone(n, h, SR.TODAY)) return { name: h.name, done: true };
+      if (cur && cur.to === SR.TODAY && cur.got < cur.need) return { name: h.name, done: false };
+      return null;
+    }).filter(Boolean);
+  };
+
+  /* ---------- fun ---------- */
+  var MILES = { 3: 'Day 3. The habit is forming.', 7: '7 in a row. Shield earned.', 14: '14 in a row. 2 shields.', 21: '21 in a row. This is who you are now.', 30: '30 in a row.', 50: '50 in a row. Unbreakable.', 66: '66 in a row. It is automatic now.', 100: '100 in a row. Legend.', 200: '200 in a row.', 365: '365 in a row. 1 whole year.' };
+  var sparks = function (el, color) {
+    if (!el || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
+    var r = el.getBoundingClientRect(), host = document.querySelector('.nsb') || document.body;
+    for (var i = 0; i < 10; i++) {
+      var s = document.createElement('i'); s.className = 'hb-spark'; s.style.cssText = 'left:' + (r.left + r.width / 2) + 'px;top:' + (r.top + r.height / 2) + 'px;background:' + color;
+      host.appendChild(s);
+      var a = i / 10 * Math.PI * 2, dist = 16 + Math.random() * 14;
+      s.animate([{ transform: 'translate(-50%,-50%) scale(1)', opacity: 1 }, { transform: 'translate(calc(-50% + ' + Math.cos(a) * dist + 'px),calc(-50% + ' + Math.sin(a) * dist + 'px)) scale(.3)', opacity: 0 }], { duration: 560, easing: 'cubic-bezier(.2,.8,.3,1)' }).onfinish = (function (x) { return function () { x.remove(); }; })(s);
+    }
+  };
+  H.add = function (me, h, d, by, el, allToday) {
+    var g = SR.gt(me), before = H.val(me, h, d), n = h.who === 'team' ? '__team' : me, wasDone = H.dayDone(n, h, d), s0 = H.stats(h, n).cur;
+    g[h.id] = Object.assign({}, g[h.id] || {});
+    var v = Math.max(0, before + by); if (v) g[h.id][d] = v; else delete g[h.id][d];
+    var nowDone = H.dayDone(n, h, d);
+    if (by > 0 && SR.playTick && (nowDone || h.kind === 'count')) SR.playTick();
+    if (!wasDone && nowDone) {
+      sparks(el, h.color || '#5DB98B');
+      var st = H.stats(h, n), msg = st.cur > s0 && MILES[st.cur] ? h.name + ': ' + MILES[st.cur] : '';
+      if (!msg && allToday && allToday()) msg = 'Every habit due today is done. Flawless.';
+      if (!msg && d !== SR.TODAY) msg = 'Yesterday saved. Streak kept.';
+      if (msg && SR.toast) SR.toast(msg);
+    }
+  };
+
+  /* ---------- rows (Habits page and battlefront page) ---------- */
+  SR.HabitRows = function (p) {
+    var me = p.me, list = p.list, T = SR.TODAY, Y = A(T, -1), week = [0, 1, 2, 3, 4, 5, 6].map(function (i) { return A(monOf(T), i); });
+    var allToday = function () { return H.visible(me).filter(function (x) { return H.people(x).indexOf(me) > -1 && H.cad(x).t === 'days' && H.dueToday(x, me); }).every(function (x) { return H.dayDone(x.who === 'team' ? '__team' : me, x, T); }); };
+    var bump = function (h, d, by, el) { H.add(me, h, d, by, el, allToday); p.re(); };
+    var menu = function (e, h) {
+      e.stopPropagation(); var r = e.currentTarget.getBoundingClientRect();
+      var items = [{ label: 'Edit', fn: function () { p.onEdit(h); } }, { label: H.isPaused(h) ? 'Resume' : 'Pause', fn: function () { var was = H.isPaused(h); H.setPause(h, !was); p.re(); if (SR.toast) SR.toast(was ? h.name + ' resumed' : h.name + ' paused. Paused days never break a streak.'); } },
+        { label: 'Delete', danger: true, fn: function () { var go = function () { H.remove(h); p.re(); }; if (SR.undoable) SR.undoable('Habit "' + h.name + '" deleted', go); else go(); } }];
+      SR.openMenuAt(Math.max(8, r.right - 150), r.bottom + 4, items);
+    };
+    var circle = function (h, sl, cls, tip, inner, click) {
+      return click ? html`<button type="button" key=${sl.k} class=${'hb-c ' + cls} title=${tip} aria-label=${tip} onClick=${click}>${inner}</button>` : html`<span key=${sl.k} class=${'hb-c ' + cls} title=${tip}>${inner}</span>`;
+    };
+    var cells = function (h, n, st, canMe) {
+      var c = H.cad(h), col = h.color || '#5DB98B';
+      if (c.t === 'days') {
+        var map = {}; st.slots.forEach(function (s) { map[s.from] = s; });
+        return week.map(function (d) {
+          var s = map[d], isT = d === T;
+          if (d > T) return html`<span key=${d} class=${'hb-c ' + ((c.days || []).indexOf(wdOf(d)) > -1 ? 'fut' : 'rest')}><i></i></span>`;
+          if (!s) return html`<span key=${d} class=${'hb-c rest' + (isT ? ' today' : '')} title=${short(d) + (H.paused(h, d) ? ' · paused' : H.dayOff(d, n) ? ' · day off' : d < H.startOf(h) ? '' : ' · not a habit day')}><i></i></span>`;
+          var v = H.val(n, h, d), g = H.goalOf(h), part = h.kind === 'count' && v > 0 && v < g;
+          var who = h.who === 'all' ? SR.TEAM.filter(function (x) { return H.dayDone(x, h, d); }) : [];
+          var fill = s.st === 'done' ? col : part ? 'conic-gradient(' + col + ' 0 ' + Math.round(v / g * 360) + 'deg,transparent 0)' : h.who === 'all' && who.length ? 'conic-gradient(' + col + ' 0 ' + Math.round(who.length / SR.TEAM.length * 360) + 'deg,transparent 0)' : '';
+          var cls = (isT ? 'today ' : '') + (d === Y ? 'yday ' : '') + (s.st === 'done' ? 'full got' : s.st === 'miss' ? 'miss' : s.st === 'saved' ? 'saved' : fill ? 'got' : '');
+          var tip = short(d) + ' · ' + (s.st === 'done' ? 'done' : s.st === 'saved' ? 'saved by a shield' : s.st === 'miss' ? 'missed' : s.st === 'open' ? 'still open today' : 'to do') + (h.kind === 'count' ? ' · ' + v + ' of ' + g : '') + (h.who === 'all' && SR.TEAM.length > 1 ? ' · ' + SR.TEAM.map(function (x) { return x + (H.dayDone(x, h, d) ? ' done' : ' not yet'); }).join(', ') : '');
+          var inner = html`<i style=${fill ? 'background:' + fill : ''}>${s.st === 'done' ? check : s.st === 'saved' ? ic('shield', 11) : null}</i>`;
+          var can = canMe && h.kind !== 'count' && (isT || (d === Y && s.st === 'open'));
+          return circle(h, { k: d }, cls, tip, inner, can ? function (e) { bump(h, d, H.dayDone(me, h, d) ? -H.val(me, h, d) : 1, e.currentTarget); } : null);
+        });
+      }
+      var sl = st.slots.slice(-6), out = sl.map(function (s, i) {
+        var lab = c.t === 'week' ? 'Week of ' + dm(s.from) : c.t === 'month' ? new Date(s.from + 'T12:00:00').toLocaleDateString('en-GB', { month: 'long' }) : dm(s.from) + ' to ' + dm(s.to);
+        var tip = lab + ' · ' + s.got + ' of ' + s.need + (s.st === 'saved' ? ' · saved by a shield' : s.st === 'miss' ? ' · missed' : s.st === 'open' ? ' · still open today' : '');
+        var fill = s.st === 'done' ? col : s.got ? 'conic-gradient(' + col + ' 0 ' + Math.round(s.got / s.need * 360) + 'deg,transparent 0)' : '';
+        return circle(h, { k: s.from }, (s.st === 'done' ? 'full got' : s.st === 'miss' ? 'miss' : s.st === 'saved' ? 'saved' : fill ? 'got' : '') + (s.to >= T ? ' today' : ''), tip, html`<i style=${fill ? 'background:' + fill : ''}>${s.st === 'done' ? check : s.st === 'saved' ? ic('shield', 11) : null}</i>`, null);
+      });
+      return out;
+    };
+    var action = function (h, n, st, canMe) {
+      var col = h.color || '#5DB98B', c = H.cad(h), cur = st.slots[st.slots.length - 1];
+      if (!canMe) return html`<span class="hp-who">${h.who === 'me' ? h.owner : ''}</span>`;
+      if (H.isPaused(h)) return html`<span class="hp-who">Paused</span>`;
+      if (!H.dueToday(h, me)) return html`<span class="hp-who">${c.t === 'days' ? 'Not today' : ''}</span>`;
+      if (h.kind === 'count') {
+        var v = h.who === 'team' ? H.val('__team', h, T) : H.val(me, h, T), g = H.goalOf(h), ok = v >= g;
+        return html`<span class=${'hp-cnt' + (ok ? ' ok' : '')} style=${'--hc:' + col}><button type="button" aria-label="Take 1 off" disabled=${!H.val(me, h, T)} onClick=${function (e) { bump(h, T, -1, e.currentTarget); }}>−</button><b title=${(h.who === 'team' ? 'Team total today: ' : 'Today: ') + v + ' of ' + g + (h.unit ? ' ' + h.unit : '')}>${v}<small>/${g}<span class="hp-u">${h.unit ? ' ' + h.unit : ''}</span></small></b><button type="button" aria-label="Add 1" onClick=${function (e) { bump(h, T, 1, e.currentTarget); }}>+</button></span>`;
+      }
+      var mine = H.dayDone(me, h, T), full = mine || (c.t !== 'days' && cur && cur.got >= cur.need);
+      var sub = c.t !== 'days' && cur ? cur.got + '/' + cur.need : '';
+      return html`<button type="button" class=${'hp-ci' + (full ? ' done' : '')} style=${'--hc:' + col} aria-pressed=${mine} title=${mine ? 'Done today. Click to undo.' : full ? 'Done for this period. Click to log today too.' : 'Check in for today'} onClick=${function (e) { bump(h, T, mine ? -H.val(me, h, T) : 1, e.currentTarget); }}>${full ? html`${check}<span>Done</span>` : html`<span>Check in</span>`}${sub ? html`<small>${sub}</small>` : null}</button>`;
+    };
+    return html`${list.map(function (h) {
+      var ppl = H.people(h), canMe = ppl.indexOf(me) > -1, n = h.who === 'team' ? '__team' : canMe ? me : ppl[0], st = H.stats(h, n), paused = H.isPaused(h), col = h.color || '#5DB98B';
+      var whoL = h.who === 'me' ? (h.owner === me ? 'Just me' : h.owner) : h.who === 'team' ? 'Team total' : 'Everyone';
+      var sub = whoL + ' · ' + H.cadLabel(h) + (h.kind === 'count' ? ' · ' + H.goalOf(h) + (h.unit ? ' ' + h.unit : '') : '');
+      var lost = !paused && st.cur === 0 && st.lost && st.lost.d >= A(T, -3) ? 'Lost a ' + st.lost.n + ' streak' : '';
+      var last = st.slots[st.slots.length - 2], yOpen = canMe && last && last.st === 'open';
+      var tg = h.tgt && p.showTgt ? H.targetsOf(h.bf).filter(function (x) { return x.v === h.tgt; })[0] : null;
+      return html`<div key=${h.id} class=${'hb-r hp-r' + (paused ? ' paused' : '')} style=${'--hc:' + col}>
+        <span class="hb-ic">${ic(h.icon || 'target', 16)}</span>
+        <button type="button" class="hb-nm" onClick=${function () { p.onEdit(h); }} title="Edit habit"><b>${h.name}</b><small class=${lost ? 'bad' : yOpen ? 'warn' : ''}>${paused ? 'Paused' : lost || (yOpen ? 'Finish yesterday before midnight' : sub)}${tg ? html` · <span class="hp-tg">${tg.l}</span>` : null}</small></button>
+        <span class="hb-wk">${cells(h, n, st, canMe)}</span>
+        <span class=${'hb-st' + (st.cur ? ' on' : '')} title=${(h.who === 'team' ? 'Team streak ' : 'Streak ') + st.cur + ' · best ' + st.best + (st.sh ? ' · ' + st.sh + ' shield' + (st.sh > 1 ? 's' : '') : '')}>${ic('flame', 14)}<b>${st.cur}</b>${st.sh ? html`<span class="hb-sh">${ic('shield', 11)}${st.sh > 1 ? st.sh : ''}</span>` : null}</span>
+        <span class="hp-act">${action(h, n, st, canMe)}</span>
+        <button type="button" class="hb-more" aria-label=${'More for ' + h.name} onClick=${function (e) { menu(e, h); }}>⋯</button>
+      </div>`;
+    })}`;
+  };
+
+  /* ---------- Habits page ---------- */
+  SR.HabitsPage = function (p) {
+    var me = p.me, clients = p.clients || [], rs = useState(0), re = function () { rs[1](function (x) { return x + 1; }); };
+    var vw = useState(function () { return localStorage.getItem('sr_habview') || 'mine'; }), view = vw[0], setView0 = vw[1];
+    var setView = function (v) { setView0(v); try { localStorage.setItem('sr_habview', v); } catch (e) {} };
+    var sh = useState(null), sheet = sh[0], setSheet = sh[1];
+    var of = useState(false), offOpen = of[0], setOffOpen = of[1];
+    React.useEffect(function () { if (H.migrate()) re(); }, []);
+    React.useEffect(function () { var el = document.querySelector('.hp .hm-seg'); if (el && SR.segInd) SR.segInd(el.parentNode); });
+    if (!me) return null;
+    var T = SR.TODAY, all = H.visible(me);
+    var list = view === 'mine' ? all.filter(function (h) { return H.people(h).indexOf(me) > -1; }) : all;
+    /* today */
+    var dueDay = list.filter(function (h) { return H.people(h).indexOf(me) > -1 && H.cad(h).t === 'days' && H.dueToday(h, me); });
+    var doneDay = dueDay.filter(function (h) { return H.dayDone(h.who === 'team' ? '__team' : me, h, T); }).length;
+    /* week score per person: day habits due Mon..today */
+    var mon = monOf(T), score = SR.TEAM.map(function (n) {
+      var due = 0, done = 0;
+      H.list().filter(function (h) { return (h.who !== 'me' || h.owner === n) && H.cad(h).t === 'days'; }).forEach(function (h) {
+        H.slots(h, h.who === 'team' ? '__team' : n).forEach(function (s) { if (s.from >= mon && s.from <= T) { due++; if (H.dayDone(h.who === 'team' ? '__team' : n, h, s.from)) done++; } });
+      });
+      return { n: n, pct: due ? Math.round(done / due * 100) : null };
+    }).filter(function (x) { return x.pct != null; });
+    var lead = score.length > 1 ? score.slice().sort(function (a, b) { return b.pct - a.pct; })[0] : null;
+    /* group by battlefront in the Battlefronts order */
+    var opts = H.bfOpts(clients), ord = {}; opts.forEach(function (o, i) { ord[o.v] = i; });
+    var groups = {}, keys = [];
+    list.forEach(function (h) { var k = h.bf || ''; if (!groups[k]) { groups[k] = []; keys.push(k); } groups[k].push(h); });
+    keys.sort(function (a, b) { return (a ? (ord[a] != null ? ord[a] : 900) : 999) - (b ? (ord[b] != null ? ord[b] : 900) : 999); });
+    var pct = dueDay.length ? doneDay / dueDay.length : 0, C = 2 * Math.PI * 15;
+    return html`<div class="hp">
+      <div class="hp-head">
+        <div class="hp-ring" title="Today"><svg viewBox="0 0 36 36" width="40" height="40"><circle cx="18" cy="18" r="15" class="tr" /><circle cx="18" cy="18" r="15" class="fg" style=${'stroke-dasharray:' + C.toFixed(1) + ';stroke-dashoffset:' + (C * (1 - pct)).toFixed(1)} /></svg>${dueDay.length && pct === 1 ? check : null}</div>
+        <div class="hp-t"><h1>Habits</h1><small>${dueDay.length ? doneDay + ' of ' + dueDay.length + ' done today' : 'Nothing due today'}${score.length ? ' · This week ' : ''}${score.map(function (x, i) { return html`<span key=${x.n} class="hp-sc">${i ? ' · ' : ''}${lead && lead.n === x.n && lead.pct > 0 ? html`<span class="hp-crown" title="Leading this week">♛</span>` : null}${x.n} <b>${x.pct}%</b></span>`; })}</small></div>
+        <div class="hp-tools">
+          <div class="hm-seg" role="tablist" aria-label="Whose habits">${[['mine', 'Mine'], ['all', 'Everyone']].map(function (v) { return html`<button key=${v[0]} type="button" role="tab" aria-selected=${view === v[0]} class=${view === v[0] ? 'on' : ''} onClick=${function () { setView(v[0]); }}>${v[1]}</button>`; })}</div>
+          <button type="button" class="hp-off" onClick=${function () { setOffOpen(true); }}>${SR.Icon ? SR.Icon('clock', 14) : null}<span>Days off</span></button>
+          <button type="button" class="hb-add" onClick=${function () { setSheet({}); }}><span>+</span><span class="hb-al"> New habit</span></button>
+        </div>
+      </div>
+      ${keys.length ? keys.map(function (k) {
+        var L = groups[k], dd = L.filter(function (h) { return H.people(h).indexOf(me) > -1 && H.dueToday(h, me) && H.cad(h).t === 'days'; });
+        return html`<section key=${k || 'none'} class="hbk hp-g">
+          <div class="hp-gh">${H.bfMark(k, clients, 22)}<b>${H.bfName(k, clients)}</b><small>${L.length} habit${L.length > 1 ? 's' : ''}${dd.length ? ' · ' + dd.filter(function (h) { return H.dayDone(h.who === 'team' ? '__team' : me, h, T); }).length + ' of ' + dd.length + ' today' : ''}</small><span style="flex:1"></span><button type="button" class="hp-gadd" aria-label=${'Add a habit to ' + H.bfName(k, clients)} title="Add a habit here" onClick=${function () { setSheet({ bf: k }); }}>+</button></div>
+          <div class="hb-l"><${SR.HabitRows} me=${me} list=${L} re=${re} showTgt=${true} onEdit=${function (h) { setSheet(h); }} /></div>
+        </section>`;
+      }) : html`<section class="hbk hp-empty"><b>Build your first habit</b><p>Pick a battlefront, choose how often, and check in each time you do it. Streaks, shields and the team score do the rest.</p><button type="button" class="hb-add" onClick=${function () { setSheet({}); }}><span>+</span> New habit</button></section>`}
+      ${sheet ? html`<${SR.HabitSheet} me=${me} clients=${clients} habit=${sheet} onClose=${function () { setSheet(null); }} onSaved=${function () { setSheet(null); re(); }} />` : null}
+      ${offOpen ? html`<${DaysOff} me=${me} onClose=${function () { setOffOpen(false); re(); }} />` : null}
+    </div>`;
+  };
+
+  /* habits linked to a target of this battlefront (shown on the battlefront page) */
+  SR.BfHabits = function (p) {
+    var me = p.me, rs = useState(0), re = function () { rs[1](function (x) { return x + 1; }); }, sh = useState(null), sheet = sh[0], setSheet = sh[1];
+    React.useEffect(function () { if (H.migrate()) re(); }, []);
+    var key = String(p.bfKey || ''), bf = key.replace(':', '::');
+    var L = H.visible(me).filter(function (h) { return h.tgt && String(h.bf || '').replace('::', ':') === key; });
+    return html`<div class="ms-pan hp-bfp"><div class="ms-ph"><b>Habits</b><span class="ms-sp"></span>${SR.goScreen ? html`<button type="button" class="ms-tg2" onClick=${function () { SR.goScreen('habits'); }}>All habits</button>` : null}</div>
+      ${L.length ? html`<div class="hb-l"><${SR.HabitRows} me=${me} list=${L} re=${re} onEdit=${function (h) { setSheet(h); }} /></div>` : html`<div class="hs-note" style="padding:6px 0 4px">Habits linked to this target show here.</div>`}
+      <button type="button" class="bf-addh" onClick=${function () { setSheet({ bf: bf, tgt: p.target && p.target.id || '' }); }}><span>+</span>Add habit</button>
+      ${sheet ? html`<${SR.HabitSheet} me=${me} clients=${p.clients} habit=${sheet} onClose=${function () { setSheet(null); }} onSaved=${function () { setSheet(null); re(); }} />` : null}
+    </div>`;
+  };
+
+  /* ---------- days off pop-up ---------- */
+  var DaysOff = function (p) {
+    var me = p.me, rs = useState(0), re = function () { rs[1](function (x) { return x + 1; }); };
+    var ad = useState({ team: '', me: '' }), add = ad[0], setAdd = ad[1];
+    var o = H.off(), mine = (o.people[me] || []).slice().sort(), team = o.team.slice().sort(), T = SR.TODAY;
+    var put = function (which, list) { var n = H.off(), x = { team: n.team, people: Object.assign({}, n.people) }; if (which === 'team') x.team = list; else x.people[me] = list; SR.uiprefs.habitOff = x; re(); };
+    var block = function (which, lab, note, arr) {
+      var up = arr.filter(function (d) { return d >= A(T, -14); });
+      return html`<div class="ob-f"><label>${lab}</label><div class="hs-note" style="margin:0 0 8px">${note}</div>
+        <div class="hp-offl">${up.length ? up.map(function (d) { return html`<span key=${d} class="hp-chip">${short(d)}<button type="button" aria-label=${'Remove ' + d} onClick=${function () { put(which, arr.filter(function (x) { return x !== d; })); }}>✕</button></span>`; }) : html`<span class="hs-note" style="margin:0">None yet</span>`}</div>
+        <div class="hp-offa"><${SR.DateField} value=${add[which]} ph="Pick a day" onChange=${function (v) { var x = Object.assign({}, add); x[which] = v; setAdd(x); }} /><button type="button" class="hp-offb" onClick=${function () { var v = add[which]; if (!v || arr.indexOf(v) > -1) return; put(which, arr.concat([v])); var x = Object.assign({}, add); x[which] = ''; setAdd(x); }}>Add day</button></div></div>`;
+    };
+    return html`<${SR.Sheet} pill="Days off" title="Days off" sub="Day based habits skip these days, so no streak breaks." cta="Done" onClose=${p.onClose} onSubmit=${p.onClose}>
+      <div class="hs">${block('team', 'Team days off', 'Holidays and no-work days for everyone, like Christmas.', team)}${block('me', 'My days off', 'Sick or away. Only your habits pause.', mine)}</div>
+    <//>`;
+  };
+
+  /* ---------- add / edit pop-up ---------- */
+  var OFTEN = [{ v: '0123456', l: 'Every day', g: 'Days' }, { v: '12345', l: 'Weekdays (Mon to Fri)', g: 'Days' }, { v: '06', l: 'Weekends', g: 'Days' }, { v: 'set', l: 'Set days…', g: 'Days' },
+    { v: 'week', l: 'X times a week', g: 'Times' }, { v: 'month', l: 'X times a month', g: 'Times' },
+    { v: 'e1w', l: 'Every week', g: 'Every' }, { v: 'e2w', l: 'Every 2 weeks', g: 'Every' }, { v: 'e1m', l: 'Every month', g: 'Every' }, { v: 'e3m', l: 'Every quarter', g: 'Every' }, { v: 'e6m', l: 'Every 6 months', g: 'Every' }, { v: 'e12m', l: 'Every year', g: 'Every' }, { v: 'custom', l: 'Custom: every N days, weeks or months', g: 'Every' }];
+  var oftenOf = function (c) {
+    if (c.t === 'days') { var s = (c.days || []).slice().sort().join(''); return ['0123456', '12345', '06'].indexOf(s) > -1 ? s : 'set'; }
+    if (c.t === 'week' || c.t === 'month') return c.t;
+    var k = 'e' + c.n + c.u; return OFTEN.some(function (o) { return o.v === k; }) ? k : 'custom';
+  };
+  SR.HabitSheet = function (p) {
+    var h0 = p.habit || {}, isNew = !h0.id, me = p.me, clients = p.clients || [];
+    var d0 = useState(function () { return { name: h0.name || '', kind: h0.kind || 'check', goal: h0.goal || 1, unit: h0.unit || '', bf: h0.bf || '', tgt: h0.tgt || '', who: h0.who || 'me', rep: h0.rep !== undefined ? h0.rep : h0.who !== 'me' && !!h0.who, cad: JSON.parse(JSON.stringify(H.cad(h0))), icon: h0.icon || 'target', color: h0.color || COLORS[H.list().length % COLORS.length] }; }), D = d0[0], setD = d0[1];
+    var oft = useState(function () { return oftenOf(H.cad(h0)); }), often = oft[0], setOften = oft[1];
+    var er = useState(''), err = er[0], setErr = er[1];
+    var up = function (o) { setD(Object.assign({}, D, o)); setErr(''); };
+    var setCad = function (o) { up({ cad: Object.assign({}, D.cad, o) }); };
+    var pickOften = function (v) {
+      setOften(v);
+      if (/^[0-6]+$/.test(v)) setCad({ t: 'days', days: v.split('').map(Number) });
+      else if (v === 'set') up({ cad: { t: 'days', days: D.cad.t === 'days' ? D.cad.days : [1, 2, 3, 4, 5] } });
+      else if (v === 'week' || v === 'month') up({ cad: { t: v, n: D.cad.t === v ? D.cad.n : v === 'week' ? 3 : 2 } });
+      else if (v === 'custom') up({ cad: { t: 'every', n: D.cad.t === 'every' ? D.cad.n : 14, u: D.cad.t === 'every' ? D.cad.u : 'w' } });
+      else { var m = v.match(/^e(\d+)([dwm])$/); up({ cad: { t: 'every', n: +m[1], u: m[2] } }); }
+    };
+    var useTpl = function (t) { var c = t.cad || { t: 'days', days: [1, 2, 3, 4, 5] }; setD(Object.assign({}, D, { name: t.name, kind: t.kind || 'check', goal: t.goal || 1, unit: t.unit || '', icon: t.icon || D.icon, who: t.who || D.who, cad: c })); setOften(oftenOf(c)); setErr(''); };
+    var submit = function () {
+      var nm = D.name.trim();
+      if (!nm) { setErr('Give the habit a name first'); return; }
+      if (D.cad.t === 'days' && !(D.cad.days || []).length) { setErr('Pick at least 1 day'); return; }
+      if (D.kind === 'count' && !(+D.goal > 0)) { setErr('Set a goal above 0'); return; }
+      var h = Object.assign({}, h0, { name: nm, kind: D.kind, goal: D.kind === 'count' ? +D.goal : undefined, unit: D.kind === 'count' ? String(D.unit || '').trim() : undefined, bf: D.bf, tgt: D.bf ? D.tgt : '', who: D.who, owner: h0.owner || me, rep: !!D.rep, cad: D.cad, icon: D.icon, color: D.color, start: h0.start || SR.TODAY, pauses: h0.pauses || [] });
+      if (isNew) h.id = 'h' + Date.now().toString(36);
+      H.upsert(h);
+      if (SR.toast) SR.toast(isNew ? 'Habit added. Check in to start the streak.' : 'Habit saved');
+      p.onSaved();
+    };
+    var dayBtn = function (x, i) { var on = (D.cad.days || []).indexOf(x) > -1; return html`<button key=${i} type="button" class=${'hs-d' + (on ? ' on' : '')} aria-pressed=${on} onClick=${function () { setCad({ days: on ? D.cad.days.filter(function (y) { return y !== x; }) : (D.cad.days || []).concat([x]) }); }}>${DL[i]}</button>`; };
+    var tg = H.targetsOf(D.bf);
+    var tplOpts = [{ v: '', l: 'Start blank' }].concat(H.TEMPLATES.map(function (t, i) { return { v: String(i), l: t.name, g: t.g }; }));
+    return html`<${SR.Sheet} pill=${D.kind === 'count' ? 'Count habit' : 'Check-in habit'} title=${isNew ? 'New habit' : 'Edit habit'} cta=${isNew ? 'Add habit' : 'Save'} onClose=${p.onClose} onSubmit=${submit}>
+      <div class="hs">
+        ${isNew ? html`<div class="ob-f"><label>Start from</label><${SR.Select} label="Start from a template" value="" ph="Start blank" options=${tplOpts} onChange=${function (v) { if (v !== '') useTpl(H.TEMPLATES[+v]); }} /></div>` : null}
+        <div class="ob-f"><label>Name</label><input autoFocus=${!isNew} value=${D.name} placeholder="20 cold calls before 10am" onInput=${function (e) { up({ name: e.target.value }); }} /></div>
+        <div class="ob-g2" style="margin-top:0">
+          <div class="ob-f"><label>Kind</label><div class="ob-seg">${[['check', 'Check-in'], ['count', 'Count']].map(function (t) { return html`<button key=${t[0]} type="button" class=${D.kind === t[0] ? 'on' : ''} onClick=${function () { up({ kind: t[0] }); }}>${t[1]}</button>`; })}</div></div>
+          <div class="ob-f"><label>Who</label><div class="ob-seg">${[['me', 'Just me'], ['all', 'Everyone'], ['team', 'Team']].map(function (t) { return html`<button key=${t[0]} type="button" class=${D.who === t[0] ? 'on' : ''} onClick=${function () { up({ who: t[0], rep: t[0] === 'me' ? D.rep : true }); }}>${t[1]}</button>`; })}</div></div>
+        </div>
+        <div class="hs-note" style="margin-top:-6px">${D.who === 'me' ? 'Only you see it and tick it.' : D.who === 'all' ? 'Everyone ticks their own and keeps their own streak. The circle fills as people finish.' : 'One shared total for the whole team. Everyone adds to it.'}</div>
+        ${D.kind === 'count' ? html`<div class="ob-g2" style="margin-top:0"><div class="ob-f"><label>${D.who === 'team' ? 'Team goal per day' : 'Goal per day'}</label><${SR.NumField} label="Goal" value=${D.goal} onChange=${function (v) { up({ goal: v }); }} /></div><div class="ob-f"><label>Unit</label><input value=${D.unit} placeholder="calls, glasses, pages" onInput=${function (e) { up({ unit: e.target.value }); }} /></div></div>` : null}
+        <div class="ob-g2" style="margin-top:0">
+          <div class="ob-f"><label>Battlefront</label><${SR.Select} label="Battlefront" value=${D.bf} ph="Pick a battlefront" options=${[{ v: '', l: 'No battlefront' }].concat(H.bfOpts(clients))} onChange=${function (v) { up({ bf: v, tgt: '' }); }} /></div>
+          <div class="ob-f"><label>Link to a target</label><${SR.Select} label="Link to a target" value=${D.tgt} ph=${D.bf ? (tg.length ? 'Not linked' : 'No target on it yet') : 'Pick a battlefront first'} options=${[{ v: '', l: 'Not linked' }].concat(tg)} onChange=${function (v) { up({ tgt: v }); }} /></div>
+        </div>
+        ${D.tgt ? html`<div class="hs-note" style="margin-top:-6px">It also shows on that battlefront, under its target.</div>` : null}
+        <div class="ob-f"><label>How often</label><${SR.Select} label="How often" value=${often} options=${OFTEN} onChange=${pickOften} /></div>
+        ${often === 'set' ? html`<div class="hs-days">${[1, 2, 3, 4, 5, 6, 0].map(dayBtn)}</div>` : null}
+        ${often === 'week' || often === 'month' ? html`<div class="hs-every"><span>Times a ${often}</span><${SR.NumField} label="Times" value=${D.cad.n} onChange=${function (v) { setCad({ n: Math.max(1, Math.min(often === 'week' ? 7 : 31, Math.round(+v) || 1)) }); }} /><span class="hs-note" style="margin:0">Any days. It only fails when the ${often} ends short.</span></div>` : null}
+        ${often === 'custom' ? html`<div class="hs-every"><span>Every</span><${SR.NumField} label="Every" value=${D.cad.n} onChange=${function (v) { setCad({ n: Math.max(1, Math.round(+v) || 1) }); }} /><div class="ob-seg">${[['d', 'Days'], ['w', 'Weeks'], ['m', 'Months']].map(function (t) { return html`<button key=${t[0]} type="button" class=${D.cad.u === t[0] ? 'on' : ''} onClick=${function () { setCad({ u: t[0] }); }}>${t[1]}</button>`; })}</div></div>` : null}
+        <div class="ob-f"><label>Look</label><div class="hs-look">
+          <div class="hs-ics">${PICK_ICONS.map(function (n) { return html`<button key=${n} type="button" class=${'hs-i' + (D.icon === n ? ' on' : '')} style=${'--hc:' + D.color} aria-label=${n} aria-pressed=${D.icon === n} onClick=${function () { up({ icon: n }); }}>${ic(n, 16)}</button>`; })}</div>
+          <div class="hs-cols">${COLORS.map(function (c) { return html`<button key=${c} type="button" class=${'hs-col' + (D.color === c ? ' on' : '')} style=${'background:' + c} aria-label=${'Colour ' + c} aria-pressed=${D.color === c} onClick=${function () { up({ color: c }); }}></button>`; })}</div></div></div>
+        <label class="hs-rep"><span><b>Show in the Mission Report</b><small>Counts in your accuracy on the days it is due.</small></span><button type="button" role="switch" aria-checked=${!!D.rep} class=${'hs-sw' + (D.rep ? ' on' : '')} onClick=${function () { up({ rep: !D.rep }); }}><i></i></button></label>
+        <div class="hs-rules">${ic('flame', 14)}<span>Miss a day or a period and the streak starts over. 7 in a row earns a shield that saves 1 miss (max 2). Yesterday can still be done today. Days off and paused days never count.</span></div>
+        ${err ? html`<div class="hs-err" role="alert">${err}</div>` : null}
+      </div>
+    <//>`;
+  };
 })(window.SR);

@@ -601,6 +601,7 @@ window.SR = window.SR || {};
   /* 1106h: menu icons, original, drawn in the SF Symbols manner: 24 grid, 1.7 rounded stroke, and a second
      "hierarchical" layer (s) that tints in on hover and when the item is selected. */
   var NAV_ICONS = {
+    habits: { s: '<circle cx="12" cy="12" r="8.6"/>', p: '<path d="M20.6 12A8.6 8.6 0 1112 3.4"/><path d="M16.6 3.6l3.6.4-.4 3.6"/><path d="M8.2 12.2l2.6 2.6 5-5.2"/>' },
     home: { s: '<path d="M5.8 9.4L12 4.2l6.2 5.2v9.1a1.8 1.8 0 01-1.8 1.8H7.6a1.8 1.8 0 01-1.8-1.8z"/>',
       p: '<path d="M3.8 10.8l7.1-6a1.7 1.7 0 012.2 0l7.1 6"/><path d="M5.8 9.4v9.1a1.8 1.8 0 001.8 1.8h8.8a1.8 1.8 0 001.8-1.8V9.4"/><path d="M10 20.3v-4.4a1 1 0 011-1h2a1 1 0 011 1v4.4"/>' },
     goals: { s: '<circle cx="12" cy="12" r="8.6"/>',
@@ -805,6 +806,9 @@ window.SR = window.SR || {};
       lines.push((t.done ? '✅ ' : '❌ ') + String(t.name || 'Untitled').trim());
       (t.subs || []).forEach(function (s) { lines.push('      ' + (s.done ? '✅ ' : '❌ ') + '[Sub] ' + String(s.name || '').trim()); });
     });
+    /* 1110n: habits set to show in the report (due today, or a weekly/monthly one done today or failed at its end) count like missions */
+    var hab = SR.habit && person ? SR.habit.reportItems(person) : [], hDone = 0;
+    if (hab.length) { lines.push(''); lines.push('Habits'); hab.forEach(function (h) { if (h.done) { done++; hDone++; } else failed++; lines.push((h.done ? '✅ ' : '❌ ') + String(h.name || '').trim()); }); }
     var total = done + failed, acc = total ? Math.round(done / total * 10000) / 100 : 0;
     var R = Object.assign({}, SR.uiprefs.mreport || {}), mine = Object.assign({}, R[person || 'me'] || {});
     mine[T] = acc; R[person || 'me'] = mine; SR.uiprefs.mreport = R;
@@ -814,7 +818,7 @@ window.SR = window.SR || {};
       if (v == null) { var wd = new Date(day + 'T12:00:00').getDay(); if (wd === 0 || wd === 6) continue; break; }
       if (v > 85) streak++; else break;
     }
-    var rest = lines.join('\n') + '\n\nMissions eliminated: ' + done + '\nMissions failed: ' + failed +
+    var rest = lines.join('\n') + '\n\nMissions eliminated: ' + done + '\nMissions failed: ' + failed + (hab.length ? '\nHabits kept: ' + hDone + ' of ' + hab.length : '') +
       '\n\nAccuracy (missions eliminated / total missions x 100): ' + acc.toFixed(2) + '%' +
       '\n\nFlawless Day (100 % acc.): ' + (total && done === total ? 'Yes' : 'No') +
       '\n\nMomentum Counter (>85% accuracy): ' + streak + ' DAY' + (streak === 1 ? '' : 'S');
@@ -827,7 +831,7 @@ window.SR = window.SR || {};
     var s = React.useState(false), ok = s[0], setOk = s[1];
     var go = function () {
       var list = p.items || [];
-      if (!list.length) { if (SR.toast) SR.toast('No missions for you today to report'); return; }
+      if (!list.length && !(SR.habit && SR.habit.reportItems(p.person).length)) { if (SR.toast) SR.toast('No missions for you today to report'); return; }
       var r = SR.missionReport(list, p.person);
       SR.copyText(r.text, r.html).then(function () { setOk(true); setTimeout(function () { setOk(false); }, 1600);
         if (SR.toast) SR.toast('Mission report copied · ' + r.acc.toFixed(2) + '% · ' + r.streak + ' day' + (r.streak === 1 ? '' : 's') + ' streak'); });
