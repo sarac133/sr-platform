@@ -3857,3 +3857,13 @@ button.hb-c.full i{animation:hbPop .45s var(--spring,cubic-bezier(.3,1.6,.5,1))}
 .hb-c.miss i::after{content:'';width:8px;height:1.5px;border-radius:2px;background:color-mix(in srgb,#E5807A 70%,transparent);transform:rotate(-45deg)}
 .hb-c.got:not(.full) i{border-color:color-mix(in srgb,var(--hc) 60%,transparent)}
 .hd-ic{background:color-mix(in srgb,var(--text) 7%,transparent);color:color-mix(in srgb,var(--hc) 85%,var(--text))}
+/* 1110u: habit page leaderboard and whose-record switch */
+.hd-p{grid-template-columns:24px minmax(0,1fr) 64px 48px 40px 52px 76px}
+.hd-ph{min-height:26px;border-top:0;font-size:11px;color:var(--muted);font-weight:600}.hd-ph span{text-align:right}.hd-ph span:nth-child(3){text-align:left}
+.hd-pn{display:flex;align-items:center;gap:5px;min-width:0}
+.hd-cr{color:#E0B341;flex:none}
+.hd-ps{color:var(--text);font-weight:600}
+.hd-seg{display:inline-flex;gap:2px;padding:2px;border-radius:999px;background:var(--g-field);border:1px solid var(--g-line);margin-right:12px}
+.hd-seg button{border:0;background:none;color:var(--muted);font:inherit;font-size:12px;font-weight:600;padding:3px 10px;border-radius:999px;cursor:pointer;transition:background .2s,color .2s}
+.hd-seg button.on{background:color-mix(in srgb,var(--text) 14%,transparent);color:var(--text)}
+@media (max-width:700px){.hd-p{grid-template-columns:22px minmax(0,1fr) 52px 44px 50px auto;gap:8px}.hd-p>span:nth-child(5){display:none}.hd-ph span{white-space:nowrap}.hd-ch{flex-wrap:wrap}.hd-seg{order:5;margin:6px 0 0}}

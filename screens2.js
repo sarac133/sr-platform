@@ -3665,7 +3665,7 @@ window.SR = window.SR || {};
       var col = H.colOf(h), c = H.cad(h), ms = n === me ? st : c.t !== 'days' ? H.stats(h, me) : st, cur = ms.slots[ms.slots.length - 1];
       if (!canMe) return html`<span class="hp-who">${h.who === 'me' ? h.owner : ''}</span>`;
       if (H.isPaused(h)) return html`<span class="hp-who">Paused</span>`;
-      if (!H.dueToday(h, me)) { var nx = ''; if (c.t === 'days') for (var k = 1; k < 15 && !nx; k++) { var dd = A(T, k); if ((c.days || []).indexOf(wdOf(dd)) > -1 && !H.dayOff(dd, me) && !H.paused(h, dd)) nx = k === 1 ? 'Tomorrow' : DLN[wdOf(dd)]; } return html`<span class="hp-who" title=${T < H.startOf(h) ? 'Starts ' + short(H.startOf(h)) : 'Not a habit day today. Check in opens on the next habit day.'}>${T < H.startOf(h) ? 'Starts ' + dm(H.startOf(h)) : nx === 'Tomorrow' ? 'Tomorrow' : nx ? 'Next ' + nx : 'Not today'}</span>`; }
+      if (!H.dueToday(h, me)) { var nx = ''; if (c.t === 'days') for (var k = 1; k < 15 && !nx; k++) { var dd = A(T, k); if ((c.days || []).indexOf(wdOf(dd)) > -1 && !H.dayOff(dd, me) && !H.paused(h, dd)) nx = k === 1 ? 'Tomorrow' : DLN[wdOf(dd)]; } return html`<span class="hp-who" title=${T < H.startOf(h) ? 'Starts ' + short(H.startOf(h)) : 'Not a habit day today. Check in opens on the next habit day.'}>${T < H.startOf(h) ? 'Starts ' + dm(H.startOf(h)) : (h.pauses || []).some(function (q) { return q[1] && q[0] <= T && T <= q[1]; }) ? 'Back ' + dm(A((h.pauses || []).filter(function (q) { return q[1] && q[0] <= T && T <= q[1]; })[0][1], 1)) : nx === 'Tomorrow' ? 'Tomorrow' : nx ? 'Next ' + nx : 'Not today'}</span>`; }
       if (H.isAuto(h)) {
         var av = H.val(me, h, T), ag = H.goalOf(h), aok = av >= ag, a = H.AUTO[h.src];
         return html`<span class=${'hp-auto' + (aok ? ' ok' : '')} style=${'--hc:' + col} title=${'Ticks itself from ' + a.src + (a.check ? '' : ': ' + av + ' of ' + ag + (a.unit ? ' ' + a.unit : ''))}><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 3L5 13.5h6L10 21l8-10.5h-6z"/></svg>${a.check ? (aok ? 'Done' : 'Not yet') : html`<b>${av}</b><small>/${ag}</small>`}</span>`;
@@ -3709,8 +3709,8 @@ window.SR = window.SR || {};
     React.useEffect(function () { var a = H.migrate(), b = H.seedAuto(clients); if (a || b) re(); }, []);
     /* auto habits: read the numbers now, again when Sales data arrives and every 30s */
     React.useEffect(function () {
-      var tick = function () { H.syncAuto(me); re(); };
-      H._subs.push(tick); H.syncAuto(me); re();
+      var tick = function () { H.backfill(); H.syncAuto(me); re(); };
+      H._subs.push(tick); H.backfill(); H.syncAuto(me); re();
       var iv = setInterval(tick, 30000);
       SR._habOpen = function (id) { SR._habFocus = null; setOpenId(id); window.scrollTo(0, 0); };
       return function () { clearInterval(iv); H._subs = H._subs.filter(function (f) { return f !== tick; }); SR._habOpen = null; };
@@ -3847,6 +3847,27 @@ window.SR = window.SR || {};
     });
     return ch;
   };
+  /* 1110u: history for auto habits. Once the Sales data is in, a tracker habit (dials, pick-ups, owners, booked, Call Out Box calls)
+     starts on the first day this year with numbers, so the grid, streaks and rates show the past. When the habit was set to start
+     later (5 Jan for the cold call ones), the break from the last day with numbers until then is a pause, so it is not counted as missed.
+     Runs once per habit (h.histAt); only start and pauses change. */
+  H.backfill = function () {
+    var T = SR.TODAY, y0 = T.slice(0, 4) + '-01-01', l = H.list(), ch = false;
+    var out = l.map(function (h) {
+      if (!H.isAuto(h) || H.AUTO[h.src].live || h.histAt) return h;
+      var ok = H.AUTO[h.src].f ? !!salesOf('dials').callingByCampaign : !!salesOf('cb').cbDone; if (!ok) return h;
+      var ppl = H.people(h).filter(function (n) { return n && n.charAt(0) !== '_'; }), first = '', last = '';
+      for (var d = y0; d <= T; d = A(d, 1)) { if (ppl.some(function (n) { return (+H.autoVal(n, h, d) || 0) > 0; })) { if (!first) first = d; last = d; } }
+      var st = H.startOf(h), nh = Object.assign({}, h, { histAt: T }); ch = true;
+      if (first && first < st) {
+        nh.start = first;
+        if (A(last, 1) <= A(st, -1)) nh.pauses = (h.pauses || []).concat([[A(last, 1), A(st, -1)]]);
+      }
+      return nh;
+    });
+    if (ch) { H._cache = {}; H.save(out); }
+    return ch;
+  };
   /* 3 default auto habits, added once; delete or change them like any other */
   /* default habits for everyone: v1 (1110o) added dials, Call Out Box and tasks; v2 (1110p) moves the cold call ones to
      start 5 Jan 2027, renames the tasks one, adds 1 booked a day and the task list check-in. Deleted ones never come back. */
@@ -3914,7 +3935,10 @@ window.SR = window.SR || {};
   /* ---------- 1110o: habit page (click a habit name): numbers, year grid, weekdays, people with nudge ---------- */
   var WDN = ['Sundays', 'Mondays', 'Tuesdays', 'Wednesdays', 'Thursdays', 'Fridays', 'Saturdays'];
   SR.HabitDetail = function (p) {
-    var h = p.h, me = p.me, T = SR.TODAY, ppl = H.people(h), canMe = ppl.indexOf(me) > -1, n = H.sk(h, canMe ? me : ppl[0]);
+    var h = p.h, me = p.me, T = SR.TODAY, ppl = H.people(h), canMe = ppl.indexOf(me) > -1, n0 = H.sk(h, canMe ? me : ppl[0]);
+    /* 1110u: on Everyone habits the grid, tiles and bars can show the shared record or one person's */
+    var vs = useState(''), pick = vs[0], setPick = vs[1], multi = h.who !== 'me' && ppl.length > 1;
+    var n = multi && pick && ppl.indexOf(pick) > -1 ? pick : n0;
     var st = H.stats(h, n), c = H.cad(h), col = H.colOf(h), goal = H.goalOf(h), isDay = c.t === 'days', auto = H.isAuto(h);
     var gridRef = React.useRef(null);
     React.useEffect(function () { var g = gridRef.current; if (g) g.scrollLeft = g.scrollWidth; }, [h.id]);
@@ -3960,8 +3984,14 @@ window.SR = window.SR || {};
     /* people */
     var people = h.who === 'me' ? [] : ppl.map(function (x) {
       var ps = H.stats(h, x), pc30 = ps.slots.filter(function (s) { return s.to >= lim30 && (s.to < T || s.st === 'done'); });
-      return { n: x, v: H.val(x, h, T), done: H.dayDone(x, h, T), due: H.dueToday(h, x), r: pc30.length ? Math.round(pc30.filter(function (s) { return s.st === 'done' || s.st === 'saved'; }).length / pc30.length * 100) : null, nudge: H.nudgeOf(h, x) };
+      var tot = ps.slots.filter(function (s) { return s.st === 'done'; }).length, sum30 = 0;
+      if (!H.isCheck(h)) for (var k = 0; k < 30; k++) sum30 += +H.val(x, h, A(T, -k)) || 0;
+      return { n: x, v: H.val(x, h, T), done: H.dayDone(x, h, T), due: H.dueToday(h, x), r: pc30.length ? Math.round(pc30.filter(function (s) { return s.st === 'done' || s.st === 'saved'; }).length / pc30.length * 100) : null, nudge: H.nudgeOf(h, x), cur: ps.cur, best: ps.best, tot: tot, sum30: sum30 };
     });
+    /* leader: best 30 day rate, then current streak, then total done */
+    var ranked = people.slice().sort(function (a, b) { return (b.r || 0) - (a.r || 0) || b.cur - a.cur || b.tot - a.tot; });
+    var leadN = ranked.length > 1 && ((ranked[0].r || 0) > 0 || ranked[0].tot > 0) && !((ranked[0].r || 0) === (ranked[1].r || 0) && ranked[0].cur === ranked[1].cur && ranked[0].tot === ranked[1].tot) ? ranked[0].n : '';
+    var crown = html`<svg class="hd-cr" viewBox="0 0 24 24" width="13" height="13" fill="currentColor" aria-label="Leading"><path d="M3.5 8.2l4.6 3.6L12 5.5l3.9 6.3 4.6-3.6-1.7 9.3H5.2z"/></svg>`;
     var rs = useState(0), re = function () { rs[1](function (z) { return z + 1; }); if (p.re) p.re(); };
     var whoL = h.who === 'me' ? 'Just me' : h.who === 'team' ? 'Team total' : 'Everyone';
     var sub = (auto ? 'Auto · ' + H.AUTO[h.src].l + ' · ' : '') + whoL + ' · ' + H.cadLabel(h) + (H.isCheck(h) ? '' : ' · ' + goal + (unitL ? ' ' + unitL : '')) + (h.bf ? ' · ' + H.bfName(h.bf, p.clients) : '');
@@ -3976,13 +4006,13 @@ window.SR = window.SR || {};
       </div>
       ${nb && !H.dayDone(me, h, T) ? html`<div class="hd-nb">${nb.from} nudged you ${ago(nb.ts)}${H.progTxt(h, me) ? ' · ' + H.progTxt(h, me) : ''}</div>` : null}
       <div class="hd-k">
-        <div><small>${h.who === 'all' ? 'Shared streak' : 'Streak'}</small><b>${st.cur}</b>${st.sh ? html`<em>${ic('shield', 11)} ${st.sh}</em>` : null}</div>
+        <div><small>${h.who === 'all' && n === n0 ? 'Shared streak' : n !== n0 ? n + "'s streak" : 'Streak'}</small><b>${st.cur}</b>${st.sh ? html`<em>${ic('shield', 11)} ${st.sh}</em>` : null}</div>
         <div><small>Best</small><b>${st.best}</b></div>
         <div><small>Last 30 days</small><b>${rate == null ? '—' : rate + '%'}</b></div>
         <div><small>Total done</small><b>${total}</b></div>
       </div>
       <section class="hbk hd-card">
-        <div class="hd-ch"><b>Last 12 months</b>${lead ? html`<span class="hd-warn">${lead}</span>` : null}<span style="flex:1"></span><span class="hd-leg">Less <i style=${'background:' + lvC(0)}></i><i style=${'background:' + lvC(1)}></i><i style=${'background:' + lvC(2)}></i><i style=${'background:' + lvC(4)}></i> More</span></div>
+        <div class="hd-ch"><b>Last 12 months</b>${lead && n === n0 ? html`<span class="hd-warn">${lead}</span>` : null}<span style="flex:1"></span>${multi ? html`<div class="hd-seg" role="tablist" aria-label="Whose record">${[[n0, h.who === 'team' ? 'Team' : 'Shared']].concat(ppl.map(function (x) { return [x, x]; })).map(function (o) { return html`<button key=${o[0]} type="button" role="tab" aria-selected=${n === o[0]} class=${n === o[0] ? 'on' : ''} onClick=${function () { setPick(o[0] === n0 ? '' : o[0]); }}>${o[1]}</button>`; })}</div>` : null}<span class="hd-leg">Less <i style=${'background:' + lvC(0)}></i><i style=${'background:' + lvC(1)}></i><i style=${'background:' + lvC(2)}></i><i style=${'background:' + lvC(4)}></i> More</span></div>
         <div class="hd-gw" ref=${gridRef}>
           <div class="hd-dl"><span></span><span>Mon</span><span></span><span>Wed</span><span></span><span>Fri</span><span></span></div>
           <div class="hd-gm">
@@ -3998,14 +4028,17 @@ window.SR = window.SR || {};
           ${weak ? html`<div class="hd-weak">${weak.l}: ${weak.pc}%</div>` : null}
         </section>
         ${people.length ? html`<section class="hbk hd-card">
-          <div class="hd-ch"><b>Today</b><span style="flex:1"></span><small>30 days</small></div>
-          ${people.map(function (x) {
+          <div class="hd-ch"><b>Leaderboard</b></div>
+          <div class="hd-p hd-ph"><span></span><span></span><span>Today</span><span>Streak</span><span>Best</span><span>30 days</span><span></span></div>
+          ${ranked.map(function (x) {
             var canN = x.n !== me && x.due && !x.done && !H.isPaused(h);
             return html`<div key=${x.n} class="hd-p">
               ${SR.Avatar ? SR.Avatar(x.n, 24) : html`<span class="hd-av">${x.n.charAt(0)}</span>`}
-              <span class="hd-pn">${x.n}${x.n === me ? html` <small>(you)</small>` : null}</span>
-              <span class="hd-pv">${!x.due ? 'Not today' : H.isCheck(h) ? (x.done ? 'Done' : 'Not yet') : x.v + ' / ' + goal}</span>
-              <span class="hd-pr">${x.r == null ? '—' : x.r + '%'}</span>
+              <span class="hd-pn">${x.n}${x.n === leadN ? crown : null}${x.n === me ? html` <small>(you)</small>` : null}</span>
+              <span class="hd-pv">${!x.due ? '—' : H.isCheck(h) ? (x.done ? 'Done' : 'Not yet') : x.v + ' / ' + goal}</span>
+              <span class="hd-pr hd-ps">${x.cur}</span>
+              <span class="hd-pr">${x.best}</span>
+              <span class="hd-pr" title=${H.isCheck(h) ? '' : x.sum30 + (unitL ? ' ' + unitL : '') + ' in 30 days'}>${x.r == null ? '—' : x.r + '%'}</span>
               <span class="hd-pa">${x.done ? html`<span class="hd-ok">${check}</span>` : canN ? (x.nudge ? html`<span class="hd-nd" title=${'Nudged ' + ago(x.nudge.ts)}>Nudged</span>` : html`<button type="button" class="hd-nbtn" onClick=${function () { if (H.nudge(me, h, x.n)) { if (SR.toast) SR.toast(x.n + ' got a nudge in Eclipse'); re(); } }}>Nudge</button>`) : null}</span>
             </div>`;
           })}
