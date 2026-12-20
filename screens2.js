@@ -3783,8 +3783,10 @@ window.SR = window.SR || {};
     owners: { l: 'Owners reached', g: 'Cold calling', unit: 'owners', f: 'owners', src: 'the cold call tracker' },
     booked: { l: 'Calls booked', g: 'Cold calling', unit: 'booked', f: 'booked', src: 'the cold call tracker' },
     cblog: { l: 'Calls logged in the Call Out Box', g: 'Call Out Box', unit: 'calls', src: 'the Call Out Box' },
-    cbclear: { l: 'Call Out Box cleared (nothing due)', g: 'Call Out Box', check: 1, live: 1, src: 'the Call Out Box' },
-    tasks: { l: 'Task list completed', g: 'Tasks', check: 1, live: 1, src: 'your task list for today' }
+    cbclear: { l: 'Call Out Box cleared (nothing due)', g: 'Call Out Box', check: 1, live: 1, past: 1, src: 'the Call Out Box (past days: you logged Call Out Box calls that day)' },
+    tasks: { l: 'Task list completed', g: 'Tasks', check: 1, live: 1, src: 'your task list for today' },
+    report: { l: 'Mission Report sent', g: 'Mission Report', check: 1, src: 'the Report button on Home' },
+    acc85: { l: 'Mission Report above 85%', g: 'Mission Report', check: 1, src: 'your Mission Report accuracy' }
   };
   H.isAuto = function (h) { return !!h && h.kind === 'auto' && !!H.AUTO[h.src]; };
   H.isCheck = function (h) { return h.kind === 'check' || (H.isAuto(h) && !!H.AUTO[h.src].check); };
@@ -3797,7 +3799,7 @@ window.SR = window.SR || {};
   H._cache = {}; H._ct = 0;
   H.autoVal = function (n, h, d) {
     var a = H.AUTO[h.src], T = SR.TODAY; if (!a || !n || n.charAt(0) === '_') return null;
-    if (a.live && d !== T) return null;
+    if (a.live && d !== T && !a.past) return null;
     if (Date.now() - H._ct > 2000) { H._cache = {}; H._ct = Date.now(); }
     var ck = n + '|' + h.src + '|' + d; if (ck in H._cache) return H._cache[ck];
     var v = null;
@@ -3809,6 +3811,10 @@ window.SR = window.SR || {};
       }
     } else if (h.src === 'cblog') {
       var D2 = salesOf('cb'); if (D2.cbDone) v = arrOf(D2.cbDone).filter(function (e) { return e && e.person === spOf(n) && e.date === d; }).length;
+    } else if (h.src === 'cbclear' && d !== T) {
+      var D4 = salesOf('cb'); if (D4.cbDone) v = arrOf(D4.cbDone).some(function (e) { return e && e.person === spOf(n) && e.date === d; }) ? 1 : 0;
+    } else if (h.src === 'report' || h.src === 'acc85') {
+      var MR = ((SR.uiprefs.mreport || {})[n] || {})[d]; v = MR == null ? 0 : h.src === 'report' ? 1 : (+MR >= 85 ? 1 : 0);
     } else if (h.src === 'cbclear') {
       var D3 = salesOf('cb');
       if (D3.crmData) {
@@ -3850,20 +3856,33 @@ window.SR = window.SR || {};
      Runs once per habit (h.histAt); only start and pauses change. */
   H.backfill = function () {
     var T = SR.TODAY, y0 = T.slice(0, 4) + '-01-01', l = H.list(), ch = false;
-    /* 1110v: a habit you typed yourself as "50 cold calls a day" (check-in or count) becomes an auto dials habit with that goal, once.
-       Its old ticks stay saved; switch the kind back in Edit to undo. Time-bound ones ("before 10am") are left alone. */
-    if (!SR.uiprefs.habitCallsConv) {
+    /* 1110v/1110w: habits you typed yourself become auto ones when the name says what Eclipse can count (once, v2):
+       "50 cold calls" -> dials, "20 pick-ups" -> pick-ups, "5 owners" -> owners, "1 booked" -> booked, "Clear the Call Out Box" -> cleared,
+       "Complete/finish (your) task list" -> task list, "Send the Mission Report" -> report sent. Old ticks stay saved; switch Kind back
+       in Edit to undo. Time-bound names ("before 10am") are left alone. A default (ha_*) that now has a twin you made is removed. */
+    if ((+SR.uiprefs.habitCallsConv || 0) < 2) {
+      var RULES = [
+        [/(\d+)\s*(?:cold\s*)?(?:calls|dials)\b/i, 'dials', 'dials'], [/(\d+)\s*pick[\s-]?ups?\b/i, 'pickups', 'pick-ups'],
+        [/(\d+)\s*owners?\b/i, 'owners', 'owners'], [/(\d+)\s*(?:calls?\s*)?(?:booked|bookings?)\b/i, 'booked', 'booked'],
+        [/clear.*call\s*out\s*box|call\s*out\s*box.*(?:clear|empty|zero)/i, 'cbclear'], [/(?:complete|finish).*task\s*list/i, 'tasks'],
+        [/(?:send|post|copy).*mission\s*report/i, 'report']
+      ];
       l = l.map(function (h) {
-        var m = /(\d+)\s*(?:cold\s*)?(?:calls|dials)\b/i.exec(h.name || '');
-        if (!m || H.isAuto(h) || h.who === 'team' || /before|by\s+\d|until|\bam\b|\bpm\b/i.test(h.name)) return h;
-        ch = true; return Object.assign({}, h, { kind: 'auto', src: 'dials', goal: +m[1], unit: 'dials' });
+        if (H.isAuto(h) || h.who === 'team' || /before|by\s+\d|until|\bam\b|\bpm\b/i.test(h.name || '')) return h;
+        for (var q = 0; q < RULES.length; q++) {
+          var m = RULES[q][0].exec(h.name || ''); if (!m) continue;
+          ch = true; return Object.assign({}, h, { kind: 'auto', src: RULES[q][1], goal: m[1] ? +m[1] : 1, unit: RULES[q][2] || undefined, conv: 1 });
+        }
+        return h;
       });
-      SR.uiprefs.habitCallsConv = 1;
+      var mine = {}; l.forEach(function (h) { if (h.conv && h.src) mine[h.src] = 1; });
+      l = l.filter(function (h) { var dup = /^ha_/.test(h.id || '') && h.kind === 'auto' && mine[h.src]; if (dup) ch = true; return !dup; });
+      SR.uiprefs.habitCallsConv = 2;
     }
     var live = function (k) { return !!(SR._sd && SR._sd.t && SR._sd.t[k]); };
     var out = l.map(function (h) {
-      if (!H.isAuto(h) || H.AUTO[h.src].live || h.histAt) return h;
-      var ok = H.AUTO[h.src].f ? live('callingByCampaign') && !!salesOf('dials').callingByCampaign : live('cbDone') && !!salesOf('cb').cbDone; if (!ok) return h;
+      if (!H.isAuto(h) || (H.AUTO[h.src].live && !H.AUTO[h.src].past) || h.histAt) return h;
+      var ok = h.src === 'report' || h.src === 'acc85' ? true : H.AUTO[h.src].f ? live('callingByCampaign') && !!salesOf('dials').callingByCampaign : live('cbDone') && !!salesOf('cb').cbDone; if (!ok) return h;
       var ppl = H.people(h).filter(function (n) { return n && n.charAt(0) !== '_'; }), first = '', last = '';
       for (var d = y0; d <= T; d = A(d, 1)) { if (ppl.some(function (n) { return (+H.autoVal(n, h, d) || 0) > 0; })) { if (!first) first = d; last = d; } }
       var st = H.startOf(h), nh = Object.assign({}, h, { histAt: T }); ch = true;
@@ -3911,7 +3930,9 @@ window.SR = window.SR || {};
     { g: 'Auto', name: '1 call booked a day', kind: 'auto', src: 'booked', goal: 1, icon: 'trend' },
     { g: 'Auto', name: 'Clear the Call Out Box', kind: 'auto', src: 'cbclear', goal: 1, icon: 'chat' },
     { g: 'Auto', name: '20 follow-up calls logged', kind: 'auto', src: 'cblog', goal: 20, icon: 'chat' },
-    { g: 'Auto', name: 'Complete your task list', kind: 'auto', src: 'tasks', goal: 1, icon: 'target' }
+    { g: 'Auto', name: 'Complete your task list', kind: 'auto', src: 'tasks', goal: 1, icon: 'target' },
+    { g: 'Auto', name: 'Send the Mission Report', kind: 'auto', src: 'report', goal: 1, icon: 'target' },
+    { g: 'Auto', name: 'Mission Report above 85%', kind: 'auto', src: 'acc85', goal: 1, icon: 'target' }
   ];
 
   /* ---------- 1110o: nudges. SR.uiprefs.habitNudge = {'habit|to|day': {from, ts, done}}, 1 per person, habit and day ---------- */
