@@ -112,6 +112,15 @@ window.SR = window.SR || {};
   SR.customFronts = function () { var o = (SR.uiprefs && SR.uiprefs.fronts) || {}; return Object.keys(o).map(function (k) { return o[k]; }); };
   SR.clientById = function (clients, id) { for (var i = 0; i < clients.length; i++) if (clients[i].id === id) return clients[i]; if (id === '' || id == null) return { id: '', name: 'No battlefront yet', color: '#B0B6C2' }; var cf = SR.uiprefs && SR.uiprefs.fronts && SR.uiprefs.fronts[id]; return SR.FRONTS[id] || cf || { id: 'agency', name: 'Agency', color: '#8F99AA' }; };
   /* 1108l: recurring tasks are never overdue. A past date on a repeating task just means it is due today (screen only, saved date unchanged). */
+  /* 1110v: routine pause per client project: SR.uiprefs.routPause {projectKey: since}. Key = client id for the main project, else id:project.
+     Paused repeating tasks (not milestones) leave Home and the Mission Report; nothing is deleted. */
+  SR.routPause = function () { return (SR.uiprefs && SR.uiprefs.routPause) || {}; };
+  SR.routKey = function (t, clients) { var c = (clients || SR._clients || []).filter(function (x) { return x.id === t.clientId; })[0]; if (!c) return ''; var pt = t.proj || c.type; return pt === c.type ? c.id : c.id + ':' + pt; };
+  SR.routPaused = function (t, clients) { if (!t || !t.repeat || t.repeat === 'Does not repeat' || t.milestone) return false; var P = SR.routPause(); if (!Object.keys(P).length) return false; var k = SR.routKey(t, clients); return !!(k && P[k]); };
+  SR.setRoutPause = function (key, on) {
+    var go = function () { var P = Object.assign({}, SR.routPause()); if (on) P[key] = SR.TODAY; else delete P[key]; SR.uiprefs.routPause = P; if (SR._bump) SR._bump(); };
+    if (SR.undoable) SR.undoable(on ? 'Routine paused. Nothing deleted.' : 'Routine back on', go); else go();
+  };
   SR.isRec = function (t) { return !!(t && t.repeat && t.repeat !== 'Does not repeat' && !t.milestone); };
   SR.dueDay = function (t) { return t && t.date && !t.done && SR.isRec(t) && t.date < SR.TODAY ? SR.TODAY : (t && t.date); };
   SR.isLate = function (t, today) { if (SR.isRec(t)) return false; return !t.done && ((t.deadline && t.deadline < today) || (t.date && t.date < today) || (t.rolled || 0) >= 2); };
@@ -825,7 +834,7 @@ window.SR = window.SR || {};
     /* 1110r: plan for tomorrow: my tasks dated for the next day (open ones, plus repeating ones I ticked whose next date is that day).
        Friday or Saturday with nothing on the weekend plans Monday. Left out when there is nothing planned. */
     var all = SR._tasks || [], who = person || '';
-    var planOf = function (day) { return all.filter(function (t) { return t.owner === who && !t.milestone && ((!t.done && SR.dueDay(t) === day) || (t.done && t.next === day)); }); };
+    var planOf = function (day) { return all.filter(function (t) { return t.owner === who && !t.milestone && !SR.routPaused(t) && ((!t.done && SR.dueDay(t) === day) || (t.done && t.next === day)); }); };
     var pd = SR.addDays(T, 1), pl = planOf(pd);
     while (!pl.length && [0, 6].indexOf(new Date(pd + 'T12:00:00').getDay()) > -1) { pd = SR.addDays(pd, 1); pl = planOf(pd); }
     var pdd = new Date(pd + 'T12:00:00'), pmon = pdd.toLocaleDateString('en-US', { month: 'short' });

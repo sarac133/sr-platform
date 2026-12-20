@@ -3867,3 +3867,18 @@ button.hb-c.full i{animation:hbPop .45s var(--spring,cubic-bezier(.3,1.6,.5,1))}
 .hd-seg button{border:0;background:none;color:var(--muted);font:inherit;font-size:12px;font-weight:600;padding:3px 10px;border-radius:999px;cursor:pointer;transition:background .2s,color .2s}
 .hd-seg button.on{background:color-mix(in srgb,var(--text) 14%,transparent);color:var(--text)}
 @media (max-width:700px){.hd-p{grid-template-columns:22px minmax(0,1fr) 52px 44px 50px auto;gap:8px}.hd-p>span:nth-child(5){display:none}.hd-ph span{white-space:nowrap}.hd-ch{flex-wrap:wrap}.hd-seg{order:5;margin:6px 0 0}}
+/* 1110v: project tab: setup phases inline (no folds), routine pause */
+.pj-flat{display:flex;flex-direction:column;gap:2px;margin-top:6px;border-top:1px solid var(--g-line);padding-top:6px}
+.pj-fph{display:flex;flex-direction:column}
+.pj-fh{display:flex;align-items:center;gap:8px;padding:8px 6px 4px;min-height:30px}
+.pj-fph.ok .pj-fh{padding:5px 6px;color:var(--muted)}.pj-fph.ok .pj-pn{font-weight:500;color:var(--muted)}
+.pj-fh .pj-pn{flex:1;min-width:0}
+.pj-fn{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.pj-fh .pj-pbar{width:90px;height:4px;border-radius:4px;background:color-mix(in srgb,var(--text) 10%,transparent);overflow:hidden;flex:none}.pj-fh .pj-pbar i{display:block;height:100%;border-radius:4px}
+.pj-fdone{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:600;color:var(--green,#5DB98B)}
+.pj-h{align-items:center}
+.pj-pause{display:inline-flex;align-items:center;gap:5px;height:26px;padding:0 11px;border-radius:999px;border:1px solid var(--g-line2,var(--g-line));background:var(--g-field);color:var(--muted);font:inherit;font-size:12px;font-weight:600;cursor:pointer;transition:color .15s,background .15s}
+.pj-pause:hover{color:var(--text)}
+.pj-pause.on{background:var(--text);color:var(--bg);border-color:transparent}
+.pj-rpaused .pj-card{opacity:.5;filter:saturate(.4);transition:opacity .3s}
+.pj-rpaused .pj-h>span:nth-of-type(1){color:#D9A35B}

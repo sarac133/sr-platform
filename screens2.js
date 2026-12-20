@@ -1552,7 +1552,8 @@ window.SR = window.SR || {};
       var oneOff = tasks.filter(function (t) { return !t.step && !isRout(t); });
       var wkAgo = SR.addDays(SR.TODAY, -7), oldK = pk + '/olddone', showOld = !!colS[oldK];
       var oldDone = oneOff.filter(function (t) { return t.done && (!t.doneDay || t.doneDay < wkAgo); });
-      var ooShown = oneOff.filter(function (t) { return showOld || oldDone.indexOf(t) < 0; }).sort(byDate);
+      /* 1110v: done tasks stay for 7 days, then leave this list (still saved, still in history) */
+      var ooShown = oneOff.filter(function (t) { return oldDone.indexOf(t) < 0; }).sort(byDate);
       var addTask = html`<${SR.ClientAdd} opts=${[['Once', 'Once']]} onAdd=${p.addCustom} make=${function (nm) { return { clientId: c.id, proj: pt, name: nm, custom: true, how: [] }; }} />`;
       /* setup and launch */
       var totT = 0, dnT = 0; groups.forEach(function (g) { totT += g.tot; dnT += g.dn; });
@@ -1561,25 +1562,22 @@ window.SR = window.SR || {};
       var setK0 = pk + '/setup', setOpen = colS[setK0] === 2 ? true : colS[setK0] === 1 ? false : !allDone;
       var phOpen = function (g) { var v = colS[pk + '/ph/' + g.ph.id]; return v === 2 ? true : v === 1 ? false : g === firstInc; };
       var phMenu = function (e) { SR.openMenu(e, [{ label: 'Edit checklist and process', fn: function () { setEditFor(pk); } }, { label: 'Open all phases', fn: function () { groups.forEach(function (g) { setK(pk + '/ph/' + g.ph.id, 2); }); } }, { label: 'Close all phases', fn: function () { groups.forEach(function (g) { setK(pk + '/ph/' + g.ph.id, 1); }); } }]); };
-      var setupHtml = groups.length ? html`<div class=${'pj-setup' + (setOpen ? ' open' : '')}>
-        <button type="button" class="pj-sh" aria-expanded=${setOpen} onClick=${function () { setK(setK0, setOpen ? 1 : 2); }} onContextMenu=${phMenu}><span class="pj-chev">›</span><b>Setup and launch</b><span class="pj-sbar"><i style=${'width:' + (totT ? Math.round(dnT / totT * 100) : 0) + '%'}></i></span><span class="pj-sn">${dnT} of ${totT}</span>${allDone ? html`<span class="pj-tag">${live ? 'Launched' : 'Ready to go live'}</span>` : null}</button>
-        ${setOpen ? html`<div class="pj-phs">${groups.map(function (g, gi) {
+      /* 1110v: setup and launch inline, no folds: finished phases are 1 "Done" line, open phases list their tasks; all done = nothing shown.
+         Right-click a phase for Edit checklist and process. */
+      var setupHtml = groups.length && !allDone ? html`<div class="pj-flat">${groups.map(function (g, gi) {
           if (!g.tot && !g.steps.length) return null;
-          var op = phOpen(g), pc = g.tot ? Math.round(g.dn / g.tot * 100) : 0, flat = g.ph.id === 'research', k2 = 0;
-          return html`<div key=${g.ph.id} class=${'pj-ph' + (op ? ' open' : '') + (g.complete ? ' ok' : '')} style=${'--pc:' + g.ph.color}>
-            <button type="button" class="pj-phh" aria-expanded=${op} onClick=${function () { setK(pk + '/ph/' + g.ph.id, op ? 1 : 2); }} onContextMenu=${phMenu}><span class="pj-chev">›</span><span class="pj-pi">${SR.Icon(PIC[g.ph.id] || 'list', 14)}</span><span class="pj-pn">${gi + 1}. ${g.ph.name}</span><span class="pj-pbar"><i style=${'width:' + pc + '%'}></i></span><span class="pj-pc">${g.complete ? 'Done' : g.dn + '/' + g.tot}</span></button>
-            ${op ? html`<div class="pj-pb">
-              ${flat ? g.steps.map(function (st) { return st.tasks.map(function (t) { k2++; return row(t, (gi + 1) + '.' + k2); }); })
-                : g.steps.filter(function (st) { return st.tasks.length; }).map(function (st) { var d = st.tasks.filter(function (t) { return t.done; }).length; return html`<div key=${st.id} class=${'pj-st' + (st.done ? ' ok' : '')}><div class="pj-stl"><span>${st.name}</span><em>${d}/${st.tasks.length}</em></div>${st.tasks.map(function (t) { k2++; return row(t, (gi + 1) + '.' + k2); })}</div>`; })}
-              <${SR.AddCustom} label="Section" opts=${(flat ? g.steps.slice(-1) : g.steps).map(function (st) { return [st.id, st.name]; })} onAdd=${p.addCustom} make=${function (nm, step) { return { clientId: c.id, proj: pt, name: nm, ph: g.ph.id, step: step, custom: true, deadline: '', how: [] }; }} /></div>` : null}
+          var k2 = 0, pc = g.tot ? Math.round(g.dn / g.tot * 100) : 0;
+          return html`<div key=${g.ph.id} class=${'pj-fph' + (g.complete ? ' ok' : '')} style=${'--pc:' + g.ph.color}>
+            <div class="pj-fh" onContextMenu=${phMenu}><span class="pj-pi">${SR.Icon(PIC[g.ph.id] || 'list', 14)}</span><span class="pj-pn">${gi + 1}. ${g.ph.name}</span>${g.complete ? html`<span class="pj-fdone">${SR.Icon('check', 12)} Done</span>` : html`<span class="pj-fn">${g.dn} of ${g.tot}</span><span class="pj-pbar"><i style=${'width:' + pc + '%'}></i></span>`}</div>
+            ${g.complete ? null : g.steps.map(function (st) { return st.tasks.map(function (t) { k2++; return t.done && t.doneDay && t.doneDay < wkAgo ? null : row(t, (gi + 1) + '.' + k2); }); })}
           </div>`;
-        })}</div>` : null}</div>` : null;
+        })}</div>` : null;
       /* routine: daily, weekly ... every 90 days, milestones */
       var rout = tasks.filter(isRout), customCad = [];
       rout.forEach(function (t) { if (t.repeat && !t.milestone && SR.CADENCES.indexOf(t.repeat) < 0 && customCad.indexOf(t.repeat) < 0) customCad.push(t.repeat); });
       var RC = ['#0E7490', '#3B6FD4', '#7C3AED', '#C77700', '#BE185D', '#0F766E'];
       var rg = SR.CADENCES.concat(customCad, ['Milestones']).map(function (label) { return { label: label, tasks: rout.filter(function (t) { return label === 'Milestones' ? t.milestone : (!t.milestone && t.repeat === label); }).sort(byDate) }; }).filter(function (x) { return x.tasks.length; });
-      var due = rout.filter(function (t) { return !t.done && !t.milestone && t.date && t.date <= SR.TODAY; }).length;
+      var due = rout.filter(function (t) { return !t.done && !t.milestone && t.date && t.date <= SR.TODAY; }).length, rPaused = SR.routPause()[pk] || '';
       var addRout = html`<${SR.ClientAdd} label="How often" opts=${SR.CADENCES.map(function (cd) { return [cd, cd]; }).concat([['Milestone', 'Milestone (once)']])} onAdd=${p.addCustom}
         make=${function (nm, rep) { return rep === 'Milestone' ? { clientId: c.id, proj: pt, name: nm, milestone: true, maint: true, date: '', custom: true, how: [] } : { clientId: c.id, proj: pt, name: nm, repeat: rep, maint: true, custom: true, how: [] }; }} />`;
       var openN = oneOff.filter(function (t) { return !t.done; }).length + (groups.length ? totT - dnT : 0);
@@ -1587,11 +1585,10 @@ window.SR = window.SR || {};
         <section class="pj-col"><div class="pj-h"><h2>Tasks</h2><span>${openN} open</span></div>
           <div class="pj-card">${addTask}
             ${ooShown.length ? html`<div class="pj-oo">${ooShown.map(function (t) { return row(t); })}</div>` : null}
-            ${oldDone.length ? html`<button type="button" class="pj-more" onClick=${function () { setK(oldK, showOld ? 0 : 1); }}>${showOld ? 'Hide older done tasks' : 'Show ' + oldDone.length + ' older done task' + (oldDone.length > 1 ? 's' : '')}</button>` : null}
             ${!ooShown.length && !groups.length ? html`<div class="pj-empty">Nothing here yet. Tasks you add for ${c.name} anywhere show up here.</div>` : null}
             ${setupHtml}</div></section>
-        <section class="pj-col"><div class="pj-h"><h2>Routine</h2><span>${due ? due + ' due' : rout.length + ' checks'}</span></div>
-          <div class="pj-card">${addRout}
+        <section class=${'pj-col' + (rPaused ? ' pj-rpaused' : '')}><div class="pj-h"><h2>Routine</h2><span>${rPaused ? 'Paused since ' + new Date(rPaused + 'T12:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : due ? due + ' due' : rout.length + ' checks'}</span><span style="flex:1"></span>${rout.length ? html`<button type="button" class=${'pj-pause' + (rPaused ? ' on' : '')} title=${rPaused ? 'Routine checks come back on Home and in the Mission Report' : 'Stops the routine checks from showing on Home and in the Mission Report. Nothing is deleted.'} onClick=${function () { SR.setRoutPause(pk, !rPaused); }}>${rPaused ? html`<svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor" aria-hidden="true"><path d="M7 4.8v14.4a1 1 0 001.5.9l11.2-7.2a1 1 0 000-1.7L8.5 3.9A1 1 0 007 4.8z"/></svg> Resume` : html`<svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1.2"/><rect x="14" y="5" width="4" height="14" rx="1.2"/></svg> Pause`}</button>` : null}</div>
+          <div class="pj-card">${rPaused ? null : addRout}
             ${rg.map(function (x) {
               var isM = x.label === 'Milestones', dn = x.tasks.filter(function (t) { return t.done; }).length, ck = pk + '/ong/' + x.label;
               return html`<div key=${x.label} class="pj-rg">${secHead(isM ? 'flag' : 'repeat', x.label, isM ? '#8A6D1F' : RC[Math.max(0, SR.CADENCES.indexOf(x.label)) % 6], dn, x.tasks.length, undefined, undefined, ck)}${isCol(ck) ? null : x.tasks.map(function (t) { return row(t); })}</div>`;
@@ -3853,9 +3850,20 @@ window.SR = window.SR || {};
      Runs once per habit (h.histAt); only start and pauses change. */
   H.backfill = function () {
     var T = SR.TODAY, y0 = T.slice(0, 4) + '-01-01', l = H.list(), ch = false;
+    /* 1110v: a habit you typed yourself as "50 cold calls a day" (check-in or count) becomes an auto dials habit with that goal, once.
+       Its old ticks stay saved; switch the kind back in Edit to undo. Time-bound ones ("before 10am") are left alone. */
+    if (!SR.uiprefs.habitCallsConv) {
+      l = l.map(function (h) {
+        var m = /(\d+)\s*(?:cold\s*)?(?:calls|dials)\b/i.exec(h.name || '');
+        if (!m || H.isAuto(h) || h.who === 'team' || /before|by\s+\d|until|\bam\b|\bpm\b/i.test(h.name)) return h;
+        ch = true; return Object.assign({}, h, { kind: 'auto', src: 'dials', goal: +m[1], unit: 'dials' });
+      });
+      SR.uiprefs.habitCallsConv = 1;
+    }
+    var live = function (k) { return !!(SR._sd && SR._sd.t && SR._sd.t[k]); };
     var out = l.map(function (h) {
       if (!H.isAuto(h) || H.AUTO[h.src].live || h.histAt) return h;
-      var ok = H.AUTO[h.src].f ? !!salesOf('dials').callingByCampaign : !!salesOf('cb').cbDone; if (!ok) return h;
+      var ok = H.AUTO[h.src].f ? live('callingByCampaign') && !!salesOf('dials').callingByCampaign : live('cbDone') && !!salesOf('cb').cbDone; if (!ok) return h;
       var ppl = H.people(h).filter(function (n) { return n && n.charAt(0) !== '_'; }), first = '', last = '';
       for (var d = y0; d <= T; d = A(d, 1)) { if (ppl.some(function (n) { return (+H.autoVal(n, h, d) || 0) > 0; })) { if (!first) first = d; last = d; } }
       var st = H.startOf(h), nh = Object.assign({}, h, { histAt: T }); ch = true;
