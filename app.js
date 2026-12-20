@@ -239,7 +239,7 @@
       setTasks(function (ts) { return ts.map(function (t) { if (t.id !== id) return t; var o = typeof obj === 'function' ? obj(t) : obj; var n = Object.assign({}, t, o); if (o && o.done === true && !t.done) n.doneDay = SR.TODAY; else if (o && o.done === false) n.doneDay = ''; return n; }); }); };
     var toast = function (m, undo) { setToastMsg(m); setToastUndo(undo ? { fn: undo } : null); clearTimeout(SR._tt); SR._tt = setTimeout(function () { setToastMsg(''); setToastUndo(null); }, undo ? 8000 : 3500); };
     /* undo: snapshot before a delete, put it back from the toast or with Ctrl/Cmd+Z */
-    var UIK = ['fronts', 'frontEdits', 'frontsHidden', 'goals', 'customProj', 'goalGroups', 'goalGroupOf', 'habits', 'habitOff'];
+    var UIK = ['fronts', 'frontEdits', 'frontsHidden', 'goals', 'customProj', 'goalGroups', 'goalGroupOf', 'habits', 'habitOff', 'habitTpl'];
     var snapshot = function () { return { clients: clients, tasks: tasks, seq: seq, projSel: projSel, ui: JSON.stringify(UIK.reduce(function (o, k) { if (SR.uiprefs && SR.uiprefs[k] !== undefined) o[k] = SR.uiprefs[k]; return o; }, {})), res: JSON.stringify({ p: SR.periods || {}, o: SR.orgP || {}, t: SR.orgT || {}, m: SR.metaReal || {}, a: SR.acct || {} }) }; };
     var restore = function (snap) {
       setClients(snap.clients); setTasks(snap.tasks); setSeq(snap.seq); setProjSel(snap.projSel);

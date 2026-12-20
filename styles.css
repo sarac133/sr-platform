@@ -3705,3 +3705,53 @@ button.hb-c.full i{animation:hbPop .45s var(--spring,cubic-bezier(.3,1.6,.5,1))}
   .hp-cnt .hp-u{display:none}.hp-cnt b{min-width:34px}
   .sr-nav [data-s]{font-size:0}.sr-nav [data-s]::after{content:attr(data-s);font-size:11px}
 }
+/* 1110n round 2: Habits pop-ups */
+.hs-lr{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.hs-lk{border:0;background:none;padding:0;color:var(--muted);font:inherit;font-size:12px;font-weight:600;cursor:pointer;text-decoration:underline;text-underline-offset:2px}
+.hs-lk:hover{color:var(--text)}
+.hs-often{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;align-items:center}
+.hs-often.w{grid-template-columns:minmax(0,1fr) auto}
+.hs-step{display:inline-flex;align-items:center;height:40px;border-radius:10px;border:1px solid var(--ob-line);background:var(--ob-field);overflow:hidden}
+.hs-step button{width:34px;height:100%;border:0;background:none;color:var(--text);font-size:16px;cursor:pointer}
+.hs-step button:hover{background:color-mix(in srgb,var(--text) 7%,transparent)}
+.hs-step b{min-width:26px;text-align:center;font-size:14px;font-variant-numeric:tabular-nums}
+.hs-cus{display:inline-flex;gap:8px;align-items:center}
+.hs-cus .ob-seg{height:40px}
+.hs-row2{display:grid;grid-template-columns:auto auto minmax(0,1fr);gap:14px;align-items:end}
+.hs-row2 .hs-rep{height:40px;margin:0;font-size:13px;justify-content:flex-end;gap:10px}
+.hs-row2 .hs-rep b{font-weight:600}
+.hs-pk{position:relative;display:inline-flex}
+.hs-pkb{height:40px;padding:0 10px;gap:8px;border-color:var(--ob-line);background:var(--ob-field)}
+.hs-pkb.on{border-color:color-mix(in srgb,var(--text) 30%,transparent)}
+.hs-face{display:grid;place-items:center;width:22px;height:22px}
+.hs-dot{width:18px;height:18px;border-radius:50%;display:block;box-shadow:inset 0 0 0 1px rgba(0,0,0,.15)}
+.hs-pkg{display:grid;grid-template-columns:repeat(7,34px);gap:6px;padding:8px}
+.hs-pkg.cols{grid-template-columns:repeat(4,30px);gap:10px;padding:10px}
+.hs-pkg.cols .hs-col{width:30px;height:30px}
+.hs-pkg .sp-opt{grid-column:1/-1}
+.sp-pop:has(.hs-pkg){background:var(--bg);-webkit-backdrop-filter:none;backdrop-filter:none}
+.hs-te{display:flex;flex-direction:column;gap:14px}
+.hs-te-h{display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px}
+.hs-te-h button{border:0;background:none;color:var(--text);font:inherit;font-size:12px;text-transform:none;letter-spacing:0;cursor:pointer;font-weight:600}
+.hs-te-r{display:flex;align-items:center;gap:10px;padding:0 4px 0 12px;height:38px;border-radius:10px;background:var(--ob-field);border:1px solid var(--ob-line);margin-top:6px;color:var(--muted)}
+.hs-te-r input{flex:1;min-width:0;border:0!important;background:none!important;box-shadow:none!important;color:var(--text);font-size:13.5px;padding:0;height:100%}
+.hs-te-r button{border:0;background:none;color:var(--muted);cursor:pointer;width:28px;height:28px;border-radius:8px}
+.hs-te-r button:hover{color:var(--text);background:color-mix(in srgb,var(--text) 8%,transparent)}
+.hs-te-reset{align-self:flex-start;border:0;background:none;color:var(--muted);font-size:12px;cursor:pointer;text-decoration:underline;text-underline-offset:2px;padding:0}
+.hp-offa{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:center}
+.hp-offw{height:40px}
+.hp-offb{height:40px;padding:0 16px;border-radius:10px;border:0;background:var(--text);color:var(--bg);font-family:inherit;font-weight:600;font-size:13px;white-space:nowrap;cursor:pointer}
+.hp-offb:disabled{opacity:.4;cursor:default}
+.hp-offl{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.hp-chip i{width:7px;height:7px;border-radius:50%;background:#8CBBE8}
+.hp-chip.team i{background:#5DB98B}
+.hp-chip small{color:var(--muted);font-size:11px}
+@media (max-width:640px){
+  .hp-offa{grid-template-columns:1fr auto}.hp-offa .sp-btn,.hp-offa>:first-child{grid-column:1/-1}
+  .hs-row2{grid-template-columns:auto auto 1fr}
+  .hs-row2 .hs-rep b{font-size:12px}
+}
+.ob-f label.hs-lr{display:flex;width:100%}
+.hp-offa>*:first-child{min-width:0;width:100%}
+.hp-offa .sp-btn{width:100%;height:40px;border-color:var(--ob-line);background:var(--ob-field)}
+.hp-offw button{white-space:nowrap;padding:0 12px}

@@ -2872,7 +2872,7 @@ window.SR = window.SR || {};
     React.useEffect(function () { var kd = function (e) { if (e.key === 'Escape' && !document.querySelector('.sp-pop')) p.onClose(); }; document.addEventListener('keydown', kd); return function () { document.removeEventListener('keydown', kd); }; }, []);
     var host = document.querySelector('.nsb') || document.body;
     return ReactDOM.createPortal(html`<div class="ob-ov" onMouseDown=${function (e) { if (e.target === e.currentTarget) p.onClose(); }}><form class="ob-modal sp-sheet" onSubmit=${function (e) { e.preventDefault(); if (!p.disabled) p.onSubmit(); }}>
-      <div class="ob-mh"><span class="ob-pill">${p.pill}</span><span style="flex:1"></span><button type="button" class="ob-ib" aria-label="Close" onClick=${p.onClose}>✕</button></div>
+      <div class="ob-mh">${p.pill ? html`<span class="ob-pill">${p.pill}</span>` : null}<span style="flex:1"></span><button type="button" class="ob-ib" aria-label="Close" onClick=${p.onClose}>✕</button></div>
       <div class="ob-title">${p.title}</div>${p.sub ? html`<div class="ob-sub">${p.sub}</div>` : null}
       ${p.children}
       <div class="ob-foot"><button type="button" class="c" onClick=${p.onClose}>Cancel</button><button type="submit" class="ob-main" disabled=${!!p.disabled}>${p.cta}</button></div></form></div>`, host);
@@ -3468,11 +3468,15 @@ window.SR = window.SR || {};
   H.off = function () { var o = SR.uiprefs.habitOff || {}; return { team: o.team || [], people: o.people || {} }; };
   H.paused = function (h, d) { return (h.pauses || []).some(function (p) { return p[0] <= d && (!p[1] || d <= p[1]); }); };
   H.isPaused = function (h) { return (h.pauses || []).some(function (p) { return !p[1]; }); };
-  H.dayOff = function (d, n) { var o = H.off(); return o.team.indexOf(d) > -1 || (n && n !== '__team' && (o.people[n] || []).indexOf(d) > -1) || (n === '__team' && Object.keys(o.people).some(function (k) { return (o.people[k] || []).indexOf(d) > -1; })); };
-  H.val = function (n, h, d) { if (n === '__team') return SR.TEAM.reduce(function (s, x) { return s + H.val(x, h, d); }, 0); var m = SR.gt(n)[h.id]; return m && m[d] ? +m[d] || 0 : 0; };
+  H.dayOff = function (d, n) { var o = H.off(); return o.team.indexOf(d) > -1 || (n && n !== '__team' && n !== '__all' && (o.people[n] || []).indexOf(d) > -1) || ((n === '__team' || n === '__all') && Object.keys(o.people).some(function (k) { return (o.people[k] || []).indexOf(d) > -1; })); };
+  H.val = function (n, h, d) { if (n === '__all') return Math.min.apply(null, H.people(h).map(function (x) { return H.val(x, h, d); })); if (n === '__team') return SR.TEAM.reduce(function (s, x) { return s + H.val(x, h, d); }, 0); var m = SR.gt(n)[h.id]; return m && m[d] ? +m[d] || 0 : 0; };
   H.goalOf = function (h) { return h.kind === 'count' ? Math.max(1, +h.goal || 1) : 1; };
   H.dayDone = function (n, h, d) { return H.val(n, h, d) >= H.goalOf(h); };
   /* who carries a streak: each person, or the team as 1 */
+  /* whose streak a row shows: Everyone habits share 1 streak that breaks when anyone misses */
+  var DLN = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  H.sk = function (h, me) { return h.who === 'team' ? '__team' : h.who === 'all' ? '__all' : me; };
+  H.missedBy = function (h, s) { return h.who === 'all' ? H.people(h).filter(function (x) { return H.doneIn(x, h, s) < s.need; }) : []; };
   H.streakers = function (h) { return h.who === 'team' ? ['__team'] : H.people(h); };
   /* periods (slots) from the start to today: {from, to, need} */
   H.slots = function (h, n) {
@@ -3490,7 +3494,7 @@ window.SR = window.SR || {};
     }
     return out;
   };
-  H.doneIn = function (n, h, s) { var k = 0; for (var d = s.from; d <= s.to && d <= SR.TODAY; d = A(d, 1)) if (H.dayDone(n, h, d)) k++; return k; };
+  H.doneIn = function (n, h, s) { if (n === '__all') return Math.min.apply(null, H.people(h).map(function (x) { return H.doneIn(x, h, s); })); var k = 0; for (var d = s.from; d <= s.to && d <= SR.TODAY; d = A(d, 1)) if (H.dayDone(n, h, d)) k++; return k; };
   /* streak, best, shields, per-slot state: done | miss | saved | open | now */
   H.stats = function (h, n) {
     var T = SR.TODAY, Y = A(T, -1), r = { cur: 0, best: 0, sh: 0, lost: null, slots: [] };
@@ -3500,7 +3504,7 @@ window.SR = window.SR || {};
       else if (ok) { x.st = 'done'; r.cur++; if (r.cur % 7 === 0 && r.sh < 2) r.sh++; }
       else if (s.to === Y) x.st = 'open';
       else if (r.sh > 0) { r.sh--; x.st = 'saved'; }
-      else { if (r.cur >= 3) r.lost = { n: r.cur, d: s.to }; r.cur = 0; x.st = 'miss'; }
+      else { if (r.cur >= 3) r.lost = { n: r.cur, d: s.to, by: n === '__all' ? H.missedBy(h, s) : [] }; r.cur = 0; x.st = 'miss'; }
       if (r.cur > r.best) r.best = r.cur;
       r.slots.push(x);
     });
@@ -3592,7 +3596,7 @@ window.SR = window.SR || {};
     }
   };
   H.add = function (me, h, d, by, el, allToday) {
-    var g = SR.gt(me), before = H.val(me, h, d), n = h.who === 'team' ? '__team' : me, wasDone = H.dayDone(n, h, d), s0 = H.stats(h, n).cur;
+    var g = SR.gt(me), before = H.val(me, h, d), n = H.sk(h, me), wasDone = H.dayDone(n, h, d), s0 = H.stats(h, n).cur;
     g[h.id] = Object.assign({}, g[h.id] || {});
     var v = Math.max(0, before + by); if (v) g[h.id][d] = v; else delete g[h.id][d];
     var nowDone = H.dayDone(n, h, d);
@@ -3632,7 +3636,7 @@ window.SR = window.SR || {};
           var who = h.who === 'all' ? SR.TEAM.filter(function (x) { return H.dayDone(x, h, d); }) : [];
           var fill = s.st === 'done' ? col : part ? 'conic-gradient(' + col + ' 0 ' + Math.round(v / g * 360) + 'deg,transparent 0)' : h.who === 'all' && who.length ? 'conic-gradient(' + col + ' 0 ' + Math.round(who.length / SR.TEAM.length * 360) + 'deg,transparent 0)' : '';
           var cls = (isT ? 'today ' : '') + (d === Y ? 'yday ' : '') + (s.st === 'done' ? 'full got' : s.st === 'miss' ? 'miss' : s.st === 'saved' ? 'saved' : fill ? 'got' : '');
-          var tip = short(d) + ' · ' + (s.st === 'done' ? 'done' : s.st === 'saved' ? 'saved by a shield' : s.st === 'miss' ? 'missed' : s.st === 'open' ? 'still open today' : 'to do') + (h.kind === 'count' ? ' · ' + v + ' of ' + g : '') + (h.who === 'all' && SR.TEAM.length > 1 ? ' · ' + SR.TEAM.map(function (x) { return x + (H.dayDone(x, h, d) ? ' done' : ' not yet'); }).join(', ') : '');
+          var tip = short(d) + ' · ' + (s.st === 'done' ? 'done' : s.st === 'saved' ? 'saved by a shield' : s.st === 'miss' ? 'missed' : s.st === 'open' ? 'still open today' : 'to do') + (h.kind === 'count' ? ' · ' + v + ' of ' + g : '') + (h.who === 'all' && SR.TEAM.length > 1 ? ' · ' + SR.TEAM.map(function (x) { return x + (H.dayDone(x, h, d) ? ' done' : s.st === 'miss' || s.st === 'saved' ? ' missed' : ' not yet'); }).join(', ') : '');
           var inner = html`<i style=${fill ? 'background:' + fill : ''}>${s.st === 'done' ? check : s.st === 'saved' ? ic('shield', 11) : null}</i>`;
           var can = canMe && h.kind !== 'count' && (isT || (d === Y && s.st === 'open'));
           return circle(h, { k: d }, cls, tip, inner, can ? function (e) { bump(h, d, H.dayDone(me, h, d) ? -H.val(me, h, d) : 1, e.currentTarget); } : null);
@@ -3640,17 +3644,18 @@ window.SR = window.SR || {};
       }
       var sl = st.slots.slice(-6), out = sl.map(function (s, i) {
         var lab = c.t === 'week' ? 'Week of ' + dm(s.from) : c.t === 'month' ? new Date(s.from + 'T12:00:00').toLocaleDateString('en-GB', { month: 'long' }) : dm(s.from) + ' to ' + dm(s.to);
-        var tip = lab + ' · ' + s.got + ' of ' + s.need + (s.st === 'saved' ? ' · saved by a shield' : s.st === 'miss' ? ' · missed' : s.st === 'open' ? ' · still open today' : '');
+        var mb = h.who === 'all' && (s.st === 'miss' || s.st === 'saved') ? H.missedBy(h, s) : [];
+        var tip = lab + ' · ' + s.got + ' of ' + s.need + (mb.length ? ' · missed by ' + mb.join(', ') : '') + (s.st === 'saved' ? ' · saved by a shield' : s.st === 'miss' ? ' · missed' : s.st === 'open' ? ' · still open today' : '');
         var fill = s.st === 'done' ? col : s.got ? 'conic-gradient(' + col + ' 0 ' + Math.round(s.got / s.need * 360) + 'deg,transparent 0)' : '';
         return circle(h, { k: s.from }, (s.st === 'done' ? 'full got' : s.st === 'miss' ? 'miss' : s.st === 'saved' ? 'saved' : fill ? 'got' : '') + (s.to >= T ? ' today' : ''), tip, html`<i style=${fill ? 'background:' + fill : ''}>${s.st === 'done' ? check : s.st === 'saved' ? ic('shield', 11) : null}</i>`, null);
       });
       return out;
     };
     var action = function (h, n, st, canMe) {
-      var col = h.color || '#5DB98B', c = H.cad(h), cur = st.slots[st.slots.length - 1];
+      var col = h.color || '#5DB98B', c = H.cad(h), ms = n === me ? st : c.t !== 'days' ? H.stats(h, me) : st, cur = ms.slots[ms.slots.length - 1];
       if (!canMe) return html`<span class="hp-who">${h.who === 'me' ? h.owner : ''}</span>`;
       if (H.isPaused(h)) return html`<span class="hp-who">Paused</span>`;
-      if (!H.dueToday(h, me)) return html`<span class="hp-who">${c.t === 'days' ? 'Not today' : ''}</span>`;
+      if (!H.dueToday(h, me)) { var nx = ''; if (c.t === 'days') for (var k = 1; k < 15 && !nx; k++) { var dd = A(T, k); if ((c.days || []).indexOf(wdOf(dd)) > -1 && !H.dayOff(dd, me) && !H.paused(h, dd)) nx = k === 1 ? 'Tomorrow' : DLN[wdOf(dd)]; } return html`<span class="hp-who" title=${T < H.startOf(h) ? 'Starts ' + short(H.startOf(h)) : 'Not a habit day today. Check in opens on the next habit day.'}>${T < H.startOf(h) ? 'Starts ' + dm(H.startOf(h)) : nx ? 'Next ' + nx : 'Not today'}</span>`; }
       if (h.kind === 'count') {
         var v = h.who === 'team' ? H.val('__team', h, T) : H.val(me, h, T), g = H.goalOf(h), ok = v >= g;
         return html`<span class=${'hp-cnt' + (ok ? ' ok' : '')} style=${'--hc:' + col}><button type="button" aria-label="Take 1 off" disabled=${!H.val(me, h, T)} onClick=${function (e) { bump(h, T, -1, e.currentTarget); }}>−</button><b title=${(h.who === 'team' ? 'Team total today: ' : 'Today: ') + v + ' of ' + g + (h.unit ? ' ' + h.unit : '')}>${v}<small>/${g}<span class="hp-u">${h.unit ? ' ' + h.unit : ''}</span></small></b><button type="button" aria-label="Add 1" onClick=${function (e) { bump(h, T, 1, e.currentTarget); }}>+</button></span>`;
@@ -3660,17 +3665,17 @@ window.SR = window.SR || {};
       return html`<button type="button" class=${'hp-ci' + (full ? ' done' : '')} style=${'--hc:' + col} aria-pressed=${mine} title=${mine ? 'Done today. Click to undo.' : full ? 'Done for this period. Click to log today too.' : 'Check in for today'} onClick=${function (e) { bump(h, T, mine ? -H.val(me, h, T) : 1, e.currentTarget); }}>${full ? html`${check}<span>Done</span>` : html`<span>Check in</span>`}${sub ? html`<small>${sub}</small>` : null}</button>`;
     };
     return html`${list.map(function (h) {
-      var ppl = H.people(h), canMe = ppl.indexOf(me) > -1, n = h.who === 'team' ? '__team' : canMe ? me : ppl[0], st = H.stats(h, n), paused = H.isPaused(h), col = h.color || '#5DB98B';
+      var ppl = H.people(h), canMe = ppl.indexOf(me) > -1, n = H.sk(h, canMe ? me : ppl[0]), st = H.stats(h, n), paused = H.isPaused(h), col = h.color || '#5DB98B';
       var whoL = h.who === 'me' ? (h.owner === me ? 'Just me' : h.owner) : h.who === 'team' ? 'Team total' : 'Everyone';
       var sub = whoL + ' · ' + H.cadLabel(h) + (h.kind === 'count' ? ' · ' + H.goalOf(h) + (h.unit ? ' ' + h.unit : '') : '');
-      var lost = !paused && st.cur === 0 && st.lost && st.lost.d >= A(T, -3) ? 'Lost a ' + st.lost.n + ' streak' : '';
+      var lost = !paused && st.cur === 0 && st.lost && st.lost.d >= A(T, -3) ? (st.lost.by && st.lost.by.length ? st.lost.by.join(' and ') + ' broke the ' + st.lost.n + ' streak' : 'Lost a ' + st.lost.n + ' streak') : '';
       var last = st.slots[st.slots.length - 2], yOpen = canMe && last && last.st === 'open';
       var tg = h.tgt && p.showTgt ? H.targetsOf(h.bf).filter(function (x) { return x.v === h.tgt; })[0] : null;
       return html`<div key=${h.id} class=${'hb-r hp-r' + (paused ? ' paused' : '')} style=${'--hc:' + col}>
         <span class="hb-ic">${ic(h.icon || 'target', 16)}</span>
         <button type="button" class="hb-nm" onClick=${function () { p.onEdit(h); }} title="Edit habit"><b>${h.name}</b><small class=${lost ? 'bad' : yOpen ? 'warn' : ''}>${paused ? 'Paused' : lost || (yOpen ? 'Finish yesterday before midnight' : sub)}${tg ? html` · <span class="hp-tg">${tg.l}</span>` : null}</small></button>
         <span class="hb-wk">${cells(h, n, st, canMe)}</span>
-        <span class=${'hb-st' + (st.cur ? ' on' : '')} title=${(h.who === 'team' ? 'Team streak ' : 'Streak ') + st.cur + ' · best ' + st.best + (st.sh ? ' · ' + st.sh + ' shield' + (st.sh > 1 ? 's' : '') : '')}>${ic('flame', 14)}<b>${st.cur}</b>${st.sh ? html`<span class="hb-sh">${ic('shield', 11)}${st.sh > 1 ? st.sh : ''}</span>` : null}</span>
+        <span class=${'hb-st' + (st.cur ? ' on' : '')} title=${(h.who === 'team' ? 'Team streak ' : h.who === 'all' ? 'Shared streak (breaks when anyone misses) ' : 'Streak ') + st.cur + ' · best ' + st.best + (st.sh ? ' · ' + st.sh + ' shield' + (st.sh > 1 ? 's' : '') : '')}>${ic('flame', 14)}<b>${st.cur}</b>${st.sh ? html`<span class="hb-sh">${ic('shield', 11)}${st.sh > 1 ? st.sh : ''}</span>` : null}</span>
         <span class="hp-act">${action(h, n, st, canMe)}</span>
         <button type="button" class="hb-more" aria-label=${'More for ' + h.name} onClick=${function (e) { menu(e, h); }}>⋯</button>
       </div>`;
@@ -3745,34 +3750,47 @@ window.SR = window.SR || {};
   /* ---------- days off pop-up ---------- */
   var DaysOff = function (p) {
     var me = p.me, rs = useState(0), re = function () { rs[1](function (x) { return x + 1; }); };
-    var ad = useState({ team: '', me: '' }), add = ad[0], setAdd = ad[1];
-    var o = H.off(), mine = (o.people[me] || []).slice().sort(), team = o.team.slice().sort(), T = SR.TODAY;
+    var dd = useState(''), day = dd[0], setDay = dd[1], ww = useState('team'), who = ww[0], setWho = ww[1];
+    var o = H.off(), mine = o.people[me] || [], T = SR.TODAY;
     var put = function (which, list) { var n = H.off(), x = { team: n.team, people: Object.assign({}, n.people) }; if (which === 'team') x.team = list; else x.people[me] = list; SR.uiprefs.habitOff = x; re(); };
-    var block = function (which, lab, note, arr) {
-      var up = arr.filter(function (d) { return d >= A(T, -14); });
-      return html`<div class="ob-f"><label>${lab}</label><div class="hs-note" style="margin:0 0 8px">${note}</div>
-        <div class="hp-offl">${up.length ? up.map(function (d) { return html`<span key=${d} class="hp-chip">${short(d)}<button type="button" aria-label=${'Remove ' + d} onClick=${function () { put(which, arr.filter(function (x) { return x !== d; })); }}>✕</button></span>`; }) : html`<span class="hs-note" style="margin:0">None yet</span>`}</div>
-        <div class="hp-offa"><${SR.DateField} value=${add[which]} ph="Pick a day" onChange=${function (v) { var x = Object.assign({}, add); x[which] = v; setAdd(x); }} /><button type="button" class="hp-offb" onClick=${function () { var v = add[which]; if (!v || arr.indexOf(v) > -1) return; put(which, arr.concat([v])); var x = Object.assign({}, add); x[which] = ''; setAdd(x); }}>Add day</button></div></div>`;
-    };
-    return html`<${SR.Sheet} pill="Days off" title="Days off" sub="Day based habits skip these days, so no streak breaks." cta="Done" onClose=${p.onClose} onSubmit=${p.onClose}>
-      <div class="hs">${block('team', 'Team days off', 'Holidays and no-work days for everyone, like Christmas.', team)}${block('me', 'My days off', 'Sick or away. Only your habits pause.', mine)}</div>
+    var add = function () { if (!day) return; var arr = who === 'team' ? o.team : mine; if (arr.indexOf(day) < 0) put(who, arr.concat([day])); setDay(''); };
+    var all = o.team.map(function (d) { return { d: d, w: 'team' }; }).concat(mine.map(function (d) { return { d: d, w: 'me' }; })).filter(function (x) { return x.d >= A(T, -14); }).sort(function (a, b) { return a.d < b.d ? -1 : 1; });
+    return html`<${SR.Sheet} title="Days off" sub="Day based habits skip these days, so no streak breaks." cta="Done" onClose=${p.onClose} onSubmit=${p.onClose}>
+      <div class="hs">
+        <div class="hp-offa">
+          <${SR.DateField} value=${day} ph="Pick a day" onChange=${setDay} />
+          <div class="ob-seg hp-offw">${[['team', 'Team'], ['me', 'Just me']].map(function (t) { return html`<button key=${t[0]} type="button" class=${who === t[0] ? 'on' : ''} onClick=${function () { setWho(t[0]); }}>${t[1]}</button>`; })}</div>
+          <button type="button" class="hp-offb" disabled=${!day} onClick=${add}>Add day</button>
+        </div>
+        ${all.length ? html`<div class="hp-offl">${all.map(function (x) { return html`<span key=${x.w + x.d} class=${'hp-chip ' + x.w}><i></i>${short(x.d)}<small>${x.w === 'team' ? 'Team' : 'Me'}</small><button type="button" aria-label=${'Remove ' + x.d} onClick=${function () { put(x.w, (x.w === 'team' ? o.team : mine).filter(function (y) { return y !== x.d; })); }}>✕</button></span>`; })}</div>` : null}
+      </div>
     <//>`;
   };
 
   /* ---------- add / edit pop-up ---------- */
   var OFTEN = [{ v: '0123456', l: 'Every day', g: 'Days' }, { v: '12345', l: 'Weekdays (Mon to Fri)', g: 'Days' }, { v: '06', l: 'Weekends', g: 'Days' }, { v: 'set', l: 'Set days…', g: 'Days' },
-    { v: 'week', l: 'X times a week', g: 'Times' }, { v: 'month', l: 'X times a month', g: 'Times' },
+    { v: 'week', l: 'Times a week', g: 'Times' }, { v: 'month', l: 'Times a month', g: 'Times' },
     { v: 'e1w', l: 'Every week', g: 'Every' }, { v: 'e2w', l: 'Every 2 weeks', g: 'Every' }, { v: 'e1m', l: 'Every month', g: 'Every' }, { v: 'e3m', l: 'Every quarter', g: 'Every' }, { v: 'e6m', l: 'Every 6 months', g: 'Every' }, { v: 'e12m', l: 'Every year', g: 'Every' }, { v: 'custom', l: 'Custom: every N days, weeks or months', g: 'Every' }];
   var oftenOf = function (c) {
     if (c.t === 'days') { var s = (c.days || []).slice().sort().join(''); return ['0123456', '12345', '06'].indexOf(s) > -1 ? s : 'set'; }
     if (c.t === 'week' || c.t === 'month') return c.t;
     var k = 'e' + c.n + c.u; return OFTEN.some(function (o) { return o.v === k; }) ? k : 'custom';
   };
+  /* own template list (editable), defaults until the first edit */
+  H.tpls = function () { return Array.isArray(SR.uiprefs.habitTpl) ? SR.uiprefs.habitTpl : H.TEMPLATES; };
+  H.saveTpls = function (l) { SR.uiprefs.habitTpl = l; };
+  var stepper = function (v, set, min, max, lab) { return html`<span class="hs-step" aria-label=${lab}><button type="button" aria-label="Less" onClick=${function () { set(Math.max(min, v - 1)); }}>−</button><b>${v}</b><button type="button" aria-label="More" onClick=${function () { set(Math.min(max, v + 1)); }}>+</button></span>`; };
+  var PickPop = function (p) {
+    var o = useState(false), open = o[0], setOpen = o[1], bt = React.useRef(null);
+    return html`<span class="hs-pk"><button type="button" ref=${bt} class=${'sp-btn hs-pkb' + (open ? ' on' : '')} aria-label=${p.label} onClick=${function () { setOpen(!open); }}>${p.face}<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+      ${open ? html`<${SR.Pop} anchor=${bt.current} w=${p.w || 240} onClose=${function () { setOpen(false); }}><div class=${'hs-pkg ' + (p.cls || '')}>${p.items(function () { setOpen(false); })}</div><//>` : null}</span>`;
+  };
   SR.HabitSheet = function (p) {
     var h0 = p.habit || {}, isNew = !h0.id, me = p.me, clients = p.clients || [];
-    var d0 = useState(function () { return { name: h0.name || '', kind: h0.kind || 'check', goal: h0.goal || 1, unit: h0.unit || '', bf: h0.bf || '', tgt: h0.tgt || '', who: h0.who || 'me', rep: h0.rep !== undefined ? h0.rep : h0.who !== 'me' && !!h0.who, cad: JSON.parse(JSON.stringify(H.cad(h0))), icon: h0.icon || 'target', color: h0.color || COLORS[H.list().length % COLORS.length] }; }), D = d0[0], setD = d0[1];
+    var d0 = useState(function () { return { name: h0.name || '', kind: h0.kind || 'check', goal: h0.goal || 1, unit: h0.unit || '', bf: h0.bf || '', tgt: h0.tgt || '', who: h0.who === 'team' || h0.who === 'all' ? 'all' : 'me', rep: h0.rep !== undefined ? h0.rep : !!h0.who && h0.who !== 'me', cad: JSON.parse(JSON.stringify(H.cad(h0))), icon: h0.icon || 'target', color: h0.color || COLORS[H.list().length % COLORS.length] }; }), D = d0[0], setD = d0[1];
     var oft = useState(function () { return oftenOf(H.cad(h0)); }), often = oft[0], setOften = oft[1];
     var er = useState(''), err = er[0], setErr = er[1];
+    var ed = useState(false), editT = ed[0], setEditT = ed[1], ts = useState(0);
     var up = function (o) { setD(Object.assign({}, D, o)); setErr(''); };
     var setCad = function (o) { up({ cad: Object.assign({}, D.cad, o) }); };
     var pickOften = function (v) {
@@ -3783,13 +3801,17 @@ window.SR = window.SR || {};
       else if (v === 'custom') up({ cad: { t: 'every', n: D.cad.t === 'every' ? D.cad.n : 14, u: D.cad.t === 'every' ? D.cad.u : 'w' } });
       else { var m = v.match(/^e(\d+)([dwm])$/); up({ cad: { t: 'every', n: +m[1], u: m[2] } }); }
     };
-    var useTpl = function (t) { var c = t.cad || { t: 'days', days: [1, 2, 3, 4, 5] }; setD(Object.assign({}, D, { name: t.name, kind: t.kind || 'check', goal: t.goal || 1, unit: t.unit || '', icon: t.icon || D.icon, who: t.who || D.who, cad: c })); setOften(oftenOf(c)); setErr(''); };
+    var tpl = H.tpls();
+    var useTpl = function (t) { var c = t.cad || { t: 'days', days: [1, 2, 3, 4, 5] }; setD(Object.assign({}, D, { name: t.name, kind: t.kind || 'check', goal: t.goal || 1, unit: t.unit || '', icon: t.icon || D.icon, color: t.color || D.color, cad: c })); setOften(oftenOf(c)); setErr(''); };
+    var saveTpl = function (g) { var nm = D.name.trim(); if (!nm) { setErr('Type a name first'); return; } H.saveTpls(tpl.concat([{ g: g, name: nm, kind: D.kind, goal: D.kind === 'count' ? +D.goal : undefined, unit: D.kind === 'count' ? D.unit : undefined, cad: D.cad, icon: D.icon, color: D.color }])); ts[1](ts[0] + 1); if (SR.toast) SR.toast('"' + nm + '" saved to your ' + g + ' list'); };
     var submit = function () {
+      if (editT) { setEditT(false); return; }
       var nm = D.name.trim();
       if (!nm) { setErr('Give the habit a name first'); return; }
       if (D.cad.t === 'days' && !(D.cad.days || []).length) { setErr('Pick at least 1 day'); return; }
       if (D.kind === 'count' && !(+D.goal > 0)) { setErr('Set a goal above 0'); return; }
-      var h = Object.assign({}, h0, { name: nm, kind: D.kind, goal: D.kind === 'count' ? +D.goal : undefined, unit: D.kind === 'count' ? String(D.unit || '').trim() : undefined, bf: D.bf, tgt: D.bf ? D.tgt : '', who: D.who, owner: h0.owner || me, rep: !!D.rep, cad: D.cad, icon: D.icon, color: D.color, start: h0.start || SR.TODAY, pauses: h0.pauses || [] });
+      var who = D.who === 'all' ? (h0.who === 'team' ? 'team' : 'all') : 'me';
+      var h = Object.assign({}, h0, { name: nm, kind: D.kind, goal: D.kind === 'count' ? +D.goal : undefined, unit: D.kind === 'count' ? String(D.unit || '').trim() : undefined, bf: D.bf, tgt: D.bf ? D.tgt : '', who: who, owner: h0.owner || me, rep: !!D.rep, cad: D.cad, icon: D.icon, color: D.color, start: h0.start || SR.TODAY, pauses: h0.pauses || [] });
       if (isNew) h.id = 'h' + Date.now().toString(36);
       H.upsert(h);
       if (SR.toast) SR.toast(isNew ? 'Habit added. Check in to start the streak.' : 'Habit saved');
@@ -3797,33 +3819,40 @@ window.SR = window.SR || {};
     };
     var dayBtn = function (x, i) { var on = (D.cad.days || []).indexOf(x) > -1; return html`<button key=${i} type="button" class=${'hs-d' + (on ? ' on' : '')} aria-pressed=${on} onClick=${function () { setCad({ days: on ? D.cad.days.filter(function (y) { return y !== x; }) : (D.cad.days || []).concat([x]) }); }}>${DL[i]}</button>`; };
     var tg = H.targetsOf(D.bf);
-    var tplOpts = [{ v: '', l: 'Start blank' }].concat(H.TEMPLATES.map(function (t, i) { return { v: String(i), l: t.name, g: t.g }; }));
-    return html`<${SR.Sheet} pill=${D.kind === 'count' ? 'Count habit' : 'Check-in habit'} title=${isNew ? 'New habit' : 'Edit habit'} cta=${isNew ? 'Add habit' : 'Save'} onClose=${p.onClose} onSubmit=${submit}>
-      <div class="hs">
-        ${isNew ? html`<div class="ob-f"><label>Start from</label><${SR.Select} label="Start from a template" value="" ph="Start blank" options=${tplOpts} onChange=${function (v) { if (v !== '') useTpl(H.TEMPLATES[+v]); }} /></div>` : null}
-        <div class="ob-f"><label>Name</label><input autoFocus=${!isNew} value=${D.name} placeholder="20 cold calls before 10am" onInput=${function (e) { up({ name: e.target.value }); }} /></div>
+    var tplOpts = [{ v: '', l: 'Start blank' }].concat(tpl.map(function (t, i) { return { v: String(i), l: t.name, g: t.g || 'Business' }; }));
+    /* inline template list editor */
+    var tEditor = function () {
+      var rows = function (g) { return tpl.map(function (t, i) { return [t, i]; }).filter(function (x) { return (x[0].g || 'Business') === g; }); };
+      var setName = function (i, v) { H.saveTpls(tpl.map(function (t, k) { return k === i ? Object.assign({}, t, { name: v }) : t; })); ts[1](ts[0] + 1); };
+      var del = function (i) { H.saveTpls(tpl.filter(function (t, k) { return k !== i; })); ts[1](ts[0] + 1); };
+      var add = function (g) { H.saveTpls(tpl.concat([{ g: g, name: 'New habit' }])); ts[1](ts[0] + 1); setTimeout(function () { var l = document.querySelectorAll('.hs-te-' + g + ' input'); if (l.length) { l[l.length - 1].focus(); l[l.length - 1].select(); } }, 40); };
+      return html`<div class="hs-te">${['Business', 'Personal'].map(function (g) { return html`<div key=${g} class=${'hs-te-g hs-te-' + g}><div class="hs-te-h">${g}<button type="button" onClick=${function () { add(g); }}>+ Add</button></div>
+        ${rows(g).map(function (x) { return html`<div key=${x[1]} class="hs-te-r">${ic(x[0].icon || 'target', 14)}<input value=${x[0].name} aria-label="Template name" onInput=${function (e) { setName(x[1], e.target.value); }} /><button type="button" aria-label=${'Remove ' + x[0].name} onClick=${function () { del(x[1]); }}>✕</button></div>`; })}</div>`; })}
+        <button type="button" class="hs-te-reset" onClick=${function () { H.saveTpls(H.TEMPLATES.slice()); ts[1](ts[0] + 1); }}>Reset to the default list</button></div>`;
+    };
+    var cnt = often === 'week' || often === 'month' ? stepper(D.cad.n || 1, function (v) { setCad({ n: v }); }, 1, often === 'week' ? 7 : 31, 'How many times') : often === 'custom' ? html`<span class="hs-cus">${stepper(D.cad.n || 1, function (v) { setCad({ n: v }); }, 1, 99, 'Every how many')}<div class="ob-seg">${[['d', 'Days'], ['w', 'Weeks'], ['m', 'Months']].map(function (t) { return html`<button key=${t[0]} type="button" class=${D.cad.u === t[0] ? 'on' : ''} onClick=${function () { setCad({ u: t[0] }); }}>${t[1]}</button>`; })}</div></span>` : null;
+    return html`<${SR.Sheet} title=${editT ? 'Your habit list' : isNew ? 'New habit' : 'Edit habit'} cta=${editT ? 'Done' : isNew ? 'Add habit' : 'Save'} onClose=${editT ? function () { setEditT(false); } : p.onClose} onSubmit=${submit}>
+      ${editT ? tEditor() : html`<div class="hs">
+        ${isNew ? html`<div class="ob-f"><label class="hs-lr">Start from<button type="button" class="hs-lk" onClick=${function () { setEditT(true); }}>Edit list</button></label><${SR.Select} label="Start from your list" value="" ph="Start blank" options=${tplOpts} onChange=${function (v) { if (v !== '') useTpl(tpl[+v]); }} /></div>` : null}
+        <div class="ob-f"><label class="hs-lr">Name${D.name.trim() ? html`<${PickPop} label="Save to your list" face=${html`<span class="hs-lk">Save to list</span>`} w=${170} items=${function (close) { return ['Business', 'Personal'].map(function (g) { return html`<button key=${g} type="button" class="sp-opt" onClick=${function () { close(); saveTpl(g); }}>Save to ${g}</button>`; }); }} />` : null}</label><input value=${D.name} placeholder="20 cold calls before 10am" onInput=${function (e) { up({ name: e.target.value }); }} /></div>
         <div class="ob-g2" style="margin-top:0">
           <div class="ob-f"><label>Kind</label><div class="ob-seg">${[['check', 'Check-in'], ['count', 'Count']].map(function (t) { return html`<button key=${t[0]} type="button" class=${D.kind === t[0] ? 'on' : ''} onClick=${function () { up({ kind: t[0] }); }}>${t[1]}</button>`; })}</div></div>
-          <div class="ob-f"><label>Who</label><div class="ob-seg">${[['me', 'Just me'], ['all', 'Everyone'], ['team', 'Team']].map(function (t) { return html`<button key=${t[0]} type="button" class=${D.who === t[0] ? 'on' : ''} onClick=${function () { up({ who: t[0], rep: t[0] === 'me' ? D.rep : true }); }}>${t[1]}</button>`; })}</div></div>
+          <div class="ob-f"><label>Who</label><div class="ob-seg">${[['me', 'Just me'], ['all', 'Everyone']].map(function (t) { return html`<button key=${t[0]} type="button" class=${D.who === t[0] ? 'on' : ''} onClick=${function () { up({ who: t[0], rep: t[0] === 'me' ? D.rep : true }); }}>${t[1]}</button>`; })}</div></div>
         </div>
-        <div class="hs-note" style="margin-top:-6px">${D.who === 'me' ? 'Only you see it and tick it.' : D.who === 'all' ? 'Everyone ticks their own and keeps their own streak. The circle fills as people finish.' : 'One shared total for the whole team. Everyone adds to it.'}</div>
-        ${D.kind === 'count' ? html`<div class="ob-g2" style="margin-top:0"><div class="ob-f"><label>${D.who === 'team' ? 'Team goal per day' : 'Goal per day'}</label><${SR.NumField} label="Goal" value=${D.goal} onChange=${function (v) { up({ goal: v }); }} /></div><div class="ob-f"><label>Unit</label><input value=${D.unit} placeholder="calls, glasses, pages" onInput=${function (e) { up({ unit: e.target.value }); }} /></div></div>` : null}
-        <div class="ob-g2" style="margin-top:0">
+        ${D.kind === 'count' ? html`<div class="ob-g2" style="margin-top:0"><div class="ob-f"><label>Goal per day</label><${SR.NumField} label="Goal" value=${D.goal} onChange=${function (v) { up({ goal: v }); }} /></div><div class="ob-f"><label>Unit</label><input value=${D.unit} placeholder="calls, glasses, pages" onInput=${function (e) { up({ unit: e.target.value }); }} /></div></div>` : null}
+        <div class=${tg.length ? 'ob-g2' : ''} style="margin-top:0">
           <div class="ob-f"><label>Battlefront</label><${SR.Select} label="Battlefront" value=${D.bf} ph="Pick a battlefront" options=${[{ v: '', l: 'No battlefront' }].concat(H.bfOpts(clients))} onChange=${function (v) { up({ bf: v, tgt: '' }); }} /></div>
-          <div class="ob-f"><label>Link to a target</label><${SR.Select} label="Link to a target" value=${D.tgt} ph=${D.bf ? (tg.length ? 'Not linked' : 'No target on it yet') : 'Pick a battlefront first'} options=${[{ v: '', l: 'Not linked' }].concat(tg)} onChange=${function (v) { up({ tgt: v }); }} /></div>
+          ${tg.length ? html`<div class="ob-f"><label>Link to a target</label><${SR.Select} label="Link to a target" value=${D.tgt} ph="Not linked" options=${[{ v: '', l: 'Not linked' }].concat(tg)} onChange=${function (v) { up({ tgt: v }); }} /></div>` : null}
         </div>
-        ${D.tgt ? html`<div class="hs-note" style="margin-top:-6px">It also shows on that battlefront, under its target.</div>` : null}
-        <div class="ob-f"><label>How often</label><${SR.Select} label="How often" value=${often} options=${OFTEN} onChange=${pickOften} /></div>
+        <div class="ob-f"><label>How often</label><div class=${'hs-often' + (cnt ? ' w' : '')}><${SR.Select} label="How often" value=${often} options=${OFTEN} onChange=${pickOften} />${cnt}</div></div>
         ${often === 'set' ? html`<div class="hs-days">${[1, 2, 3, 4, 5, 6, 0].map(dayBtn)}</div>` : null}
-        ${often === 'week' || often === 'month' ? html`<div class="hs-every"><span>Times a ${often}</span><${SR.NumField} label="Times" value=${D.cad.n} onChange=${function (v) { setCad({ n: Math.max(1, Math.min(often === 'week' ? 7 : 31, Math.round(+v) || 1)) }); }} /><span class="hs-note" style="margin:0">Any days. It only fails when the ${often} ends short.</span></div>` : null}
-        ${often === 'custom' ? html`<div class="hs-every"><span>Every</span><${SR.NumField} label="Every" value=${D.cad.n} onChange=${function (v) { setCad({ n: Math.max(1, Math.round(+v) || 1) }); }} /><div class="ob-seg">${[['d', 'Days'], ['w', 'Weeks'], ['m', 'Months']].map(function (t) { return html`<button key=${t[0]} type="button" class=${D.cad.u === t[0] ? 'on' : ''} onClick=${function () { setCad({ u: t[0] }); }}>${t[1]}</button>`; })}</div></div>` : null}
-        <div class="ob-f"><label>Look</label><div class="hs-look">
-          <div class="hs-ics">${PICK_ICONS.map(function (n) { return html`<button key=${n} type="button" class=${'hs-i' + (D.icon === n ? ' on' : '')} style=${'--hc:' + D.color} aria-label=${n} aria-pressed=${D.icon === n} onClick=${function () { up({ icon: n }); }}>${ic(n, 16)}</button>`; })}</div>
-          <div class="hs-cols">${COLORS.map(function (c) { return html`<button key=${c} type="button" class=${'hs-col' + (D.color === c ? ' on' : '')} style=${'background:' + c} aria-label=${'Colour ' + c} aria-pressed=${D.color === c} onClick=${function () { up({ color: c }); }}></button>`; })}</div></div></div>
-        <label class="hs-rep"><span><b>Show in the Mission Report</b><small>Counts in your accuracy on the days it is due.</small></span><button type="button" role="switch" aria-checked=${!!D.rep} class=${'hs-sw' + (D.rep ? ' on' : '')} onClick=${function () { up({ rep: !D.rep }); }}><i></i></button></label>
-        <div class="hs-rules">${ic('flame', 14)}<span>Miss a day or a period and the streak starts over. 7 in a row earns a shield that saves 1 miss (max 2). Yesterday can still be done today. Days off and paused days never count.</span></div>
+        <div class="hs-row2">
+          <div class="ob-f"><label>Icon</label><${PickPop} label="Icon" face=${html`<span class="hs-face" style=${'color:' + D.color}>${ic(D.icon, 17)}</span>`} w=${312} items=${function (close) { return PICK_ICONS.map(function (n) { return html`<button key=${n} type="button" class=${'hs-i' + (D.icon === n ? ' on' : '')} style=${'--hc:' + D.color} aria-label=${n} onClick=${function () { up({ icon: n }); close(); }}>${ic(n, 16)}</button>`; }); }} /></div>
+          <div class="ob-f"><label>Colour</label><${PickPop} label="Colour" face=${html`<span class="hs-dot" style=${'background:' + D.color}></span>`} w=${196} cls="cols" items=${function (close) { return COLORS.map(function (c) { return html`<button key=${c} type="button" class=${'hs-col' + (D.color === c ? ' on' : '')} style=${'background:' + c} aria-label=${'Colour ' + c} onClick=${function () { up({ color: c }); close(); }}></button>`; }); }} /></div>
+          <label class="hs-rep"><span><b>In the Mission Report</b></span><button type="button" role="switch" aria-checked=${!!D.rep} class=${'hs-sw' + (D.rep ? ' on' : '')} onClick=${function () { up({ rep: !D.rep }); }}><i></i></button></label>
+        </div>
         ${err ? html`<div class="hs-err" role="alert">${err}</div>` : null}
-      </div>
+      </div>`}
     <//>`;
   };
 })(window.SR);
