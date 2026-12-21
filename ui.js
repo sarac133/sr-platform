@@ -827,7 +827,7 @@ window.SR = window.SR || {};
       if (v == null) { var wd = new Date(day + 'T12:00:00').getDay(); if (wd === 0 || wd === 6) continue; break; }
       if (v > 85) streak++; else break;
     }
-    var rest = lines.join('\n') + '\n\nMissions eliminated: ' + done + '\nMissions failed: ' + failed + (hab.length ? '\nHabits kept: ' + hDone + ' of ' + hab.length : '') +
+    var rest = lines.join('\n') + '\n\nMissions eliminated: ' + done + '\nMissions failed: ' + failed + (hab.length ? '\nHabits kept: ' + hDone + ' of ' + hab.length : '') + (SR.habit && SR.habit.raceLine && person && SR.habit.raceLine(person) ? '\n' + SR.habit.raceLine(person) : '') +
       '\n\nAccuracy (missions eliminated / total missions x 100): ' + acc.toFixed(2) + '%' +
       '\n\nFlawless Day (100 % acc.): ' + (total && done === total ? 'Yes' : 'No') +
       '\n\nMomentum Counter (>85% accuracy): ' + streak + ' DAY' + (streak === 1 ? '' : 'S');

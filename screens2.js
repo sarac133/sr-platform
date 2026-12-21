@@ -3748,6 +3748,7 @@ window.SR = window.SR || {};
           <button type="button" class="hb-add" onClick=${function () { setSheet({}); }}><span>+</span><span class="hb-al"> New habit</span></button>
         </div>
       </div>
+      ${all.length ? html`<${SR.HabitBoard} me=${me} clients=${clients} tick=${rs[0]} />` : null}
       ${keys.length ? keys.map(function (k) {
         var L = groups[k], dd = L.filter(function (h) { return H.people(h).indexOf(me) > -1 && H.dueToday(h, me) && H.cad(h).t === 'days'; });
         return html`<section key=${k || 'none'} class="hbk hp-g">
@@ -4050,6 +4051,7 @@ window.SR = window.SR || {};
           </div>
         </div>
       </section>
+      <${H.Lanes} h=${h} />
       <div class=${'hd-two' + (people.length ? '' : ' one')}>
         <section class="hbk hd-card">
           <div class="hd-ch"><b>${isDay ? 'Done by weekday' : 'Last periods'}</b><span style="flex:1"></span><small>${isDay ? 'Last 90 days' : ''}</small></div>
@@ -4074,6 +4076,157 @@ window.SR = window.SR || {};
         </section>` : null}
       </div>
     </div>`;
+  };
+
+  /* ---------- 1110x: habit race. Points per person per day from business habits (habits on a battlefront, not team totals) ----------
+     Day habits: 1 point per due day, part points for counts (30 of 50 = 0.6). Period habits: 1 point for each done day, up to what the period needs.
+     Q/D = points and due count of day habits only (7 day momentum %). Read only: nothing is saved except the lead holder (habitLead). */
+  H.biz = function (h) { return !!h.bf && h.who !== 'team'; };
+  H.score = function (hf) {
+    var T = SR.TODAY, from = A(T, -400), out = {};
+    var hs = H.list().filter(function (h) { return H.biz(h) && (!hf || h.id === hf); });
+    var ppl = SR.TEAM.filter(function (n) { return hs.some(function (h) { return H.people(h).indexOf(n) > -1; }); });
+    ppl.forEach(function (n) {
+      var P = {}, D = {}, Q = {};
+      hs.forEach(function (h) {
+        if (H.people(h).indexOf(n) < 0) return;
+        var c = H.cad(h), g = H.goalOf(h);
+        H.slots(h, n).forEach(function (s) {
+          if (s.to < from) return;
+          if (c.t === 'days') { var v = Math.min(1, (+H.val(n, h, s.from) || 0) / g); P[s.from] = (P[s.from] || 0) + v; Q[s.from] = (Q[s.from] || 0) + v; D[s.from] = (D[s.from] || 0) + 1; return; }
+          for (var d = s.from, k = 0; d <= s.to && d <= T && k < s.need; d = A(d, 1)) if (H.dayDone(n, h, d)) { k++; P[d] = (P[d] || 0) + 1; }
+        });
+      });
+      out[n] = { P: P, D: D, Q: Q };
+    });
+    return { ppl: ppl, by: out, hs: hs };
+  };
+  var sumIn = function (m, a, b) { var s = 0; for (var d = a; d <= b; d = A(d, 1)) s += m[d] || 0; return s; };
+  H.perFrom = function (per) { var T = SR.TODAY; return per === 'week' ? monOf(T) : per === 'year' ? T.slice(0, 4) + '-01-01' : T.slice(0, 8) + '01'; };
+  /* race over a period: running totals, the leader each day, the day the current leader took it, lead changes */
+  H.race = function (S, per, me) {
+    var T = SR.TODAY, days = [], cum = {}, ppl = S.ppl.slice().sort(function (a, b) { return a === me ? -1 : b === me ? 1 : 0; });
+    for (var d = H.perFrom(per); d <= T; d = A(d, 1)) days.push(d);
+    if (per === 'year') { var f0 = 0; while (f0 < days.length - 1 && !ppl.some(function (n) { return S.by[n].P[days[f0]]; })) f0++; days = days.slice(Math.max(0, f0 - 1)); }
+    ppl.forEach(function (n) { var s = 0; cum[n] = days.map(function (x) { return (s += S.by[n].P[x] || 0); }); });
+    var two = ppl.length > 1, L = days.length - 1;
+    var ldr = days.map(function (x, i) { if (!two) return ''; var b = ppl.slice().sort(function (p1, p2) { return cum[p2][i] - cum[p1][i]; }); return cum[b[0]][i] - cum[b[1]][i] >= 0.05 ? b[0] : ''; });
+    var leadN = L >= 0 ? ldr[L] : '', srt = ppl.slice().sort(function (p1, p2) { return cum[p2][L] - cum[p1][L]; });
+    var margin = two && L >= 0 ? cum[srt[0]][L] - cum[srt[1]][L] : 0, since = -1, changes = [], prev = '';
+    if (leadN) { since = L; while (since > 0 && ldr[since - 1] === leadN) since--; }
+    ldr.forEach(function (x, i) { if (x && prev && x !== prev) changes.push(i); if (x) prev = x; });
+    return { days: days, cum: cum, ppl: ppl, leadN: leadN, margin: margin, since: since, changes: changes, ldr: ldr };
+  };
+  /* last 7 days (to yesterday) vs the 7 before, day habits only */
+  H.mom = function (S, n) {
+    var T = SR.TODAY, b = S.by[n]; if (!b) return null;
+    var d1 = sumIn(b.D, A(T, -7), A(T, -1)), d0 = sumIn(b.D, A(T, -14), A(T, -8));
+    var a = d1 ? Math.round(sumIn(b.Q, A(T, -7), A(T, -1)) / d1 * 100) : null, z = d0 ? Math.round(sumIn(b.Q, A(T, -14), A(T, -8)) / d0 * 100) : null;
+    return { pct: a, delta: a != null && z != null ? a - z : null };
+  };
+  var fmtP = function (x) { x = Math.round(x * 10) / 10; return x % 1 ? x.toFixed(1) : String(x); };
+  /* 1 line for the Mission Report */
+  H.raceLine = function (me) {
+    try {
+      var S = H.score(''); if (S.ppl.length < 2 || S.ppl.indexOf(me) < 0) return '';
+      var R = H.race(S, 'month', me), m = H.mom(S, me);
+      var a = R.leadN ? R.leadN + ' leads by ' + fmtP(R.margin) + ' this month' : 'tied this month';
+      return 'Habit race: ' + a + (m && m.pct != null ? ' · my last 7 days ' + m.pct + '%' + (m.delta ? ' (' + (m.delta > 0 ? '↑ ' : '↓ ') + Math.abs(m.delta) + ')' : '') : '');
+    } catch (e) { return ''; }
+  };
+  var pcol = function (n) { return SR.personColor ? SR.personColor(n) : '#4C7BD9'; };
+  SR.HabitBoard = function (p) {
+    var me = p.me, T = SR.TODAY;
+    var ps = useState(function () { var v = localStorage.getItem('sr_habper'); return v === 'week' || v === 'year' ? v : 'month'; }), per = ps[0], setPer0 = ps[1];
+    var setPer = function (v) { setPer0(v); try { localStorage.setItem('sr_habper', v); } catch (e) {} };
+    var fs = useState(''), hf = fs[0], setHf = fs[1], hv = useState(-1), hov = hv[0], setHov = hv[1];
+    var S = React.useMemo(function () { return H.score(hf); }, [p.tick, hf, T]);
+    var S0 = React.useMemo(function () { return hf ? H.score('') : S; }, [p.tick, hf, T, S]);
+    /* the leader's device tells the others when the month lead changes hands */
+    React.useEffect(function () {
+      if (S0.ppl.length < 2) return;
+      var R0 = H.race(S0, 'month', me), m = T.slice(0, 7), st = SR.uiprefs.habitLead || {};
+      if (!R0.leadN || R0.leadN !== me || (st.m === m && st.n === me)) return;
+      if (st.m === m && st.n && st.n !== me && SR.notifyIn) S0.ppl.forEach(function (x) { if (x !== me) SR.notifyIn(x, me + ' took the lead in the habit race (+' + fmtP(R0.margin) + ' this month)'); });
+      SR.uiprefs.habitLead = { m: m, n: me };
+    }, [S0, me]);
+    if (!S.ppl.length) return null;
+    var R = H.race(S, per, me), ppl = R.ppl, two = ppl.length > 1, L = R.days.length - 1, perL = { week: 'this week', month: 'this month', year: 'this year' }[per];
+    var hopts = [{ v: '', l: 'All habits' }].concat(H.list().filter(H.biz).map(function (h) { return { v: h.id, l: h.name }; }));
+    /* race chart */
+    var W = 600, Hh = 190, pl = 34, pr = 12, pt = 12, pb = 24, iw = W - pl - pr, ih = Hh - pt - pb;
+    var maxY = Math.max(1, Math.max.apply(null, ppl.map(function (n) { return R.cum[n][L] || 0; })));
+    var step = maxY <= 5 ? 1 : maxY <= 12 ? 2 : maxY <= 30 ? 5 : maxY <= 60 ? 10 : maxY <= 150 ? 25 : 50, top = Math.ceil(maxY / step) * step;
+    var X = function (i) { return pl + (L > 0 ? i / L : 0.5) * iw; }, Y = function (v) { return pt + ih - v / top * ih; };
+    var ticks = []; for (var t = 0; t <= top; t += step) ticks.push(t);
+    var xl = L > 0 ? [0, Math.round(L / 2), L] : [0];
+    var path = function (n) { return R.cum[n].map(function (v, i) { return (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(v).toFixed(1); }).join(''); };
+    var move = function (e) { var r = e.currentTarget.getBoundingClientRect(), fx = (e.clientX - r.left) / r.width * W, i = Math.round((fx - pl) / iw * L); setHov(Math.max(0, Math.min(L, i))); };
+    /* who led each day: up = first person (me) ahead */
+    var A0 = ppl[0], B0 = ppl[1], diff = two ? R.days.map(function (x, i) { return R.cum[A0][i] - R.cum[B0][i]; }) : [];
+    var mx = Math.max(1, Math.max.apply(null, diff.map(Math.abs).concat([0]))), Hm = 150, mid = 10 + (Hm - 30) / 2, W2 = 400, iw2 = W2 - pl - pr, X2 = function (i) { return pl + (L > 0 ? i / L : 0.5) * iw2; }, bw = Math.max(1, Math.min(12, iw2 / Math.max(1, R.days.length) * 0.7));
+    /* weekly head to head, last 10 weeks */
+    var wks = []; for (var k = 9; k >= 0; k--) { var w0 = A(monOf(T), -7 * k), w1 = A(w0, 6); var pts = ppl.map(function (n) { return { n: n, v: sumIn(S.by[n].P, w0, w1 > T ? T : w1) }; }).sort(function (a, b) { return b.v - a.v; }); wks.push({ w: w0, pts: pts, win: two && pts[0].v - pts[1].v >= 0.05 ? pts[0].n : '', now: k === 0 }); }
+    var wins = {}; ppl.forEach(function (n) { wins[n] = 0; }); var ties = 0; wks.forEach(function (w) { if (w.now) return; if (w.win) wins[w.win]++; else if (w.pts.some(function (x) { return x.v > 0; })) ties++; });
+    var hi = hov > -1 && hov <= L ? hov : -1;
+    return html`<section class="hbk hr">
+      <div class="hr-h"><b>Habit race</b><span style="flex:1"></span>
+        <${SR.Select} cls="hr-sel" value=${hf} w=${240} label="Which habits" options=${hopts} onChange=${setHf} />
+        <div class="hd-seg" role="tablist" aria-label="Period">${[['week', 'Week'], ['month', 'Month'], ['year', 'Year']].map(function (o) { return html`<button key=${o[0]} type="button" role="tab" aria-selected=${per === o[0]} class=${per === o[0] ? 'on' : ''} onClick=${function () { setPer(o[0]); setHov(-1); }}>${o[1]}</button>`; })}</div>
+      </div>
+      <div class="hr-k">
+        ${two ? html`<div class="hr-t"><small>Leader ${perL}</small><b>${R.leadN ? html`<span class="hr-cr" style=${'color:' + pcol(R.leadN)}><svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M3.5 8.2l4.6 3.6L12 5.5l3.9 6.3 4.6-3.6-1.7 9.3H5.2z"/></svg></span>${R.leadN} +${fmtP(R.margin)}` : 'Tied'}</b><em>${R.leadN ? (R.since <= 0 ? 'Led all ' + per : 'Took the lead ' + dm(R.days[R.since])) : fmtP(R.cum[A0][L] || 0) + ' points each'}</em></div>` : null}
+        ${ppl.map(function (n) { var m = H.mom(S, n) || {}; return html`<div key=${n} class="hr-t"><small><i style=${'background:' + pcol(n)}></i>${n} · last 7 days</small><b>${m.pct == null ? '—' : m.pct + '%'}</b><em class=${m.delta > 0 ? 'up' : m.delta < 0 ? 'dn' : ''}>${m.delta == null ? fmtP(R.cum[n][L] || 0) + ' points ' + perL : (m.delta > 0 ? '↑ ' : m.delta < 0 ? '↓ ' : '') + (m.delta ? Math.abs(m.delta) + ' pts vs the week before' : 'Same as the week before')}</em></div>`; })}
+      </div>
+      <div class=${'hr-two' + (two ? '' : ' one')}>
+        <div class="hr-c">
+          <div class="hr-ch"><b>Race</b><span class="hr-lg">${ppl.map(function (n, i) { return html`<span key=${n}><i class=${i ? 'dash' : ''} style=${'border-color:' + pcol(n)}></i>${n}</span>`; })}</span></div>
+          <div class="hr-sv">
+            <svg viewBox=${'0 0 ' + W + ' ' + Hh} role="img" aria-label=${'Points ' + perL + ': ' + ppl.map(function (n) { return n + ' ' + fmtP(R.cum[n][L] || 0); }).join(', ')} onMouseMove=${move} onMouseLeave=${function () { setHov(-1); }}>
+              ${ticks.map(function (v) { return html`<g key=${'g' + v}><line x1=${pl} x2=${W - pr} y1=${Y(v)} y2=${Y(v)} class="hr-gl" /><text x=${pl - 6} y=${Y(v) + 4} class="hr-ax" text-anchor="end">${v}</text></g>`; })}
+              ${xl.map(function (i) { return html`<text key=${'x' + i} x=${X(i)} y=${Hh - 6} class="hr-ax" text-anchor=${i === 0 && L > 0 ? 'start' : i === L && L > 0 ? 'end' : 'middle'}>${dm(R.days[i])}</text>`; })}
+              ${hi > -1 ? html`<line x1=${X(hi)} x2=${X(hi)} y1=${pt} y2=${pt + ih} class="hr-cx" />` : null}
+              ${ppl.slice().reverse().map(function (n) { var i = ppl.indexOf(n); return html`<path key=${n} d=${path(n)} fill="none" stroke=${pcol(n)} stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray=${i ? '9 5' : null} />`; })}
+              ${R.changes.map(function (i) { var n = R.ldr[i]; return html`<circle key=${'c' + i} cx=${X(i)} cy=${Y(R.cum[n][i])} r="4.5" fill=${pcol(n)} class="hr-dot"><title>${n} took the lead ${dm(R.days[i])}</title></circle>`; })}
+              ${ppl.map(function (n) { var i = hi > -1 ? hi : L; return html`<circle key=${'e' + n} cx=${X(i)} cy=${Y(R.cum[n][i] || 0)} r="4" fill=${pcol(n)} class="hr-dot" />`; })}
+            </svg>
+            ${hi > -1 ? html`<div class="hr-tip" style=${'left:' + (X(hi) / W * 100) + '%'}><b>${dm(R.days[hi])}</b>${ppl.map(function (n) { return html`<span key=${n}><i style=${'background:' + pcol(n)}></i>${n} ${fmtP(R.cum[n][hi])}</span>`; })}</div>` : null}
+          </div>
+        </div>
+        ${two ? html`<div class="hr-c">
+          <div class="hr-ch"><b>Who led each day</b><small>Up = ${A0} ahead, down = ${B0}</small></div>
+          <div class="hr-sv"><svg viewBox=${'0 0 ' + W2 + ' ' + Hm} role="img" aria-label=${'Lead margin each day between ' + A0 + ' and ' + B0}>
+            <line x1=${pl} x2=${W2 - pr} y1=${mid} y2=${mid} class="hr-bl" />
+            <text x=${pl - 6} y=${14} class="hr-ax" text-anchor="end">+${fmtP(mx)}</text><text x=${pl - 6} y=${Hm - 22} class="hr-ax" text-anchor="end">-${fmtP(mx)}</text>
+            ${diff.map(function (v, i) { var h0 = Math.abs(v) / mx * (Hm - 30) / 2; if (h0 < 0.5) return null; return html`<rect key=${i} x=${X2(i) - bw / 2} y=${v > 0 ? mid - h0 : mid} width=${bw} height=${h0} rx=${Math.min(3, bw / 2)} fill=${pcol(v > 0 ? A0 : B0)} class="hr-bar"><title>${dm(R.days[i])}: ${v > 0 ? A0 : B0} ahead by ${fmtP(Math.abs(v))}</title></rect>`; })}
+            ${xl.map(function (i) { return html`<text key=${'x' + i} x=${X2(i)} y=${Hm - 4} class="hr-ax" text-anchor=${i === 0 && L > 0 ? 'start' : i === L && L > 0 ? 'end' : 'middle'}>${dm(R.days[i])}</text>`; })}
+          </svg></div>
+        </div>` : null}
+      </div>
+      ${two ? html`<div class="hr-c hr-wk">
+        <div class="hr-ch"><b>Weekly head-to-head</b><small>${ppl.map(function (n) { return n + ' ' + wins[n]; }).join(' · ')}${ties ? ' · ' + ties + ' tie' + (ties > 1 ? 's' : '') : ''} · last 9 weeks</small></div>
+        <div class="hr-ws">${wks.map(function (w) { var c = w.win ? pcol(w.win) : ''; return html`<div key=${w.w} class=${'hr-w' + (w.now ? ' now' : '') + (w.win ? '' : ' tie')} style=${c ? '--wc:' + c : ''} title=${'Week of ' + dm(w.w) + (w.now ? ' (so far)' : '') + ': ' + w.pts.map(function (x) { return x.n + ' ' + fmtP(x.v); }).join(', ')}><b>${w.win ? w.win : w.pts.some(function (x) { return x.v > 0; }) ? 'Tie' : '—'}</b><small>${w.now ? 'This week' : dm(w.w)}</small></div>`; })}</div>
+      </div>` : null}
+    </section>`;
+  };
+  /* streak lanes on a habit page: every streak in the last 6 months as a bar */
+  H.Lanes = function (p) {
+    var h = p.h, T = SR.TODAY, W0 = A(T, -181), span = 182, isDay = H.cad(h).t === 'days';
+    var who = h.who === 'team' ? ['__team'] : h.who === 'me' ? [h.owner] : H.people(h);
+    var dd = function (a, b) { return Math.round((new Date(b + 'T12:00:00') - new Date(a + 'T12:00:00')) / 864e5); };
+    var lanes = who.map(function (n) {
+      var st = H.stats(h, n), runs = [], cur = null;
+      st.slots.forEach(function (s) { if (s.st === 'done' || s.st === 'saved') { if (!cur) cur = { from: s.from, to: s.to, k: 0 }; cur.to = s.to > T ? T : s.to; if (s.st === 'done') cur.k++; } else if (s.st === 'miss') { if (cur) runs.push(cur); cur = null; } });
+      if (cur) runs.push(cur);
+      return { n: n, runs: runs.filter(function (r) { return r.to >= W0; }), best: st.best };
+    });
+    var ms = []; for (var i = 5; i >= 0; i--) { var m0 = addM(T.slice(0, 8) + '01', -i); if (m0 >= W0) ms.push(m0); }
+    var unit = isDay ? 'days' : 'in a row';
+    return html`<section class="hbk hd-card hr-ln">
+      <div class="hd-ch"><b>Streak lanes</b><span style="flex:1"></span><small>Longest: ${lanes.map(function (l) { return (l.n === '__team' ? 'Team' : l.n) + ' ' + l.best + ' ' + unit; }).join(' · ')}</small></div>
+      ${lanes.map(function (l) { var c = l.n === '__team' || l.n === '__all' ? H.colOf(h) : pcol(l.n), lg = l.runs.reduce(function (a, r) { return !a || r.k > a.k ? r : a; }, null); return html`<div key=${l.n} class="hr-lr"><span>${l.n === '__team' ? 'Team' : l.n}</span><div class="hr-tr">${l.runs.map(function (r) { var a = Math.max(0, dd(W0, r.from)), w = Math.max(0.8, (dd(r.from < W0 ? W0 : r.from, r.to) + 1) / span * 100); return html`<b key=${r.from} style=${'left:' + (a / span * 100) + '%;width:' + w + '%;background:' + c} title=${dm(r.from) + ' to ' + dm(r.to) + ': ' + r.k + ' ' + unit}>${r === lg && w > 7 ? r.k : ''}</b>`; })}</div></div>`; })}
+      <div class="hr-lr hr-lm"><span></span><div class="hr-tr">${ms.map(function (m) { return html`<small key=${m} style=${'left:' + (dd(W0, m) / span * 100) + '%'}>${new Date(m + 'T12:00:00').toLocaleDateString('en-GB', { month: 'short' })}</small>`; })}</div></div>
+    </section>`;
   };
 
   var DaysOff = function (p) {
