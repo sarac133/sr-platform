@@ -3698,8 +3698,6 @@ window.SR = window.SR || {};
   /* ---------- Habits page ---------- */
   SR.HabitsPage = function (p) {
     var me = p.me, clients = p.clients || [], rs = useState(0), re = function () { rs[1](function (x) { return x + 1; }); };
-    var vw = useState(function () { var v = localStorage.getItem('sr_habview2'); return v === 'me' || v === 'shared' ? v : 'all'; }), view = vw[0], setView0 = vw[1];
-    var setView = function (v) { setView0(v); try { localStorage.setItem('sr_habview2', v); } catch (e) {} };
     var sh = useState(null), sheet = sh[0], setSheet = sh[1];
     var of = useState(false), offOpen = of[0], setOffOpen = of[1];
     /* 1110y: Habits | Race tabs, per device */
@@ -3722,7 +3720,7 @@ window.SR = window.SR || {};
       ${sheet ? html`<${SR.HabitSheet} me=${me} clients=${clients} habit=${sheet} onClose=${function () { setSheet(null); }} onSaved=${function () { setSheet(null); re(); }} />` : null}</div>`;
     var T = SR.TODAY, all = H.visible(me);
     /* 1110p: All = everything you see, Just me = your own habits, Everyone = habits the whole team does */
-    var list = view === 'me' ? all.filter(function (h) { return h.who === 'me'; }) : view === 'shared' ? all.filter(function (h) { return h.who !== 'me'; }) : all;
+    var list = all; /* 1110z: no Just me / Everyone / All switch, every habit you can see shows */
     /* today */
     var dueDay = list.filter(function (h) { return H.people(h).indexOf(me) > -1 && H.cad(h).t === 'days' && H.dueToday(h, me); });
     var doneDay = dueDay.filter(function (h) { return H.dayDone(h.who === 'team' ? '__team' : me, h, T); }).length;
@@ -3747,7 +3745,6 @@ window.SR = window.SR || {};
         <div class="hp-t"><h1>Habits</h1><small>${dueDay.length ? doneDay + ' of ' + dueDay.length + ' done today' : 'Nothing due today'}${score.length ? ' · This week ' : ''}${score.map(function (x, i) { return html`<span key=${x.n} class="hp-sc">${i ? ' · ' : ''}${lead && lead.n === x.n && lead.pct > 0 ? html`<span class="hp-crown" title="Leading this week">♛</span>` : null}${x.n} <b>${x.pct}%</b></span>`; })}</small></div>
         <div class="hp-tools">
           <div class="hm-seg hp-tab" role="tablist" aria-label="Habits or race">${[['list', 'Habits'], ['race', 'Race']].map(function (v) { return html`<button key=${v[0]} type="button" role="tab" aria-selected=${tab === v[0]} class=${tab === v[0] ? 'on' : ''} onClick=${function () { setTab(v[0]); }}>${v[1]}</button>`; })}</div>
-          ${tab === 'list' ? html`<div class="hm-seg" role="tablist" aria-label="Whose habits">${[['me', 'Just me'], ['shared', 'Everyone'], ['all', 'All']].map(function (v) { return html`<button key=${v[0]} type="button" role="tab" aria-selected=${view === v[0]} class=${view === v[0] ? 'on' : ''} onClick=${function () { setView(v[0]); }}>${v[1]}</button>`; })}</div>` : null}
           <button type="button" class="hp-off" onClick=${function () { setOffOpen(true); }}>${SR.Icon ? SR.Icon('clock', 14) : null}<span>Days off</span></button>
           <button type="button" class="hb-add" onClick=${function () { setSheet({}); }}><span>+</span><span class="hb-al"> New habit</span></button>
         </div>
@@ -3758,7 +3755,7 @@ window.SR = window.SR || {};
           <div class="hp-gh">${H.bfMark(k, clients, 22)}<b>${k ? H.bfName(k, clients) : 'Personal'}</b><span style="flex:1"></span><button type="button" class="hp-gadd" aria-label=${'Add a habit to ' + H.bfName(k, clients)} title="Add a habit here" onClick=${function () { setSheet({ bf: k }); }}>+</button></div>
           <div class="hb-l"><${SR.HabitRows} me=${me} list=${L} re=${re} showTgt=${true} onOpen=${function (h) { setOpenId(h.id); window.scrollTo(0, 0); }} onEdit=${function (h) { setSheet(h); }} /></div>
         </section>`;
-      }) : all.length ? html`<section class="hbk hp-empty"><b>${view === 'me' ? 'No habits just for you yet' : 'No habits for everyone yet'}</b></section>` : html`<section class="hbk hp-empty"><b>Build your first habit</b><p>Pick a battlefront, choose how often, and check in each time you do it. Streaks, shields and the team score do the rest.</p><button type="button" class="hb-add" onClick=${function () { setSheet({}); }}><span>+</span> New habit</button></section>`}
+      }) : all.length ? null : html`<section class="hbk hp-empty"><b>Build your first habit</b><p>Pick a battlefront, choose how often, and check in each time you do it. Streaks, shields and the team score do the rest.</p><button type="button" class="hb-add" onClick=${function () { setSheet({}); }}><span>+</span> New habit</button></section>`}
       ${sheet ? html`<${SR.HabitSheet} me=${me} clients=${clients} habit=${sheet} onClose=${function () { setSheet(null); }} onSaved=${function () { setSheet(null); re(); }} />` : null}
       ${offOpen ? html`<${DaysOff} me=${me} onClose=${function () { setOffOpen(false); re(); }} />` : null}
     </div>`;
