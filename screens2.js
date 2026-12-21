@@ -3702,6 +3702,9 @@ window.SR = window.SR || {};
     var setView = function (v) { setView0(v); try { localStorage.setItem('sr_habview2', v); } catch (e) {} };
     var sh = useState(null), sheet = sh[0], setSheet = sh[1];
     var of = useState(false), offOpen = of[0], setOffOpen = of[1];
+    /* 1110y: Habits | Race tabs, per device */
+    var tb = useState(function () { return localStorage.getItem('sr_habtab') === 'race' ? 'race' : 'list'; }), tab = tb[0], setTab0 = tb[1];
+    var setTab = function (v) { setTab0(v); try { localStorage.setItem('sr_habtab', v); } catch (e) {} };
     var op = useState(function () { var x = SR._habFocus || null; SR._habFocus = null; return x; }), openId = op[0], setOpenId = op[1];
     React.useEffect(function () { var a = H.migrate(), b = H.seedAuto(clients); if (a || b) re(); }, []);
     /* auto habits: read the numbers now, again when Sales data arrives and every 30s */
@@ -3743,13 +3746,13 @@ window.SR = window.SR || {};
         <div class="hp-ring" title="Today"><svg viewBox="0 0 36 36" width="40" height="40"><circle cx="18" cy="18" r="15" class="tr" /><circle cx="18" cy="18" r="15" class="fg" style=${'stroke-dasharray:' + C.toFixed(1) + ';stroke-dashoffset:' + (C * (1 - pct)).toFixed(1)} /></svg>${dueDay.length && pct === 1 ? check : null}</div>
         <div class="hp-t"><h1>Habits</h1><small>${dueDay.length ? doneDay + ' of ' + dueDay.length + ' done today' : 'Nothing due today'}${score.length ? ' · This week ' : ''}${score.map(function (x, i) { return html`<span key=${x.n} class="hp-sc">${i ? ' · ' : ''}${lead && lead.n === x.n && lead.pct > 0 ? html`<span class="hp-crown" title="Leading this week">♛</span>` : null}${x.n} <b>${x.pct}%</b></span>`; })}</small></div>
         <div class="hp-tools">
-          <div class="hm-seg" role="tablist" aria-label="Whose habits">${[['me', 'Just me'], ['shared', 'Everyone'], ['all', 'All']].map(function (v) { return html`<button key=${v[0]} type="button" role="tab" aria-selected=${view === v[0]} class=${view === v[0] ? 'on' : ''} onClick=${function () { setView(v[0]); }}>${v[1]}</button>`; })}</div>
+          <div class="hm-seg hp-tab" role="tablist" aria-label="Habits or race">${[['list', 'Habits'], ['race', 'Race']].map(function (v) { return html`<button key=${v[0]} type="button" role="tab" aria-selected=${tab === v[0]} class=${tab === v[0] ? 'on' : ''} onClick=${function () { setTab(v[0]); }}>${v[1]}</button>`; })}</div>
+          ${tab === 'list' ? html`<div class="hm-seg" role="tablist" aria-label="Whose habits">${[['me', 'Just me'], ['shared', 'Everyone'], ['all', 'All']].map(function (v) { return html`<button key=${v[0]} type="button" role="tab" aria-selected=${view === v[0]} class=${view === v[0] ? 'on' : ''} onClick=${function () { setView(v[0]); }}>${v[1]}</button>`; })}</div>` : null}
           <button type="button" class="hp-off" onClick=${function () { setOffOpen(true); }}>${SR.Icon ? SR.Icon('clock', 14) : null}<span>Days off</span></button>
           <button type="button" class="hb-add" onClick=${function () { setSheet({}); }}><span>+</span><span class="hb-al"> New habit</span></button>
         </div>
       </div>
-      ${all.length ? html`<${SR.HabitBoard} me=${me} clients=${clients} tick=${rs[0]} />` : null}
-      ${keys.length ? keys.map(function (k) {
+      ${tab === 'race' ? (all.length ? html`<${SR.HabitBoard} me=${me} clients=${clients} tick=${rs[0]} />` : html`<section class="hbk hp-empty"><b>No habits to race on yet</b></section>`) : keys.length ? keys.map(function (k) {
         var L = groups[k], dd = L.filter(function (h) { return H.people(h).indexOf(me) > -1 && H.dueToday(h, me) && H.cad(h).t === 'days'; });
         return html`<section key=${k || 'none'} class="hbk hp-g">
           <div class="hp-gh">${H.bfMark(k, clients, 22)}<b>${k ? H.bfName(k, clients) : 'Personal'}</b><span style="flex:1"></span><button type="button" class="hp-gadd" aria-label=${'Add a habit to ' + H.bfName(k, clients)} title="Add a habit here" onClick=${function () { setSheet({ bf: k }); }}>+</button></div>
@@ -4131,7 +4134,7 @@ window.SR = window.SR || {};
       var S = H.score(''); if (S.ppl.length < 2 || S.ppl.indexOf(me) < 0) return '';
       var R = H.race(S, 'month', me), m = H.mom(S, me);
       var a = R.leadN ? R.leadN + ' leads by ' + fmtP(R.margin) + ' this month' : 'tied this month';
-      return 'Habit race: ' + a + (m && m.pct != null ? ' · my last 7 days ' + m.pct + '%' + (m.delta ? ' (' + (m.delta > 0 ? '↑ ' : '↓ ') + Math.abs(m.delta) + ')' : '') : '');
+      return 'Habit race: ' + a + (m && m.pct != null ? ' · my last 7 days ' + m.pct + '%' + (m.delta ? ' (' + (m.delta > 0 ? 'up' : 'down') + ' from ' + (m.pct - m.delta) + '%)' : '') : '');
     } catch (e) { return ''; }
   };
   var pcol = function (n) { return SR.personColor ? SR.personColor(n) : '#4C7BD9'; };
@@ -4165,18 +4168,15 @@ window.SR = window.SR || {};
     /* who led each day: up = first person (me) ahead */
     var A0 = ppl[0], B0 = ppl[1], diff = two ? R.days.map(function (x, i) { return R.cum[A0][i] - R.cum[B0][i]; }) : [];
     var mx = Math.max(1, Math.max.apply(null, diff.map(Math.abs).concat([0]))), Hm = 150, mid = 10 + (Hm - 30) / 2, W2 = 400, iw2 = W2 - pl - pr, X2 = function (i) { return pl + (L > 0 ? i / L : 0.5) * iw2; }, bw = Math.max(1, Math.min(12, iw2 / Math.max(1, R.days.length) * 0.7));
-    /* weekly head to head, last 10 weeks */
-    var wks = []; for (var k = 9; k >= 0; k--) { var w0 = A(monOf(T), -7 * k), w1 = A(w0, 6); var pts = ppl.map(function (n) { return { n: n, v: sumIn(S.by[n].P, w0, w1 > T ? T : w1) }; }).sort(function (a, b) { return b.v - a.v; }); wks.push({ w: w0, pts: pts, win: two && pts[0].v - pts[1].v >= 0.05 ? pts[0].n : '', now: k === 0 }); }
-    var wins = {}; ppl.forEach(function (n) { wins[n] = 0; }); var ties = 0; wks.forEach(function (w) { if (w.now) return; if (w.win) wins[w.win]++; else if (w.pts.some(function (x) { return x.v > 0; })) ties++; });
     var hi = hov > -1 && hov <= L ? hov : -1;
     return html`<section class="hbk hr">
       <div class="hr-h"><b>Habit race</b><span style="flex:1"></span>
         <${SR.Select} cls="hr-sel" value=${hf} w=${240} label="Which habits" options=${hopts} onChange=${setHf} />
-        <div class="hd-seg" role="tablist" aria-label="Period">${[['week', 'Week'], ['month', 'Month'], ['year', 'Year']].map(function (o) { return html`<button key=${o[0]} type="button" role="tab" aria-selected=${per === o[0]} class=${per === o[0] ? 'on' : ''} onClick=${function () { setPer(o[0]); setHov(-1); }}>${o[1]}</button>`; })}</div>
+        <${SR.Select} cls="hr-sel" value=${per} w=${150} label="Period" options=${[{ v: 'week', l: 'This week' }, { v: 'month', l: 'This month' }, { v: 'year', l: 'This year' }]} onChange=${function (v) { setPer(v); setHov(-1); }} />
       </div>
       <div class="hr-k">
         ${two ? html`<div class="hr-t"><small>Leader ${perL}</small><b>${R.leadN ? html`<span class="hr-cr" style=${'color:' + pcol(R.leadN)}><svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M3.5 8.2l4.6 3.6L12 5.5l3.9 6.3 4.6-3.6-1.7 9.3H5.2z"/></svg></span>${R.leadN} +${fmtP(R.margin)}` : 'Tied'}</b><em>${R.leadN ? (R.since <= 0 ? 'Led all ' + per : 'Took the lead ' + dm(R.days[R.since])) : fmtP(R.cum[A0][L] || 0) + ' points each'}</em></div>` : null}
-        ${ppl.map(function (n) { var m = H.mom(S, n) || {}; return html`<div key=${n} class="hr-t"><small><i style=${'background:' + pcol(n)}></i>${n} · last 7 days</small><b>${m.pct == null ? '—' : m.pct + '%'}</b><em class=${m.delta > 0 ? 'up' : m.delta < 0 ? 'dn' : ''}>${m.delta == null ? fmtP(R.cum[n][L] || 0) + ' points ' + perL : (m.delta > 0 ? '↑ ' : m.delta < 0 ? '↓ ' : '') + (m.delta ? Math.abs(m.delta) + ' pts vs the week before' : 'Same as the week before')}</em></div>`; })}
+        ${ppl.map(function (n) { var m = H.mom(S, n) || {}; return html`<div key=${n} class="hr-t"><small><i style=${'background:' + pcol(n)}></i>${n} · last 7 days</small><b>${m.pct == null ? '—' : m.pct + '%'}</b><em class=${m.delta > 0 ? 'up' : m.delta < 0 ? 'dn' : ''}>${m.delta == null ? fmtP(R.cum[n][L] || 0) + ' points ' + perL : m.delta > 0 ? '↑ Up from ' + (m.pct - m.delta) + '% the week before' : m.delta < 0 ? '↓ Down from ' + (m.pct - m.delta) + '% the week before' : 'Same as the week before'}</em></div>`; })}
       </div>
       <div class=${'hr-two' + (two ? '' : ' one')}>
         <div class="hr-c">
@@ -4203,10 +4203,6 @@ window.SR = window.SR || {};
           </svg></div>
         </div>` : null}
       </div>
-      ${two ? html`<div class="hr-c hr-wk">
-        <div class="hr-ch"><b>Weekly head-to-head</b><small>${ppl.map(function (n) { return n + ' ' + wins[n]; }).join(' · ')}${ties ? ' · ' + ties + ' tie' + (ties > 1 ? 's' : '') : ''} · last 9 weeks</small></div>
-        <div class="hr-ws">${wks.map(function (w) { var c = w.win ? pcol(w.win) : ''; return html`<div key=${w.w} class=${'hr-w' + (w.now ? ' now' : '') + (w.win ? '' : ' tie')} style=${c ? '--wc:' + c : ''} title=${'Week of ' + dm(w.w) + (w.now ? ' (so far)' : '') + ': ' + w.pts.map(function (x) { return x.n + ' ' + fmtP(x.v); }).join(', ')}><b>${w.win ? w.win : w.pts.some(function (x) { return x.v > 0; }) ? 'Tie' : '—'}</b><small>${w.now ? 'This week' : dm(w.w)}</small></div>`; })}</div>
-      </div>` : null}
     </section>`;
   };
   /* streak lanes on a habit page: every streak in the last 6 months as a bar */
