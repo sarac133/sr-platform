@@ -1002,7 +1002,7 @@
     else if (screen === 'mytasks') body = html`<${SR.Home} ...${taskProps} who=${who} setWho=${setWho} openClient=${openClient} me=${me} />`;
     else if (screen === 'clients') body = html`<${SR.Clients} tasks=${tasks} clients=${clients} openClient=${openClient} go=${startOnboard} onMove=${moveClient} />`;
     else if (screen === 'onboard') body = html`<${SR.Onboarding} draft=${draft} step=${step} proj=${proj} setProj=${setProj} setField=${setField} next=${onbNext} back=${onbBack} reset=${onbReset} doneClient=${doneClient} openClient=${openClient} />`;
-    else if (screen === 'sales') body = html`<iframe class="sales-frame" title="Sales dashboard" src=${'./sales/index.html?v=' + (SR.BUILD || '1111n')}></iframe>`;
+    else if (screen === 'sales') body = html`<iframe class="sales-frame" title="Sales dashboard" src=${'./sales/index.html?v=' + (SR.BUILD || '1111o')}></iframe>`;
     else if (screen === 'habits') body = html`<${SR.HabitsPage} me=${me} clients=${liveC} />`;
     else if (screen === 'finance') body = html`<${SR.Finance} clients=${clients} openAccount=${function (id) { openClient(id); setClientTab('account'); }} />`;
     else if (screen === 'drive') body = html`<${SR.Drive} />`;

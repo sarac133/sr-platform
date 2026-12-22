@@ -3755,7 +3755,7 @@ window.SR = window.SR || {};
       return click ? html`<button type="button" key=${sl.k} class=${'hb-c ' + cls} title=${tip} aria-label=${tip} onClick=${click}>${inner}</button>` : html`<span key=${sl.k} class=${'hb-c ' + cls} title=${tip}>${inner}</span>`;
     };
     var cells = function (h, n, st, canMe) {
-      var c = H.cad(h), col = H.colOf(h);
+      var c = H.cad(h), col = 'var(--hc)';
       if (c.t === 'days') {
         var map = {}; st.slots.forEach(function (s) { map[s.from] = s; });
         return week.map(function (d) {
@@ -3779,24 +3779,25 @@ window.SR = window.SR || {};
         var fill = s.st === 'done' ? col : s.got ? 'conic-gradient(' + col + ' 0 ' + Math.round(s.got / s.need * 360) + 'deg,transparent 0)' : '';
         return circle(h, { k: s.from }, (s.st === 'done' ? 'full got' : s.st === 'miss' ? 'miss' : s.st === 'saved' ? 'saved' : fill ? 'got' : '') + (s.to >= T ? ' today' : ''), tip, html`<i style=${fill ? 'background:' + fill : ''}>${s.st === 'done' ? check : s.st === 'saved' ? ic('shield', 11) : null}</i>`, null);
       });
-      return out;
+      /* these marks are weeks or months, not weekdays, so they look different and say so */
+      return html`${out}<small>${c.t === 'week' ? 'wks' : c.t === 'month' ? 'mo' : ''}</small>`;
     };
     var action = function (h, n, st, canMe) {
-      var col = H.colOf(h), c = H.cad(h), ms = n === me ? st : c.t !== 'days' ? H.stats(h, me) : st, cur = ms.slots[ms.slots.length - 1];
+      var c = H.cad(h), ms = n === me ? st : c.t !== 'days' ? H.stats(h, me) : st, cur = ms.slots[ms.slots.length - 1];
       if (!canMe) return html`<span class="hp-who">${h.who === 'me' ? h.owner : ''}</span>`;
       if (H.isPaused(h)) return html`<span class="hp-who">Paused</span>`;
       if (!H.dueToday(h, me)) { var nx = ''; if (c.t === 'days') for (var k = 1; k < 15 && !nx; k++) { var dd = A(T, k); if ((c.days || []).indexOf(wdOf(dd)) > -1 && !H.dayOff(dd, me) && !H.paused(h, dd)) nx = k === 1 ? 'Tomorrow' : DLN[wdOf(dd)]; } return html`<span class="hp-who" title=${T < H.startOf(h) ? 'Starts ' + short(H.startOf(h)) : 'Not a habit day today. Check in opens on the next habit day.'}>${T < H.startOf(h) ? 'Starts ' + dm(H.startOf(h)) : (h.pauses || []).some(function (q) { return q[1] && q[0] <= T && T <= q[1]; }) ? 'Back ' + dm(A((h.pauses || []).filter(function (q) { return q[1] && q[0] <= T && T <= q[1]; })[0][1], 1)) : nx === 'Tomorrow' ? 'Tomorrow' : nx ? 'Next ' + nx : 'Not today'}</span>`; }
       if (H.isAuto(h)) {
         var av = H.val(me, h, T), ag = H.goalOf(h), aok = av >= ag, a = H.AUTO[h.src];
-        return html`<span class=${'hp-auto' + (aok ? ' ok' : '')} style=${'--hc:' + col} title=${'Ticks itself from ' + a.src + (a.check ? '' : ': ' + av + ' of ' + ag + (a.unit ? ' ' + a.unit : ''))}><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 3L5 13.5h6L10 21l8-10.5h-6z"/></svg>${a.check ? (aok ? 'Done' : 'Not yet') : html`<b>${av}</b><small>/${ag}</small>`}</span>`;
+        return html`<span class=${'hp-auto' + (aok ? ' ok' : '')} title=${'Ticks itself from ' + a.src + (a.check ? '' : ': ' + av + ' of ' + ag + (a.unit ? ' ' + a.unit : ''))}><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 3L5 13.5h6L10 21l8-10.5h-6z"/></svg>${a.check ? (aok ? 'Done' : 'Not yet') : html`<b>${av}</b><small>/${ag}</small>`}</span>`;
       }
       if (h.kind === 'count') {
         var v = h.who === 'team' ? H.val('__team', h, T) : H.val(me, h, T), g = H.goalOf(h), ok = v >= g;
-        return html`<span class=${'hp-cnt' + (ok ? ' ok' : '')} style=${'--hc:' + col}><button type="button" aria-label="Take 1 off" disabled=${!H.val(me, h, T)} onClick=${function (e) { bump(h, T, -1, e.currentTarget); }}>−</button><b title=${(h.who === 'team' ? 'Team total today: ' : 'Today: ') + v + ' of ' + g + (h.unit ? ' ' + h.unit : '')}>${v}<small>/${g}</small></b><button type="button" aria-label="Add 1" onClick=${function (e) { bump(h, T, 1, e.currentTarget); }}>+</button></span>`;
+        return html`<span class=${'hp-cnt' + (ok ? ' ok' : '')}><button type="button" aria-label="Take 1 off" disabled=${!H.val(me, h, T)} onClick=${function (e) { bump(h, T, -1, e.currentTarget); }}>−</button><b title=${(h.who === 'team' ? 'Team total today: ' : 'Today: ') + v + ' of ' + g + (h.unit ? ' ' + h.unit : '')}>${v}<small>/${g}</small></b><button type="button" aria-label="Add 1" onClick=${function (e) { bump(h, T, 1, e.currentTarget); }}>+</button></span>`;
       }
       var mine = H.dayDone(me, h, T), full = mine || (c.t !== 'days' && cur && cur.got >= cur.need);
       var sub = c.t !== 'days' && cur ? cur.got + '/' + cur.need : '';
-      return html`<button type="button" class=${'hp-ci' + (full ? ' done' : '')} style=${'--hc:' + col} aria-pressed=${mine} title=${mine ? 'Done today. Click to undo.' : full ? 'Done for this period. Click to log today too.' : 'Check in for today'} onClick=${function (e) { bump(h, T, mine ? -H.val(me, h, T) : 1, e.currentTarget); }}>${full ? html`${check}<span>Done</span>` : html`<span>Check in</span>`}${sub ? html`<small>${sub}</small>` : null}</button>`;
+      return html`<button type="button" class=${'hp-ci' + (full ? ' done' : '')} aria-pressed=${mine} title=${mine ? 'Done today. Click to undo.' : full ? 'Done for this period. Click to log today too.' : 'Check in for today'} onClick=${function (e) { bump(h, T, mine ? -H.val(me, h, T) : 1, e.currentTarget); }}>${full ? html`${check}<span>Done</span>` : html`<span>Check in</span>`}${sub ? html`<small>${sub}</small>` : null}</button>`;
     };
     return html`${list.map(function (h) {
       var ppl = H.people(h), canMe = ppl.indexOf(me) > -1, n = H.sk(h, canMe ? me : ppl[0]), st = H.stats(h, n), paused = H.isPaused(h), col = H.colOf(h);
@@ -3810,7 +3811,7 @@ window.SR = window.SR || {};
       return html`<div key=${h.id} data-hid=${h.id} class=${'hb-r hp-r' + (paused ? ' paused' : '') + (nbOn ? ' nudged' : '')} style=${'--hc:' + col}>
         <span class="hb-ic">${ic(h.icon || 'target', 16)}</span>
         <button type="button" class="hb-nm" onClick=${function () { if (p.onOpen) p.onOpen(h); else p.onEdit(h); }} title=${p.onOpen ? 'Open habit' : 'Edit habit'}><b>${h.name}</b><small class=${nbOn ? 'warn' : lost ? 'bad' : yOpen ? 'warn' : ''}>${paused ? 'Paused' : nbOn ? nb.from + ' nudged you ' + H.ago(nb.ts) + (H.progTxt(h, me) ? ' · ' + H.progTxt(h, me) : '') : lost || (yOpen ? 'Finish yesterday before midnight' : sub)}${tg ? html` · <span class="hp-tg">${tg.l}</span>` : null}</small></button>
-        <span class="hb-wk">${cells(h, n, st, canMe)}</span>
+        <span class=${'hb-wk' + (H.cad(h).t === 'days' ? '' : ' per')}>${cells(h, n, st, canMe)}</span>
         <span class=${'hb-st' + (st.cur ? ' on' : '')} title=${(h.who === 'team' ? 'Team streak ' : h.who === 'all' ? 'Shared streak (breaks when anyone misses) ' : 'Streak ') + st.cur + ' · best ' + st.best + (st.sh ? ' · ' + st.sh + ' shield' + (st.sh > 1 ? 's' : '') : '')}>${ic('flame', 14)}<b>${st.cur}</b>${st.sh ? html`<span class="hb-sh">${ic('shield', 11)}${st.sh > 1 ? st.sh : ''}</span>` : null}</span>
         <span class="hp-act">${action(h, n, st, canMe)}</span>
         <button type="button" class="hb-more" aria-label=${'More for ' + h.name} onClick=${function (e) { menu(e, h); }}>⋯</button>
@@ -3827,18 +3828,6 @@ window.SR = window.SR || {};
       H.slots(h, w).forEach(function (s) { if (s.from < from || s.from > T) return; var i = Math.floor(Math.round((new Date(s.from + 'T12:00:00') - t0) / 864e5) / 7); due[i] = (due[i] || 0) + 1; if (H.dayDone(w, h, s.from)) done[i] = (done[i] || 0) + 1; });
     });
     var out = []; for (var i = 0; i < k; i++) out.push(due[i] ? Math.round((done[i] || 0) / due[i] * 100) : null); return out;
-  };
-  var WeekCard = function (p) {
-    var hs = useState(-1), hi = hs[0], setHi = hs[1], L = p.wks, first = 0, k = L[0].v.length;
-    while (first < k - 2 && L.every(function (x) { return x.v[first] == null; })) first++; /* start at the first week with a habit */
-    var S = L.map(function (x) { return { id: x.n, v: x.v.slice(first), col: SR.personColor(x.n) }; }), n = k - first, i = hi > -1 && hi < n ? hi : n - 1;
-    var wk = function (j) { return dm(A(p.from, 7 * (first + j))); }, a = S[0].v[i], b = i ? S[0].v[i - 1] : null;
-    if (n < 2 || L.every(function (x) { return x.v.filter(function (v) { return v != null; }).length < 2; })) return null;
-    return html`<section class="hbk rvc">
-      ${SR.chartHead({ l: (i === n - 1 ? (S[0].id === p.me ? 'Your habits' : S[0].id) + ' this week' : (S[0].id === p.me ? 'Your habits' : S[0].id) + ', week of ' + wk(i)), v: a == null ? 'Nothing due' : html`<${SR.Odo} text=${a + '%'} />`, ch: a != null && b != null ? a - b : null, u: ' pts', sub: b == null ? 'No week before this to compare with' : b + '% the week before',
-        right: html`<div class="rvc-lg">${S.map(function (x, j) { return html`<span key=${x.id}><i class=${j ? 'p' : ''} style=${'border-color:' + x.col}></i>${x.id}${j && x.v[i] != null ? ' ' + x.v[i] + '%' : ''}</span>`; })}</div>` })}
-      <${SR.Lines} n=${n} hi=${hi} setHi=${setHi} series=${S} ticks=${[0, 50, 100]} fy=${function (v) { return v + '%'; }} label="Habits done per week. Use the arrow keys to read each week." xl=${function (W) { var o = [], st = W < 560 ? 4 : 2; for (var j = n - 1; j >= 0; j -= st) o.push({ i: j, l: j === n - 1 ? 'This week' : wk(j), on: j === n - 1 }); return o; }} />
-    </section>`;
   };
   SR.HabitsPage = function (p) {
     var me = p.me, clients = p.clients || [], rs = useState(0), re = function () { rs[1](function (x) { return x + 1; }); };
@@ -3867,10 +3856,8 @@ window.SR = window.SR || {};
     /* today */
     var dueDay = list.filter(function (h) { return H.people(h).indexOf(me) > -1 && H.cad(h).t === 'days' && H.dueToday(h, me); });
     var doneDay = dueDay.filter(function (h) { return H.dayDone(h.who === 'team' ? '__team' : me, h, T); }).length;
-    /* day habits done per week, per person. The last week is this one, Monday to today */
-    var WK = 12, wkF = A(monOf(T), -7 * (WK - 1)), wks = SR.TEAM.map(function (n) { return { n: n, v: H.weekly(n, wkF, WK) }; }).filter(function (x) { return x.v.some(function (v) { return v != null; }); });
-    wks.sort(function (a, b) { return a.n === me ? -1 : b.n === me ? 1 : 0; });
-    var score = SR.TEAM.map(function (n) { var w = wks.filter(function (x) { return x.n === n; })[0]; return { n: n, pct: w ? w.v[WK - 1] : null }; }).filter(function (x) { return x.pct != null; });
+    /* % of this week's day habits done so far, per person */
+    var score = SR.TEAM.map(function (n) { return { n: n, pct: H.weekly(n, monOf(T), 1)[0] }; }).filter(function (x) { return x.pct != null; });
     var lead = score.length > 1 ? score.slice().sort(function (a, b) { return b.pct - a.pct; })[0] : null;
     /* group by battlefront in the Battlefronts order */
     var opts = H.bfOpts(clients), ord = {}; opts.forEach(function (o, i) { ord[o.v] = i; });
@@ -3888,13 +3875,13 @@ window.SR = window.SR || {};
         </div>
       </div>
       ${tab === 'race' ? (all.length ? html`<${SR.HabitBoard} me=${me} clients=${clients} tick=${rs[0]} />` : html`<section class="hbk hp-empty"><b>No habits to race on yet</b></section>`) : keys.length ? html`<section class="hbk hp-list">
-        <div class="hp-wd" aria-hidden="true"><span>${['M', 'T', 'W', 'T', 'F', 'S', 'S'].map(function (d, i) { return html`<i key=${i} class=${A(monOf(T), i) === T ? 'on' : ''}>${d}</i>`; })}</span><em>Streak</em></div>
+        <div class="hp-wd" aria-hidden="true"><b>Battlefront</b><b>Habit</b><span>${['M', 'T', 'W', 'T', 'F', 'S', 'S'].map(function (d, i) { return html`<i key=${i} class=${A(monOf(T), i) === T ? 'on' : ''}>${d}</i>`; })}</span><em>Streak</em><em>Today</em></div>
         ${keys.map(function (k) {
         return html`<div key=${k || 'none'} class="hp-g">
-          <div class="hp-gh">${H.bfMark(k, clients, 22)}<b>${k ? H.bfName(k, clients) : 'Personal'}</b><button type="button" class="fin-plus" aria-label=${'Add a habit to ' + (k ? H.bfName(k, clients) : 'Personal')} data-tip="Add a habit here" onClick=${function () { setSheet({ bf: k }); }}><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5.5v13M5.5 12h13"/></svg></button></div>
+          <div class="hp-gh">${H.bfMark(k, clients, 22)}<b title=${k ? H.bfName(k, clients) : 'Personal'}>${k ? H.bfName(k, clients) : 'Personal'}</b><button type="button" class="fin-plus" aria-label=${'Add a habit to ' + (k ? H.bfName(k, clients) : 'Personal')} data-tip="Add a habit here" onClick=${function () { setSheet({ bf: k }); }}><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5.5v13M5.5 12h13"/></svg></button></div>
           <div class="hb-l"><${SR.HabitRows} me=${me} list=${groups[k]} re=${re} showTgt=${true} onOpen=${function (h) { setOpenId(h.id); window.scrollTo(0, 0); }} onEdit=${function (h) { setSheet(h); }} /></div>
         </div>`;
-      })}</section>${wks.length ? html`<${WeekCard} me=${me} wks=${wks} from=${wkF} />` : null}` : all.length ? null : html`<section class="hbk hp-empty"><b>Build your first habit</b><p>Pick a battlefront, choose how often, and check in each time you do it. Streaks, shields and the team score do the rest.</p><button type="button" class="hb-add" onClick=${function () { setSheet({}); }}><span>+</span> New habit</button></section>`}
+      })}</section>` : all.length ? null : html`<section class="hbk hp-empty"><b>Build your first habit</b><p>Pick a battlefront, choose how often, and check in each time you do it. Streaks, shields and the team score do the rest.</p><button type="button" class="hb-add" onClick=${function () { setSheet({}); }}><span>+</span> New habit</button></section>`}
       ${sheet ? html`<${SR.HabitSheet} me=${me} clients=${clients} habit=${sheet} onClose=${function () { setSheet(null); }} onSaved=${function () { setSheet(null); re(); }} />` : null}
     </div>`;
   };

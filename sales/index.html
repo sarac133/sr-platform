@@ -7,7 +7,7 @@
 /* Opened on its own, go through the dashboard login first. Add ?standalone=1 to open it on its own anyway. */
 (function () { if (window.top === window && !/[?&]standalone=1/.test(location.search)) { location.replace('../?screen=sales'); return; } if (window.top !== window) document.documentElement.className += ' embed'; })();
 </script>
-<link rel="stylesheet" href="sales.css?v=1111n">
+<link rel="stylesheet" href="sales.css?v=1111o">
 <script>
 (function(){function t(){var v=null;try{v=localStorage.getItem('sr_theme')}catch(e){}if(v!=='dark'&&v!=='light')v=(window.matchMedia&&matchMedia('(prefers-color-scheme: light)').matches)?'light':'dark';document.documentElement.setAttribute('data-theme',v)}t();window.addEventListener('storage',t);if(window.matchMedia)matchMedia('(prefers-color-scheme: dark)').addEventListener('change',t)})();
 </script>
@@ -710,13 +710,13 @@ try { if (window.top !== window && parent.SR && parent.SR.fadeMenus) parent.SR.f
 <!-- 1107n: compact frosted Revenue. Same numbers and saved plan as before; log list, notes and formula left the screen -->
 <sc-if value="{{ isRevenue }}" hint-placeholder-val="{{ false }}">
   <div class="rv">
-    <div class="rv-card rv-hero">
-      <div class="rv-hl">
-        <span class="rv-lb">Monthly recurring revenue</span>
-        <div class="rv-big"><b>{{ t5Now }}</b></div>
-        <span class="rv-sync">{{ t5Sync }}</span>
-      </div>
-      <div class="rv-hr">
+    <div class="rv-year"></div>
+    <!-- 1111o: 1 card. The forecast on the left, everything that moves it on the right -->
+    <div class="rv-card rv-plan2">
+      <div class="rv-main">
+        <div class="rv-ch rv-ch2">
+          <div><b class="rv-res">{{ t5Result }}</b><span class="rv-rs">{{ t5ResultSub }}</span></div>
+          <div class="rv-hr">
         <div class="rv-pk">
           <button class="rv-pb" onClick="{{ t5OpenGoal }}"><span>Goal</span><b>{{ t5GoalTxt }}</b><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"></path></svg></button>
           <sc-if value="{{ t5PickGoal }}" hint-placeholder-val="{{ false }}">
@@ -735,54 +735,9 @@ try { if (window.top !== window && parent.SR && parent.SR.fadeMenus) parent.SR.f
             </div>
           </sc-if>
         </div>
-        <button class="rv-add" onClick="{{ t5OpenLog }}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5.5v13M5.5 12h13"></path></svg>{{ t5LogLabel }}</button>
-      </div>
-      <div class="rv-prog"><div class="rv-bar"><i style="width: {{ t5Pct }};"></i></div></div>
-      <div class="{{ t5PlanTone }}"><i></i><b>{{ t5PlanVerdict }}</b><span title="{{ t5PlanText }}">{{ t5PlanText }}</span>
-        <sc-if value="{{ t5HasMath }}" hint-placeholder-val="{{ false }}"><button class="{{ t5MathCls }}" onClick="{{ t5MathToggle }}">How?<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"></path></svg></button></sc-if>
-        <sc-if value="{{ t5ByHint }}" hint-placeholder-val="{{ false }}"><button class="rv-chip" title="Where the current plan reaches the goal. Click to make it the deadline" onClick="{{ t5ByUse }}">Lands {{ t5ByHintTx }}</button></sc-if>
-      </div>
-      <sc-if value="{{ t5MathOn }}" hint-placeholder-val="{{ false }}">
-        <div class="rv-math">
-          <div class="rv-ft">
-            <div class="rv-fr hd"><span>{{ t5FunUnit }}</span><b>Email</b><b>Cold calls</b><b>Total</b></div>
-            <sc-for list="{{ t5Fun }}" as="fr" hint-placeholder-count="8"><div class="{{ fr.cls }}"><span>{{ fr.label }}</span><b>{{ fr.e }}<em>{{ fr.er }}</em></b><b>{{ fr.c }}<em>{{ fr.cr }}</em></b><b class="t">{{ fr.t }}</b></div></sc-for>
           </div>
         </div>
-      </sc-if>
-    </div>
-
-    <div class="rv-grid">
-      <div class="rv-col">
-        <div class="rv-card rv-pad">
-          <div class="rv-ch"><b>Levers</b></div>
-          <sc-for list="{{ t5Sliders }}" as="sl" hint-placeholder-count="3">
-            <div class="rv-sl">
-              <div class="rv-slh"><span>{{ sl.label }}</span><sc-if value="{{ sl.hasHint }}" hint-placeholder-val="{{ false }}"><button class="rv-chip" title="Hits the goal. Click to use it" onClick="{{ sl.useHint }}">{{ sl.hint }}</button></sc-if><b>{{ sl.display }}</b></div>
-              <input class="rv-range" type="range" min="{{ sl.min }}" max="{{ sl.max }}" step="{{ sl.step }}" value="{{ sl.value }}" onChange="{{ sl.onChange }}" style="--p: {{ sl.pct }};">
-            </div>
-          </sc-for>
-          <button class="{{ t5TeamCls }}" onClick="{{ t5TeamToggle }}"><b>Team</b><span>{{ t5TeamSum }}</span><sc-if value="{{ t5TeamHint }}" hint-placeholder-val="{{ false }}"><em class="rv-chip" title="Hits the goal. Click to use it" onClick="{{ t5TeamUse }}">{{ t5TeamHintTx }}</em></sc-if><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"></path></svg></button>
-          <sc-if value="{{ t5TeamOpen }}" hint-placeholder-val="{{ false }}">
-            <div class="rv-tmb">
-              <div class="rv-cyc2"><div class="rv-cyh"><span>Sales cycle from</span><div class="rv-seg"><sc-for list="{{ t5CycOpts }}" as="o" hint-placeholder-count="2"><button class="{{ o.cls }}" onClick="{{ o.pick }}">{{ o.label }}</button></sc-for></div></div><em>{{ t5CycLine }}</em></div>
-              <sc-for list="{{ t5Cap }}" as="c" hint-placeholder-count="3">
-                <div class="rv-cap"><span>{{ c.label }}</span>
-                  <span class="cc-step"><button class="cc-sb" onClick="{{ c.dec }}">−</button><span>{{ c.value }}</span><button class="cc-sb plus" onClick="{{ c.inc }}">+</button></span>
-                </div>
-              </sc-for>
-            </div>
-          </sc-if>
-          <sc-if value="{{ t5OutChanged }}" hint-placeholder-val="{{ false }}"><div class="rv-note"><button class="rv-link" onClick="{{ t5ResetOut }}">Reset to plan</button></div></sc-if>
-        </div>
-      </div>
-
-      <div class="rv-col rv-main">
-        <div class="rv-card rv-pad">
-          <div class="rv-ch rv-ch2">
-            <div><b class="rv-res">{{ t5Result }}</b><span class="rv-rs">{{ t5ResultSub }}</span></div>
-            <sc-if value="{{ t5ViewsOn }}" hint-placeholder-val="{{ false }}"><div class="rv-seg"><sc-for list="{{ t5Views }}" as="v" hint-placeholder-count="4"><button class="{{ v.cls }}" onClick="{{ v.pick }}">{{ v.label }}</button></sc-for></div></sc-if>
-          </div>
+        <div class="rv-ch"><div class="rv-legend"><span class="f">Forecast<em>, 1 step per new client</em></span><span class="g">Goal</span><sc-if value="{{ t5ShowCapLegend }}" hint-placeholder-val="{{ false }}"><span class="c">Team limit</span></sc-if></div><sc-if value="{{ t5ViewsOn }}" hint-placeholder-val="{{ false }}"><div class="rv-seg"><sc-for list="{{ t5Views }}" as="v" hint-placeholder-count="4"><button class="{{ v.cls }}" onClick="{{ v.pick }}">{{ v.label }}</button></sc-for></div></sc-if></div>
           <div class="rv-zw"><button class="rv-zr" onClick="{{ t5ZoomReset }}">Reset zoom</button>
           <div class="{{ t5PlotCls }}" onMouseMove="{{ t5Move }}" onMouseLeave="{{ t5Leave }}">
             <svg viewBox="0 0 1000 280" preserveAspectRatio="none">
@@ -790,8 +745,6 @@ try { if (window.top !== window && parent.SR && parent.SR.fadeMenus) parent.SR.f
                 <linearGradient id="t5gOk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5DB98B" stop-opacity="0.28"></stop><stop offset="1" stop-color="#5DB98B" stop-opacity="0"></stop></linearGradient>
                 <linearGradient id="t5gBad" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#D9A35B" stop-opacity="0.28"></stop><stop offset="1" stop-color="#D9A35B" stop-opacity="0"></stop></linearGradient>
               </defs>
-              <rect x="0" y="0" width="{{ t5CycW }}" height="250" class="rv-cyc" opacity="{{ t5CycOn }}"></rect>
-              <rect x="{{ t5AfterX }}" y="0" width="{{ t5AfterW }}" height="250" class="rv-after" opacity="{{ t5AfterOp }}"></rect>
               <sc-for list="{{ t5Grid }}" as="g" hint-placeholder-count="0">
                 <line x1="0" y1="{{ g.y }}" x2="1000" y2="{{ g.y }}" class="rv-gl" vector-effect="non-scaling-stroke"></line>
               </sc-for>
@@ -817,11 +770,41 @@ try { if (window.top !== window && parent.SR && parent.SR.fadeMenus) parent.SR.f
             </sc-if>
           </div>
           </div>
-          <div class="rv-legend"><span class="f">Forecast</span><span class="g">Goal</span><sc-if value="{{ t5ShowCapLegend }}" hint-placeholder-val="{{ false }}"><span class="c">Team limit</span></sc-if></div>
+      <div class="{{ t5PlanTone }}"><i></i><b>{{ t5PlanVerdict }}</b><span title="{{ t5PlanText }}">{{ t5PlanText }}</span>
+        <sc-if value="{{ t5HasMath }}" hint-placeholder-val="{{ false }}"><button class="{{ t5MathCls }}" onClick="{{ t5MathToggle }}">How?<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"></path></svg></button></sc-if>
+        <sc-if value="{{ t5ByHint }}" hint-placeholder-val="{{ false }}"><button class="rv-chip" title="Where the current plan reaches the goal. Click to make it the deadline" onClick="{{ t5ByUse }}">Lands {{ t5ByHintTx }}</button></sc-if>
+      </div>
+      <sc-if value="{{ t5MathOn }}" hint-placeholder-val="{{ false }}">
+        <div class="rv-math">
+          <div class="rv-ft">
+            <div class="rv-fr hd"><span>{{ t5FunUnit }}</span><b>Email</b><b>Cold calls</b><b>Total</b></div>
+            <sc-for list="{{ t5Fun }}" as="fr" hint-placeholder-count="8"><div class="{{ fr.cls }}"><span>{{ fr.label }}</span><b>{{ fr.e }}<em>{{ fr.er }}</em></b><b>{{ fr.c }}<em>{{ fr.cr }}</em></b><b class="t">{{ fr.t }}</b></div></sc-for>
+          </div>
         </div>
+      </sc-if>
+      </div>
+      <div class="rv-side">
+        <div class="rv-ch"><b>Levers</b><sc-if value="{{ t5OutChanged }}" hint-placeholder-val="{{ false }}"><button class="rv-link" onClick="{{ t5ResetOut }}">Reset to plan</button></sc-if></div>
+        <div class="rv-mrr"><span>Monthly revenue now</span><b>{{ t5Now }}</b><em>{{ t5Sync }}</em><button class="rv-add" onClick="{{ t5OpenLog }}">{{ t5LogLabel }}</button></div>
+          <sc-for list="{{ t5Sliders }}" as="sl" hint-placeholder-count="3">
+            <div class="rv-sl">
+              <div class="rv-slh"><span>{{ sl.label }}</span><sc-if value="{{ sl.hasHint }}" hint-placeholder-val="{{ false }}"><button class="rv-chip" title="Hits the goal. Click to use it" onClick="{{ sl.useHint }}">{{ sl.hint }}</button></sc-if><b>{{ sl.display }}</b></div>
+              <input class="rv-range" type="range" min="{{ sl.min }}" max="{{ sl.max }}" step="{{ sl.step }}" value="{{ sl.value }}" onChange="{{ sl.onChange }}" style="--p: {{ sl.pct }};">
+            </div>
+          </sc-for>
+          <button class="{{ t5TeamCls }}" onClick="{{ t5TeamToggle }}"><b>Team</b><span>{{ t5TeamSum }}</span><sc-if value="{{ t5TeamHint }}" hint-placeholder-val="{{ false }}"><em class="rv-chip" title="Hits the goal. Click to use it" onClick="{{ t5TeamUse }}">{{ t5TeamHintTx }}</em></sc-if><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"></path></svg></button>
+          <sc-if value="{{ t5TeamOpen }}" hint-placeholder-val="{{ false }}">
+            <div class="rv-tmb">
+              <div class="rv-cyc2"><div class="rv-cyh"><span>Sales cycle from</span><div class="rv-seg"><sc-for list="{{ t5CycOpts }}" as="o" hint-placeholder-count="2"><button class="{{ o.cls }}" onClick="{{ o.pick }}">{{ o.label }}</button></sc-for></div></div><em>{{ t5CycLine }}</em></div>
+              <sc-for list="{{ t5Cap }}" as="c" hint-placeholder-count="3">
+                <div class="rv-cap"><span>{{ c.label }}</span>
+                  <span class="cc-step"><button class="cc-sb" onClick="{{ c.dec }}">−</button><span>{{ c.value }}</span><button class="cc-sb plus" onClick="{{ c.inc }}">+</button></span>
+                </div>
+              </sc-for>
+            </div>
+          </sc-if>
       </div>
     </div>
-    <div class="rv-year"></div>
   </div>
   <sc-if value="{{ t5HasDraft }}" hint-placeholder-val="{{ false }}">
     <div class="pc-ov" onClick="{{ t5OpenLog }}" style="z-index: 2900;">
@@ -4274,7 +4257,7 @@ class Component extends DCLogic {
        Always 301 points, so the line still glides when a lever moves */
     const curve = (() => {
       const Md = plan.Md, at = (t) => Md[Math.max(0, Math.min(Md.length - 1, Math.round(t * DAY)))];
-      const N = 300, line = Array.from({ length: N + 1 }, (_, j) => (j ? 'L' : 'M') + (1000 * j / N).toFixed(1) + ' ' + Y(at(END * j / N)).toFixed(1)).join(' ');
+      const N = 300, line = Array.from({ length: N + 1 }, (_, j) => { const x = (1000 * j / N).toFixed(1), y = (n) => Y(at(END * n / N)).toFixed(1); return j ? 'L' + x + ' ' + y(j - 1) + 'L' + x + ' ' + y(j) : 'M' + x + ' ' + y(j); }).join(' ');
       const steps = []; for (let d = 1; d < Md.length && d <= END * DAY; d++) if (Md[d] > Md[d - 1]) steps.push(d);
       return { at, line, steps };
     })();
@@ -4295,7 +4278,7 @@ class Component extends DCLogic {
     const labels = [], dots = [], pills = [];
     const ph = typeof window !== 'undefined' && window.innerWidth <= 700; // 1110k: phones get fewer x labels
     const plotEl = document.querySelector('.rv-plot'), iw = window.innerWidth;
-    const chartW = Math.max(260, (plotEl && plotEl.offsetWidth) || Math.min(iw, 1360) - (iw > 980 ? 570 : 140));
+    const chartW = Math.max(260, (plotEl && plotEl.offsetWidth) || Math.min(iw, 1360) - (iw > 980 ? 600 : 140));
     const gap = ph ? 230 : Math.round(66000 / chartW); // 66 px between x labels, in chart units
     const L = (x, y, text, color, tf, o = {}) => labels.push({ left: pct(x), top: topP(y), text, color, tf, weight: o.w || 400, bg: 'transparent', pad: '0' });
     const Pl = (x, y, text, cls, tf) => pills.push({ left: pct(x), top: topP(y), text, cls: 'rv-pill ' + cls, tf });
@@ -4338,9 +4321,8 @@ class Component extends DCLogic {
     if (left <= END && left > 0) L(X(left), 266, (ph ? '' : 'Deadline ') + (dayTicks ? dTxt(dAt(left)) : ml(BY)), 'var(--s-text)', left === END ? 'translate(-100%,-50%)' : 'translate(-50%,-50%)', { w: 600 });
     Dt(X(NOW), Y(now), 'now');
     Pl(X(NOW), Y(now), 'Today ' + k(now), 'now', ph ? 'translate(12px, 3px)' : 'translate(12px, 8px)');
-    if (!ph && LAGc / DAY < END) L(X(LAGc / DAY), 12, 'Sales cycle · ' + LAG + ' work days', 'var(--s-faint)', 'translate(8px, -50%)');
     const dHit = plan.Md.findIndex(v => v >= GOAL), tHit = dHit > 0 ? dHit / DAY : -1;
-    if (tHit > 0 && tHit <= END) { Dt(X(tHit), Y(plan.Md[dHit]), tone + ' ring'); Pl(X(tHit), Y(plan.Md[dHit]), 'Goal ' + (ok ? 'hit ' : 'hit late ') + dTxt(dAt(tHit)), tone, side(X(tHit), true)); }
+    if (tHit > 0 && tHit <= END) { Dt(X(tHit), Y(plan.Md[dHit]), tone + ' ring'); /* no room on the left: the headline already says when */ if (X(tHit) * chartW / 1000 > 130) Pl(X(tHit), Y(plan.Md[dHit]), 'Goal ' + (ok ? 'hit ' : 'hit late ') + dTxt(dAt(tHit)), tone, 'translate(calc(-100% - 10px), calc(-100% - 8px))'); }
     if (!ok && left <= END && left > 0 && !(tHit > 0 && tHit <= END && Math.abs(X(tHit) - X(left)) < 180)) { const v = plan.V; Dt(X(left), Y(v), 'bad'); Pl(X(left), Y(v), k(v) + ' by deadline', 'bad soft', side(X(left), false)); }
     // result
     let res, resSub;
@@ -4417,8 +4399,6 @@ class Component extends DCLogic {
       t5GoalY: Y(GOAL).toFixed(1), t5CapY: Y(Math.min(capMrr, ymax * 2)).toFixed(1), t5CapOpacity: showCap && capMrr < ymax ? 1 : 0, t5ShowCapLegend: showCap && capMrr < ymax,
       t5Area: pth(histArr, histStart) + ' L' + X(NOW).toFixed(1) + ' 250 L' + X(histStart).toFixed(1) + ' 250 Z', t5Hist: pth(histArr, histStart),
       t5Scen: curve.line, t5ScenArea: curve.line + ' L1000 250 L0 250 Z',
-      t5CycW: X(Math.min(END, LAGc / DAY)).toFixed(1), t5CycOn: LAGc / DAY < END ? 1 : 0,
-      t5AfterX: X(Math.min(left, END)).toFixed(1), t5AfterW: Math.max(0, 1000 - X(Math.min(left, END))).toFixed(1), t5AfterOp: left < END ? 1 : 0,
       t5ViewsOn: viewOpts.length > 1,
       t5Sync: CL ? 'From Clients · ' + CL.n + ' client' + (CL.n === 1 ? '' : 's') + (commAvg ? ' + commission' : '') + (CL.outN ? ' · ' + CL.outN + ' contract' + (CL.outN === 1 ? '' : 's') + ' ran out (' + fm(CL.out) + '), not counted' : '') : (snaps.length ? 'Logged for ' + ml(last.m, true) + (mine && CL0 ? ' · Clients says ' + fm(CL0.mrr) : '') : 'Nothing logged yet'),
       t5LogLabel: 'Update MRR',
