@@ -1051,6 +1051,7 @@ window.SR = window.SR || {};
   SR.pinfo = function (n) { var all = (SR.uiprefs && SR.uiprefs.pinfo) || {}, x = n && all[n]; if (!x) return {}; var o = { title: x.title || '', roles: x.roles || [], banner: x.banner || '', bio: x.bio || '' }; if ((x.status || x.emoji) && (!x.until || x.until >= SR.TODAY)) { o.emoji = x.emoji || ''; o.status = x.status || ''; } return o; };
   SR.setPinfo = function (n, o, old) { var all = Object.assign({}, (SR.uiprefs && SR.uiprefs.pinfo) || {}); var prev = all[n] || (old && all[old]) || {}; if (old && old !== n) delete all[old]; all[n] = Object.assign({}, prev, o); SR.uiprefs.pinfo = all; };
   /* 1111d: roles, login streak, online state, People panel */
+  SR.ROLE_GRID = ['#4FC1B0', '#5BBF85', '#8CBBE8', '#B48CF2', '#E0709A', '#E5C25A', '#E0954F', '#E07A6B', '#A9B4BE', '#7F8EA3', '#2F8A7C', '#3E9E66', '#4A7FB8', '#7E5CC0', '#B04A72', '#B8952E', '#B5672A', '#B4503F', '#8A8F95', '#56647A'];
   SR.ROLE_COLORS = ['#8CBBE8', '#5BBF85', '#D9A441', '#E07A6B', '#B48CF2', '#4FC1B0', '#A1A1A6'];
   SR.roles = function () { return (SR.uiprefs && SR.uiprefs.roles) || []; };
   SR.addRole = function (name) { name = (name || '').trim(); if (!name) return; var r = SR.roles(); if (r.some(function (x) { return x.name.toLowerCase() === name.toLowerCase(); })) return; SR.uiprefs.roles = r.concat([Object.assign({ id: 'r' + Date.now().toString(36), name: name, color: SR.ROLE_COLORS[r.length % SR.ROLE_COLORS.length] }, r.length ? {} : { all: true })]); };
@@ -1161,31 +1162,35 @@ window.SR = window.SR || {};
       if (!/^[A-Za-z0-9_]{2,20}$/.test(n)) { setErr('Name: 2 to 20 letters, numbers or underscores.'); return; }
       setBusy(true); setErr('');
       var until = !(v.status.trim() || v.emoji) || v.clr === 'never' ? '' : v.clr === 'today' ? SR.TODAY : SR.addDays(SR.TODAY, 6);
-      try { SR.setPinfo(n, { banner: v.banner || '', bio: v.bio.trim(), roles: v.roles, emoji: v.emoji, status: v.status.trim(), until: until }, pf.username); } catch (x) {}
+      try { SR.setPinfo(n, { banner: v.banner || '', bio: v.bio.trim(), emoji: v.emoji, status: v.status.trim(), until: until }, pf.username); } catch (x) {}
       p.onSave({ username: n, avatar: v.avatar, color: v.color, claimed: v.claimed || '' }).then(null, function (x) { setBusy(false); setErr(/duplicate|unique/i.test(x.message || '') ? 'That name is taken.' : (x.message || 'Could not save.')); });
     };
     var initial = (v.username || '?')[0].toUpperCase();
-    return html`<form class="pf2" onSubmit=${save}>
-      <div class="pf2-bn" style=${v.banner ? { backgroundImage: 'url("' + v.banner + '")' } : { background: 'linear-gradient(135deg,' + v.color + ',#1c1c1e)' }}>
-        <button type="button" class="pf2-bnb" onClick=${function () { bnRef.current && bnRef.current.click(); }}>${v.banner ? 'Change cover' : 'Add cover'}</button>
-        ${v.banner ? html`<button type="button" class="pf2-bnb" onClick=${function () { set('banner', ''); }}>Remove</button>` : null}
-        <input ref=${bnRef} type="file" accept="image/*" style="display:none" onChange=${pickBn} /></div>
-      <div class="pf3-id">
-        <div class="pf3-avw"><button type="button" class="pf-av pf2-av pf3-av" onClick=${function () { fileRef.current && fileRef.current.click(); }} aria-label="Choose a profile photo" style=${'background:' + v.color}>${v.avatar ? html`<img alt="" src=${v.avatar} />` : html`<span>${initial}</span>`}<i>Change</i></button>
-          ${v.avatar ? html`<button type="button" class="pf3-rm" title="Remove photo" aria-label="Remove photo" onClick=${function () { set('avatar', ''); }}>×</button>` : null}
-          <input ref=${fileRef} type="file" accept="image/*" style="display:none" onChange=${pick} /></div>
-        <label class="pf3-f"><span>Name</span><input class="pf2-in" placeholder="Matt" maxlength="20" value=${v.username} onInput=${function (e) { set('username', e.target.value); }} /></label>
-      </div>
-      <label class="pf3-f pf3-bio"><span>Bio</span><textarea class="pf2-in" rows="3" maxlength="240" placeholder="A few lines about you" value=${v.bio} onInput=${function (e) { set('bio', e.target.value); }}></textarea><em>${v.bio.length}/240</em></label>
-      ${SR.roles().length ? html`<div class="pf3-f"><span>Roles</span><div class="pf3-rl">${SR.roles().map(function (r) { var o = v.roles.indexOf(r.id) > -1; return html`<button type="button" key=${r.id} class=${'st-rp' + (o ? ' on' : '')} style=${o ? '--rc:' + r.color : ''} onClick=${function () { set('roles', o ? v.roles.filter(function (x) { return x !== r.id; }) : v.roles.concat([r.id])); }}><i style=${'background:' + r.color}></i>${r.name}</button>`; })}</div></div>` : null}
-      <div class="pf2-st"><span class="pf2-l">Status</span>
-        <div class="pf2-sr">
-          <button type="button" ref=${emRef} class="pf2-em" aria-label="Pick an emoji" onClick=${function () { setEmOpen(!emOpen); }}>${v.emoji || html`<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M8.5 14.2c.9 1.2 2.1 1.8 3.5 1.8s2.6-.6 3.5-1.8"/><path d="M9 9.8h.01M15 9.8h.01" stroke-width="2.4"/></svg>`}</button>
-          <input class="pf2-in" placeholder="What are you up to?" maxlength="60" value=${v.status} onInput=${function (e) { set('status', e.target.value); }} />
-          ${SR.Select ? html`<${SR.Select} cls="pf2-clr" value=${v.clr} w=${170} label="Clear status after" options=${[{ v: 'today', l: 'Clear after today' }, { v: 'week', l: 'Clear after a week' }, { v: 'never', l: "Don't clear" }]} onChange=${function (x) { set('clr', x); }} />` : null}
+    var myRoles = SR.rolesOf(pf.username || v.username);
+    var smile = html`<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M8.5 14.2c.9 1.2 2.1 1.8 3.5 1.8s2.6-.6 3.5-1.8"/><path d="M9 9.8h.01M15 9.8h.01" stroke-width="2.4"/></svg>`;
+    /* 1111g: header card (cover, photo, name, roles), then About and Status groups */
+    return html`<form class="pf2 pf4" onSubmit=${save}>
+      <div class="pf4-card">
+        <div class="pf2-bn pf4-bn" style=${v.banner ? { backgroundImage: 'url("' + v.banner + '")' } : { background: 'linear-gradient(135deg,' + v.color + ',#1c1c1e)' }}>
+          <button type="button" class="pf2-bnb" onClick=${function () { bnRef.current && bnRef.current.click(); }}>${v.banner ? 'Change cover' : 'Add cover'}</button>
+          ${v.banner ? html`<button type="button" class="pf2-bnb" onClick=${function () { set('banner', ''); }}>Remove</button>` : null}
+          <input ref=${bnRef} type="file" accept="image/*" style="display:none" onChange=${pickBn} /></div>
+        <div class="pf4-id">
+          <div class="pf3-avw"><button type="button" class="pf-av pf2-av pf3-av" onClick=${function () { fileRef.current && fileRef.current.click(); }} aria-label="Choose a profile photo" style=${'background:' + v.color}>${v.avatar ? html`<img alt="" src=${v.avatar} />` : html`<span>${initial}</span>`}<i>Change</i></button>
+            ${v.avatar ? html`<button type="button" class="pf3-rm" title="Remove photo" aria-label="Remove photo" onClick=${function () { set('avatar', ''); }}>×</button>` : null}
+            <input ref=${fileRef} type="file" accept="image/*" style="display:none" onChange=${pick} /></div>
+          <div class="pf4-nm"><b>${v.username || 'Your name'}</b>${myRoles.length ? html`<span class="pp-rl pf4-rl">${myRoles.map(function (r) { return html`<span key=${r.id}><i style=${'background:' + r.color}></i>${r.name}</span>`; })}</span>` : null}</div>
         </div>
-        ${emOpen && SR.Pop ? html`<${SR.Pop} anchor=${emRef.current} w=${320} onClose=${function () { setEmOpen(false); }}><${EmojiPick} value=${v.emoji} onPick=${function (x) { set('emoji', x); setEmOpen(false); }} /><//>` : null}
       </div>
+      <section class="st-g"><h3>About you</h3><div class="st-grp">
+        <div class="st-row"><div class="st-t"><b>Name</b></div><div class="st-c"><input class="pf2-in pf4-in" placeholder="Matt" maxlength="20" value=${v.username} onInput=${function (e) { set('username', e.target.value); }} /></div></div>
+        <div class="pf4-bio"><textarea rows="3" maxlength="240" placeholder="Bio: a few lines about you" value=${v.bio} onInput=${function (e) { set('bio', e.target.value); }}></textarea><em>${v.bio.length}/240</em></div>
+      </div></section>
+      <section class="st-g"><h3>Status</h3><div class="st-grp"><div class="pf4-st">
+        <button type="button" ref=${emRef} class="pf2-em" aria-label="Pick an emoji" onClick=${function () { setEmOpen(!emOpen); }}>${v.emoji || smile}</button>
+        <input class="pf4-sin" placeholder="What are you up to?" maxlength="60" value=${v.status} onInput=${function (e) { set('status', e.target.value); }} />
+        ${SR.Select ? html`<${SR.Select} cls="pf2-clr" value=${v.clr} w=${170} label="Clear status after" options=${[{ v: 'today', l: 'Clear after today' }, { v: 'week', l: 'Clear after a week' }, { v: 'never', l: "Don't clear" }]} onChange=${function (x) { set('clr', x); }} />` : null}
+      </div>${emOpen && SR.Pop ? html`<${SR.Pop} anchor=${emRef.current} w=${320} onClose=${function () { setEmOpen(false); }}><${EmojiPick} value=${v.emoji} onPick=${function (x) { set('emoji', x); setEmOpen(false); }} /><//>` : null}</div></section>
       ${(!p.profile && p.claimable && p.claimable.length) ? html`<div class="sr-lab">Existing tasks</div><div class="cal-note" style="margin-bottom:6px">The starter data has tasks assigned to placeholder names. Take over one set, or start empty.</div>
         <select class="cal-in" value=${v.claimed} onChange=${function (e) { set('claimed', e.target.value); }}><option value="">Start with no assigned tasks</option>${p.claimable.map(function (n) { return html`<option key=${n} value=${n}>Take over the tasks assigned to ${n}</option>`; })}</select>` : null}
       ${err ? html`<p class="cal-note" style="color:#E5484D">${err}</p>` : null}
@@ -1225,8 +1230,7 @@ window.SR = window.SR || {};
     var roles = SR.roles(), cur = roles.filter(function (r) { return r.id === rsel; })[0] || roles[0];
     var sw = function (on, fn, dis) { return html`<label class=${'st-sw' + (dis ? ' dis' : '')}><input type="checkbox" checked=${!!on} disabled=${!!dis} onChange=${fn} /><i></i></label>`; };
     var body;
-    if (tab === 'profile') body = html`<div class="stx-pf">${p.onSaveProfile ? html`<${SR.ProfileForm} key=${me} profile=${SR.ME} onSave=${p.onSaveProfile} />` : null}</div>
-      ${cloud ? grp(null, row('Sign out', cloud && SR.store.user ? SR.store.user.email : null, html`<button type="button" class="st-btn st-red" onClick=${function () { SR.store.signOut(); }}>Sign out</button>`)) : null}`;
+    if (tab === 'profile') body = html`<div class="stx-pf">${p.onSaveProfile ? html`<${SR.ProfileForm} key=${me} profile=${SR.ME} onSave=${p.onSaveProfile} />` : null}</div>`;
     else if (tab === 'appearance') body = grp(null, [
       row('Theme', null, html`<span class="st-segs">${seg(p.theme === 'light', 'Light', function () { p.setTheme('light'); })}${seg(p.theme === 'dark', 'Dark', function () { p.setTheme('dark'); })}</span>`),
       row('Row density', 'Height of task rows', SR.Select ? html`<${SR.Select} cls="st-dd" value=${SR.getDensity()} w=${170} label="Row density" options=${[{ v: 'compact', l: 'Compact' }, { v: 'comfortable', l: 'Comfortable' }, { v: 'spacious', l: 'Spacious' }]} onChange=${function (d) { SR.setDensity(d); rf(); }} />` : null),
@@ -1237,7 +1241,8 @@ window.SR = window.SR || {};
       row('Set automatically', SR.detectTz().replace(/_/g, ' ') + ' (this device)', html`<label class="st-sw"><input type="checkbox" checked=${auto} onChange=${function (e) { p.setTz(e.target.checked ? '' : SR.tz); }} /><i></i></label>`),
       auto ? null : row('Time zone', 'Dates, calendar and your local time', SR.Select ? html`<${SR.Select} cls="st-dd" value=${SR.tz} w=${240} label="Time zone" options=${zones.map(function (z) { return { v: z, l: z.replace(/_/g, ' ') }; })} onChange=${function (z) { p.setTz(z); }} />` : null)
     ]);
-    else if (tab === 'members') body = html`${grp(null, SR.TEAM.map(function (n) { var mine = SR.pinfo(n).roles || []; return html`<div key=${n} class="st-row stx-mem"><div class="st-t"><span class="st-me">${SR.Avatar(n, 30)}<span><b>${n}</b><span>${SR.pinfo(n).bio || SR.statusLine(n) || ''}</span></span></span></div><div class="st-c st-rpick">${roles.length ? roles.map(function (r) { var o = mine.indexOf(r.id) > -1; return html`<button type="button" key=${r.id} disabled=${!canRoles} class=${'st-rp' + (o ? ' on' : '')} style=${o ? '--rc:' + r.color : ''} onClick=${function () { guard(function () { SR.toggleRole(n, r.id); }); }}><i style=${'background:' + r.color}></i>${r.name}</button>`; }) : html`<span class="stx-mut">No roles yet</span>`}</div></div>`; }))}`;
+    else if (tab === 'members') { var memRow = function (n) { var mine = SR.pinfo(n).roles || []; return html`<div key=${n} class="st-row stx-mem"><div class="st-t"><span class="st-me">${SR.Avatar(n, 30)}<span><b>${n}</b><span>${SR.pinfo(n).bio || SR.statusLine(n) || ''}</span></span></span></div><div class="st-c st-rpick">${roles.length ? roles.map(function (r) { var o = mine.indexOf(r.id) > -1; return html`<button type="button" key=${r.id} disabled=${!canRoles} class=${'st-rp' + (o ? ' on' : '')} style=${o ? '--rc:' + r.color : ''} onClick=${function () { guard(function () { SR.toggleRole(n, r.id); }); }}><i style=${'background:' + r.color}></i>${r.name}</button>`; }) : html`<span class="stx-mut">No roles yet</span>`}</div></div>`; }; var used = {}, MG = []; roles.forEach(function (r) { var m = SR.TEAM.filter(function (n) { return !used[n] && (SR.pinfo(n).roles || []).indexOf(r.id) > -1; }); m.forEach(function (n) { used[n] = 1; }); if (m.length) MG.push({ k: r.id, t: r.name, c: r.color, m: m }); }); var nr = SR.TEAM.filter(function (n) { return !used[n]; }); if (nr.length) MG.push({ k: '_', t: roles.length ? 'No role' : 'Everyone', m: nr });
+      body = html`${MG.map(function (g) { return html`<div key=${g.k}>${grp(html`<span class="stx-gh">${g.c ? html`<i style=${{ background: g.c }}></i>` : null}${g.t} · ${g.m.length}</span>`, g.m.map(memRow))}</div>`; })}`; }
     else if (tab === 'roles') body = html`<div class="stx-roles">
       <div class="stx-rl">
         ${roles.map(function (r) { var cnt = SR.TEAM.filter(function (n) { return (SR.pinfo(n).roles || []).indexOf(r.id) > -1; }).length; return html`<button type="button" key=${r.id} class=${'stx-rr' + (cur && cur.id === r.id ? ' on' : '')} onClick=${function () { setRsel(r.id); }}><i style=${'background:' + r.color}></i><span>${r.name}</span><em>${cnt}</em></button>`; })}
@@ -1248,7 +1253,10 @@ window.SR = window.SR || {};
         <div class="hm-seg stx-rt">${[['display', 'Display'], ['perms', 'Permissions'], ['mem', 'Members']].map(function (t) { return html`<button type="button" key=${t[0]} class=${rtab === t[0] ? 'on' : ''} onClick=${function () { setRtab(t[0]); }}>${t[1]}</button>`; })}</div>
         ${rtab === 'display' ? grp(null, [
           row('Name', null, html`<input class="pf2-in stx-in" key=${cur.id} defaultValue=${cur.name} disabled=${!canRoles} onChange=${function (e) { var t = e.target.value.trim(); if (t) guard(function () { SR.editRole(cur.id, { name: t }); }); }} />`),
-          row('Colour', null, html`<span class="st-sws">${SR.ROLE_COLORS.map(function (c) { return html`<button type="button" key=${c} disabled=${!canRoles} class=${'st-sw2' + (cur.color === c ? ' on' : '')} style=${'background:' + c} aria-label=${'Colour ' + c} onClick=${function () { guard(function () { SR.editRole(cur.id, { color: c }); }); }}></button>`; })}</span>`),
+          html`<div class="stx-col"><b>Colour</b><span>People show in the colour of their first role.</span>
+            <div class="stx-cw"><span class="stx-cur" style=${{ background: cur.color }}><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
+              <label class=${'stx-cust' + (SR.ROLE_GRID.indexOf(cur.color) < 0 ? ' on' : '')} title="Custom colour" style=${SR.ROLE_GRID.indexOf(cur.color) < 0 ? { background: cur.color } : null}><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg><input type="color" disabled=${!canRoles} value=${/^#[0-9a-f]{6}$/i.test(cur.color) ? cur.color : '#8CBBE8'} onChange=${function (e) { var c = e.target.value; guard(function () { SR.editRole(cur.id, { color: c }); }); }} /></label>
+              <span class="stx-grid">${SR.ROLE_GRID.map(function (c) { return html`<button type="button" key=${c} disabled=${!canRoles} class=${cur.color === c ? 'on' : ''} style=${{ background: c }} aria-label=${'Colour ' + c} onClick=${function () { guard(function () { SR.editRole(cur.id, { color: c }); }); }}></button>`; })}</span></div></div>`,
           row('Delete role', 'People keep their other roles', html`<button type="button" class="st-btn st-red" disabled=${!canRoles} onClick=${function () { guard(function () { SR.delRole(cur.id); }); setRsel(null); }}>Delete</button>`)
         ]) : rtab === 'perms' ? html`
           ${grp(null, row('Full access', 'Can do everything, like a founder', sw(cur.all, function () { guard(function () { SR.editRole(cur.id, { all: !cur.all }); }); }, !canRoles)))}
@@ -1258,7 +1266,7 @@ window.SR = window.SR || {};
     else body = grp(null, row('Google Calendar', 'Nothing is read from or written to Google', html`<span class="st-chip">Paused</span>`));
     var title = NAV.reduce(function (a, g) { return a.concat(g[1]); }, []).filter(function (x) { return x[0] === tab; })[0];
     return html`<div class="mdl-bg st-bg" onMouseDown=${function (e) { if (e.target === e.currentTarget) p.onClose(); }}><div class="mdl st-mdl stx" role="dialog" aria-label="Settings">
-      <nav class="stx-side"><h2>Settings</h2>${NAV.map(function (g) { return html`<div key=${g[0]} class="stx-g"><div class="stx-gl">${g[0]}</div>${g[1].map(function (x) { return html`<button type="button" key=${x[0]} class=${'stx-ni' + (tab === x[0] ? ' on' : '')} onClick=${function () { setTab(x[0]); setMsg(''); }}>${ic(x[1])}<span>${x[2]}</span></button>`; })}</div>`; })}</nav>
+      <nav class="stx-side"><h2>Settings</h2>${cloud ? html`<button type="button" class="stx-ni stx-out" onClick=${function () { SR.store.signOut(); }}><span>Sign out</span></button>` : null}${NAV.map(function (g) { return html`<div key=${g[0]} class="stx-g"><div class="stx-gl">${g[0]}</div>${g[1].map(function (x) { return html`<button type="button" key=${x[0]} class=${'stx-ni' + (tab === x[0] ? ' on' : '')} onClick=${function () { setTab(x[0]); setMsg(''); }}>${ic(x[1])}<span>${x[2]}</span></button>`; })}</div>`; })}</nav>
       <div class="stx-main"><div class="stx-top"><h2>${title ? title[2] : ''}</h2><button type="button" class="st-x" onClick=${p.onClose} aria-label="Close">${SR.Icon('close', 13)}</button></div>
         ${msg ? html`<div class="stx-msg">${msg}</div>` : null}
         ${!canRoles && (tab === 'members' || tab === 'roles') ? html`<div class="stx-mut stx-ro">Only people whose role can manage roles can change this.</div>` : null}
