@@ -489,7 +489,7 @@ window.SR = window.SR || {};
     var setView = function (v) { setViewS(v); try { localStorage.setItem('sr_cview', v); } catch (e) {} };
     var fs = useState('all'), fil = fs[0], setFil = fs[1];
     var qs = useState(''), q = qs[0], setQ = qs[1];
-    var ss = useState('attn'), sort = ss[0], setSort = ss[1];
+    var ss = useState(function () { try { return localStorage.getItem('sr_csort') || 'attn'; } catch (e) { return 'attn'; } }), sort = ss[0], setSort = function (v) { ss[1](v); try { localStorage.setItem('sr_csort', v); } catch (e) {} };
     var clRef = React.useRef(null);
     React.useLayoutEffect(function () { if (SR.segInd) SR.segInd(clRef.current); });
     var allRows = p.clients.map(function (c) {
@@ -505,16 +505,19 @@ window.SR = window.SR || {};
     var cnt = function (k) { return rows.filter(function (r) { return k === 'all' || r.h === k; }).length; };
     var vis = rows.filter(function (r) { return (fil === 'all' || r.h === fil) && (!q || (r.c.name + ' ' + (r.c.region || '') + ' ' + (r.c.contact || '')).toLowerCase().indexOf(q.toLowerCase()) > -1); });
     var rank = { risk: 0, watch: 1, ok: 2 };
-    vis.sort(function (x, y) { if (sort === 'mrr') return y.mrr - x.mrr; if (sort === 'name') return x.c.name.localeCompare(y.c.name); if (sort === 'end') return (x.H.end || '9').localeCompare(y.H.end || '9'); return rank[x.h] - rank[y.h] || y.mrr - x.mrr; });
+    /* 'mine' keeps the saved client order, the same one the menu uses */
+    if (sort !== 'mine') vis.sort(function (x, y) { if (sort === 'mrr') return y.mrr - x.mrr; if (sort === 'name') return x.c.name.localeCompare(y.c.name); if (sort === 'end') return (x.H.end || '9').localeCompare(y.H.end || '9'); return rank[x.h] - rank[y.h] || y.mrr - x.mrr; });
     var tag = function (h, txt) { var L = SR.HLAB[h]; return html`<span class=${'ntag ' + L[1]}>${txt || L[0]}</span>`; };
     var dot = function (c) { return html`<span class="nav" style=${'background:' + c.color}>${SR.ini ? SR.ini(c.name) : c.name.split(/\s+/).map(function (w) { return w[0]; }).join('').slice(0, 2).toUpperCase()}</span>`; };
     var open = function (c) { p.openClient(c.id); };
     var nextTxt = function (r) { return r.nxt ? html`<span style=${r.SR.dueDay(nxt) < SR.TODAY ? 'color:var(--red)' : ''}>${r.nxt.name.length > 34 ? r.nxt.name.slice(0, 32) + '…' : r.nxt.name}</span> <span class="m">${SR.fmtDay(r.nxt.date)}</span>` : html`<span class="m">Nothing scheduled</span>`; };
-    var table = html`<div role="table" aria-label="Clients" class="cl-table">
+    var grip = html`<span class="cl-grip" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg></span>`;
+    var nudge = function (e, i) { if (!e.altKey || sort !== 'mine' || (e.key !== 'ArrowUp' && e.key !== 'ArrowDown')) return; e.preventDefault(); var up = e.key === 'ArrowUp', to = vis[i + (up ? -1 : 1)]; if (to) p.onMove(vis[i].c.id, to.c.id, !up); };
+    var table = html`<div role="table" aria-label="Clients" class=${'cl-table' + (sort === 'mine' ? ' mine' : '')} data-lift="table">
       <div class="nrow h" role="row"><span>Client</span><span>Projects</span><span>Health</span><span>Fee</span><span>Ends</span></div>
-      ${vis.map(function (r) { var c = r.c;
-        return html`<div key=${c.id} class="nrow" role="row" tabindex="0" onContextMenu=${function (e) { SR.clientMenu(e, c); }} onClick=${function () { open(c); }} onKeyDown=${function (e) { if (e.key === 'Enter') open(c); }}>
-          <span style="display:flex;align-items:center;gap:10px;min-width:0">${dot(c)}<b style="font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${c.name}</b></span>
+      ${vis.map(function (r, i) { var c = r.c;
+        return html`<div key=${c.id} data-lift=${c.id} class="nrow" role="row" tabindex="0" onContextMenu=${function (e) { SR.clientMenu(e, c); }} onClick=${function () { open(c); }} onKeyDown=${function (e) { if (e.key === 'Enter') open(c); nudge(e, i); }}>
+          <span style="display:flex;align-items:center;gap:10px;min-width:0">${sort === 'mine' ? grip : null}${dot(c)}<b style="font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${c.name}</b></span>
           <span class="cl-pjs">${r.projs.map(function (x) { return html`<span key=${x.t} class="cl-pj" style=${'--pc:' + x.color} title=${(x.pct.src === 'results' ? 'Latest result vs target: ' : 'Setup progress: ') + x.pct.v + '%'}><i></i>${x.label}<em>${x.pct.v}%</em></span>`; })}</span>
           <span class="cl-hw" title=${r.why || SR.HLAB[r.h][0]}>${tag(r.h, r.why || null)}</span>
           <span style="font-variant-numeric:tabular-nums"><b style="font-weight:500">${SR.money(r.mrr)}</b></span>
@@ -553,11 +556,10 @@ window.SR = window.SR || {};
       else if (r.life === 'ended') { chip = E.wb ? html`<span class=${'lc-chip ' + (E.wb <= SR.TODAY ? 'y' : 'n')}>Win back ${SR.fmtDay(E.wb)}</span>` : null;
         acts = html`<button type="button" onClick=${stop(function () { A0.reopen(c.id); })}>Make active again</button>`; }
       else if (H.end) { var st = startOf(c), tot = st ? (new Date(H.end) - new Date(st)) : 0, pc = tot > 0 ? Math.max(0, Math.min(100, (new Date(SR.TODAY) - new Date(st)) / tot * 100)) : 0; chip = html`<span class="lc-bar" title=${Math.round(pc) + '% of the contract done'}><i style=${'width:' + pc + '%'}></i></span>`; }
-      return html`<div key=${c.id} class=${'lc-card' + (E ? ' end' : '') + (drag === c.id ? ' drag' : '')} role="button" tabindex="0" draggable="true" onDragStart=${function (e) { setDrag(c.id); try { e.dataTransfer.setData('text/plain', c.id); e.dataTransfer.effectAllowed = 'move'; } catch (x) {} }} onDragEnd=${function () { setDrag(null); setOver(''); }} onContextMenu=${function (e) { SR.clientMenu(e, c); }} onClick=${function () { open(c); }} onKeyDown=${function (e) { if (e.key === 'Enter' && e.target === e.currentTarget) open(c); }}>
-        <div class="lc-top">${SR.ClientMark ? SR.ClientMark(c, 26) : dot(c)}<b>${c.name}</b><span class="lc-fee">${money(E ? (+E.mrr || 0) : r.mrr)}</span></div>
+      return html`<div key=${c.id} class=${'lc-card' + (E ? ' end' : '')} data-lift=${c.id} role="button" tabindex="0" onContextMenu=${function (e) { SR.clientMenu(e, c); }} onClick=${function () { open(c); }} onKeyDown=${function (e) { if (e.key === 'Enter' && e.target === e.currentTarget) open(c); }}>
+        <div class="lc-top">${SR.ClientMark ? SR.ClientMark(c, 26) : dot(c)}<b>${c.name}</b><span class="lc-fee">${money(E ? (+E.mrr || 0) : r.mrr)}</span>${grip}</div>
         <div class="lc-sub">${sub}</div>${E && E.note ? html`<div class="lc-note">${E.note}</div>` : null}
         ${chip}${acts ? html`<div class="lc-acts">${acts}</div>` : null}</div>`; };
-    var dgS = useState(null), drag = dgS[0], setDrag = dgS[1], ovS = useState(''), over = ovS[0], setOver = ovS[1];
     var moveTo = function (c, to) {
       var from = SR.lifeOf(c), un = SR.undoable || function (m, f) { f(); }, talk = { stage: 'talks', since: SR.TODAY };
       if (from === to) return;
@@ -571,7 +573,12 @@ window.SR = window.SR || {};
     var lq = function (r) { return !q || (r.c.name + ' ' + (r.c.region || '')).toLowerCase().indexOf(q.toLowerCase()) > -1; };
     var lifeBoard = html`<div class="lc-board">${[['active', 'Active'], ['due', 'Renewal due'], ['talks', 'In talks'], ['ended', 'Ended']].map(function (col) {
       var cs = allRows.filter(function (r) { return r.life === col[0] && lq(r); }).sort(function (x, y) { return col[0] === 'ended' ? String(y.c.ended.date).localeCompare(String(x.c.ended.date)) : (x.H.end || '9').localeCompare(y.H.end || '9'); });
-      return html`<div key=${col[0]} class=${'lc-col ' + col[0] + (drag && over === col[0] ? ' over' : '')} onDragOver=${function (e) { if (!drag) return; e.preventDefault(); if (over !== col[0]) setOver(col[0]); }} onDragLeave=${function (e) { if (!e.currentTarget.contains(e.relatedTarget)) setOver(''); }} onDrop=${function (e) { e.preventDefault(); var id = drag; setDrag(null); setOver(''); var c = id && SR.clientById(p.clients, id); if (c && c.id === id) moveTo(c, col[0]); }}><div class="lc-ch"><b>${col[1]}</b><span>${cs.length}</span></div>${cs.map(lcard)}${cs.length ? null : html`<div class="lc-none">${{ active: 'No active clients', due: 'No contracts end in the next 60 days', talks: 'No renewal talks open', ended: 'Nobody has left' }[col[0]]}</div>`}</div>`; })}</div>`;
+      return html`<div key=${col[0]} class=${'lc-col ' + col[0]} data-lift=${col[0]}><div class="lc-ch"><b>${col[1]}</b><span>${cs.length}</span></div>${cs.map(lcard)}${cs.length ? null : html`<div class="lc-none">${{ active: 'No active clients', due: 'No contracts end in the next 60 days', talks: 'No renewal talks open', ended: 'Nobody has left' }[col[0]]}</div>`}</div>`; })}</div>`;
+    SR.useLift(clRef, view === 'life' || view === 'renew'
+      ? { row: '.lc-card', list: '.lc-col', free: false, drop: function (id, col) { var c = SR.clientById(p.clients, id); if (c && String(c.id) === id) moveTo(c, col); } }
+      : { row: view === 'table' ? '.cl-table .nrow' : '', list: '.cl-table', cls: 'cl-table cl-card', free: true,
+        can: function () { if (sort === 'mine') return true; if (SR.toast) SR.toast('Sort by "My order" to drag clients'); return false; },
+        drop: function (id, col, to, after) { var by = function (k) { return p.clients.filter(function (c) { return String(c.id) === k; })[0]; }, a = by(id), b = by(to); if (a && b) p.onMove(a.id, b.id, after); } });
     return html`<div ref=${clRef} class="cl-page">
       <div class="cl-head"><div style="min-width:0"><${SR.Ed} tag="h1" id="clients.title" def="Clients" style="margin:0" ph="Add a title" /><${SR.Ed} tag="p" id="clients.desc" def="" ph="Add a description" style="margin:4px 0 0;font-size:14px;color:var(--muted)" /></div>
         <button type="button" class="cl-primary" onClick=${function () { p.go('onboard'); }}><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5.5v13M5.5 12h13"/></svg>Onboard client</button></div>
@@ -579,7 +586,7 @@ window.SR = window.SR || {};
         <div class="hm-seg" role="tablist" aria-label="View">${[['table', 'Table'], ['board', 'Board'], ['life', 'Lifecycle']].map(function (v) { return html`<button key=${v[0]} type="button" role="tab" aria-selected=${view === v[0]} class=${view === v[0] ? 'on' : ''} onClick=${function () { setView(v[0]); }}>${v[1]}</button>`; })}</div>
         <${SR.Select} cls="cl-vsel" label="View" value=${view === 'renew' ? 'life' : view} onChange=${function (v) { setView(v); }} options=${[{ v: 'table', l: 'Table' }, { v: 'board', l: 'Board' }, { v: 'life', l: 'Lifecycle' }]} />
         <label class="cl-search">${SR.NavIcon ? SR.NavIcon('search', 15) : null}<input type="search" placeholder="Search clients" aria-label="Search clients" value=${q} onInput=${function (e) { setQ(e.target.value); }} />${q ? html`<button type="button" class="cl-x" aria-label="Clear search" onClick=${function () { setQ(''); }}>×</button>` : null}</label>
-        ${view === 'life' ? stats : html`<span class="cl-sort"><span>Sort</span><${SR.Select} cls="cl-sel" w=${190} value=${sort} label="Sort clients" options=${[{ v: 'attn', l: 'Needs attention' }, { v: 'mrr', l: 'Fee, high to low' }, { v: 'end', l: 'Contract end' }, { v: 'name', l: 'Name' }]} onChange=${setSort} /></span>`}
+        ${view === 'life' ? stats : html`<span class="cl-sort"><span>Sort</span><${SR.Select} cls="cl-sel" w=${190} value=${sort} label="Sort clients" options=${[{ v: 'attn', l: 'Needs attention' }, { v: 'mrr', l: 'Fee, high to low' }, { v: 'end', l: 'Contract end' }, { v: 'name', l: 'Name' }, { v: 'mine', l: 'My order' }]} onChange=${setSort} /></span>`}
       </div>
       ${view === 'life' || view === 'renew' ? lifeBoard : vis.length ? (view === 'board' ? board : html`<div class="cl-card">${table}</div>`) : html`<div class="cl-empty">No clients match.</div>`}
       <${SR.Blocks} id="clients" />

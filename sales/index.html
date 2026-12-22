@@ -7,24 +7,22 @@
 /* Opened on its own, go through the dashboard login first. Add ?standalone=1 to open it on its own anyway. */
 (function () { if (window.top === window && !/[?&]standalone=1/.test(location.search)) { location.replace('../?screen=sales'); return; } if (window.top !== window) document.documentElement.className += ' embed'; })();
 </script>
-<link rel="stylesheet" href="sales.css?v=1111l">
+<link rel="stylesheet" href="sales.css?v=1111m">
 <script>
 (function(){function t(){var v=null;try{v=localStorage.getItem('sr_theme')}catch(e){}if(v!=='dark'&&v!=='light')v=(window.matchMedia&&matchMedia('(prefers-color-scheme: light)').matches)?'light':'dark';document.documentElement.setAttribute('data-theme',v)}t();window.addEventListener('storage',t);if(window.matchMedia)matchMedia('(prefers-color-scheme: dark)').addEventListener('change',t)})();
 </script>
 <script src="./support.js"></script>
+<script>
+/* menus and pickers fade out on close, same code as Eclipse. A new kind of menu only needs its class added here */
+try { if (window.top !== window && parent.SR && parent.SR.fadeMenus) parent.SR.fadeMenus(document, '.xddp,.crm-ddp,.mp-pop,.rv-pop,.cb-cal,.sq-pop,.nsel-pop'); } catch (e) {}
+</script>
 <script>
 /* 1110m: every native <select> opens the platform's own solid list when clicked with a mouse (touch keeps the phone's own picker).
    Picking sets the value and fires a normal change event, so every existing onChange keeps working. Keyboard stays native. */
 (function () {
   if (window.__srNsel) return; window.__srNsel = 1;
   var pop = null, ptr = 'mouse';
-  var close = function () {
-    if (!pop) return; var p = pop; pop = null;
-    if (!p.animate || matchMedia('(prefers-reduced-motion: reduce)').matches) { p.remove(); return; }
-    p.style.pointerEvents = 'none';
-    var a = p.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(.97)' }], { duration: 140, easing: 'cubic-bezier(.25,.9,.3,1)', fill: 'forwards' });
-    a.onfinish = a.oncancel = function () { p.remove(); };
-  };
+  var close = function () { if (pop) { pop.remove(); pop = null; } };
   document.addEventListener('pointerdown', function (e) { ptr = e.pointerType || 'mouse'; }, true);
   document.addEventListener('mousedown', function (e) {
     var sel = e.target && e.target.closest ? e.target.closest('select') : null;

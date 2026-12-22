@@ -72,21 +72,31 @@ window.SR = window.SR || {};
     });
   };
   SR.calm = function () { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); };
-  /* closing fade for menus and pickers: the real one goes at once, a copy that cannot be clicked fades out in its place */
-  SR.bye = function (el, host) {
-    if (!el || !el.isConnected || !el.animate || SR.calm()) return;
-    var c = el.cloneNode(true), top = el.scrollTop;
-    c.classList.add('bye'); c.setAttribute('aria-hidden', 'true'); c.inert = true;
-    (host || document.querySelector('.nsb') || document.body).appendChild(c); c.scrollTop = top;
-    var a = c.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(.97)' }], { duration: 140, easing: 'cubic-bezier(.25,.9,.3,1)', fill: 'forwards' });
-    a.onfinish = a.oncancel = function () { c.remove(); };
+  /* closing fade for every menu, dropdown and picker in a document (Eclipse here, Sales hands in its own): when one leaves the page,
+     a copy that cannot be clicked fades out in its place. A new kind of menu only needs its class added to the list. */
+  SR.fadeMenus = function (doc, sel) {
+    var tops = new WeakMap();
+    doc.addEventListener('scroll', function (e) { if (e.target.matches && e.target.matches(sel)) tops.set(e.target, e.target.scrollTop); }, true);
+    new MutationObserver(function (list) {
+      if (SR.calm()) return;
+      list.forEach(function (m) {
+        m.removedNodes.forEach(function (n) {
+          if (n.nodeType !== 1 || n.isConnected || !m.target.isConnected || n.classList.contains('bye')) return;
+          /* the menu itself, or the menu inside its click-away layer */
+          var el = n.matches(sel) ? n : n.childElementCount === 1 && n.firstElementChild.matches(sel) ? n.firstElementChild : null;
+          if (!el || !el.animate) return;
+          /* redrawn, not closed */
+          if (Array.prototype.some.call(m.target.children, function (x) { return x.className === el.className; })) return;
+          var c = el.cloneNode(true);
+          c.classList.add('bye'); c.setAttribute('aria-hidden', 'true'); c.inert = true; c.style.setProperty('animation', 'none', 'important');
+          m.target.appendChild(c); c.scrollTop = tops.get(el) || 0;
+          var a = c.animate([{ opacity: 1, scale: 1 }, { opacity: 0, scale: 0.97 }], { duration: 140, easing: 'cubic-bezier(.25,.9,.3,1)', fill: 'forwards' });
+          a.onfinish = a.oncancel = function () { c.remove(); };
+        });
+      });
+    }).observe(doc.documentElement, { childList: true, subtree: true });
   };
-  /* a <div> that fades with SR.bye when it unmounts; keep=true fades inside its own parent */
-  SR.ByeBox = function (p) {
-    var r = R.useRef(null), q = Object.assign({}, p, { ref: r }); delete q.keep;
-    R.useLayoutEffect(function () { var el = r.current; return function () { SR.bye(el, p.keep ? el.parentNode : null); }; }, []);
-    return html`<div ...${q} />`;
-  };
+  SR.fadeMenus(document, '.ctx,.sr-navmenu,.sp-pop,.nsel-pop,.pmenu,.gd-menu,.bell-pop,.evp,.pp-card');
   /* delete collapse: fn removes the data right away, then a picture of each removed row folds shut so the list closes the gap */
   SR.fold = function (sel, fn) {
     var shot = function (el) { var after = [], n = el, cs = getComputedStyle(el); while ((n = n.nextElementSibling)) after.push(n); return { el: el, par: el.parentNode, after: after, h: el.offsetHeight + (parseFloat(cs.marginTop) || 0) + (parseFloat(cs.marginBottom) || 0), copy: el.cloneNode(true) }; };
@@ -363,10 +373,10 @@ window.SR = window.SR || {};
         <span style="flex:1"></span><select class="nsel" aria-label="Sort" value=${b.sort || ''} onChange=${function (e) { b.sort = e.target.value; bump(); }}><option value="">Sort: none</option>${P.map(function (pp) { return html`<option key=${pp.id} value=${pp.id}>Sort: ${pp.name}</option>`; })}</select>
         <input class="nsearch" type="search" placeholder="Filter" aria-label="Filter rows" value=${b.q || ''} onInput=${function (e) { b.q = e.target.value; bump(); }} /></div>
       ${b.view === 'board' ? board : b.view === 'list' ? list : table}
-      ${propMenu ? html`<div class="qas-bg" style="background:transparent;padding:0" onMouseDown=${function () { setMenu(null); }}><${SR.ByeBox} class="sr-navmenu" style=${'left:' + Math.min(menu.x, window.innerWidth - 230) + 'px;top:' + Math.min(menu.y, window.innerHeight - 330) + 'px;min-width:210px'} onMouseDown=${function (e) { e.stopPropagation(); }}>
+      ${propMenu ? html`<div class="qas-bg" style="background:transparent;padding:0" onMouseDown=${function () { setMenu(null); }}><div class="sr-navmenu" style=${'left:' + Math.min(menu.x, window.innerWidth - 230) + 'px;top:' + Math.min(menu.y, window.innerHeight - 330) + 'px;min-width:210px'} onMouseDown=${function (e) { e.stopPropagation(); }}>
         <input class="sr-navren" style="margin-bottom:4px" defaultValue=${propMenu.name} aria-label="Property name" onKeyDown=${function (e) { if (e.key === 'Enter') { var v = e.target.value.trim(); if (v) propMenu.name = v; setMenu(null); bump(); } }} onBlur=${function (e) { var v = e.target.value.trim(); if (v) propMenu.name = v; bump(); }} />
         ${propMenu.type === 'title' ? html`<div style="font-size:12px;color:var(--muted);padding:4px 8px">The name column cannot change type.</div>` : html`<div style="font-size:11px;color:var(--muted);padding:4px 8px">Type</div>${TYPES.map(function (t) { return html`<button type="button" key=${t[0]} style=${propMenu.type === t[0] ? 'font-weight:600' : ''} onClick=${function () { propMenu.type = t[0]; if (t[0] === 'select' && !propMenu.opts) propMenu.opts = ['Option 1', 'Option 2']; setMenu(null); bump(); }}>${t[1]}${propMenu.type === t[0] ? ' ✓' : ''}</button>`; })}${propMenu.type === 'select' ? html`<button type="button" onClick=${function () { var nm = window.prompt('New option'); if (nm && nm.trim()) { propMenu.opts = (propMenu.opts || []).concat([nm.trim()]); } setMenu(null); bump(); }}>+ Add an option</button>` : null}<button type="button" style="color:var(--red)" onClick=${function () { var id = propMenu.id; b.props = b.props.filter(function (x) { return x.id !== id; }); setMenu(null); bump(); }}>Delete property</button>`}
-      <//></div>` : null}</div>`;
+      </div></div>` : null}</div>`;
   };
 
   SR.Blocks = function (p) {
@@ -459,13 +469,13 @@ window.SR = window.SR || {};
     var opBlock = ops ? L[idx(ops.id)] : null;
     var PS = P.pageStyle = P.pageStyle || {}; var psm = R.useState(false), psOpen = psm[0], setPsOpen = psm[1];
     return html`<div class=${'blocks' + (PS.font === 'serif' ? ' pg-serif' : PS.font === 'mono' ? ' pg-mono' : '') + (PS.small ? ' pg-small' : '') + (PS.full ? ' pg-full' : '')} data-bid=${p.id} aria-label="Notes">
-      <div class="pg-ctl"><button type="button" class="pg-b" aria-label="Page style" title="Page style: font, text size, width" onClick=${function () { setPsOpen(!psOpen); }}>Aa</button>${psOpen ? html`<${SR.ByeBox} keep=${true} class="sr-navmenu pg-menu"><div style="font-size:11px;color:var(--muted);padding:4px 9px">Font</div>${[['', 'Default'], ['serif', 'Serif'], ['mono', 'Mono']].map(function (f) { return html`<button type="button" key=${f[0]} style=${(PS.font || '') === f[0] ? 'font-weight:600' : ''} onClick=${function () { PS.font = f[0]; bump(); }}>${f[1]}${(PS.font || '') === f[0] ? ' ✓' : ''}</button>`; })}<button type="button" onClick=${function () { PS.small = !PS.small; bump(); }}>Small text${PS.small ? ' ✓' : ''}</button><button type="button" onClick=${function () { PS.full = !PS.full; bump(); }}>Full width${PS.full ? ' ✓' : ''}</button><button type="button" onClick=${function () { setPsOpen(false); }}>Close</button><//>` : null}</div>
+      <div class="pg-ctl"><button type="button" class="pg-b" aria-label="Page style" title="Page style: font, text size, width" onClick=${function () { setPsOpen(!psOpen); }}>Aa</button>${psOpen ? html`<div class="sr-navmenu pg-menu"><div style="font-size:11px;color:var(--muted);padding:4px 9px">Font</div>${[['', 'Default'], ['serif', 'Serif'], ['mono', 'Mono']].map(function (f) { return html`<button type="button" key=${f[0]} style=${(PS.font || '') === f[0] ? 'font-weight:600' : ''} onClick=${function () { PS.font = f[0]; bump(); }}>${f[1]}${(PS.font || '') === f[0] ? ' ✓' : ''}</button>`; })}<button type="button" onClick=${function () { PS.small = !PS.small; bump(); }}>Small text${PS.small ? ' ✓' : ''}</button><button type="button" onClick=${function () { PS.full = !PS.full; bump(); }}>Full width${PS.full ? ' ✓' : ''}</button><button type="button" onClick=${function () { setPsOpen(false); }}>Close</button></div>` : null}</div>
       ${L.map(render)}
       <div class="blk-add" onClick=${function () { var last = L[L.length - 1]; if (last && last.type === 'p' && !plain(last.html)) { SR._fb = last.id; bump(); } else add(null, { type: 'p', html: '' }); }}>${L.length ? '' : 'Click to write. Type / for headings, lists, tables and databases.'}</div>
-      ${menu ? html`<div class="qas-bg" style="background:transparent;padding:0" onMouseDown=${function () { setMenu(null); }}><${SR.ByeBox} class="sr-navmenu blk-menu" style=${'left:' + Math.min(menu.x, window.innerWidth - 300) + 'px;top:' + Math.min(menu.y, window.innerHeight - 360) + 'px'} onMouseDown=${function (e) { e.preventDefault(); e.stopPropagation(); }}>
+      ${menu ? html`<div class="qas-bg" style="background:transparent;padding:0" onMouseDown=${function () { setMenu(null); }}><div class="sr-navmenu blk-menu" style=${'left:' + Math.min(menu.x, window.innerWidth - 300) + 'px;top:' + Math.min(menu.y, window.innerHeight - 360) + 'px'} onMouseDown=${function (e) { e.preventDefault(); e.stopPropagation(); }}>
         ${cmdHit.concat(colorHit.map(function (c) { return 'color:' + c[0]; })).map(function (c) { return html`<button type="button" key=${c} onClick=${function () { var m = menu; setMenu(null); var el = document.querySelector('.blk-t[data-bid="' + m.id + '"]'), bb = L[idx(m.id)]; if (el) el.innerHTML = ''; if (!bb) return; bb.html = ''; if (c === 'delete') { if (bb.html === '' && L.length) del(m.id); } else if (c === 'duplicate') { var cp = JSON.parse(JSON.stringify(bb)); cp.id = uid(); L.splice(idx(m.id) + 1, 0, cp); bump(); } else { var nm = c.slice(6), col = COLORS.filter(function (x) { return x[0] === nm; })[0]; bb.color = col ? col[1] : ''; bump(); } }}><b>${c.indexOf('color:') === 0 ? 'Color: ' + c.slice(6) : '/' + c}</b><span>${c === 'delete' ? 'Remove this block' : c === 'duplicate' ? 'Make a copy of this block' : 'Change the text color'}</span></button>`; })}
-        <div style="font-size:11px;color:var(--muted);padding:4px 9px">${!cmdQ && recent.length ? 'Recent and basic blocks' : 'Basic blocks'}</div>${menuItems.length || cmdHit.length || colorHit.length ? [].concat.apply([], menuItems.map(function (k) { return k === 'mention' ? (SR.TEAM || []).map(function (n) { return ['mention:' + n, 'Mention ' + n, 'Tag them on this page']; }) : [[k, BK[k][0], BK[k][1]]]; })).map(function (e) { return html`<button type="button" key=${e[0]} onClick=${function () { var m = menu; var el = document.querySelector('.blk-t[data-bid="' + m.id + '"]'); if (el && !m.after) { el.innerHTML = ''; var bb = L[idx(m.id)]; if (bb) bb.html = ''; } pickMenu(e[0]); }}><b>${e[1]}</b><span>${e[2]}</span></button>`; }) : html`<div style="padding:8px 10px;color:var(--muted)">No results</div>`}<//></div>` : null}
-      ${ops && opBlock ? html`<div class="qas-bg" style="background:transparent;padding:0" onMouseDown=${function () { setOps(null); }}><${SR.ByeBox} class="sr-navmenu" style=${'left:' + Math.min(ops.x, window.innerWidth - 230) + 'px;top:' + Math.min(ops.y, window.innerHeight - 300) + 'px'} onMouseDown=${function (e) { e.stopPropagation(); }}>
+        <div style="font-size:11px;color:var(--muted);padding:4px 9px">${!cmdQ && recent.length ? 'Recent and basic blocks' : 'Basic blocks'}</div>${menuItems.length || cmdHit.length || colorHit.length ? [].concat.apply([], menuItems.map(function (k) { return k === 'mention' ? (SR.TEAM || []).map(function (n) { return ['mention:' + n, 'Mention ' + n, 'Tag them on this page']; }) : [[k, BK[k][0], BK[k][1]]]; })).map(function (e) { return html`<button type="button" key=${e[0]} onClick=${function () { var m = menu; var el = document.querySelector('.blk-t[data-bid="' + m.id + '"]'); if (el && !m.after) { el.innerHTML = ''; var bb = L[idx(m.id)]; if (bb) bb.html = ''; } pickMenu(e[0]); }}><b>${e[1]}</b><span>${e[2]}</span></button>`; }) : html`<div style="padding:8px 10px;color:var(--muted)">No results</div>`}</div></div>` : null}
+      ${ops && opBlock ? html`<div class="qas-bg" style="background:transparent;padding:0" onMouseDown=${function () { setOps(null); }}><div class="sr-navmenu" style=${'left:' + Math.min(ops.x, window.innerWidth - 230) + 'px;top:' + Math.min(ops.y, window.innerHeight - 300) + 'px'} onMouseDown=${function (e) { e.stopPropagation(); }}>
         ${opBlock.html !== undefined ? html`<div style="font-size:11px;color:var(--muted);padding:4px 9px">${(function () { var tx = plain(opBlock.html).trim(); var w = tx ? tx.split(/\s+/).length : 0; return w + ' word' + (w === 1 ? '' : 's') + ', ' + tx.length + ' characters'; })()}</div>` : null}
         <button type="button" onClick=${function () { var o = ops; setOps(null); del(o.id); }}>Delete</button>
         <button type="button" onClick=${function () { var o = ops; setOps(null); var u = location.href.split('#')[0] + '#blk-' + o.id; try { navigator.clipboard.writeText(u); } catch (x) {} }}>Copy link to block</button>
@@ -473,7 +483,7 @@ window.SR = window.SR || {};
         <button type="button" onClick=${function () { var o = ops; setOps(null); var i = idx(o.id), cp = JSON.parse(JSON.stringify(L[i])); cp.id = uid(); L.splice(i + 1, 0, cp); bump(); }}>Duplicate</button>
         <button type="button" onClick=${function () { var o = ops; setOps(null); var i = idx(o.id); if (i > 0) { var t = L[i]; L[i] = L[i - 1]; L[i - 1] = t; bump(); } }}>Move up</button>
         <button type="button" onClick=${function () { var o = ops; setOps(null); var i = idx(o.id); if (i < L.length - 1) { var t = L[i]; L[i] = L[i + 1]; L[i + 1] = t; bump(); } }}>Move down</button>
-        ${opBlock.html !== undefined ? html`<div style="font-size:11px;color:var(--muted);padding:6px 9px 2px">Turn into</div>${['p', 'h', 'h2', 'h3', 'ul', 'ol', 'todo', 'toggle', 'quote', 'callout', 'code'].map(function (k) { return html`<button type="button" key=${k} onClick=${function () { var o = ops; setOps(null); turn(o.id, k); }}>${BK[k][0]}</button>`; })}` : null}<//></div>` : null}
+        ${opBlock.html !== undefined ? html`<div style="font-size:11px;color:var(--muted);padding:6px 9px 2px">Turn into</div>${['p', 'h', 'h2', 'h3', 'ul', 'ol', 'todo', 'toggle', 'quote', 'callout', 'code'].map(function (k) { return html`<button type="button" key=${k} onClick=${function () { var o = ops; setOps(null); turn(o.id, k); }}>${BK[k][0]}</button>`; })}` : null}</div></div>` : null}
       ${fmt ? html`<div class="blk-fmt" style=${'left:' + Math.max(8, Math.min(window.innerWidth - 230, fmt.x - 105)) + 'px;top:' + Math.max(8, fmt.y - 42) + 'px'} onMouseDown=${function (e) { e.preventDefault(); }}>
         <button type="button" title="Bold (Ctrl B)" onClick=${function () { fmtDo('bold'); }}><b>B</b></button><button type="button" title="Italic (Ctrl I)" onClick=${function () { fmtDo('italic'); }}><i>I</i></button><button type="button" title="Underline (Ctrl U)" onClick=${function () { fmtDo('underline'); }}><u>U</u></button><button type="button" title="Strikethrough" onClick=${function () { fmtDo('strikeThrough'); }}><s>S</s></button>
         <button type="button" title="Code (Ctrl E)" onClick=${function () { wrapCode(); var q = window.getSelection(), n = q.anchorNode && (q.anchorNode.nodeType === 1 ? q.anchorNode : q.anchorNode.parentElement), el = n && n.closest('.blk-t'); if (el) { var bb = L[idx(el.getAttribute('data-bid'))]; if (bb) save(bb, el); } }} style="font-family:monospace">&lt;/&gt;</button><button type="button" title="Link (Ctrl K)" onClick=${function () { var s = window.getSelection(), n = s.anchorNode && (s.anchorNode.nodeType === 1 ? s.anchorNode : s.anchorNode.parentElement), el = n && n.closest('.blk-t'); if (el) link(L[idx(el.getAttribute('data-bid'))], el); }}>🔗</button></div>` : null}
@@ -967,6 +977,85 @@ window.SR = window.SR || {};
     </div>`;
   };
 
+
+  /* drag lift for anything that is not a task (clients). root: the page element. o.row / o.list: selectors, both carry data-lift.
+     o.can(row) = may it move, o.free = false when the list sorts itself (the gap then opens at the end of the other list),
+     o.drop(id, list key, neighbour id, after). Mouse: drag the row. Touch: drag its .cl-grip, so scrolling keeps working. */
+  SR.useLift = function (root, o) {
+    var cb = R.useRef(o); cb.current = o;
+    R.useEffect(function () {
+      var el = root.current; if (!el) return;
+      var st = null, raf = 0;
+      var shift = function (box) { var cs = getComputedStyle(box); return cs.display === 'flex' ? parseFloat(cs.rowGap) || 0 : 0; };
+      var shut = function (g) { g.classList.add('shut'); g.style.height = '0px'; g.style.marginTop = -g._sp + 'px'; setTimeout(function () { g.remove(); }, SR.calm() ? 0 : 300); };
+      var part = function (list, row, after, now) {
+        var G = st.gap; if (G && G._l === list && G._r === row && (!row || G._a === after)) return;
+        var g = document.createElement('div'); g.className = 'drop-gap'; g._l = list; g._r = row; g._a = after; g._sp = shift(list);
+        g.style.marginTop = -g._sp + 'px';
+        if (row) row.parentNode.insertBefore(g, after ? row.nextSibling : row); else list.appendChild(g);
+        if (now) g.style.transition = 'none'; g.offsetHeight; g.style.height = st.h + 'px'; g.style.marginTop = '0px';
+        if (now) { g.offsetHeight; g.style.transition = ''; }
+        if (G) shut(G); st.gap = g;
+      };
+      var home = function (now) { if (!st.gap || st.gap._r !== st.row) part(st.from, st.row, false, now); };
+      var begin = function () {
+        var r = st.row.getBoundingClientRect(), cs = getComputedStyle(st.row), lift = document.createElement('div'), copy = st.row.cloneNode(true);
+        st.on = true; st.h = r.height; st.dx = st.x - r.left; st.dy = st.y - r.top; copy.removeAttribute('data-lift');
+        st.gh = document.createElement('div'); st.gh.className = 'drag-gh'; lift.className = 'dg-lift ' + (cb.current.cls || ''); lift.style.borderRadius = cs.borderRadius; lift.appendChild(copy); st.gh.appendChild(lift);
+        st.gh.style.width = r.width + 'px'; lift.style.transformOrigin = st.dx + 'px ' + st.dy + 'px';
+        home(true); st.row.classList.add('cl-lifted'); document.body.classList.add('sr-pdragging');
+        (document.querySelector('.nsb') || document.body).appendChild(st.gh); st.gh.style.transform = 'translate(' + r.left + 'px,' + r.top + 'px)'; st.gh.offsetHeight; st.gh.classList.add('up');
+        var loop = function () { if (!st || !st.on) return; if (st.vy) window.scrollBy(0, st.vy); aim(); raf = requestAnimationFrame(loop); }; raf = requestAnimationFrame(loop);
+      };
+      var aim = function () {
+        var O = cb.current, n = document.elementFromPoint(st.x, st.y), list = n && n.closest(O.list);
+        if (n && n.closest('.drop-gap')) return;
+        /* just under the last row still counts as the end of the list */
+        if (!list && O.free) { var lr = st.from.getBoundingClientRect(); if (st.x > lr.left && st.x < lr.right && st.y >= lr.bottom - 2 && st.y < lr.bottom + st.h) { var all = Array.prototype.filter.call(st.from.querySelectorAll(O.row + '[data-lift]'), function (x) { return x !== st.row; }); if (all.length) { st.over = st.from; part(st.from, all[all.length - 1], true); return; } } }
+        if (!list || !el.contains(list)) { home(); st.over = null; }
+        else if (!O.free) { st.over = list; if (list === st.from) home(); else part(list, null); }
+        else {
+          var row = n.closest(O.row + '[data-lift]'); if (!row) return;
+          var r = row.getBoundingClientRect(), aft = st.y > r.top + r.height / 2; st.over = list;
+          part(list, row, aft);
+        }
+        el.querySelectorAll(O.list).forEach(function (l) { l.classList.toggle('over', l === st.over && l !== st.from); });
+      };
+      var end = function (drop) {
+        var S = st, O = cb.current; if (S && S.on && drop) aim(); st = null; if (!S || !S.on) return; cancelAnimationFrame(raf);
+        var swallow = function (ev) { ev.stopPropagation(); ev.preventDefault(); }; document.addEventListener('click', swallow, true); setTimeout(function () { document.removeEventListener('click', swallow, true); }, 60);
+        var G = S.gap, moved = drop && S.over && (O.free ? G._r && G._r !== S.row : S.over !== S.from), id = S.row.getAttribute('data-lift');
+        el.querySelectorAll('.drop-gap').forEach(function (g) { g.remove(); }); el.querySelectorAll('.over').forEach(function (l) { l.classList.remove('over'); });
+        S.row.classList.remove('cl-lifted'); document.body.classList.remove('sr-pdragging');
+        if (moved) O.drop(id, S.over.getAttribute('data-lift'), G._r ? G._r.getAttribute('data-lift') : null, !!G._a);
+        if (SR.calm()) { S.gh.remove(); return; }
+        requestAnimationFrame(function () {
+          var row = el.querySelector(O.row + '[data-lift="' + CSS.escape(id) + '"]'), r = row && row.getBoundingClientRect(), a;
+          S.gh.classList.remove('up');
+          if (r && r.bottom > 0 && r.top < window.innerHeight) { row.animate([{ opacity: 0 }, { opacity: 0 }], { duration: 220 }); a = S.gh.animate([{ transform: S.gh.style.transform }, { transform: 'translate(' + r.left + 'px,' + r.top + 'px)' }], { duration: 220, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'forwards' }); }
+          else a = S.gh.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, fill: 'forwards' });
+          a.onfinish = a.oncancel = function () { S.gh.remove(); };
+        });
+      };
+      var down = function (e) {
+        var O = cb.current; if (e.button !== 0 || st || !O.row) return;
+        var row = e.target.closest(O.row), grip = e.target.closest('.cl-grip'); if (!row || !row.hasAttribute('data-lift')) return;
+        if (!grip && (e.pointerType !== 'mouse' || e.target.closest('button,a,input'))) return;
+        st = { row: row, from: row.closest(O.list), x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, pid: e.pointerId, vy: 0 };
+      };
+      var move = function (e) {
+        if (!st || e.pointerId !== st.pid) return;
+        if (!st.on) { if (Math.abs(e.clientX - st.x0) + Math.abs(e.clientY - st.y0) < 6) return; if (cb.current.can && !cb.current.can()) { st = null; return; } begin(); }
+        e.preventDefault(); st.x = e.clientX; st.y = e.clientY;
+        st.gh.style.transform = 'translate(' + (st.x - st.dx) + 'px,' + (st.y - st.dy) + 'px)';
+        var h = window.innerHeight; st.vy = st.y < 80 ? -Math.ceil((80 - st.y) / 4) : st.y > h - 80 ? Math.ceil((st.y - h + 80) / 4) : 0;
+      };
+      var up = function (e) { if (st && e.pointerId === st.pid) end(true); }, stop = function (e) { if (st && e.pointerId === st.pid) end(false); };
+      var key = function (e) { if (st && st.on && e.key === 'Escape') { e.stopPropagation(); end(false); } }, noSel = function (e) { if (st) e.preventDefault(); };
+      el.addEventListener('pointerdown', down); document.addEventListener('pointermove', move, true); document.addEventListener('pointerup', up, true); document.addEventListener('pointercancel', stop, true); document.addEventListener('keydown', key, true); document.addEventListener('selectstart', noSel, true);
+      return function () { if (st && st.on) { st.gh.remove(); document.body.classList.remove('sr-pdragging'); } st = null; cancelAnimationFrame(raf); el.removeEventListener('pointerdown', down); document.removeEventListener('pointermove', move, true); document.removeEventListener('pointerup', up, true); document.removeEventListener('pointercancel', stop, true); document.removeEventListener('keydown', key, true); document.removeEventListener('selectstart', noSel, true); };
+    }, []);
+  };
 
   /* pointer-based task dragging: the row lifts off, the list parts where it will land, auto scroll, and it drives the same drop handlers as native drag */
   SR.pdrag = function () {
@@ -1530,7 +1619,6 @@ window.SR = window.SR || {};
       window.addEventListener('scroll', sc, true); window.addEventListener('resize', close); window.addEventListener('blur', close);
       return function () { document.removeEventListener('mousedown', md, true); document.removeEventListener('keydown', kd); window.removeEventListener('scroll', sc, true); window.removeEventListener('resize', close); window.removeEventListener('blur', close); };
     }, [p.menu]);
-    R.useLayoutEffect(function () { var el = ref.current; return function () { SR.bye(el); }; }, []);
     var onKey = function (e) {
       if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return; e.preventDefault();
       var bs = Array.prototype.slice.call(ref.current.querySelectorAll('button:not([disabled])')), i = bs.indexOf(document.activeElement);
@@ -1638,7 +1726,7 @@ window.SR = window.SR || {};
 (function () {
   if (window.__srNsel) return; window.__srNsel = 1;
   var pop = null, ptr = 'mouse';
-  var close = function () { if (pop) { var p = pop; pop = null; if (window.SR && SR.bye) SR.bye(p); p.remove(); } };
+  var close = function () { if (pop) { pop.remove(); pop = null; } };
   document.addEventListener('pointerdown', function (e) { ptr = e.pointerType || 'mouse'; }, true);
   document.addEventListener('mousedown', function (e) {
     var sel = e.target && e.target.closest ? e.target.closest('select') : null;

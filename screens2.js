@@ -1765,8 +1765,8 @@ window.SR = window.SR || {};
         ${projs.map(ptab)}
         <span class="padd">
           <button type="button" class="ptab plus" aria-label="Add a project" aria-expanded=${menu ? 'true' : 'false'} onClick=${function () { setMenu(!menu); }}>${SR.Icon('plus', 16)}</button>
-          ${menu ? html`<${SR.ByeBox} keep=${true} class="pmenu" role="menu"><div class="pm0">New custom project</div><form class="pmnew" onSubmit=${function (e) { e.preventDefault(); var nm = String(e.currentTarget.elements.n.value || '').trim(); if (!nm) return; var cp = (SR.uiprefs.customProj = SR.uiprefs.customProj || {}), id = 'cp_' + Date.now().toString(36), n0 = Object.keys(cp).length; cp[id] = { label: nm, color: SR.CP_COLORS[n0 % SR.CP_COLORS.length] }; setMenu(false); p.addProject(c.id, id); }}><input name="n" class="cal-in" style="margin:0" placeholder="Enter your project" aria-label="Custom project name" /></form>
-          ${missing.length ? html`<div class="pm0">Add a project</div>${missing.map(function (t) { var T = SR.TEMPLATES[t]; return html`<button key=${t} type="button" role="menuitem" style=${'--pc:' + (T.color || '#C9A84C')} onClick=${function () { setMenu(false); p.addProject(c.id, t); }}><i></i>${T.label}</button>`; })}` : html`<div class="pm0">All templates added</div>`}<//>` : null}
+          ${menu ? html`<div class="pmenu" role="menu"><div class="pm0">New custom project</div><form class="pmnew" onSubmit=${function (e) { e.preventDefault(); var nm = String(e.currentTarget.elements.n.value || '').trim(); if (!nm) return; var cp = (SR.uiprefs.customProj = SR.uiprefs.customProj || {}), id = 'cp_' + Date.now().toString(36), n0 = Object.keys(cp).length; cp[id] = { label: nm, color: SR.CP_COLORS[n0 % SR.CP_COLORS.length] }; setMenu(false); p.addProject(c.id, id); }}><input name="n" class="cal-in" style="margin:0" placeholder="Enter your project" aria-label="Custom project name" /></form>
+          ${missing.length ? html`<div class="pm0">Add a project</div>${missing.map(function (t) { var T = SR.TEMPLATES[t]; return html`<button key=${t} type="button" role="menuitem" style=${'--pc:' + (T.color || '#C9A84C')} onClick=${function () { setMenu(false); p.addProject(c.id, t); }}><i></i>${T.label}</button>`; })}` : html`<div class="pm0">All templates added</div>`}</div>` : null}
         </span>
         <span class="cp-tsep" aria-hidden="true"></span>
         <button type="button" class=${'ptab acct' + (tab === 'missions' ? ' on' : '')} style="--pc:var(--accent)" onClick=${function () { setTab('missions'); setMenu(false); }}>${SR.NavIcon ? SR.NavIcon('goals', 15) : null} Target</button>
@@ -2358,6 +2358,53 @@ window.SR = window.SR || {};
     var inp = 'width:100%;box-sizing:border-box;min-height:38px;padding:0 10px;border:1px solid var(--border);border-radius:7px;background:var(--card);color:var(--text);font-family:inherit;font-size:14px';
     var lab = 'display:block;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:5px';
 
+    /* revenue: money in per month against the year before. Hover, touch or arrow keys show 1 month, a click opens it on the page */
+    var RevCard = function (p) {
+      var box = React.useRef(null), ws = useState(0), W = ws[0], setW = ws[1], hs = useState(-1), hi = hs[0], setHi = hs[1];
+      var D = p.data, yr = +D[0].m.slice(0, 4), H = W < 560 ? 150 : 180, pl = 42, pr = 8, pt = 8, pb = 24;
+      var n = D.filter(function (d) { return d.cur != null; }).length, live = D.slice(0, n), hasPrev = D.some(function (d) { return d.prev > 0; });
+      var sum = function (k) { return live.reduce(function (t, d) { return t + d[k]; }, 0); };
+      var pk = hi > -1 && hi < n ? D[hi] : null, now = pk ? pk.cur : sum('cur'), was = pk ? pk.prev : sum('prev');
+      var full = function (m) { return new Date(m + '-15T12:00:00').toLocaleDateString('en-GB', { month: 'long' }); };
+      var part = n < 12 || D[11].m === (SR.TODAY || '').slice(0, 7), ch = was > 0 ? Math.round((now - was) / was * 1000) / 10 : null;
+      var top = Math.max.apply(null, D.map(function (d) { return Math.max(d.cur || 0, d.prev); })), mag = Math.pow(10, Math.floor(Math.log10(top || 1))), stp = [0.4, 0.5, 1, 1.5, 2, 2.5, 3, 4].filter(function (k) { return k * mag * 3 >= top; })[0] * mag;
+      React.useLayoutEffect(function () {
+        var el = box.current; if (!el) return; var f = function () { setW(el.clientWidth); }; f();
+        if (!window.ResizeObserver) return; var ro = new ResizeObserver(f); ro.observe(el); return function () { ro.disconnect(); };
+      }, [top > 0]);
+      var X = function (i) { return pl + i * (W - pl - pr) / 11; }, Y = function (v) { return pt + (1 - v / (stp * 3)) * (H - pt - pb); };
+      /* smooth line that never swings past the real points */
+      var path = function (k, len) {
+        var a = [], i; for (i = 0; i < len; i++) a.push([X(i), Y(D[i][k])]); if (!len) return ''; if (len === 1) return 'M' + a[0] + 'h.01';
+        var s = [], t = []; for (i = 0; i < len - 1; i++) s.push((a[i + 1][1] - a[i][1]) / (a[i + 1][0] - a[i][0]));
+        for (i = 0; i < len; i++) t.push(i === 0 ? s[0] : i === len - 1 ? s[len - 2] : s[i - 1] * s[i] <= 0 ? 0 : 2 * s[i - 1] * s[i] / (s[i - 1] + s[i]));
+        return a.slice(1).reduce(function (o, q, j) { var b = a[j], h = (q[0] - b[0]) / 3; return o + 'C' + [b[0] + h, b[1] + t[j] * h, q[0] - h, q[1] - t[j + 1] * h, q[0], q[1]].map(function (v) { return v.toFixed(1); }).join(' '); }, 'M' + a[0]);
+      };
+      var line = W ? path('cur', n) : '', kf = function (v) { return '$' + (v >= 1000 ? Math.round(v / 100) / 10 + 'k' : Math.round(v)); };
+      var at = function (e) { var x = e.clientX - box.current.getBoundingClientRect().left; return Math.max(0, Math.min(n - 1, Math.round((x - pl) / ((W - pl - pr) / 11)))); };
+      var key = function (e) {
+        var c = hi < 0 ? D.map(function (d) { return d.m; }).indexOf(p.mo) : hi, to = e.key === 'ArrowLeft' ? c - 1 : e.key === 'ArrowRight' ? c + 1 : e.key === 'Home' ? 0 : e.key === 'End' ? n - 1 : null;
+        if (to != null) { e.preventDefault(); e.stopPropagation(); setHi(Math.max(0, Math.min(n - 1, to))); }
+        else if (e.key === 'Enter' && pk) { e.preventDefault(); p.onPick(pk.m); } else if (e.key === 'Escape' && hi > -1) { e.stopPropagation(); setHi(-1); }
+      };
+      if (!top) return html`<div class="fin-card rvc"><div class="fn-ch"><b>Revenue</b></div><div class="fn-empty">No money in for ${yr} or ${yr - 1} yet. Paid invoices show here by themselves.</div></div>`;
+      return html`<div class="fin-card rvc">
+        <div class="rvc-h"><div aria-live="polite"><span class="fn-l">${pk ? full(pk.m) + ' ' + yr : 'Revenue ' + yr + (part ? ' so far' : '')}</span>
+          <div class="rvc-n"><b><${SR.Odo} text=${fm(Math.round(now))} /></b>${ch != null ? html`<span class=${'fn-st ' + (ch < 0 ? 'r' : 'g')}>${(ch > 0 ? '+' : '') + ch + '%'}</span>` : null}</div>
+          <em>${was > 0 ? fm(Math.round(was)) + (pk ? ' a year earlier' : part ? ' in the same months of ' + (yr - 1) : ' in ' + (yr - 1)) : 'Nothing logged for ' + (pk ? full(pk.m) + ' ' : part && hasPrev ? 'the same months of ' : '') + (yr - 1)}</em></div>
+          <div class="rvc-lg"><span><i></i>${yr}</span>${hasPrev ? html`<span><i class="p"></i>${yr - 1}</span>` : null}</div></div>
+        <div class="rvc-p" ref=${box} style=${'height:' + H + 'px'} tabindex="0" role="group" aria-label=${'Revenue per month in ' + yr + '. Use the arrow keys to read each month, Enter to open it.'} onKeyDown=${key} onBlur=${function () { setHi(-1); }}
+          onPointerMove=${function (e) { var i = at(e); if (i !== hi) setHi(i); }} onPointerDown=${function (e) { setHi(at(e)); }} onPointerLeave=${function () { setHi(-1); }} onClick=${function (e) { var d = D[at(e)]; if (d) p.onPick(d.m); }}>
+          ${W ? html`<svg width=${W} height=${H} aria-hidden="true"><defs><linearGradient id="rvcG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3FB07A" stop-opacity=".28"/><stop offset="1" stop-color="#3FB07A" stop-opacity="0"/></linearGradient></defs>
+            ${[0, 1, 2, 3].map(function (k) { return html`<g key=${k}><line x1=${pl} x2=${W - pr} y1=${Y(stp * k)} y2=${Y(stp * k)} class="hr-gl" /><text x=${pl - 8} y=${Y(stp * k) + 4} class="hr-ax" text-anchor="end">${kf(stp * k)}</text></g>`; })}
+            ${D.map(function (d, i) { return W < 560 && i % 2 ? null : html`<text key=${d.m} x=${X(i)} y=${H - 5} class=${'hr-ax' + (d.m === p.mo ? ' on' : '')} text-anchor=${i === 11 ? 'end' : 'middle'}>${full(d.m).slice(0, 3)}</text>`; })}
+            <line x1=${0} x2=${0} y1=${pt} y2=${H - pb} class="hr-cx rvc-cx" style=${'transform:translateX(' + X(pk ? hi : n - 1) + 'px);opacity:' + (pk ? 1 : 0)} />
+            <g key=${yr} class="rvc-in">${hasPrev ? html`<path d=${path('prev', 12)} class="rvc-prev" />` : null}
+              ${n > 1 ? html`<path d=${line + 'L' + X(n - 1) + ' ' + Y(0) + 'L' + X(0) + ' ' + Y(0) + 'Z'} fill="url(#rvcG)" />` : null}<path d=${line} class="rvc-cur" /></g>
+            ${n ? html`<g class="rvc-dot" style=${'transform:translate(' + X(pk ? hi : n - 1) + 'px,' + Y(D[pk ? hi : n - 1].cur) + 'px)'}><circle r="8" opacity=${pk ? .25 : 0} /><circle r="4" class="hr-dot" /></g>` : null}</svg>` : null}
+        </div></div>`;
+    };
+
     SR.Finance = function (p) {
       var F = ensure(), clients = p.clients || [];
       var st = useState(0), setTick = st[1], tick = st[0];
@@ -2475,7 +2522,7 @@ window.SR = window.SR || {};
       /* 1109l: calm page. 1 numbers strip, Money in (manual and Wise payments plus client billing) and Spend side by side, no pots or donut */
       var mEnd = mo + '-31';
       var cic = SR.clientIcons ? SR.clientIcons(clients) : {};
-      var bill = [], owed = 0, owedN = 0;
+      var owed = 0, owedN = 0, pays = [];
       clients.forEach(function (c) {
         var A = SR.acct && SR.acct[c.id]; if (!A || !Array.isArray(A.payments)) return;
         var su = A.plan === 'setup', list = A.payments.filter(function (q) { return su ? q.setup : !q.setup; });
@@ -2483,19 +2530,26 @@ window.SR = window.SR || {};
         list.forEach(function (q) { if (!(+q.amount > 0)) return;
           var d = String(q.date || '').slice(0, 10); if (!d) return;
           if (!q.paid && !c.ended && d <= mEnd) { owed += +q.amount || 0; owedN++; }
-          if (d.slice(0, 7) === mo) bill.push({ c: c, q: q, d: d });
+          pays.push({ c: c, q: q, d: d });
         });
       });
-      var used = {};
-      var rows = inc.map(function (x) {
-        for (var i = 0; i < bill.length; i++) { var B = bill[i]; if (!used[i] && B.q.paid && B.c.id === x.client && Math.abs((+B.q.amount || 0) - (+x.amt || 0)) < 1) { used[i] = 1; break; } }
-        return { k: 'i' + x.id, d: x.date, c: clients.filter(function (c) { return c.id === x.client; })[0], n: cname(x.client) || 'Other', a: +x.amt || 0, st: 'Paid', sub: x.note || (x.wid ? 'Wise' : ''), fn: function () { openIncome(x); } };
-      });
-      bill.forEach(function (B, i) {
-        if (used[i]) return;
-        var st = B.q.paid ? 'Paid' : B.d < today ? 'Overdue' : 'Due';
-        rows.push({ k: 'b' + B.c.id + B.q.id, d: B.d, c: B.c, n: B.c.name, a: +B.q.amount || 0, st: st, sub: B.q.note || '', bill: true, fn: function () { p.openAccount && p.openAccount(B.c.id); } });
-      });
+      /* every payment of a month: manual and Wise ones, plus client billing that is not the same payment */
+      var rowsOf = function (m) {
+        var bill = pays.filter(function (B) { return B.d.slice(0, 7) === m; }), used = {};
+        var out = F.income.filter(function (x) { return x.date && x.date.slice(0, 7) === m; }).map(function (x) {
+          for (var i = 0; i < bill.length; i++) { var B = bill[i]; if (!used[i] && B.q.paid && B.c.id === x.client && Math.abs((+B.q.amount || 0) - (+x.amt || 0)) < 1) { used[i] = 1; break; } }
+          return { k: 'i' + x.id, d: x.date, c: clients.filter(function (c) { return c.id === x.client; })[0], n: cname(x.client) || 'Other', a: +x.amt || 0, st: 'Paid', sub: x.note || (x.wid ? 'Wise' : ''), fn: function () { openIncome(x); } };
+        });
+        bill.forEach(function (B, i) {
+          if (used[i]) return;
+          var st = B.q.paid ? 'Paid' : B.d < today ? 'Overdue' : 'Due';
+          out.push({ k: 'b' + B.c.id + B.q.id, d: B.d, c: B.c, n: B.c.name, a: +B.q.amount || 0, st: st, sub: B.q.note || '', bill: true, fn: function () { p.openAccount && p.openAccount(B.c.id); } });
+        });
+        return out;
+      };
+      var paidIn = function (m) { return rowsOf(m).reduce(function (t, r) { return t + (r.st === 'Paid' ? r.a : 0); }, 0); };
+      var rows = rowsOf(mo), yr = +mo.slice(0, 4), year = [];
+      for (var mi = 1; mi <= 12; mi++) { var mk = yr + '-' + pad(mi); year.push({ m: mk, cur: mk > today.slice(0, 7) ? null : paidIn(mk), prev: paidIn((yr - 1) + '-' + pad(mi)) }); }
       rows.sort(function (x, y) { return x.d < y.d ? -1 : x.d > y.d ? 1 : 0; });
       var inTot = rows.reduce(function (t, r) { return t + (r.st === 'Paid' ? r.a : 0); }, 0);
       var dueTot = rows.reduce(function (t, r) { return t + (r.st !== 'Paid' ? r.a : 0); }, 0);
@@ -2520,6 +2574,7 @@ window.SR = window.SR || {};
           ${num('Unpaid invoices', fm(owed), owed > 0 ? 'y' : '', owedN ? owedN + (owedN === 1 ? ' invoice' : ' invoices') + ' due by ' + dd(mEnd.slice(0, 8) + new Date(+mo.slice(0, 4), +mo.slice(5, 7), 0).getDate()) : 'All paid')}
           ${num('Profit', fm(profit), profit < 0 ? 'r' : '', 'Money in minus spend')}
         </div>
+        <${RevCard} data=${year} mo=${mo} fm=${fm} onPick=${setMo} />
         <div class="fn-cols">
           <div class="fin-card fn-card">
             <div class="fn-ch"><b><${SR.Ed} id="finance.h2" def="Money in" /></b><span class="fn-hint">${rows.length ? rows.length + (rows.length === 1 ? ' payment' : ' payments') : ''}</span><button type="button" class="fin-plus" aria-label="Add money in" onClick=${function () { openIncome(); }}>${PLUS}</button></div>
@@ -2823,7 +2878,6 @@ window.SR = window.SR || {};
       document.addEventListener('mousedown', md, true); document.addEventListener('keydown', kd, true); window.addEventListener('scroll', sc, true); window.addEventListener('resize', p.onClose);
       return function () { document.removeEventListener('mousedown', md, true); document.removeEventListener('keydown', kd, true); window.removeEventListener('scroll', sc, true); window.removeEventListener('resize', p.onClose); };
     }, []);
-    React.useLayoutEffect(function () { var el = ref.current; return function () { SR.bye(el); }; }, []);
     var host = document.querySelector('.nsb') || document.body;
     return ReactDOM.createPortal(html`<div ref=${ref} class=${'sp-pop' + (below ? '' : ' up')} style=${pos} role=${p.role || 'dialog'}>${p.children}</div>`, host);
   };

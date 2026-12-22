@@ -1227,5 +1227,7 @@ button.ls-nm:hover b{text-decoration:underline;text-underline-offset:3px}
 .nsel-pop button.on{background:var(--g-field,rgba(127,127,127,.14));color:var(--s-text,inherit);font-weight:600}
 .nsel-pop button:disabled{opacity:.4;cursor:default}
 .nsel-h{font-size:10.5px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:var(--s-faint,#888);padding:7px 10px 3px}
+/* the fading copy of a closed menu (SR.fadeMenus) */
+.bye,.bye *{pointer-events:none}.bye *{animation:none}
 @keyframes nselIn{from{opacity:0;transform:translateY(-4px) scale(.98)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.nsel-pop{animation:none}}
