@@ -192,6 +192,7 @@ If saving fails again, ask Matt for the chip text and the browser console error 
 - 1111r: Motion batch 2. Client and battlefront cards grow into the page they open (and the page now opens at its top, before it kept the scroll of the list), Sales cards grow into their pop-up, status words change with a soft blur, buttons for slow work show a spinner and then a tick (profile, backups, sign in, Drive, Apollo sync), grey placeholders while Sales, Drive, backups and Apollo load.
 - 1111s: Sales fades in without an empty moment, save status visible next to the Sales tabs, titles come in word by word, forms grow out of their button, card edges light up under the mouse, levers snap to the goal
 - 1111t: client Billing card as a month strip, about half as tall, Contract value removed from it
+- 1111u: client Billing card as a short list instead of the month strip (still to pay, paid, fees)
 - Folders `sales-dashboard` and `seo-platform` were removed and merged here. `seo-platform` can be restored with `git clone https://github.com/sarac133/seo-platform.git`. The old standalone sales-dashboard was never in git; this repo's `sales/` is the newer version.
 
 ## Ideas not built yet
