@@ -630,12 +630,21 @@ h1,h2,h3,.sr-ptitle{letter-spacing:-.015em}
 .sr-skel i,.sk i{display:block;height:14px;border-radius:7px;background:linear-gradient(90deg,var(--line,#223855) 25%,var(--border,#2F4A6C) 50%,var(--line,#223855) 75%);background-size:200% 100%;animation:srsk 1.2s linear infinite}
 .sr-skel i:nth-child(2){width:82%}.sr-skel i:nth-child(3){width:64%}
 @keyframes srsk{to{background-position:-200% 0}}
+/* card edges light up where the mouse is (SR.edgeLight sets --mx and --my) */
+@media (hover:hover) and (prefers-reduced-motion:no-preference){
+  .gt-c,.lc-card,.ncard,.ac-card,.fn-card,.hbk{position:relative}
+  .gt-c::after,.lc-card::after,.ncard::after,.ac-card::after,.fn-card::after,.hbk::after{content:'';position:absolute;inset:-1px;z-index:1;border-radius:inherit;padding:1px;pointer-events:none;opacity:0;transition:opacity .3s var(--ease);background:radial-gradient(200px circle at var(--mx,50%) var(--my,0),color-mix(in srgb,var(--text) 50%,transparent),transparent);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
+  .gt-c:hover::after,.lc-card:hover::after,.ncard:hover::after,.ac-card:hover::after,.fn-card:hover::after,.hbk:hover::after{opacity:1}
+  .fn-card::after{inset:0}
+}
 /* soft placeholders (SR.skel): wait a moment before they show, so a fast load never flashes. .sk-in = the content that takes their place */
 .sk{pointer-events:none;animation:skIn .3s calc(.15s + var(--i,0)*40ms) var(--ease) both}.sk i{flex:none;opacity:.7}.sk-in{animation:skIn .32s var(--ease)}
 @keyframes skIn{from{opacity:0}}
 .sk.gd-card{padding:14px;display:grid;gap:12px}.sk.gd-card i:first-child{height:84px}
-.sf-w{position:relative}.sf-w .sales-frame{opacity:0;transition:opacity .35s var(--ease)}.sf-w.up .sales-frame{opacity:1}
-.sf-sk{position:absolute;inset:16px 10px auto;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+/* the placeholder fades out while Sales fades in, so there is never an empty moment. It only shows when loading is slow */
+.sf-w{position:relative}.sf-w .sales-frame{opacity:0;transition:opacity .28s var(--ease)}.sf-w.up .sales-frame{opacity:1}
+.sf-sk .sk{animation-delay:calc(.4s + var(--i,0)*40ms)}.sf-w.up .sf-sk{opacity:0;visibility:hidden}
+.sf-sk{transition:opacity .28s var(--ease),visibility 0s .28s;position:absolute;inset:16px 10px auto;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
 .sf-t{grid-column:1/-1;justify-self:center;width:min(720px,100%)}.sf-t i{height:38px;border-radius:12px}
 .sf-c{display:grid;gap:14px;align-content:start;height:150px;padding:18px;border-radius:16px;background:var(--g-surf);border:1px solid var(--g-line);box-sizing:border-box}
 @media (max-width:860px){.sf-sk{inset:0 0 auto;grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -649,7 +658,7 @@ button.go{position:relative}.go-l{display:inline-flex;align-items:center;gap:inh
 .go.busy .go-i i{opacity:1;transform:none;filter:none;animation:goSpin .7s linear infinite}
 .go.ok .go-i svg{opacity:1;transform:none;filter:none}
 @keyframes goSpin{to{rotate:360deg}}
-@media(prefers-reduced-motion:reduce){.sr-skel i,.sk i,.sk,.sk-in{animation:none}.sf-w .sales-frame,.go-l,.go-i>*{transition:none}.go.busy .go-i i{animation-duration:1.6s}}
+@media(prefers-reduced-motion:reduce){.sr-skel i,.sk i,.sk,.sk-in{animation:none}.sf-w .sales-frame,.sf-sk,.go-l,.go-i>*{transition:none}.go.busy .go-i i{animation-duration:1.6s}}
 
 .sr-main.pdock{padding-right:calc(var(--panelw,392px) + 34px)!important}
 

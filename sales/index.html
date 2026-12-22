@@ -7,7 +7,7 @@
 /* Opened on its own, go through the dashboard login first. Add ?standalone=1 to open it on its own anyway. */
 (function () { if (window.top === window && !/[?&]standalone=1/.test(location.search)) { location.replace('../?screen=sales'); return; } if (window.top !== window) document.documentElement.className += ' embed'; })();
 </script>
-<link rel="stylesheet" href="sales.css?v=1111r">
+<link rel="stylesheet" href="sales.css?v=1111s">
 <script>
 (function(){function t(){var v=null;try{v=localStorage.getItem('sr_theme')}catch(e){}if(v!=='dark'&&v!=='light')v=(window.matchMedia&&matchMedia('(prefers-color-scheme: light)').matches)?'light':'dark';document.documentElement.setAttribute('data-theme',v)}t();window.addEventListener('storage',t);if(window.matchMedia)matchMedia('(prefers-color-scheme: dark)').addEventListener('change',t)})();
 </script>
@@ -15,8 +15,8 @@
 <script>
 /* menus and pickers fade out on close, same code as Eclipse. A new kind of menu only needs its class added here */
 try { if (window.top !== window && parent.SR && parent.SR.fadeMenus) parent.SR.fadeMenus(document, '.xddp,.crm-ddp,.mp-pop,.rv-pop,.cb-cal,.sq-pop,.nsel-pop'); } catch (e) {}
-/* cards grow into their pop-up, status texts change softly: the same shared code */
-try { if (window.top !== window && parent.SR && parent.SR.popFrom) { parent.SR.popFrom(document, '.pc-card,.crm-r', '.pc-ov .pc-modal'); parent.SR.swapText(document, '.em-sub,.em-prog,.pc-chip'); } } catch (e) {}
+/* cards and buttons grow into their pop-up, card edges light up under the mouse, status texts change softly: the same shared code */
+try { if (window.top !== window && parent.SR && parent.SR.popFrom) { parent.SR.popFrom(document, '.pc-card,.crm-r,.pc-add,.rv-add', '.pc-ov .pc-modal'); parent.SR.edgeLight(document, '.pc-card,.rv-card,.sv-card,.kg-card'); parent.SR.swapText(document, '.em-sub,.em-prog,.pc-chip,.sv-stat'); } } catch (e) {}
 </script>
 <script>
 /* 1110m: every native <select> opens the platform's own solid list when clicked with a mouse (touch keeps the phone's own picker).
@@ -203,7 +203,6 @@ try { if (window.top !== window && parent.SR && parent.SR.popFrom) { parent.SR.p
       @keyframes srfade{from{opacity:0}to{opacity:1}}
     </style>
     <a class="sr-appsw" href="../index.html" title="Switch to the Clients dashboard" aria-label="Switch to the Clients dashboard"><span class="th"></span><span class="on">Sales</span><span class="off">Clients</span></a>
-    <span id="sr-savestat" style="font-size: 11px; color: var(--s-faint); margin-right: 8px;"></span><sc-if value="{{ saveError }}" hint-placeholder-val="{{ false }}"><span title="Couldn't reach the database. Retrying every 8 seconds." style="padding: 6px 10px; font-size: 12px; font-weight: 700; color: var(--s-red); border: 1px solid rgba(245,118,109,0.5); border-radius: 8px; white-space: nowrap;">⚠ Not saved · retrying</span></sc-if>
     <button onClick="{{ toggleSfx }}" title="{{ sfxTitle }}" style="padding: 6px 12px; background: var(--s-card2); color: {{ sfxColor }}; border: 1px solid var(--s-border); border-radius: 8px; font-size: 12px; font-weight: 600; cursor: pointer; font-family: inherit; white-space: nowrap;" style-hover="color: var(--s-text);">{{ sfxLabel }}</button>
     <button onClick="{{ openBackups }}" style="padding: 6px 14px; background: var(--s-card2); color: var(--s-muted); border: 1px solid var(--s-border); border-radius: 8px; font-size: 12px; font-weight: 600; cursor: pointer; font-family: inherit; white-space: nowrap;" style-hover="color: var(--s-text); border-color: #BDA262;">🕘 Backups</button>
     <button onClick="{{ exportCSV }}" style="padding: 6px 14px; background: var(--s-fill); color: var(--s-filltx); border: none; border-radius: 8px; font-size: 12px; font-weight: 600; cursor: pointer; font-family: inherit; white-space: nowrap;" style-hover="background: linear-gradient(135deg, #7FB0E0, #5A93C9);">⬇ Export CSV</button>
@@ -263,6 +262,7 @@ try { if (window.top !== window && parent.SR && parent.SR.popFrom) { parent.SR.p
     <button class="{{ navCls.rev }}" onClick="{{ setTabRevenue }}">Revenue</button>
   </div>
   <div class="sv-right">
+    <span id="sr-savestat" class="sv-stat" role="status"></span>
     <sc-if value="{{ isEmails }}" hint-placeholder-val="{{ false }}">
       <button class="sv-btn em-sync0 {{ goSeq }}" onClick="{{ syncApollo }}" title="Sync Apollo · last sync {{ apolloLastSync }}"><span class="go-l">↻ Sync</span><span class="go-i" aria-hidden="true"><i></i><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></span></button>
     </sc-if>
@@ -791,7 +791,7 @@ try { if (window.top !== window && parent.SR && parent.SR.popFrom) { parent.SR.p
           <sc-for list="{{ t5Sliders }}" as="sl" hint-placeholder-count="3">
             <div class="rv-sl">
               <div class="rv-slh"><span>{{ sl.label }}</span><sc-if value="{{ sl.hasHint }}" hint-placeholder-val="{{ false }}"><button class="rv-chip" title="Hits the goal. Click to use it" onClick="{{ sl.useHint }}">{{ sl.hint }}</button></sc-if><b>{{ sl.display }}</b></div>
-              <input class="rv-range" type="range" min="{{ sl.min }}" max="{{ sl.max }}" step="{{ sl.step }}" value="{{ sl.value }}" onChange="{{ sl.onChange }}" style="--p: {{ sl.pct }};">
+              <div class="{{ sl.trk }}"><input class="rv-range" type="range" min="{{ sl.min }}" max="{{ sl.max }}" step="{{ sl.step }}" value="{{ sl.value }}" onChange="{{ sl.onChange }}" style="--p: {{ sl.pct }};"><sc-if value="{{ sl.hasMark }}" hint-placeholder-val="{{ false }}"><i class="rv-mark" style="--g: {{ sl.mark }};"></i></sc-if></div>
             </div>
           </sc-for>
           <button class="{{ t5TeamCls }}" onClick="{{ t5TeamToggle }}"><b>Team</b><span>{{ t5TeamSum }}</span><sc-if value="{{ t5TeamHint }}" hint-placeholder-val="{{ false }}"><em class="rv-chip" title="Hits the goal. Click to use it" onClick="{{ t5TeamUse }}">{{ t5TeamHintTx }}</em></sc-if><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"></path></svg></button>
@@ -2189,6 +2189,7 @@ class Component extends DCLogic {
   _initStore() {
     const st = this._store();
     if (!st || !st.available()) {
+      if (this._storeTries > 3) this._showUp();
       if ((this._storeTries = (this._storeTries || 0) + 1) < 40) { setTimeout(() => this._initStore(), 250); return; }
       this._saveStat('NOT SAVED: open Sales inside Eclipse and sign in', true);
       this.setState({ syncBlocked: true });
@@ -2229,8 +2230,10 @@ class Component extends DCLogic {
         this._startRealtimeListener();
         this._ensureCurrentMonth();
         this._flushPend();
+        this._showUp();
       });
     }).catch((e) => {
+      this._showUp();
       // Load failed: writes stay locked, so a blank screen can never overwrite live data.
       console.warn('Sales load failed', e);
       const msg = String((e && (e.message || e.code)) || e);
@@ -4359,7 +4362,7 @@ class Component extends DCLogic {
     else if (limitedBy === 'onboarding') diag = 'Main bottleneck: taking on new clients. Outreach brings ' + Math.ceil(np - 1e-6) + ' a month, but the team can only take on ' + onb + '.';
     else diag = 'Main bottleneck: team size. The team fills up at ' + cap + ' clients, which tops out at about ' + k(capMrr) + ' / mo.';
     const sugg = [];
-    const pushOut = () => { if (!ok && outE !== null && (noOut || limitedBy === 'outreach')) sugg.push({ lever: 'out', hint: '', chipE: outE ? outE.toLocaleString() : '', chipD: outD ? outD.toLocaleString() : '', title: 'Increase outreach to ' + outE.toLocaleString() + ' emails + ' + outD.toLocaleString() + ' dials / wk', sub: 'Keeps ' + fm(P.ret) + ' retainers and your team as it is', canApply: true, apply: () => this.setState({ revOut: { emails: outE, dials: outD } }) }); };
+    const pushOut = () => { if (!ok && outE !== null && (noOut || limitedBy === 'outreach')) sugg.push({ lever: 'out', hint: '', title: 'Increase outreach to ' + outE.toLocaleString() + ' emails + ' + outD.toLocaleString() + ' dials / wk', sub: 'Keeps ' + fm(P.ret) + ' retainers and your team as it is', canApply: true, apply: () => this.setState({ revOut: { emails: outE, dials: outD } }) }); };
     if (noOut) pushOut();
     if (!ok && retNeed && retNeed > P.ret && !noOut) sugg.push({ lever: 'ret', hint: fm(retNeed), title: 'Raise the average retainer to ' + fm(retNeed), sub: 'Hits the goal with your current outreach and team', canApply: true, apply: () => setP({ ret: retNeed }) });
     if (!ok && !retNeed && retNeedMax && !noOut && (eRate || cRate)) {
@@ -4371,6 +4374,12 @@ class Component extends DCLogic {
     const hitM = hitYm;
     if (!ok && goalDate) sugg.push({ lever: 'by', hint: goalDate, title: 'Or keep everything and move the goal to ' + goalDate, sub: 'This is where the current plan lands', canApply: true, apply: () => setP({ by: hitM }) });
     if (!ok && !sugg.length) sugg.push({ title: 'No single change gets there by ' + ml(BY, true), sub: 'Combine a higher retainer with more outreach, or extend the date', canApply: false, apply: () => {} });
+    /* the goal value of each slider. It stays put while you drag and until both outreach sliders are on it, so the mark never runs away */
+    const G = this._revGoal || (this._revGoal = {}), gO = sugg.find(q => q.lever === 'out'), gR = sugg.find(q => q.lever === 'ret');
+    const base = [GOAL, BY, now, P.team, P.perPerson, P.life].join(), sO = base + '|' + P.ret, sR = base + '|' + P.emails + '|' + P.dials;
+    if (!(G.out && G.sO === sO && (this._revDrag || P.emails === G.out.emails || P.dials === G.out.dials))) { G.out = gO ? { emails: outE, dials: outD } : null; G.sO = sO; }
+    if (!(G.ret && G.sR === sR && (this._revDrag || P.ret === G.ret))) { G.ret = gR ? retNeed || retNeedMax : 0; G.sR = sR; }
+    const goalOf = { emails: G.out ? G.out.emails : 0, dials: G.out ? G.out.dials : 0, ret: G.ret };
     const draft = S.draft;
     const setD = (o) => this.setState(st => ({ revPlan: { ...(st.revPlan || {}), draft: { ...((st.revPlan || {}).draft || {}), ...o } } }));
     const kp = (ch) => Mdl.out[ch].rates.map(r => (Math.round(rateOf(ch, r.k) * 1000) / 10) + '% ' + r.passLabel.replace(' rate', '').toLowerCase()).join(' → ');
@@ -4486,7 +4495,7 @@ class Component extends DCLogic {
         { key: 'emails', label: 'Emails per week', min: 0, max: 3000, step: 50, display: (+P.emails).toLocaleString(), note: '≈ ' + (P.emails * eRate * 4.33).toFixed(1) + ' new clients a month · KPI plan ' + D.emails.toLocaleString(), accent: 'var(--s-blue)' },
         { key: 'dials', label: 'Dials per week', min: 0, max: 3000, step: 25, display: (+P.dials).toLocaleString(), note: '≈ ' + (P.dials * cRate * 4.33).toFixed(1) + ' new clients a month · KPI plan ' + D.dials.toLocaleString(), accent: 'var(--s-orange)' },
         { key: 'ret', label: 'Average retainer', min: 500, max: 10000, step: 100, display: fm(P.ret), note: 'per client per month', accent: 'var(--s-green)' },
-      ].map(x => { const g = sugg.find(q => q.lever === (x.key === 'ret' ? 'ret' : 'out')), h = !g ? '' : x.key === 'emails' ? g.chipE : x.key === 'dials' ? g.chipD : g.hint; return { ...x, hasHint: !!h, hint: h, useHint: g ? g.apply : () => {} }; }).map(x => ({ ...x, value: P[x.key], pct: Math.max(0, Math.min(100, (P[x.key] - x.min) / (x.max - x.min) * 100)).toFixed(1) + '%', onChange: (e) => this._revSlide(x.key, +e.target.value), hasInfo: !!x.hasInfo, showInfo: !!x.hasInfo && !!S.info, infoBg: S.info ? 'var(--s-border)' : 'transparent', toggleInfo: () => setP({ info: !S.info }) })),
+      ].map(x => { const g = sugg.find(q => q.lever === (x.key === 'ret' ? 'ret' : 'out')), gv = goalOf[x.key], onIt = !!gv && P[x.key] === gv, h = !g || !gv || onIt ? '' : x.key === 'ret' ? g.hint : gv.toLocaleString(); return { ...x, goal: gv, hasHint: !!h, hint: h, trk: 'rv-trk' + (onIt ? ' hit' : ''), hasMark: gv >= x.min && gv <= x.max && gv > 0, mark: ((gv - x.min) / (x.max - x.min)).toFixed(4), useHint: !g ? () => {} : x.key === 'ret' ? g.apply : () => this.setState({ revOut: { ...G.out } }) }; }).map(x => ({ ...x, value: P[x.key], pct: Math.max(0, Math.min(100, (P[x.key] - x.min) / (x.max - x.min) * 100)).toFixed(1) + '%', onChange: (e) => { const v = +e.target.value; this._revSlide(x.key, this._revDrag && x.hasMark && Math.abs(v - x.goal) <= (x.max - x.min) * 0.025 ? x.goal : v); }, hasInfo: !!x.hasInfo, showInfo: !!x.hasInfo && !!S.info, infoBg: S.info ? 'var(--s-border)' : 'transparent', toggleInfo: () => setP({ info: !S.info }) })),
       t5LifeFromLog: 'Tip: once a client leaves, count the months they stayed and update this.',
       t5Kpis: [{ ch: '✉', color: 'var(--s-blue)', text: kp('email') }, { ch: '☎', color: 'var(--s-orange)', text: kp('cold') }],
       t5Cap: [
@@ -5854,7 +5863,6 @@ class Component extends DCLogic {
     if (first) { el.classList.add('seg-live'); requestAnimationFrame(() => requestAnimationFrame(() => el.classList.remove('seg-nt'))); }
   }
   componentDidMount() {
-    requestAnimationFrame(() => { try { if (window.parent !== window && window.parent.SR.salesUp) window.parent.SR.salesUp(); } catch (e) {} });
     setTimeout(() => { try { this._segInd(); } catch (e) {} }, 0);
     this._clock = setInterval(() => this.forceUpdate(), 30000);
     this._onResize = () => { clearTimeout(this._rz); this._rz = setTimeout(() => this.forceUpdate(), 150); };
@@ -5865,6 +5873,8 @@ class Component extends DCLogic {
     /* 1108p: auto No-show removed. Overdue calls wait in the outcome banner until someone picks what happened (_autoMoveOverdue kept, unused) */
     try { const pin = localStorage.getItem('sr_cb_default_person'); if (pin) this.setState({ activePerson: pin, cbPinned: pin }); } catch (e) {}
     this._bindMenuDismiss();
+    document.addEventListener('pointerdown', (e) => { this._revDrag = !!(e.target.matches && e.target.matches('.rv-range')); }, true); // sliders snap to the goal only while dragged, never with the arrow keys
+    ['pointerup', 'pointercancel'].forEach(n => document.addEventListener(n, () => { this._revDrag = false; }, true));
     this._lastWriteTime = 0;
     this._ignoreRemote = false;
     // Writes stay blocked until the first database read lands, so a stale
@@ -5883,6 +5893,14 @@ class Component extends DCLogic {
     }
     // Then connect to the Eclipse database (retries until the app is ready)
     this._initStore();
+    if (saved) this._showUp();
+  }
+  // Tells Eclipse that Sales can fade in: after the tab pill, the font and the first data are in place, so nothing moves while it shows.
+  // Without a saved copy on this device it waits for the database (Eclipse shows it after 4 seconds at the latest).
+  _showUp() {
+    if (this._shown) return; this._shown = true;
+    const go = () => requestAnimationFrame(() => requestAnimationFrame(() => { try { if (window.parent !== window && window.parent.SR.salesUp) window.parent.SR.salesUp(); } catch (e) {} }));
+    requestAnimationFrame(() => { try { Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 400))]).then(go); } catch (e) { go(); } }); // 1 frame first: the font only starts loading once there is text
   }
 
   // ---- Backups -------------------------------------------------------
@@ -6119,7 +6137,7 @@ class Component extends DCLogic {
   }
   _partsOf(obj) { const o = {}; Object.keys(obj || {}).forEach(k => { o[k] = this._stable(obj[k]); }); return o; }
   _saveStat(txt, bad) {
-    try { const el = document.getElementById('sr-savestat'); if (el) { el.textContent = txt; el.style.color = bad ? 'var(--s-red)' : 'var(--s-faint)'; } } catch (e) {}
+    try { const el = document.getElementById('sr-savestat'); if (el) { el.textContent = txt; el.classList.toggle('bad', !!bad); } } catch (e) {}
   }
   // Compare the screen's data with what this screen last had, and queue the rows that changed.
   _queueSave(clean, jsonStr) {
@@ -6158,7 +6176,7 @@ class Component extends DCLogic {
     const batch = {}; keys.forEach(k => { batch[k] = this._pend[k]; });
     this._saving = true;
     this._lastWriteTime = Date.now();
-    this._saveStat('Saving...', false);
+    if (!this._saveFails) this._saveStat('Saving...', false); // a retry keeps the warning until it worked
     clearTimeout(this._slowT); this._slowT = setTimeout(() => { if (this._saving) this._saveStat('NOT SAVED YET: waiting for connection', true); }, 10000);
     this._st.save(batch).then(() => {
       this._saving = false; this._saveFails = 0;
@@ -6168,7 +6186,6 @@ class Component extends DCLogic {
       });
       this._persistPend();
       this._saveStat('Saved ' + new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' }), false);
-      if (this.state.saveError) this.setState({ saveError: false });
       this._maybeSnapshot();
       if (Object.keys(this._pend).length) this._flushPend();
     }).catch((e) => { this._saving = false; this._saveFailed(e); });
@@ -6178,7 +6195,6 @@ class Component extends DCLogic {
     console.warn('Save failed, retrying', e);
     this._saveStat('NOT SAVED: ' + String((e && (e.code || e.message)) || e).slice(0, 60), true);
     this._saveFails = (this._saveFails || 0) + 1;
-    if (!this.state.saveError) this.setState({ saveError: true });
   }
 
   // Safety net: every 8 seconds, and when the tab is hidden or closed,
@@ -6466,7 +6482,7 @@ class Component extends DCLogic {
     /* 1111n: the Finance revenue card, drawn by Eclipse itself (same numbers). Not there when Sales runs alone */
     try { if (window.parent !== window && window.parent.SR && window.parent.SR.revIn) window.parent.SR.revIn(document.querySelector('.rv-year')); } catch (e) {}
     try { this._segInd(); } catch (e) {} // 1106h: tab pill slides to the chosen tab (screen only)
-    { const at = Array.prototype.findIndex.call(document.querySelectorAll('.sv-pills button'), b => b.classList.contains('on')), was = this._tabAt; if (at !== was) { this._tabAt = at; document.documentElement.style.setProperty('--tdir', was == null || matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : Math.sign(at - was)); } } // the tab content slides in from the side of the tab
+    { const at = Array.prototype.findIndex.call(document.querySelectorAll('.sv-pills button'), b => b.classList.contains('on')), was = this._tabAt; if (at !== was) { this._tabAt = at; document.documentElement.style.setProperty('--tdir', was == null || matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : Math.sign(at - was)); if (was != null) try { window.parent.SR.titleIn(document, '.sv-root h2'); } catch (e) {} } } // the tab content slides in from the side of the tab
     // The runtime doesn't always pass the previous state, so keep our own copy.
     // Without this the save step crashed and nothing was written.
     const prevState = prevStateIn || this._prevSnap || {};
@@ -7450,7 +7466,6 @@ class Component extends DCLogic {
           cxSave: () => this._cxConfirm(), cxSaveOpacity: P && P.outcome && (P.outcome !== 'cancelled' || P.date || P.noDate) ? 1 : 0.4,
         };
       })(),
-      saveError: !!s.saveError,
       showIntro: !s.introDone, introRef: this.introRef, introOpacity: s.introFading ? 0 : 1,
       skipIntro: () => this.setState({ introDone: true }),
       ...this.buildCalloutBox(s),

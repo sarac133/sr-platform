@@ -9,10 +9,10 @@
 
   /* Sales in its iframe: a soft placeholder until Sales says it is drawn (SR.salesUp), or after 4 seconds at the latest */
   function SalesFrame() {
-    var u = useState(false), up = u[0], setUp = u[1];
+    var u = useState(false), up = u[0], setUp = u[1], g = useState(false), gone = g[0], setGone = g[1];
     useEffect(function () { var h = setTimeout(function () { setUp(true); }, 4000); SR.salesUp = function () { setUp(true); }; return function () { clearTimeout(h); SR.salesUp = null; }; }, []);
-    return html`<div class=${'sf-w' + (up ? ' up' : '')}>${up ? null : html`<div class="sf-sk" role="status" aria-label="Loading Sales">${SR.skel(1, 'sf-t', ['100%'])}${SR.skel(4, 'sf-c', ['45%', '70%', '30%'])}</div>`}
-      <iframe class="sales-frame" title="Sales dashboard" src=${'./sales/index.html?v=' + (SR.BUILD || '1111r')}></iframe></div>`;
+    return html`<div class=${'sf-w' + (up ? ' up' : '')}>${gone ? null : html`<div class="sf-sk" role="status" aria-label="Loading Sales" onTransitionEnd=${function (e) { if (e.target === e.currentTarget) setGone(true); }}>${SR.skel(1, 'sf-t', ['100%'])}${SR.skel(4, 'sf-c', ['45%', '70%', '30%'])}</div>`}
+      <iframe class="sales-frame" title="Sales dashboard" src=${'./sales/index.html?v=' + (SR.BUILD || '1111s')}></iframe></div>`;
   }
   function App() {
     var s = useState(SR.getTheme()); var theme = s[0], setTheme = function (t) { if (t !== theme) SR.themeWipe(function () { ReactDOM.flushSync(function () { s[1](t); }); SR.applyTheme(t); }); };
@@ -501,6 +501,7 @@
     // 1111h: onboarding is a pop-up over the current page
     var obS = useState(false), onbOpen = obS[0], setOnbOpen = obS[1];
     var startOnboard = function () { if (!SR.can(me, 'editClients')) { toast("Your role can't do that"); return; } onbReset(); setOnbOpen(true); };
+    React.useLayoutEffect(function () { SR.titleIn(document, '.pg-in h1,.pg-in .gd-title'); }, [screen, activeClient, activeFront]);
     useEffect(function () { if (screen === 'onboard') { setScreen('clients'); setOnbOpen(true); } }, [screen]);
     var finishOnboard = function () { var c = createClient(); setOnbOpen(false); if (c && SR._obFront) { var of = Object.assign({}, SR.uiprefs.goalGroupOf || {}); of[c.id] = SR._obFront; SR.uiprefs.goalGroupOf = of; } SR._obFront = null; if (c) { openClient(c.id); toast(c.name + ' onboarded. Tasks are on their page.'); } };
 

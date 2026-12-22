@@ -182,7 +182,7 @@ window.SR = window.SR || {};
     var end = function () { if (SR._morph !== vt) return; root.classList.remove('sr-morph'); head.forEach(function (el) { name(el, ''); }); };
     vt.ready.catch(function () {}); vt.finished.then(end, end);
   };
-  /* the same for a pop-up: when a card (sel) is pressed and a pop-up (pop) shows up, it grows out of that card. Used by Sales */
+  /* the same for a pop-up: when a card or a button (sel) is pressed and a pop-up (pop) shows up, it grows out of that spot */
   SR.popFrom = function (doc, sel, pop) {
     doc.addEventListener('click', function (e) {
       var card = e.target.closest && e.target.closest(sel); if (!card || SR.calm() || doc.querySelector(pop)) return;
@@ -190,9 +190,9 @@ window.SR = window.SR || {};
       var look = function () {
         var m = doc.querySelector(pop); if (!m) { if (n++ < 12) win.requestAnimationFrame(look); return; }
         var r = m.getBoundingClientRect(); if (!r.width || !m.animate) return;
-        var k = Math.min(1, c.width / r.width), cut = Math.max(0, r.height - c.height / k), rad = getComputedStyle(m).borderTopLeftRadius;
-        /* the part of the pop-up that is as tall as the card opens downwards; the negative inset leaves room for the shadow */
-        m.animate([{ transformOrigin: '0 0', transform: 'translate(' + (c.left - r.left) + 'px,' + (c.top - r.top) + 'px) scale(' + k + ')', clipPath: 'inset(0px 0px ' + cut + 'px 0px round ' + rad + ')', opacity: .2 }, { opacity: 1, offset: .35 },
+        var k = Math.max(.45, Math.min(1, c.width / r.width)), side = Math.max(0, (r.width - c.width / k) / 2), cut = Math.max(0, r.height - c.height / k), rad = getComputedStyle(m).borderTopLeftRadius;
+        /* the part of the pop-up that is as big as the card or button opens downwards and to the sides (a button never shrinks the text below 45%); the negative inset leaves room for the shadow */
+        m.animate([{ transformOrigin: '0 0', transform: 'translate(' + (c.left - r.left - side * k) + 'px,' + (c.top - r.top) + 'px) scale(' + k + ')', clipPath: 'inset(0px ' + side + 'px ' + cut + 'px ' + side + 'px round ' + rad + ')', opacity: .2 }, { opacity: 1, offset: .35 },
           { transformOrigin: '0 0', transform: 'none', clipPath: 'inset(-90px -90px -90px -90px round ' + rad + ')', opacity: 1 }], { duration: 380, easing: 'cubic-bezier(.2,.9,.25,1)' });
       };
       win.requestAnimationFrame(look);
@@ -230,6 +230,35 @@ window.SR = window.SR || {};
     }).observe(doc.documentElement, { subtree: true, childList: true, characterData: true, characterDataOldValue: true });
   };
   SR.swapText(document, '.gh-pace,.ntag,.lc-chip,.ac-chip,.stx-msg,.sr-nfoot');
+  SR.popFrom(document, 'button', '.ob-modal,.fin-mod');
+  /* the title of a page comes in word by word. A copy on top does the moving: the real title, often editable, is never touched */
+  SR.titleIn = function (doc, sel) {
+    if (SR.calm() || document.documentElement.classList.contains('sr-morph')) return;
+    var el = Array.prototype.filter.call(doc.querySelectorAll(sel), function (x) { var r = x.getBoundingClientRect(); return r.height && r.top < doc.defaultView.innerHeight && x.textContent.trim(); })[0];
+    if (!el || !el.animate || el === doc.activeElement) return;
+    var r = el.getBoundingClientRect(), g = el.cloneNode(false), words = el.textContent.trim().split(/\s+/);
+    ['id', 'contenteditable', 'role', 'aria-label'].forEach(function (a) { g.removeAttribute(a); }); g.setAttribute('aria-hidden', 'true');
+    g.style.cssText += ';position:absolute;left:0;top:0;margin:0;pointer-events:none;box-sizing:border-box;overflow:visible;width:' + Math.ceil(r.width + 1) + 'px';
+    words.forEach(function (w, i) { var s = doc.createElement('span'); s.textContent = w; s.style.display = 'inline-block'; if (i) g.appendChild(doc.createTextNode(' ')); g.appendChild(s); });
+    el.parentNode.appendChild(g);
+    var q = g.getBoundingClientRect(); g.style.left = r.left - q.left + 'px'; g.style.top = r.top - q.top + 'px';
+    Array.prototype.forEach.call(g.children, function (s, i) { s.animate([{ opacity: 0, filter: 'blur(4px)', transform: 'translateY(.3em)' }, { opacity: 1, filter: 'blur(0px)', transform: 'none' }], { duration: 420, delay: 40 + Math.min(i, 6) * 70, easing: 'cubic-bezier(.25,.9,.3,1)', fill: 'both' }); });
+    var a = el.animate([{ opacity: 0 }, { opacity: 0 }], { duration: 460 + Math.min(words.length - 1, 6) * 70 });
+    a.onfinish = a.oncancel = function () { g.remove(); };
+    el.addEventListener('focus', function () { a.cancel(); }, { once: true });
+  };
+  /* the edge of a card lights up where the mouse is: this only says where, the light itself is in the CSS next to --mx (same rule in sales.css) */
+  SR.edgeLight = function (doc, sel) {
+    var win = doc.defaultView, raf = 0, ev;
+    doc.addEventListener('pointermove', function (e) {
+      if (e.pointerType !== 'mouse' || SR.calm()) return; ev = e;
+      raf = raf || win.requestAnimationFrame(function () {
+        raf = 0; var c = ev.target.closest && ev.target.closest(sel); if (!c) return;
+        var r = c.getBoundingClientRect(); c.style.setProperty('--mx', Math.round(ev.clientX - r.left) + 'px'); c.style.setProperty('--my', Math.round(ev.clientY - r.top) + 'px');
+      });
+    }, { passive: true });
+  };
+  SR.edgeLight(document, '.gt-c,.lc-card,.ncard,.ac-card,.fn-card,.hbk');
   /* button for work that takes a moment: spinner while busy, then a tick for a second, only when it went well (no bad) */
   SR.goIcon = html`<span class="go-i" aria-hidden="true"><i></i><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>`;
   SR.GoBtn = function (p) {
