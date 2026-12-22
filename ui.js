@@ -1048,7 +1048,7 @@ window.SR = window.SR || {};
   /* ---------- profile: username, photo, colour ---------- */
   SR.PROFILE_COLORS = ['#4C7BD9', '#D9A441', '#3FA46A', '#B25AA6', '#D26363', '#3E9BB0', '#7C6BD6', '#E07B39'];
   /* 1111b: title and status per person, shared with the team in SR.uiprefs.pinfo {name: {title, emoji, status, until}} (until = last day it shows) */
-  SR.pinfo = function (n) { var all = (SR.uiprefs && SR.uiprefs.pinfo) || {}, x = n && all[n]; if (!x) return {}; var o = { title: x.title || '', roles: x.roles || [], banner: x.banner || '' }; if ((x.status || x.emoji) && (!x.until || x.until >= SR.TODAY)) { o.emoji = x.emoji || ''; o.status = x.status || ''; } return o; };
+  SR.pinfo = function (n) { var all = (SR.uiprefs && SR.uiprefs.pinfo) || {}, x = n && all[n]; if (!x) return {}; var o = { title: x.title || '', roles: x.roles || [], banner: x.banner || '', bio: x.bio || '' }; if ((x.status || x.emoji) && (!x.until || x.until >= SR.TODAY)) { o.emoji = x.emoji || ''; o.status = x.status || ''; } return o; };
   SR.setPinfo = function (n, o, old) { var all = Object.assign({}, (SR.uiprefs && SR.uiprefs.pinfo) || {}); var prev = all[n] || (old && all[old]) || {}; if (old && old !== n) delete all[old]; all[n] = Object.assign({}, prev, o); SR.uiprefs.pinfo = all; };
   /* 1111d: roles, login streak, online state, People panel */
   SR.ROLE_COLORS = ['#8CBBE8', '#5BBF85', '#D9A441', '#E07A6B', '#B48CF2', '#4FC1B0', '#A1A1A6'];
@@ -1084,18 +1084,14 @@ window.SR = window.SR || {};
       document.addEventListener('mousedown', md); document.addEventListener('keydown', k); return function () { document.removeEventListener('mousedown', md); document.removeEventListener('keydown', k); };
     }, []);
     var bg = inf.banner ? { backgroundImage: 'url("' + inf.banner + '")' } : { background: 'linear-gradient(135deg,' + (pf.color || (rl[0] && rl[0].color) || '#3a3a3f') + ',#1c1c1e)' };
-    return html`<div ref=${ref} class="pp-card" role="dialog" aria-label=${n} style=${'top:' + Math.max(12, Math.min(p.y, window.innerHeight - 440)) + 'px'}>
+    return html`<div ref=${ref} class="pp-card" role="dialog" aria-label=${n} style=${{ top: Math.max(12, Math.min(p.y, window.innerHeight - 420)) + 'px' }}>
       <div class="pp-bn" style=${bg}></div>
       <div class="pp-cb">
-        <div class="pp-cav">${AvD(n, 64)}</div>
-        <div class="pp-cn">${n}</div>
-        ${inf.title ? html`<div class="pp-ct">${inf.title}</div>` : null}
+        <div class="pp-idr"><div class="pp-cav">${AvD(n, 56)}</div><div class="pp-idt"><div class="pp-cn">${n}</div>${inf.title ? html`<div class="pp-ct">${inf.title}</div>` : null}</div></div>
+        ${inf.status ? html`<div class="pp-st"><i class=${'pp-sd ' + dotCls(n)}></i>${inf.status}</div>` : null}
         ${rl.length ? html`<div class="pp-rl">${rl.map(function (r) { return html`<span key=${r.id}><i style=${'background:' + r.color}></i>${r.name}</span>`; })}</div>` : null}
-        <div class="pp-meta">
-          ${lt ? html`<div><span>Local time</span><b>${lt}</b></div>` : null}
-          <div><span>Login streak</span><b>${sk} ${sk === 1 ? 'day' : 'days'}</b></div>
-        </div>
-        ${inf.status ? html`<div class="pp-st">${inf.status}</div>` : null}
+        ${inf.bio ? html`<p class="pp-bio">${inf.bio}</p>` : null}
+        <div class="pp-meta">${lt ? html`<div><span>Local time</span><b>${lt}</b></div>` : null}<div><span>Login streak</span><b>${sk} ${sk === 1 ? 'day' : 'days'}</b></div></div>
         ${hs.length ? html`<div class="pp-hl"><div class="pp-hh">Habits today</div>${hs.map(function (h) { var g = H.goalOf(h), v = H.val(n, h, SR.TODAY), dn = v >= g; return html`<div key=${h.id} class=${'pp-h' + (dn ? ' dn' : '')}><i class=${'pp-ck' + (dn ? ' on' : '')}></i><span>${h.name}</span><em>${dn ? 'Done' : g > 1 ? v + '/' + g : ''}</em></div>`; })}</div>` : null}
       </div></div>`;
   };
@@ -1140,7 +1136,7 @@ window.SR = window.SR || {};
   };
   SR.ProfileForm = function (p) {
     var pf = p.profile || {}, inf = (SR.uiprefs && SR.uiprefs.pinfo && pf.username && SR.uiprefs.pinfo[pf.username]) || {};
-    var st = R.useState({ username: pf.username || '', avatar: pf.avatar || '', color: pf.color || SR.PROFILE_COLORS[0], claimed: '', title: inf.title || '', banner: inf.banner || '', emoji: inf.emoji || '', status: inf.status || '', clr: inf.until ? (inf.until === SR.TODAY ? 'today' : 'week') : 'never' }), v = st[0], setV = st[1];
+    var st = R.useState({ username: pf.username || '', avatar: pf.avatar || '', color: pf.color || SR.PROFILE_COLORS[0], claimed: '', title: inf.title || '', banner: inf.banner || '', bio: inf.bio || '', roles: inf.roles || [], emoji: inf.emoji || '', status: inf.status || '', clr: inf.until ? (inf.until === SR.TODAY ? 'today' : 'week') : 'never' }), v = st[0], setV = st[1];
     var es = R.useState(''), err = es[0], setErr = es[1], bs = R.useState(false), busy = bs[0], setBusy = bs[1];
     var bnRef = R.useRef(null), fileRef = R.useRef(null), emRef = R.useRef(null), eo = R.useState(false), emOpen = eo[0], setEmOpen = eo[1];
     var set = function (k, x) { var o = Object.assign({}, v); o[k] = x; setV(o); };
@@ -1159,7 +1155,7 @@ window.SR = window.SR || {};
       if (!/^[A-Za-z0-9_]{2,20}$/.test(n)) { setErr('Name: 2 to 20 letters, numbers or underscores.'); return; }
       setBusy(true); setErr('');
       var until = !(v.status.trim() || v.emoji) || v.clr === 'never' ? '' : v.clr === 'today' ? SR.TODAY : SR.addDays(SR.TODAY, 6);
-      try { SR.setPinfo(n, { title: v.title.trim(), banner: v.banner || '', emoji: v.emoji, status: v.status.trim(), until: until }, pf.username); } catch (x) {}
+      try { SR.setPinfo(n, { title: v.title.trim(), banner: v.banner || '', bio: v.bio.trim(), roles: v.roles, emoji: v.emoji, status: v.status.trim(), until: until }, pf.username); } catch (x) {}
       p.onSave({ username: n, avatar: v.avatar, color: v.color, claimed: v.claimed || '' }).then(null, function (x) { setBusy(false); setErr(/duplicate|unique/i.test(x.message || '') ? 'That name is taken.' : (x.message || 'Could not save.')); });
     };
     var initial = (v.username || '?')[0].toUpperCase();
@@ -1168,15 +1164,15 @@ window.SR = window.SR || {};
         <button type="button" class="pf2-bnb" onClick=${function () { bnRef.current && bnRef.current.click(); }}>${v.banner ? 'Change cover' : 'Add cover'}</button>
         ${v.banner ? html`<button type="button" class="pf2-bnb" onClick=${function () { set('banner', ''); }}>Remove</button>` : null}
         <input ref=${bnRef} type="file" accept="image/*" style="display:none" onChange=${pickBn} /></div>
-      <div class="pf2-top">
-        <div class="pf2-avw"><button type="button" class="pf-av pf2-av" onClick=${function () { fileRef.current && fileRef.current.click(); }} aria-label="Choose a profile photo" style=${'background:' + v.color}>${v.avatar ? html`<img alt="" src=${v.avatar} />` : html`<span>${initial}</span>`}<i>Change</i></button>
-          ${v.avatar ? html`<button type="button" class="pf2-rm" onClick=${function () { set('avatar', ''); }}>Remove</button>` : null}
+      <div class="pf3-id">
+        <div class="pf3-avw"><button type="button" class="pf-av pf2-av pf3-av" onClick=${function () { fileRef.current && fileRef.current.click(); }} aria-label="Choose a profile photo" style=${'background:' + v.color}>${v.avatar ? html`<img alt="" src=${v.avatar} />` : html`<span>${initial}</span>`}<i>Change</i></button>
+          ${v.avatar ? html`<button type="button" class="pf3-rm" title="Remove photo" aria-label="Remove photo" onClick=${function () { set('avatar', ''); }}>×</button>` : null}
           <input ref=${fileRef} type="file" accept="image/*" style="display:none" onChange=${pick} /></div>
-        <div class="pf2-f">
-          <label><span>Name</span><input class="pf2-in" placeholder="Matt" maxlength="20" value=${v.username} onInput=${function (e) { set('username', e.target.value); }} /></label>
-          <label><span>Title</span><input class="pf2-in" placeholder="Head of Sales" maxlength="40" value=${v.title} onInput=${function (e) { set('title', e.target.value); }} /></label>
-        </div>
+        <label class="pf3-f"><span>Name</span><input class="pf2-in" placeholder="Matt" maxlength="20" value=${v.username} onInput=${function (e) { set('username', e.target.value); }} /></label>
+        <label class="pf3-f"><span>Title</span><input class="pf2-in" placeholder="Head of Sales" maxlength="40" value=${v.title} onInput=${function (e) { set('title', e.target.value); }} /></label>
       </div>
+      <label class="pf3-f pf3-bio"><span>Bio</span><textarea class="pf2-in" rows="3" maxlength="240" placeholder="A few lines about you" value=${v.bio} onInput=${function (e) { set('bio', e.target.value); }}></textarea><em>${v.bio.length}/240</em></label>
+      ${SR.roles().length ? html`<div class="pf3-f"><span>Roles</span><div class="pf3-rl">${SR.roles().map(function (r) { var o = v.roles.indexOf(r.id) > -1; return html`<button type="button" key=${r.id} class=${'st-rp' + (o ? ' on' : '')} style=${o ? '--rc:' + r.color : ''} onClick=${function () { set('roles', o ? v.roles.filter(function (x) { return x !== r.id; }) : v.roles.concat([r.id])); }}><i style=${'background:' + r.color}></i>${r.name}</button>`; })}</div></div>` : null}
       <div class="pf2-st"><span class="pf2-l">Status</span>
         <div class="pf2-sr">
           <button type="button" ref=${emRef} class="pf2-em" aria-label="Pick an emoji" onClick=${function () { setEmOpen(!emOpen); }}>${v.emoji || html`<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M8.5 14.2c.9 1.2 2.1 1.8 3.5 1.8s2.6-.6 3.5-1.8"/><path d="M9 9.8h.01M15 9.8h.01" stroke-width="2.4"/></svg>`}</button>
