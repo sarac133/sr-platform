@@ -7,7 +7,7 @@
 /* Opened on its own, go through the dashboard login first. Add ?standalone=1 to open it on its own anyway. */
 (function () { if (window.top === window && !/[?&]standalone=1/.test(location.search)) { location.replace('../?screen=sales'); return; } if (window.top !== window) document.documentElement.className += ' embed'; })();
 </script>
-<link rel="stylesheet" href="sales.css?v=1111m">
+<link rel="stylesheet" href="sales.css?v=1111n">
 <script>
 (function(){function t(){var v=null;try{v=localStorage.getItem('sr_theme')}catch(e){}if(v!=='dark'&&v!=='light')v=(window.matchMedia&&matchMedia('(prefers-color-scheme: light)').matches)?'light':'dark';document.documentElement.setAttribute('data-theme',v)}t();window.addEventListener('storage',t);if(window.matchMedia)matchMedia('(prefers-color-scheme: dark)').addEventListener('change',t)})();
 </script>
@@ -780,15 +780,15 @@ try { if (window.top !== window && parent.SR && parent.SR.fadeMenus) parent.SR.f
       <div class="rv-col rv-main">
         <div class="rv-card rv-pad">
           <div class="rv-ch rv-ch2">
-            <div><b class="rv-res" style="color: {{ t5ResColor }};">{{ t5Result }}</b><span class="rv-rs">{{ t5ResultSub }}</span></div>
+            <div><b class="rv-res">{{ t5Result }}</b><span class="rv-rs">{{ t5ResultSub }}</span></div>
             <sc-if value="{{ t5ViewsOn }}" hint-placeholder-val="{{ false }}"><div class="rv-seg"><sc-for list="{{ t5Views }}" as="v" hint-placeholder-count="4"><button class="{{ v.cls }}" onClick="{{ v.pick }}">{{ v.label }}</button></sc-for></div></sc-if>
           </div>
           <div class="rv-zw"><button class="rv-zr" onClick="{{ t5ZoomReset }}">Reset zoom</button>
           <div class="{{ t5PlotCls }}" onMouseMove="{{ t5Move }}" onMouseLeave="{{ t5Leave }}">
             <svg viewBox="0 0 1000 280" preserveAspectRatio="none">
               <defs>
-                <linearGradient id="t5gOk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5DB98B" stop-opacity="0.26"></stop><stop offset="1" stop-color="#5DB98B" stop-opacity="0"></stop></linearGradient>
-                <linearGradient id="t5gBad" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#D9A35B" stop-opacity="0.24"></stop><stop offset="1" stop-color="#D9A35B" stop-opacity="0"></stop></linearGradient>
+                <linearGradient id="t5gOk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5DB98B" stop-opacity="0.28"></stop><stop offset="1" stop-color="#5DB98B" stop-opacity="0"></stop></linearGradient>
+                <linearGradient id="t5gBad" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#D9A35B" stop-opacity="0.28"></stop><stop offset="1" stop-color="#D9A35B" stop-opacity="0"></stop></linearGradient>
               </defs>
               <rect x="0" y="0" width="{{ t5CycW }}" height="250" class="rv-cyc" opacity="{{ t5CycOn }}"></rect>
               <rect x="{{ t5AfterX }}" y="0" width="{{ t5AfterW }}" height="250" class="rv-after" opacity="{{ t5AfterOp }}"></rect>
@@ -796,7 +796,7 @@ try { if (window.top !== window && parent.SR && parent.SR.fadeMenus) parent.SR.f
                 <line x1="0" y1="{{ g.y }}" x2="1000" y2="{{ g.y }}" class="rv-gl" vector-effect="non-scaling-stroke"></line>
               </sc-for>
               <line x1="{{ t5DlX }}" y1="0" x2="{{ t5DlX }}" y2="250" class="rv-dl" opacity="{{ t5DlOp }}" vector-effect="non-scaling-stroke"></line>
-              <line style="transition: all 160ms ease-out;" x1="0" y1="{{ t5CapY }}" x2="1000" y2="{{ t5CapY }}" stroke="#D9786F" stroke-width="1.2" stroke-dasharray="2 4" vector-effect="non-scaling-stroke" opacity="{{ t5CapOpacity }}"></line>
+              <line style="transition: all 160ms ease-out;" x1="0" y1="{{ t5CapY }}" x2="1000" y2="{{ t5CapY }}" stroke="#D9786F" stroke-width="1.5" stroke-dasharray="2 5" vector-effect="non-scaling-stroke" opacity="{{ t5CapOpacity }}"></line>
               <line x1="0" y1="{{ t5GoalY }}" x2="1000" y2="{{ t5GoalY }}" class="rv-goal" vector-effect="non-scaling-stroke"></line>
               <path class="rv-area" d="{{ t5ScenArea }}" fill="{{ t5FcFill }}"></path>
               <path d="{{ t5Scen }}" class="rv-fc" vector-effect="non-scaling-stroke"></path>
@@ -821,6 +821,7 @@ try { if (window.top !== window && parent.SR && parent.SR.fadeMenus) parent.SR.f
         </div>
       </div>
     </div>
+    <div class="rv-year"></div>
   </div>
   <sc-if value="{{ t5HasDraft }}" hint-placeholder-val="{{ false }}">
     <div class="pc-ov" onClick="{{ t5OpenLog }}" style="z-index: 2900;">
@@ -4292,13 +4293,15 @@ class Component extends DCLogic {
     const pct = (x) => (x / 10).toFixed(2) + '%', topP = (y) => (y / 280 * 100).toFixed(2) + '%';
     /* 1107o: chart marks are frosted pills; clear goal, deadline, today and hit points */
     const labels = [], dots = [], pills = [];
-    const ph = typeof window !== 'undefined' && window.innerWidth <= 700, gap = ph ? 230 : 70; // 1110k: phones get fewer x labels
+    const ph = typeof window !== 'undefined' && window.innerWidth <= 700; // 1110k: phones get fewer x labels
+    const plotEl = document.querySelector('.rv-plot'), iw = window.innerWidth;
+    const chartW = Math.max(260, (plotEl && plotEl.offsetWidth) || Math.min(iw, 1360) - (iw > 980 ? 570 : 140));
+    const gap = ph ? 230 : Math.round(66000 / chartW); // 66 px between x labels, in chart units
     const L = (x, y, text, color, tf, o = {}) => labels.push({ left: pct(x), top: topP(y), text, color, tf, weight: o.w || 400, bg: 'transparent', pad: '0' });
     const Pl = (x, y, text, cls, tf) => pills.push({ left: pct(x), top: topP(y), text, cls: 'rv-pill ' + cls, tf });
     const Dt = (x, y, cls) => dots.push({ left: pct(x), top: topP(y), cls: 'rv-dot ' + cls });
     for (let v = ymin; v <= ymax; v += step) if (v > 0) L(0, Y(v), k(v), 'var(--s-faint)', 'translate(calc(-100% - 10px), -50%)');
     const showCap = !ok && limitedBy === 'team size';
-    const chartW = Math.max(260, Math.min((typeof window !== 'undefined' ? window.innerWidth : 1200) - 140, 1100));
     const maxLabels = Math.max(3, Math.floor(chartW / 70));
     const every = [1, 2, 3, 4, 6, 12].find(e => END / e <= maxLabels) || 12;
     const monthTicks = [];
@@ -4323,7 +4326,8 @@ class Component extends DCLogic {
       if (!(i === 0 || i === END || i % every === 0) || (i === END && END % every && END - Math.floor(END / every) * every < every / 2)) continue;
       const txt = new Date(yy, mm - 1, 1).toLocaleDateString('en-GB', { month: 'short' }) + (mm === 1 || i === 0 ? ' ' + String(yy).slice(2) : '');
       const tf = i === 0 ? 'translate(0,-50%)' : i === END ? 'translate(-100%,-50%)' : 'translate(-50%,-50%)';
-      if (i && left <= END && Math.abs(X(i) - X(left)) < gap) continue;
+      if (i && left <= END && Math.abs(X(i) - X(left)) < gap * 1.25) continue;
+      if (i && X(i) < gap) continue;
       if (ph && i && i !== END && X(i) < 200) continue;
       L(X(i), 266, txt, 'var(--s-faint)', tf);
     }
@@ -4333,9 +4337,8 @@ class Component extends DCLogic {
     L(1000, Y(GOAL), (ph ? '' : 'Goal ') + k(GOAL), '#5DB98B', 'translate(10px, -50%)', { w: 600 });
     if (left <= END && left > 0) L(X(left), 266, (ph ? '' : 'Deadline ') + (dayTicks ? dTxt(dAt(left)) : ml(BY)), 'var(--s-text)', left === END ? 'translate(-100%,-50%)' : 'translate(-50%,-50%)', { w: 600 });
     Dt(X(NOW), Y(now), 'now');
-    Pl(X(NOW), Y(now), 'Today ' + k(now), 'now', 'translate(12px, 8px)');
+    Pl(X(NOW), Y(now), 'Today ' + k(now), 'now', ph ? 'translate(12px, 3px)' : 'translate(12px, 8px)');
     if (!ph && LAGc / DAY < END) L(X(LAGc / DAY), 12, 'Sales cycle · ' + LAG + ' work days', 'var(--s-faint)', 'translate(8px, -50%)');
-    curve.steps.slice(0, 40).forEach(d => Dt(X(d / DAY), Y(plan.Md[d]), 'step ' + tone));
     const dHit = plan.Md.findIndex(v => v >= GOAL), tHit = dHit > 0 ? dHit / DAY : -1;
     if (tHit > 0 && tHit <= END) { Dt(X(tHit), Y(plan.Md[dHit]), tone + ' ring'); Pl(X(tHit), Y(plan.Md[dHit]), 'Goal ' + (ok ? 'hit ' : 'hit late ') + dTxt(dAt(tHit)), tone, side(X(tHit), true)); }
     if (!ok && left <= END && left > 0 && !(tHit > 0 && tHit <= END && Math.abs(X(tHit) - X(left)) < 180)) { const v = plan.V; Dt(X(left), Y(v), 'bad'); Pl(X(left), Y(v), k(v) + ' by deadline', 'bad soft', side(X(left), false)); }
@@ -4350,8 +4353,8 @@ class Component extends DCLogic {
         const capAt = Math.max(1, M.findIndex(v => v >= plan.V * 0.98));
         res = 'Capped at ' + fm(plan.V) + ' from ' + ml(ymAdd(todayM, capAt), true);
         resSub = limitedBy === 'team size'
-          ? 'Target is ' + fm(GOAL) + '. The team has ' + cap + ' client slots' + (now / Math.max(1, c0) < P.ret ? ' and existing clients pay less than ' + fm(P.ret) : '') + ', so revenue tops out at about ' + k(capMrr) + ' / mo.'
-          : 'Target is ' + fm(GOAL) + '. Outreach brings ' + Math.ceil(np - 1e-6) + ' clients a month, but the team can only take on ' + onb + ', so growth is held back.';
+          ? fm(Math.max(0, GOAL - plan.V)) + ' short of the goal · the team is full at ' + cap + ' clients'
+          : fm(Math.max(0, GOAL - plan.V)) + ' short of the goal · outreach brings ' + Math.ceil(np - 1e-6) + ' clients a month, the team can take on ' + onb;
       } else if (growth < Math.max(150, plan.V * 0.005)) { const lvl = Math.max(1, M.findIndex(v => v >= plan.V * 0.97)); res = 'Levels off at ' + fm(plan.V) + ' from ' + ml(ymAdd(todayM, lvl), true); resSub = fm(GOAL - plan.V) + ' short of the goal, because ' + why + '.'; }
       else { res = 'Reaches ' + fm(atEnd) + ' by ' + ml(BY, true); resSub = fm(GOAL - atEnd) + ' short · still growing about ' + fm(growth) + ' a month' + (goalDate ? ' · goal in ' + goalDate : ''); }
     }
@@ -4406,7 +4409,7 @@ class Component extends DCLogic {
       t5DraftHint: draft && CL ? 'Filled in from Clients (' + fm(CL.mrr) + ', ' + CL.n + ' clients). Change it if it is different; this month then uses your number.' : '',
       t5SaveLog: () => { if (!draft || !draft.m) return; setP({ draft: null, snaps: [...snaps.filter(x => x.m !== draft.m), draft] }); },
       t5Log: snaps.slice().reverse().slice(0, 6).map((x, i) => ({ date: ml(x.m, true), ret: fm(+x.ret || 0), comm: +x.comm ? fm(x.comm) : '—', clients: x.clients, color: i === 0 ? 'var(--s-text)' : 'var(--s-faint)' })),
-      t5Result: res, t5ResultSub: resSub, t5ResColor: ok ? 'var(--s-green)' : 'var(--s-orange)',
+      t5Result: res, t5ResultSub: resSub,
       t5Grid: Array.from({ length: Math.round((ymax - ymin) / step) + 1 }, (_, i) => ({ y: Y(ymin + i * step).toFixed(1) })),
       t5MonthTicks: monthTicks.map(t => ({ x: t.x, color: t.strong ? 'var(--s-border)' : 'var(--s-bg)' })),
       t5NowX: X(NOW).toFixed(1), t5FutW: (1000 - X(NOW)).toFixed(1),
@@ -6471,6 +6474,8 @@ class Component extends DCLogic {
   }
 
   componentDidUpdate(_, prevStateIn) {
+    /* 1111n: the Finance revenue card, drawn by Eclipse itself (same numbers). Not there when Sales runs alone */
+    try { if (window.parent !== window && window.parent.SR && window.parent.SR.revIn) window.parent.SR.revIn(document.querySelector('.rv-year')); } catch (e) {}
     try { this._segInd(); } catch (e) {} // 1106h: tab pill slides to the chosen tab (screen only)
     // The runtime doesn't always pass the previous state, so keep our own copy.
     // Without this the save step crashed and nothing was written.

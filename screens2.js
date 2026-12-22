@@ -30,6 +30,51 @@ window.SR = window.SR || {};
       return num ? html`<span key=${'n' + k} class="odo-d"><i style=${'transform:translateY(-' + c * 10 + '%);transition-delay:' + Math.min(k - 1, 6) * 30 + 'ms'}>${'0\n1\n2\n3\n4\n5\n6\n7\n8\n9'}</i></span>` : html`<span key=${'c' + k}>${c}</span>`;
     })}</span></span>`;
   };
+  /* smooth line that never swings past the real points */
+  SR.smooth = function (a) {
+    var len = a.length, s = [], t = [], i; if (!len) return ''; if (len === 1) return 'M' + a[0] + 'h.01';
+    for (i = 0; i < len - 1; i++) s.push((a[i + 1][1] - a[i][1]) / (a[i + 1][0] - a[i][0]));
+    for (i = 0; i < len; i++) t.push(i === 0 ? s[0] : i === len - 1 ? s[len - 2] : s[i - 1] * s[i] <= 0 ? 0 : 2 * s[i - 1] * s[i] / (s[i - 1] + s[i]));
+    return a.slice(1).reduce(function (o, q, j) { var b = a[j], h = (q[0] - b[0]) / 3; return o + 'C' + [b[0] + h, b[1] + t[j] * h, q[0] - h, q[1] - t[j + 1] * h, q[0], q[1]].map(function (v) { return v.toFixed(1); }).join(' '); }, 'M' + a[0]);
+  };
+  /* the 1 chart style of the app (Finance and Sales revenue, Habits, Race). The first line is solid with a soft area, the others are dashed.
+     p.n points across, p.live points that can be read, p.series [{ id, v, col }] (null = no value), p.xl(W) = [{ i, l, on }], p.fy axis text,
+     p.hi and p.setHi the point being read (-1 = none), p.ticks or p.ints for the scale, p.marks [{ i, k }] dots on line k, p.below { h, draw(X, W) } */
+  SR.Lines = function (p) {
+    var box = React.useRef(null), gid = React.useRef('lnG' + (SR._lnN = (SR._lnN || 0) + 1)).current, ws = useState(0), W = ws[0], setW = ws[1];
+    var n = p.n, live = p.live == null ? n : p.live, H = W < 560 ? 150 : 180, pl = 42, pr = 8, pt = 8, pb = 24, bh = p.below ? p.below.h : 0, hi = p.hi, on = hi > -1 && hi < live, cur = on ? hi : live - 1;
+    React.useLayoutEffect(function () {
+      var el = box.current; if (!el) return; var f = function () { setW(el.clientWidth); }; f();
+      if (!window.ResizeObserver) return; var ro = new ResizeObserver(f); ro.observe(el); return function () { ro.disconnect(); };
+    }, []);
+    var top = Math.max.apply(null, [0].concat.apply([0], p.series.map(function (s) { return s.v; }))), mag = Math.pow(10, Math.floor(Math.log10(top || 1)));
+    var stp = [0.4, 0.5, 1, 1.5, 2, 2.5, 3, 4].filter(function (k) { return k * mag * 3 >= top && (!p.ints || k * mag % 1 === 0); })[0] * mag, ticks = p.ticks || [0, stp, stp * 2, stp * 3], max = ticks[ticks.length - 1];
+    var gap = n > 1 ? (W - pl - pr) / (n - 1) : 0, X = function (i) { return pl + i * gap; }, Y = function (v) { return pt + (1 - v / max) * (H - pt - pb); };
+    var pts = function (s) { var o = []; s.v.forEach(function (v, i) { if (v != null) o.push([X(i), Y(v)]); }); return o; };
+    var at = function (e) { return gap ? Math.max(0, Math.min(live - 1, Math.round((e.clientX - box.current.getBoundingClientRect().left - pl) / gap))) : 0; };
+    var key = function (e) {
+      var c = on ? hi : p.start == null ? live - 1 : p.start, to = e.key === 'ArrowLeft' ? c - 1 : e.key === 'ArrowRight' ? c + 1 : e.key === 'Home' ? 0 : e.key === 'End' ? live - 1 : null;
+      if (to != null) { e.preventDefault(); e.stopPropagation(); p.setHi(Math.max(0, Math.min(live - 1, to))); }
+      else if (e.key === 'Enter' && on && p.onPick) { e.preventDefault(); p.onPick(hi); } else if (e.key === 'Escape' && hi > -1) { e.stopPropagation(); p.setHi(-1); }
+    };
+    var a0 = pts(p.series[0]), line = W ? SR.smooth(a0) : '', c0 = p.series[0].col;
+    return html`<div class=${'rvc-p' + (p.onPick ? ' rvc-go' : '')} ref=${box} style=${'height:' + (H + bh) + 'px'} tabindex="0" role="group" aria-label=${p.label} onKeyDown=${key} onBlur=${function () { p.setHi(-1); }}
+      onPointerMove=${function (e) { var i = at(e); if (i !== hi) p.setHi(i); }} onPointerDown=${function (e) { p.setHi(at(e)); }} onPointerLeave=${function () { p.setHi(-1); }} onClick=${function (e) { if (p.onPick) p.onPick(at(e)); }}>
+      ${W ? html`<svg width=${W} height=${H + bh} aria-hidden="true"><defs><linearGradient id=${gid} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color=${c0} stop-opacity=".28"/><stop offset="1" stop-color=${c0} stop-opacity="0"/></linearGradient></defs>
+        ${ticks.map(function (v) { return html`<g key=${v}><line x1=${pl} x2=${W - pr} y1=${Y(v)} y2=${Y(v)} class="hr-gl" /><text x=${pl - 8} y=${Y(v) + 4} class="hr-ax" text-anchor="end">${p.fy ? p.fy(v) : v}</text></g>`; })}
+        ${p.xl(W).map(function (x) { return html`<text key=${x.i} x=${X(x.i)} y=${H - 5} class=${'hr-ax' + (x.on ? ' on' : '')} text-anchor=${n > 1 && x.i === n - 1 ? 'end' : X(x.i) < pl + 20 && x.l.length > 3 ? 'start' : 'middle'}>${x.l}</text>`; })}
+        <line x1=${0} x2=${0} y1=${pt} y2=${H - pb} class="hr-cx rvc-cx" style=${'transform:translateX(' + X(cur) + 'px);opacity:' + (on ? 1 : 0)} />
+        <g key=${p.k} class="rvc-in">${p.series.slice(1).map(function (s) { return html`<path key=${s.id} d=${SR.smooth(pts(s))} class="rvc-prev" style=${'stroke:' + s.col} />`; })}
+          ${a0.length > 1 ? html`<path d=${line + 'L' + a0[a0.length - 1][0] + ' ' + Y(0) + 'L' + a0[0][0] + ' ' + Y(0) + 'Z'} fill=${'url(#' + gid + ')'} />` : null}<path d=${line} class="rvc-cur" style=${'stroke:' + c0} />
+          ${(p.marks || []).map(function (m) { var s = p.series[m.k]; return html`<circle key=${'m' + m.i} cx=${X(m.i)} cy=${Y(s.v[m.i])} r="3.5" fill=${s.col} class="hr-dot" />`; })}</g>
+        ${p.series.slice().reverse().map(function (s) { var v = s.v[cur]; return v == null || (s.quiet) ? null : html`<g key=${s.id} class="rvc-dot" style=${'fill:' + s.col + ';transform:translate(' + X(cur) + 'px,' + Y(v) + 'px)'}><circle r="8" opacity=${on ? .25 : 0} /><circle r="4" class="hr-dot" /></g>`; })}
+        ${p.below ? html`<g transform=${'translate(0 ' + H + ')'}>${p.below.draw(X, W, pl, pr, gap)}</g>` : null}</svg>` : null}
+    </div>`;
+  };
+  /* head of a chart card: label, big value, change chip, 1 line under it; anything on the right */
+  SR.chartHead = function (o) {
+    return html`<div class="rvc-h"><div aria-live="polite"><span class="fn-l">${o.l}</span><div class="rvc-n"><b>${o.v}</b>${o.ch != null ? html`<span class=${'fn-st ' + (o.ch < 0 ? 'r' : 'g')}>${(o.ch > 0 ? '+' : '') + o.ch + (o.u || '%')}</span>` : null}</div><em>${o.sub}</em></div>${o.right}</div>`;
+  };
   /* click-to-edit value (text, number, date or select) */
   SR.Editable = function (p) {
     /* native fields: always visible, save on change */
@@ -2358,51 +2403,67 @@ window.SR = window.SR || {};
     var inp = 'width:100%;box-sizing:border-box;min-height:38px;padding:0 10px;border:1px solid var(--border);border-radius:7px;background:var(--card);color:var(--text);font-family:inherit;font-size:14px';
     var lab = 'display:block;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:5px';
 
-    /* revenue: money in per month against the year before. Hover, touch or arrow keys show 1 month, a click opens it on the page */
+    /* revenue: money in per month against the year before. Hover, touch or arrow keys show 1 month, a click opens it on the page (p.onPick) */
     var RevCard = function (p) {
-      var box = React.useRef(null), ws = useState(0), W = ws[0], setW = ws[1], hs = useState(-1), hi = hs[0], setHi = hs[1];
-      var D = p.data, yr = +D[0].m.slice(0, 4), H = W < 560 ? 150 : 180, pl = 42, pr = 8, pt = 8, pb = 24;
+      var hs = useState(-1), hi = hs[0], setHi = hs[1], D = p.data, yr = +D[0].m.slice(0, 4), cls = (p.cls || 'fin-card') + ' rvc';
       var n = D.filter(function (d) { return d.cur != null; }).length, live = D.slice(0, n), hasPrev = D.some(function (d) { return d.prev > 0; });
       var sum = function (k) { return live.reduce(function (t, d) { return t + d[k]; }, 0); };
       var pk = hi > -1 && hi < n ? D[hi] : null, now = pk ? pk.cur : sum('cur'), was = pk ? pk.prev : sum('prev');
       var full = function (m) { return new Date(m + '-15T12:00:00').toLocaleDateString('en-GB', { month: 'long' }); };
-      var part = n < 12 || D[11].m === (SR.TODAY || '').slice(0, 7), ch = was > 0 ? Math.round((now - was) / was * 1000) / 10 : null;
-      var top = Math.max.apply(null, D.map(function (d) { return Math.max(d.cur || 0, d.prev); })), mag = Math.pow(10, Math.floor(Math.log10(top || 1))), stp = [0.4, 0.5, 1, 1.5, 2, 2.5, 3, 4].filter(function (k) { return k * mag * 3 >= top; })[0] * mag;
-      React.useLayoutEffect(function () {
-        var el = box.current; if (!el) return; var f = function () { setW(el.clientWidth); }; f();
-        if (!window.ResizeObserver) return; var ro = new ResizeObserver(f); ro.observe(el); return function () { ro.disconnect(); };
-      }, [top > 0]);
-      var X = function (i) { return pl + i * (W - pl - pr) / 11; }, Y = function (v) { return pt + (1 - v / (stp * 3)) * (H - pt - pb); };
-      /* smooth line that never swings past the real points */
-      var path = function (k, len) {
-        var a = [], i; for (i = 0; i < len; i++) a.push([X(i), Y(D[i][k])]); if (!len) return ''; if (len === 1) return 'M' + a[0] + 'h.01';
-        var s = [], t = []; for (i = 0; i < len - 1; i++) s.push((a[i + 1][1] - a[i][1]) / (a[i + 1][0] - a[i][0]));
-        for (i = 0; i < len; i++) t.push(i === 0 ? s[0] : i === len - 1 ? s[len - 2] : s[i - 1] * s[i] <= 0 ? 0 : 2 * s[i - 1] * s[i] / (s[i - 1] + s[i]));
-        return a.slice(1).reduce(function (o, q, j) { var b = a[j], h = (q[0] - b[0]) / 3; return o + 'C' + [b[0] + h, b[1] + t[j] * h, q[0] - h, q[1] - t[j + 1] * h, q[0], q[1]].map(function (v) { return v.toFixed(1); }).join(' '); }, 'M' + a[0]);
-      };
-      var line = W ? path('cur', n) : '', kf = function (v) { return '$' + (v >= 1000 ? Math.round(v / 100) / 10 + 'k' : Math.round(v)); };
-      var at = function (e) { var x = e.clientX - box.current.getBoundingClientRect().left; return Math.max(0, Math.min(n - 1, Math.round((x - pl) / ((W - pl - pr) / 11)))); };
-      var key = function (e) {
-        var c = hi < 0 ? D.map(function (d) { return d.m; }).indexOf(p.mo) : hi, to = e.key === 'ArrowLeft' ? c - 1 : e.key === 'ArrowRight' ? c + 1 : e.key === 'Home' ? 0 : e.key === 'End' ? n - 1 : null;
-        if (to != null) { e.preventDefault(); e.stopPropagation(); setHi(Math.max(0, Math.min(n - 1, to))); }
-        else if (e.key === 'Enter' && pk) { e.preventDefault(); p.onPick(pk.m); } else if (e.key === 'Escape' && hi > -1) { e.stopPropagation(); setHi(-1); }
-      };
-      if (!top) return html`<div class="fin-card rvc"><div class="fn-ch"><b>Revenue</b></div><div class="fn-empty">No money in for ${yr} or ${yr - 1} yet. Paid invoices show here by themselves.</div></div>`;
-      return html`<div class="fin-card rvc">
-        <div class="rvc-h"><div aria-live="polite"><span class="fn-l">${pk ? full(pk.m) + ' ' + yr : 'Revenue ' + yr + (part ? ' so far' : '')}</span>
-          <div class="rvc-n"><b><${SR.Odo} text=${fm(Math.round(now))} /></b>${ch != null ? html`<span class=${'fn-st ' + (ch < 0 ? 'r' : 'g')}>${(ch > 0 ? '+' : '') + ch + '%'}</span>` : null}</div>
-          <em>${was > 0 ? fm(Math.round(was)) + (pk ? ' a year earlier' : part ? ' in the same months of ' + (yr - 1) : ' in ' + (yr - 1)) : 'Nothing logged for ' + (pk ? full(pk.m) + ' ' : part && hasPrev ? 'the same months of ' : '') + (yr - 1)}</em></div>
-          <div class="rvc-lg"><span><i></i>${yr}</span>${hasPrev ? html`<span><i class="p"></i>${yr - 1}</span>` : null}</div></div>
-        <div class="rvc-p" ref=${box} style=${'height:' + H + 'px'} tabindex="0" role="group" aria-label=${'Revenue per month in ' + yr + '. Use the arrow keys to read each month, Enter to open it.'} onKeyDown=${key} onBlur=${function () { setHi(-1); }}
-          onPointerMove=${function (e) { var i = at(e); if (i !== hi) setHi(i); }} onPointerDown=${function (e) { setHi(at(e)); }} onPointerLeave=${function () { setHi(-1); }} onClick=${function (e) { var d = D[at(e)]; if (d) p.onPick(d.m); }}>
-          ${W ? html`<svg width=${W} height=${H} aria-hidden="true"><defs><linearGradient id="rvcG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3FB07A" stop-opacity=".28"/><stop offset="1" stop-color="#3FB07A" stop-opacity="0"/></linearGradient></defs>
-            ${[0, 1, 2, 3].map(function (k) { return html`<g key=${k}><line x1=${pl} x2=${W - pr} y1=${Y(stp * k)} y2=${Y(stp * k)} class="hr-gl" /><text x=${pl - 8} y=${Y(stp * k) + 4} class="hr-ax" text-anchor="end">${kf(stp * k)}</text></g>`; })}
-            ${D.map(function (d, i) { return W < 560 && i % 2 ? null : html`<text key=${d.m} x=${X(i)} y=${H - 5} class=${'hr-ax' + (d.m === p.mo ? ' on' : '')} text-anchor=${i === 11 ? 'end' : 'middle'}>${full(d.m).slice(0, 3)}</text>`; })}
-            <line x1=${0} x2=${0} y1=${pt} y2=${H - pb} class="hr-cx rvc-cx" style=${'transform:translateX(' + X(pk ? hi : n - 1) + 'px);opacity:' + (pk ? 1 : 0)} />
-            <g key=${yr} class="rvc-in">${hasPrev ? html`<path d=${path('prev', 12)} class="rvc-prev" />` : null}
-              ${n > 1 ? html`<path d=${line + 'L' + X(n - 1) + ' ' + Y(0) + 'L' + X(0) + ' ' + Y(0) + 'Z'} fill="url(#rvcG)" />` : null}<path d=${line} class="rvc-cur" /></g>
-            ${n ? html`<g class="rvc-dot" style=${'transform:translate(' + X(pk ? hi : n - 1) + 'px,' + Y(D[pk ? hi : n - 1].cur) + 'px)'}><circle r="8" opacity=${pk ? .25 : 0} /><circle r="4" class="hr-dot" /></g>` : null}</svg>` : null}
-        </div></div>`;
+      var part = n < 12 || D[11].m === (SR.TODAY || '').slice(0, 7);
+      if (!D.some(function (d) { return d.cur > 0 || d.prev > 0; })) return html`<div class=${cls}><div class="fn-ch"><b>Revenue</b></div><div class="fn-empty">No money in for ${yr} or ${yr - 1} yet. Paid invoices show here by themselves.</div></div>`;
+      return html`<div class=${cls}>
+        ${SR.chartHead({ l: pk ? full(pk.m) + ' ' + yr : 'Revenue ' + yr + (part ? ' so far' : ''), v: html`<${SR.Odo} text=${fm(Math.round(now))} />`, ch: was > 0 ? Math.round((now - was) / was * 1000) / 10 : null,
+          sub: was > 0 ? fm(Math.round(was)) + (pk ? ' a year earlier' : part ? ' in the same months of ' + (yr - 1) : ' in ' + (yr - 1)) : 'Nothing logged for ' + (pk ? full(pk.m) + ' ' : part && hasPrev ? 'the same months of ' : '') + (yr - 1),
+          right: html`<div class="rvc-lg"><span><i></i>${yr}</span>${hasPrev ? html`<span><i class="p"></i>${yr - 1}</span>` : null}</div>` })}
+        <${SR.Lines} n=${12} live=${n} k=${yr} hi=${hi} setHi=${setHi} start=${D.map(function (d) { return d.m; }).indexOf(p.mo)} label=${'Revenue per month in ' + yr + '. Use the arrow keys to read each month' + (p.onPick ? ', Enter to open it.' : '.')}
+          series=${[{ id: 'cur', v: D.map(function (d) { return d.cur; }), col: '#3FB07A' }].concat(hasPrev ? [{ id: 'prev', v: D.map(function (d) { return d.prev; }), col: 'var(--muted)', quiet: true }] : [])}
+          xl=${function (W) { return D.map(function (d, i) { return { i: i, l: full(d.m).slice(0, 3), on: d.m === p.mo }; }).filter(function (x) { return W >= 560 || x.i % 2 === 0; }); }}
+          fy=${function (v) { return '$' + (v >= 1000 ? Math.round(v / 100) / 10 + 'k' : Math.round(v)); }} onPick=${p.onPick && function (i) { p.onPick(D[i].m); }} />
+      </div>`;
+    };
+    /* client billing with an amount and a date: { c, q, d } */
+    var billing = function (clients) {
+      var out = [];
+      clients.forEach(function (c) {
+        var A = SR.acct && SR.acct[c.id]; if (!A || !Array.isArray(A.payments)) return;
+        var su = A.plan === 'setup', list = A.payments.filter(function (q) { return su ? q.setup : !q.setup; });
+        if (su && !list.length && +A.setup > 0 && A.start) list = [{ id: 'su', date: A.start, amount: +A.setup, note: 'Set-up, one-off', paid: !!A.setupPaid }];
+        list.forEach(function (q) { var d = String(q.date || '').slice(0, 10); if (+q.amount > 0 && d) out.push({ c: c, q: q, d: d }); });
+      });
+      return out;
+    };
+    /* every payment of a month: manual and Wise ones (x), plus client billing (q) that is not the same payment */
+    var rowsIn = function (m, clients, pays) {
+      var bill = pays.filter(function (B) { return B.d.slice(0, 7) === m; }), used = {};
+      var out = SR.fin.income.filter(function (x) { return x.date && x.date.slice(0, 7) === m; }).map(function (x) {
+        for (var i = 0; i < bill.length; i++) { var B = bill[i]; if (!used[i] && B.q.paid && B.c.id === x.client && Math.abs((+B.q.amount || 0) - (+x.amt || 0)) < 1) { used[i] = 1; break; } }
+        var c = clients.filter(function (c) { return c.id === x.client; })[0];
+        return { k: 'i' + x.id, d: x.date, c: c, n: c ? c.name : 'Other', a: +x.amt || 0, st: 'Paid', sub: x.note || (x.wid ? 'Wise' : ''), x: x };
+      });
+      bill.forEach(function (B, i) { if (!used[i]) out.push({ k: 'b' + B.c.id + B.q.id, d: B.d, c: B.c, n: B.c.name, a: +B.q.amount || 0, st: B.q.paid ? 'Paid' : B.d < SR.TODAY ? 'Overdue' : 'Due', sub: B.q.note || '', bill: true }); });
+      return out;
+    };
+    var revYear = function (yr, clients, pays) {
+      var paid = function (m) { return rowsIn(m, clients, pays).reduce(function (t, r) { return t + (r.st === 'Paid' ? r.a : 0); }, 0); }, out = [];
+      for (var i = 1; i <= 12; i++) { var m = yr + '-' + pad(i); out.push({ m: m, cur: m > SR.TODAY.slice(0, 7) ? null : paid(m), prev: paid((yr - 1) + '-' + pad(i)) }); }
+      return out;
+    };
+    /* the same card inside Sales > Revenue (another document, so it borrows the chart styles from here). Only for people who may see Finance */
+    var revRoot = null, revEl = null;
+    SR.revIn = function (el) {
+      if (el && !SR.can(SR._me, 'finance')) el = null;
+      if (revRoot && revEl !== el) { var old = revRoot; revRoot = revEl = null; setTimeout(function () { old.unmount(); }, 0); }
+      if (!el) return;
+      var doc = el.ownerDocument, m = SR.TODAY.slice(0, 7), cl = SR._clients || [];
+      if (!doc.getElementById('sr-chart-css')) {
+        var RX = /^\.(rvc|odo|hr-(gl|ax|cx|dot)|fn-(st|l|ch|empty))\b/, css = '';
+        var take = function (r) { if (r.selectorText) return RX.test(r.selectorText) ? r.cssText : ''; if (r.type === 7) return r.name === 'rvcIn' ? r.cssText : ''; if (!r.media) return ''; var t = [].map.call(r.cssRules, take).join(''); return t ? '@media ' + r.media.mediaText + '{' + t + '}' : ''; };
+        [].forEach.call(document.styleSheets, function (sh) { if (/styles\.css/.test(sh.href || '')) css += [].map.call(sh.cssRules, take).join('\n'); });
+        var tag = doc.createElement('style'); tag.id = 'sr-chart-css'; tag.textContent = css; doc.head.appendChild(tag);
+      }
+      if (!revRoot) { revRoot = ReactDOM.createRoot(el); revEl = el; }
+      ensure(); revRoot.render(html`<${RevCard} cls="rv-card" data=${revYear(+m.slice(0, 4), cl, billing(cl))} mo=${m} fm=${fm} />`);
     };
 
     SR.Finance = function (p) {
@@ -2522,34 +2583,8 @@ window.SR = window.SR || {};
       /* 1109l: calm page. 1 numbers strip, Money in (manual and Wise payments plus client billing) and Spend side by side, no pots or donut */
       var mEnd = mo + '-31';
       var cic = SR.clientIcons ? SR.clientIcons(clients) : {};
-      var owed = 0, owedN = 0, pays = [];
-      clients.forEach(function (c) {
-        var A = SR.acct && SR.acct[c.id]; if (!A || !Array.isArray(A.payments)) return;
-        var su = A.plan === 'setup', list = A.payments.filter(function (q) { return su ? q.setup : !q.setup; });
-        if (su && !list.length && +A.setup > 0 && A.start) list = [{ id: 'su', date: A.start, amount: +A.setup, note: 'Set-up, one-off', paid: !!A.setupPaid }];
-        list.forEach(function (q) { if (!(+q.amount > 0)) return;
-          var d = String(q.date || '').slice(0, 10); if (!d) return;
-          if (!q.paid && !c.ended && d <= mEnd) { owed += +q.amount || 0; owedN++; }
-          pays.push({ c: c, q: q, d: d });
-        });
-      });
-      /* every payment of a month: manual and Wise ones, plus client billing that is not the same payment */
-      var rowsOf = function (m) {
-        var bill = pays.filter(function (B) { return B.d.slice(0, 7) === m; }), used = {};
-        var out = F.income.filter(function (x) { return x.date && x.date.slice(0, 7) === m; }).map(function (x) {
-          for (var i = 0; i < bill.length; i++) { var B = bill[i]; if (!used[i] && B.q.paid && B.c.id === x.client && Math.abs((+B.q.amount || 0) - (+x.amt || 0)) < 1) { used[i] = 1; break; } }
-          return { k: 'i' + x.id, d: x.date, c: clients.filter(function (c) { return c.id === x.client; })[0], n: cname(x.client) || 'Other', a: +x.amt || 0, st: 'Paid', sub: x.note || (x.wid ? 'Wise' : ''), fn: function () { openIncome(x); } };
-        });
-        bill.forEach(function (B, i) {
-          if (used[i]) return;
-          var st = B.q.paid ? 'Paid' : B.d < today ? 'Overdue' : 'Due';
-          out.push({ k: 'b' + B.c.id + B.q.id, d: B.d, c: B.c, n: B.c.name, a: +B.q.amount || 0, st: st, sub: B.q.note || '', bill: true, fn: function () { p.openAccount && p.openAccount(B.c.id); } });
-        });
-        return out;
-      };
-      var paidIn = function (m) { return rowsOf(m).reduce(function (t, r) { return t + (r.st === 'Paid' ? r.a : 0); }, 0); };
-      var rows = rowsOf(mo), yr = +mo.slice(0, 4), year = [];
-      for (var mi = 1; mi <= 12; mi++) { var mk = yr + '-' + pad(mi); year.push({ m: mk, cur: mk > today.slice(0, 7) ? null : paidIn(mk), prev: paidIn((yr - 1) + '-' + pad(mi)) }); }
+      var pays = billing(clients), owedL = pays.filter(function (B) { return !B.q.paid && !B.c.ended && B.d <= mEnd; }), owedN = owedL.length, owed = owedL.reduce(function (t, B) { return t + +B.q.amount; }, 0);
+      var rows = rowsIn(mo, clients, pays), year = revYear(+mo.slice(0, 4), clients, pays);
       rows.sort(function (x, y) { return x.d < y.d ? -1 : x.d > y.d ? 1 : 0; });
       var inTot = rows.reduce(function (t, r) { return t + (r.st === 'Paid' ? r.a : 0); }, 0);
       var dueTot = rows.reduce(function (t, r) { return t + (r.st !== 'Paid' ? r.a : 0); }, 0);
@@ -2577,14 +2612,15 @@ window.SR = window.SR || {};
         <${RevCard} data=${year} mo=${mo} fm=${fm} onPick=${setMo} />
         <div class="fn-cols">
           <div class="fin-card fn-card">
-            <div class="fn-ch"><b><${SR.Ed} id="finance.h2" def="Money in" /></b><span class="fn-hint">${rows.length ? rows.length + (rows.length === 1 ? ' payment' : ' payments') : ''}</span><button type="button" class="fin-plus" aria-label="Add money in" onClick=${function () { openIncome(); }}>${PLUS}</button></div>
-            ${rows.map(function (r) {
-              return html`<button key=${r.k} data-fid=${r.k} type="button" class="fn-r fn-in" title=${r.bill ? 'From client billing. Opens the Account tab' : 'Edit payment'} onClick=${r.fn}>
+            <div class="fn-ch"><b><${SR.Ed} id="finance.h2" def="Money in" /></b><span class="fn-hint"></span><button type="button" class="fin-plus" aria-label="Add money in" onClick=${function () { openIncome(); }}>${PLUS}</button></div>
+            ${[['Still to come', dueTot, rows.filter(function (r) { return r.st !== 'Paid'; })], ['Paid', inTot, rows.filter(function (r) { return r.st === 'Paid'; })]].map(function (g) { return g[2].length ? html`<section key=${g[0]} class="fn-g"><div class="fn-gh"><span>${g[0]}</span><b>${fm(g[1])}</b></div>
+            ${g[2].map(function (r) {
+              return html`<button key=${r.k} data-fid=${r.k} type="button" class="fn-r fn-in" data-tip=${r.bill ? 'Opens billing for this client' : null} onClick=${function () { if (r.x) openIncome(r.x); else if (p.openAccount) p.openAccount(r.c.id); }}>
                 <span class="fn-d">${dd(r.d)}</span>
                 <span class="fn-nm">${r.c ? SR.ClientMark(r.c, 26, cic[r.c.id]) : html`<span class="fn-av">${r.n.slice(0, 1)}</span>`}<span><b>${r.n}</b>${r.sub ? html`<em>${r.sub}</em>` : null}<em class="fn-m">${dd(r.d)}${r.sub ? ' · ' + r.sub : ''}</em></span></span>
-                <b class="fn-a">${fm(r.a)}</b>
-                <span class=${'fn-st ' + (r.st === 'Paid' ? 'g' : r.st === 'Overdue' ? 'r' : 'y')}>${r.st}</span></button>`;
-            })}
+                ${r.st === 'Paid' ? null : html`<span class=${'fn-st ' + (r.st === 'Overdue' ? 'r' : 'y')}>${r.st}</span>`}
+                <b class="fn-a">${fm(r.a)}</b></button>`;
+            })}</section>` : null; })}
             ${!rows.length ? html`<div class="fn-empty">No payments in ${mlabel(mo)}. Client billing shows here by itself, or add one with +.</div>` : null}
           </div>
           <div class="fin-card fn-card">
@@ -3357,16 +3393,18 @@ window.SR = window.SR || {};
     var row = function (r) { var F = r.F;
       return html`<div key=${F.id} class=${'gt-r ' + r.st} role="button" tabindex="0" onClick=${function () { open(r); }} onKeyDown=${function (e) { if (e.key === 'Enter') open(r); }} onContextMenu=${function (e) { rowMenu(e, r); }}>
         <span class="gt-nm">${r.cl ? SR.ClientMark(F, 22, cIc[F.id]) : SR.FrontMark(F, 22)}<b>${F.name}</b></span>
-        <span class="gt-tg">${r.T ? r.title : html`<em>No target</em>`}</span>
-        <span class="gt-pg">${r.T ? html`<b class=${'gt-pct ' + r.st}>${r.pc}%</b>` : null}</span>
-        <span class="gt-v">${r.T ? r.goal : null}</span>
+        <span class="gt-tg">${r.T ? r.title : html`<em>Set a target</em>`}</span>
+        <span class="gt-pg">${r.T ? html`<span class="gt-bar" data-tip=${r.el == null || r.pc >= 100 ? null : r.pc + '% done, ' + r.el + '% of the time used'}><i style=${'width:' + Math.min(100, r.pc) + '%'}></i>${r.el == null || r.pc >= 100 ? null : html`<s style=${'left:' + r.el + '%'}></s>`}</span><b>${r.pc}%</b>` : null}</span>
+        <span class="gt-v">${r.T ? html`${r.val} <em>of ${r.goal}</em>` : null}</span>
+        <span class="gt-pc">${r.T ? html`<b>${r.pace}</b>${r.d == null || r.pc >= 100 || r.d < 0 ? null : html`<em>${r.d === 0 ? 'Due today' : r.d + (r.d === 1 ? ' day left' : ' days left')}</em>`}` : null}</span>
+        <span class="gt-tk">${r.open || html`<em>0</em>`}${r.late ? html`<b>${r.late} late</b>` : null}</span>
         <button type="button" class="gt-more" aria-label=${'Options for ' + F.name} onClick=${function (e) { rowMenu(e, r); }}>⋯</button></div>`; };
     return html`<div ref=${hr} class="gh">
       <div class="gh-head"><h1>Battlefronts</h1>
-        <div class="gh-acts">${view === 'map' ? null : html`<button type="button" class="gt-add" onClick=${function () { setNaming({ id: '__new', v: '' }); }}>+ New front</button>`}
+        <div class="gh-acts">${view === 'map' ? null : html`<button type="button" class="fin-add" onClick=${function () { setNaming({ id: '__new', v: '' }); }}><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5.5v13M5.5 12h13"/></svg>New front</button>`}
         <div class="hm-seg" role="tablist" aria-label="View">${[['cards', 'Table'], ['map', 'Map']].map(function (v) { return html`<button key=${v[0]} type="button" role="tab" aria-selected=${view === v[0]} class=${view === v[0] ? 'on' : ''} onClick=${function () { setView(v[0]); }}>${v[1]}</button>`; })}</div></div></div>
       ${view === 'map' ? html`<${SR.GoalsMap} groups=${GG.map(function (g) { return { g: g, list: rows.filter(function (r) { return grpOf(r) === g.id; }) }; })} icons=${cIc} open=${open} />` : html`<div class="gt">
-        <div class="gt-h"><span>Front</span><span>Target</span><span>Progress</span><span>Goal</span><span></span></div>
+        <div class="gt-h"><span>Battlefront</span><span>Target</span><span>Progress</span><span>Now</span><span>Pace</span><span>Open tasks</span><span></span></div>
         ${GG.map(function (g) { var list = rows.filter(function (r) { return grpOf(r) === g.id; });
           return html`<section key=${g.id} class="gt-g"><div class="gt-gh">${naming && naming.id === g.id ? nameIn() : html`<b onDblClick=${function () { setNaming({ id: g.id, v: g.name }); }}>${g.name}</b>`}<span>${list.length}</span><button type="button" class="gt-plus" aria-label=${'Add a battlefront to ' + g.name} onClick=${function (e) { addIn(e, g); }}><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5.5v13M5.5 12h13"/></svg></button><button type="button" class="gt-more" aria-label=${'Options for ' + g.name} onClick=${function (e) { grpMenu(e, g); }}>⋯</button></div>
             ${list.map(row)}${naming && naming.id === '__bf' && naming.g === g.id ? html`<div class="gt-r gt-newr"><span class="gt-nm"><span class="sr-bfm gt-ph" style="width:24px;height:24px;border-radius:8px"></span>${nameIn()}</span></div>` : null}
@@ -3754,7 +3792,7 @@ window.SR = window.SR || {};
       }
       if (h.kind === 'count') {
         var v = h.who === 'team' ? H.val('__team', h, T) : H.val(me, h, T), g = H.goalOf(h), ok = v >= g;
-        return html`<span class=${'hp-cnt' + (ok ? ' ok' : '')} style=${'--hc:' + col}><button type="button" aria-label="Take 1 off" disabled=${!H.val(me, h, T)} onClick=${function (e) { bump(h, T, -1, e.currentTarget); }}>−</button><b title=${(h.who === 'team' ? 'Team total today: ' : 'Today: ') + v + ' of ' + g + (h.unit ? ' ' + h.unit : '')}>${v}<small>/${g}<span class="hp-u">${h.unit ? ' ' + h.unit : ''}</span></small></b><button type="button" aria-label="Add 1" onClick=${function (e) { bump(h, T, 1, e.currentTarget); }}>+</button></span>`;
+        return html`<span class=${'hp-cnt' + (ok ? ' ok' : '')} style=${'--hc:' + col}><button type="button" aria-label="Take 1 off" disabled=${!H.val(me, h, T)} onClick=${function (e) { bump(h, T, -1, e.currentTarget); }}>−</button><b title=${(h.who === 'team' ? 'Team total today: ' : 'Today: ') + v + ' of ' + g + (h.unit ? ' ' + h.unit : '')}>${v}<small>/${g}</small></b><button type="button" aria-label="Add 1" onClick=${function (e) { bump(h, T, 1, e.currentTarget); }}>+</button></span>`;
       }
       var mine = H.dayDone(me, h, T), full = mine || (c.t !== 'days' && cur && cur.got >= cur.need);
       var sub = c.t !== 'days' && cur ? cur.got + '/' + cur.need : '';
@@ -3781,6 +3819,27 @@ window.SR = window.SR || {};
   };
 
   /* ---------- Habits page ---------- */
+  /* % of the day habits that were due and got done, 1 number per week from Monday `from`. null = nothing was due */
+  H.weekly = function (n, from, k) {
+    var T = SR.TODAY, due = [], done = [], t0 = new Date(from + 'T12:00:00');
+    H.list().filter(function (h) { return (h.who !== 'me' || h.owner === n) && H.cad(h).t === 'days'; }).forEach(function (h) {
+      var w = h.who === 'team' ? '__team' : n;
+      H.slots(h, w).forEach(function (s) { if (s.from < from || s.from > T) return; var i = Math.floor(Math.round((new Date(s.from + 'T12:00:00') - t0) / 864e5) / 7); due[i] = (due[i] || 0) + 1; if (H.dayDone(w, h, s.from)) done[i] = (done[i] || 0) + 1; });
+    });
+    var out = []; for (var i = 0; i < k; i++) out.push(due[i] ? Math.round((done[i] || 0) / due[i] * 100) : null); return out;
+  };
+  var WeekCard = function (p) {
+    var hs = useState(-1), hi = hs[0], setHi = hs[1], L = p.wks, first = 0, k = L[0].v.length;
+    while (first < k - 2 && L.every(function (x) { return x.v[first] == null; })) first++; /* start at the first week with a habit */
+    var S = L.map(function (x) { return { id: x.n, v: x.v.slice(first), col: SR.personColor(x.n) }; }), n = k - first, i = hi > -1 && hi < n ? hi : n - 1;
+    var wk = function (j) { return dm(A(p.from, 7 * (first + j))); }, a = S[0].v[i], b = i ? S[0].v[i - 1] : null;
+    if (n < 2 || L.every(function (x) { return x.v.filter(function (v) { return v != null; }).length < 2; })) return null;
+    return html`<section class="hbk rvc">
+      ${SR.chartHead({ l: (i === n - 1 ? (S[0].id === p.me ? 'Your habits' : S[0].id) + ' this week' : (S[0].id === p.me ? 'Your habits' : S[0].id) + ', week of ' + wk(i)), v: a == null ? 'Nothing due' : html`<${SR.Odo} text=${a + '%'} />`, ch: a != null && b != null ? a - b : null, u: ' pts', sub: b == null ? 'No week before this to compare with' : b + '% the week before',
+        right: html`<div class="rvc-lg">${S.map(function (x, j) { return html`<span key=${x.id}><i class=${j ? 'p' : ''} style=${'border-color:' + x.col}></i>${x.id}${j && x.v[i] != null ? ' ' + x.v[i] + '%' : ''}</span>`; })}</div>` })}
+      <${SR.Lines} n=${n} hi=${hi} setHi=${setHi} series=${S} ticks=${[0, 50, 100]} fy=${function (v) { return v + '%'; }} label="Habits done per week. Use the arrow keys to read each week." xl=${function (W) { var o = [], st = W < 560 ? 4 : 2; for (var j = n - 1; j >= 0; j -= st) o.push({ i: j, l: j === n - 1 ? 'This week' : wk(j), on: j === n - 1 }); return o; }} />
+    </section>`;
+  };
   SR.HabitsPage = function (p) {
     var me = p.me, clients = p.clients || [], rs = useState(0), re = function () { rs[1](function (x) { return x + 1; }); };
     var sh = useState(null), sheet = sh[0], setSheet = sh[1];
@@ -3808,14 +3867,10 @@ window.SR = window.SR || {};
     /* today */
     var dueDay = list.filter(function (h) { return H.people(h).indexOf(me) > -1 && H.cad(h).t === 'days' && H.dueToday(h, me); });
     var doneDay = dueDay.filter(function (h) { return H.dayDone(h.who === 'team' ? '__team' : me, h, T); }).length;
-    /* week score per person: day habits due Mon..today */
-    var mon = monOf(T), score = SR.TEAM.map(function (n) {
-      var due = 0, done = 0;
-      H.list().filter(function (h) { return (h.who !== 'me' || h.owner === n) && H.cad(h).t === 'days'; }).forEach(function (h) {
-        H.slots(h, h.who === 'team' ? '__team' : n).forEach(function (s) { if (s.from >= mon && s.from <= T) { due++; if (H.dayDone(h.who === 'team' ? '__team' : n, h, s.from)) done++; } });
-      });
-      return { n: n, pct: due ? Math.round(done / due * 100) : null };
-    }).filter(function (x) { return x.pct != null; });
+    /* day habits done per week, per person. The last week is this one, Monday to today */
+    var WK = 12, wkF = A(monOf(T), -7 * (WK - 1)), wks = SR.TEAM.map(function (n) { return { n: n, v: H.weekly(n, wkF, WK) }; }).filter(function (x) { return x.v.some(function (v) { return v != null; }); });
+    wks.sort(function (a, b) { return a.n === me ? -1 : b.n === me ? 1 : 0; });
+    var score = SR.TEAM.map(function (n) { var w = wks.filter(function (x) { return x.n === n; })[0]; return { n: n, pct: w ? w.v[WK - 1] : null }; }).filter(function (x) { return x.pct != null; });
     var lead = score.length > 1 ? score.slice().sort(function (a, b) { return b.pct - a.pct; })[0] : null;
     /* group by battlefront in the Battlefronts order */
     var opts = H.bfOpts(clients), ord = {}; opts.forEach(function (o, i) { ord[o.v] = i; });
@@ -3826,19 +3881,20 @@ window.SR = window.SR || {};
     return html`<div class="hp">
       <div class="hp-head">
         <div class="hp-ring" title="Today"><svg viewBox="0 0 36 36" width="40" height="40"><circle cx="18" cy="18" r="15" class="tr" /><circle cx="18" cy="18" r="15" class="fg" style=${'stroke-dasharray:' + C.toFixed(1) + ';stroke-dashoffset:' + (C * (1 - pct)).toFixed(1)} /></svg>${dueDay.length && pct === 1 ? check : null}</div>
-        <div class="hp-t"><h1>Habits</h1><small>${dueDay.length ? doneDay + ' of ' + dueDay.length + ' done today' : 'Nothing due today'}${score.length ? ' · This week ' : ''}${score.map(function (x, i) { return html`<span key=${x.n} class="hp-sc">${i ? ' · ' : ''}${lead && lead.n === x.n && lead.pct > 0 ? html`<span class="hp-crown" title="Leading this week">♛</span>` : null}${x.n} <b>${x.pct}%</b></span>`; })}</small></div>
+        <div class="hp-t"><h1>Habits</h1><small>${dueDay.length ? doneDay + ' of ' + dueDay.length + ' done today' : 'Nothing due today'}${score.length ? ' · This week ' : ''}${score.map(function (x, i) { return html`<span key=${x.n} class="hp-sc">${i ? ' · ' : ''}${lead && lead.n === x.n && lead.pct > 0 ? H.crown : null}${x.n} <b>${x.pct}%</b></span>`; })}</small></div>
         <div class="hp-tools">
           <div class="hm-seg hp-tab" role="tablist" aria-label="Habits or race">${[['list', 'Habits'], ['race', 'Race']].map(function (v) { return html`<button key=${v[0]} type="button" role="tab" aria-selected=${tab === v[0]} class=${tab === v[0] ? 'on' : ''} onClick=${function () { setTab(v[0]); }}>${v[1]}</button>`; })}</div>
           <button type="button" class="hb-add" onClick=${function () { setSheet({}); }}><span>+</span><span class="hb-al"> New habit</span></button>
         </div>
       </div>
-      ${tab === 'race' ? (all.length ? html`<${SR.HabitBoard} me=${me} clients=${clients} tick=${rs[0]} />` : html`<section class="hbk hp-empty"><b>No habits to race on yet</b></section>`) : keys.length ? keys.map(function (k) {
-        var L = groups[k], dd = L.filter(function (h) { return H.people(h).indexOf(me) > -1 && H.dueToday(h, me) && H.cad(h).t === 'days'; });
-        return html`<section key=${k || 'none'} class="hbk hp-g">
-          <div class="hp-gh">${H.bfMark(k, clients, 22)}<b>${k ? H.bfName(k, clients) : 'Personal'}</b><span style="flex:1"></span><button type="button" class="hp-gadd" aria-label=${'Add a habit to ' + H.bfName(k, clients)} title="Add a habit here" onClick=${function () { setSheet({ bf: k }); }}>+</button></div>
-          <div class="hb-l"><${SR.HabitRows} me=${me} list=${L} re=${re} showTgt=${true} onOpen=${function (h) { setOpenId(h.id); window.scrollTo(0, 0); }} onEdit=${function (h) { setSheet(h); }} /></div>
-        </section>`;
-      }) : all.length ? null : html`<section class="hbk hp-empty"><b>Build your first habit</b><p>Pick a battlefront, choose how often, and check in each time you do it. Streaks, shields and the team score do the rest.</p><button type="button" class="hb-add" onClick=${function () { setSheet({}); }}><span>+</span> New habit</button></section>`}
+      ${tab === 'race' ? (all.length ? html`<${SR.HabitBoard} me=${me} clients=${clients} tick=${rs[0]} />` : html`<section class="hbk hp-empty"><b>No habits to race on yet</b></section>`) : keys.length ? html`<section class="hbk hp-list">
+        <div class="hp-wd" aria-hidden="true"><span>${['M', 'T', 'W', 'T', 'F', 'S', 'S'].map(function (d, i) { return html`<i key=${i} class=${A(monOf(T), i) === T ? 'on' : ''}>${d}</i>`; })}</span><em>Streak</em></div>
+        ${keys.map(function (k) {
+        return html`<div key=${k || 'none'} class="hp-g">
+          <div class="hp-gh">${H.bfMark(k, clients, 22)}<b>${k ? H.bfName(k, clients) : 'Personal'}</b><button type="button" class="fin-plus" aria-label=${'Add a habit to ' + (k ? H.bfName(k, clients) : 'Personal')} data-tip="Add a habit here" onClick=${function () { setSheet({ bf: k }); }}><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5.5v13M5.5 12h13"/></svg></button></div>
+          <div class="hb-l"><${SR.HabitRows} me=${me} list=${groups[k]} re=${re} showTgt=${true} onOpen=${function (h) { setOpenId(h.id); window.scrollTo(0, 0); }} onEdit=${function (h) { setSheet(h); }} /></div>
+        </div>`;
+      })}</section>${wks.length ? html`<${WeekCard} me=${me} wks=${wks} from=${wkF} />` : null}` : all.length ? null : html`<section class="hbk hp-empty"><b>Build your first habit</b><p>Pick a battlefront, choose how often, and check in each time you do it. Streaks, shields and the team score do the rest.</p><button type="button" class="hb-add" onClick=${function () { setSheet({}); }}><span>+</span> New habit</button></section>`}
       ${sheet ? html`<${SR.HabitSheet} me=${me} clients=${clients} habit=${sheet} onClose=${function () { setSheet(null); }} onSaved=${function () { setSheet(null); re(); }} />` : null}
     </div>`;
   };
@@ -4088,7 +4144,7 @@ window.SR = window.SR || {};
     if (isDay) {
       [1, 2, 3, 4, 5, 6, 0].filter(function (x) { return (c.days || []).indexOf(x) > -1; }).forEach(function (wd) {
         var ss = slots.filter(function (s) { return s.from >= A(T, -90) && s.to < T && wdOf(s.from) === wd; }), ok = ss.filter(function (s) { return s.st === 'done' || s.st === 'saved'; }).length;
-        var pc = ss.length ? Math.round(ok / ss.length * 100) : null; bars.push({ l: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][wd], pc: pc, tip: WDN[wd] + ': ' + (pc == null ? 'no data yet' : pc + '% of ' + ss.length) });
+        var pc = ss.length ? Math.round(ok / ss.length * 100) : null; bars.push({ l: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][wd], w: WDN[wd], pc: pc, tip: WDN[wd] + ': ' + (pc == null ? 'no data yet' : pc + '% of ' + ss.length) });
         if (pc != null && ss.length >= 3 && pc < 70 && (!weak || pc < weak.pc)) weak = { l: WDN[wd], pc: pc };
       });
     } else {
@@ -4104,7 +4160,6 @@ window.SR = window.SR || {};
     /* leader: best 30 day rate, then current streak, then total done */
     var ranked = people.slice().sort(function (a, b) { return (b.r || 0) - (a.r || 0) || b.cur - a.cur || b.tot - a.tot; });
     var leadN = ranked.length > 1 && ((ranked[0].r || 0) > 0 || ranked[0].tot > 0) && !((ranked[0].r || 0) === (ranked[1].r || 0) && ranked[0].cur === ranked[1].cur && ranked[0].tot === ranked[1].tot) ? ranked[0].n : '';
-    var crown = html`<svg class="hd-cr" viewBox="0 0 24 24" width="13" height="13" fill="currentColor" aria-label="Leading"><path d="M3.5 8.2l4.6 3.6L12 5.5l3.9 6.3 4.6-3.6-1.7 9.3H5.2z"/></svg>`;
     var rs = useState(0), re = function () { rs[1](function (z) { return z + 1; }); if (p.re) p.re(); };
     var whoL = h.who === 'me' ? 'Just me' : h.who === 'team' ? 'Team total' : 'Everyone';
     var sub = (auto ? 'Auto · ' + H.AUTO[h.src].l + ' · ' : '') + whoL + ' · ' + H.cadLabel(h) + (H.isCheck(h) ? '' : ' · ' + goal + (unitL ? ' ' + unitL : '')) + (h.bf ? ' · ' + H.bfName(h.bf, p.clients) : '');
@@ -4138,8 +4193,8 @@ window.SR = window.SR || {};
       <div class=${'hd-two' + (people.length ? '' : ' one')}>
         <section class="hbk hd-card">
           <div class="hd-ch"><b>${isDay ? 'Done by weekday' : 'Last periods'}</b><span style="flex:1"></span><small>${isDay ? 'Last 90 days' : ''}</small></div>
-          <div class="hd-bars">${bars.map(function (b, i) { return html`<div key=${i} class="hd-b" title=${b.tip}><span class="hd-bt"><i style=${'height:' + (b.pc || 0) + '%;' + (b.pc != null && b.pc < 60 ? 'background:#E07A6B' : '')}></i></span><small>${b.l}</small></div>`; })}</div>
-          ${weak ? html`<div class="hd-weak">${weak.l}: ${weak.pc}%</div>` : null}
+          <div class="hd-bars">${bars.map(function (b, i) { return html`<div key=${i} class="hd-b" title=${b.tip}><span class="hd-bt"><i class=${weak && weak.l === b.w ? 'wk' : ''} style=${'height:' + (b.pc || 0) + '%'}></i></span><small>${b.l}</small></div>`; })}</div>
+          ${weak ? html`<div class="hd-weak"><i></i>${weak.l} slip most: ${weak.pc}% done</div>` : null}
         </section>
         ${people.length ? html`<section class="hbk hd-card">
           <div class="hd-ch"><b>Leaderboard</b></div>
@@ -4148,7 +4203,7 @@ window.SR = window.SR || {};
             var canN = x.n !== me && x.due && !x.done && !H.isPaused(h);
             return html`<div key=${x.n} class="hd-p">
               ${SR.Avatar ? SR.Avatar(x.n, 24) : html`<span class="hd-av">${x.n.charAt(0)}</span>`}
-              <span class="hd-pn">${x.n}${x.n === leadN ? crown : null}${x.n === me ? html` <small>(you)</small>` : null}</span>
+              <span class="hd-pn">${x.n}${x.n === leadN ? H.crown : null}${x.n === me ? html` <small>(you)</small>` : null}</span>
               <span class="hd-pv">${!x.due ? '—' : H.isCheck(h) ? (x.done ? 'Done' : 'Not yet') : x.v + ' / ' + goal}</span>
               <span class="hd-pr hd-ps">${x.cur}</span>
               <span class="hd-pr">${x.best}</span>
@@ -4217,6 +4272,7 @@ window.SR = window.SR || {};
       return 'Habit race: ' + a + (m && m.pct != null ? ' · my last 7 days ' + m.pct + '%' + (m.delta ? ' (' + (m.delta > 0 ? 'up' : 'down') + ' from ' + (m.pct - m.delta) + '%)' : '') : '');
     } catch (e) { return ''; }
   };
+  H.crown = html`<svg class="hd-cr" viewBox="0 0 24 24" width="13" height="13" fill="currentColor" aria-label="Leading"><path d="M3.5 8.2l4.6 3.6L12 5.5l3.9 6.3 4.6-3.6-1.7 9.3H5.2z"/></svg>`;
   var pcol = function (n) { return SR.personColor ? SR.personColor(n) : '#4C7BD9'; };
   SR.HabitBoard = function (p) {
     var me = p.me, T = SR.TODAY;
@@ -4236,53 +4292,24 @@ window.SR = window.SR || {};
     if (!S.ppl.length) return null;
     var R = H.race(S, per, me), ppl = R.ppl, two = ppl.length > 1, L = R.days.length - 1, perL = { week: 'this week', month: 'this month', year: 'this year' }[per];
     var hopts = [{ v: '', l: 'All habits' }].concat(H.list().filter(H.biz).map(function (h) { return { v: h.id, l: h.name }; }));
-    /* race chart */
-    var W = 600, Hh = 190, pl = 34, pr = 12, pt = 12, pb = 24, iw = W - pl - pr, ih = Hh - pt - pb;
-    var maxY = Math.max(1, Math.max.apply(null, ppl.map(function (n) { return R.cum[n][L] || 0; })));
-    var step = maxY <= 5 ? 1 : maxY <= 12 ? 2 : maxY <= 30 ? 5 : maxY <= 60 ? 10 : maxY <= 150 ? 25 : 50, top = Math.ceil(maxY / step) * step;
-    var X = function (i) { return pl + (L > 0 ? i / L : 0.5) * iw; }, Y = function (v) { return pt + ih - v / top * ih; };
-    var ticks = []; for (var t = 0; t <= top; t += step) ticks.push(t);
-    var xl = L > 0 ? [0, Math.round(L / 2), L] : [0];
-    var path = function (n) { return R.cum[n].map(function (v, i) { return (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(v).toFixed(1); }).join(''); };
-    var move = function (e) { var r = e.currentTarget.getBoundingClientRect(), fx = (e.clientX - r.left) / r.width * W, i = Math.round((fx - pl) / iw * L); setHov(Math.max(0, Math.min(L, i))); };
-    /* who led each day: up = first person (me) ahead */
-    var A0 = ppl[0], B0 = ppl[1], diff = two ? R.days.map(function (x, i) { return R.cum[A0][i] - R.cum[B0][i]; }) : [];
-    var mx = Math.max(1, Math.max.apply(null, diff.map(Math.abs).concat([0]))), Hm = 150, mid = 10 + (Hm - 30) / 2, W2 = 400, iw2 = W2 - pl - pr, X2 = function (i) { return pl + (L > 0 ? i / L : 0.5) * iw2; }, bw = Math.max(1, Math.min(12, iw2 / Math.max(1, R.days.length) * 0.7));
-    var hi = hov > -1 && hov <= L ? hov : -1;
-    return html`<section class="hbk hr">
-      <div class="hr-h"><b>Habit race</b><span style="flex:1"></span>
-        <${SR.Select} cls="hr-sel" value=${hf} w=${240} label="Which habits" options=${hopts} onChange=${setHf} />
-        <${SR.Select} cls="hr-sel" value=${per} w=${150} label="Period" options=${[{ v: 'week', l: 'This week' }, { v: 'month', l: 'This month' }, { v: 'year', l: 'This year' }]} onChange=${function (v) { setPer(v); setHov(-1); }} />
-      </div>
-      <div class="hr-k">
-        ${two ? html`<div class="hr-t"><small>Leader ${perL}</small><b>${R.leadN ? html`<span class="hr-cr" style=${'color:' + pcol(R.leadN)}><svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M3.5 8.2l4.6 3.6L12 5.5l3.9 6.3 4.6-3.6-1.7 9.3H5.2z"/></svg></span>${R.leadN} +${fmtP(R.margin)}` : 'Tied'}</b><em>${R.leadN ? (R.since <= 0 ? 'Led all ' + per : 'Took the lead ' + dm(R.days[R.since])) : fmtP(R.cum[A0][L] || 0) + ' points each'}</em></div>` : null}
-        ${ppl.map(function (n) { var m = H.mom(S, n) || {}; return html`<div key=${n} class="hr-t"><small><i style=${'background:' + pcol(n)}></i>${n} · last 7 days</small><b>${m.pct == null ? '—' : m.pct + '%'}</b><em class=${m.delta > 0 ? 'up' : m.delta < 0 ? 'dn' : ''}>${m.delta == null ? fmtP(R.cum[n][L] || 0) + ' points ' + perL : m.delta > 0 ? '↑ Up from ' + (m.pct - m.delta) + '% the week before' : m.delta < 0 ? '↓ Down from ' + (m.pct - m.delta) + '% the week before' : 'Same as the week before'}</em></div>`; })}
-      </div>
-      <div class=${'hr-two' + (two ? '' : ' one')}>
-        <div class="hr-c">
-          <div class="hr-ch"><b>Race</b><span class="hr-lg">${ppl.map(function (n, i) { return html`<span key=${n}><i class=${i ? 'dash' : ''} style=${'border-color:' + pcol(n)}></i>${n}</span>`; })}</span></div>
-          <div class="hr-sv">
-            <svg viewBox=${'0 0 ' + W + ' ' + Hh} role="img" aria-label=${'Points ' + perL + ': ' + ppl.map(function (n) { return n + ' ' + fmtP(R.cum[n][L] || 0); }).join(', ')} onMouseMove=${move} onMouseLeave=${function () { setHov(-1); }}>
-              ${ticks.map(function (v) { return html`<g key=${'g' + v}><line x1=${pl} x2=${W - pr} y1=${Y(v)} y2=${Y(v)} class="hr-gl" /><text x=${pl - 6} y=${Y(v) + 4} class="hr-ax" text-anchor="end">${v}</text></g>`; })}
-              ${xl.map(function (i) { return html`<text key=${'x' + i} x=${X(i)} y=${Hh - 6} class="hr-ax" text-anchor=${i === 0 && L > 0 ? 'start' : i === L && L > 0 ? 'end' : 'middle'}>${dm(R.days[i])}</text>`; })}
-              ${hi > -1 ? html`<line x1=${X(hi)} x2=${X(hi)} y1=${pt} y2=${pt + ih} class="hr-cx" />` : null}
-              ${ppl.slice().reverse().map(function (n) { var i = ppl.indexOf(n); return html`<path key=${n} d=${path(n)} fill="none" stroke=${pcol(n)} stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray=${i ? '9 5' : null} />`; })}
-              ${R.changes.map(function (i) { var n = R.ldr[i]; return html`<circle key=${'c' + i} cx=${X(i)} cy=${Y(R.cum[n][i])} r="4.5" fill=${pcol(n)} class="hr-dot"><title>${n} took the lead ${dm(R.days[i])}</title></circle>`; })}
-              ${ppl.map(function (n) { var i = hi > -1 ? hi : L; return html`<circle key=${'e' + n} cx=${X(i)} cy=${Y(R.cum[n][i] || 0)} r="4" fill=${pcol(n)} class="hr-dot" />`; })}
-            </svg>
-            ${hi > -1 ? html`<div class="hr-tip" style=${'left:' + (X(hi) / W * 100) + '%'}><b>${dm(R.days[hi])}</b>${ppl.map(function (n) { return html`<span key=${n}><i style=${'background:' + pcol(n)}></i>${n} ${fmtP(R.cum[n][hi])}</span>`; })}</div>` : null}
-          </div>
-        </div>
-        ${two ? html`<div class="hr-c">
-          <div class="hr-ch"><b>Who led each day</b><small>Up = ${A0} ahead, down = ${B0}</small></div>
-          <div class="hr-sv"><svg viewBox=${'0 0 ' + W2 + ' ' + Hm} role="img" aria-label=${'Lead margin each day between ' + A0 + ' and ' + B0}>
-            <line x1=${pl} x2=${W2 - pr} y1=${mid} y2=${mid} class="hr-bl" />
-            <text x=${pl - 6} y=${14} class="hr-ax" text-anchor="end">+${fmtP(mx)}</text><text x=${pl - 6} y=${Hm - 22} class="hr-ax" text-anchor="end">-${fmtP(mx)}</text>
-            ${diff.map(function (v, i) { var h0 = Math.abs(v) / mx * (Hm - 30) / 2; if (h0 < 0.5) return null; return html`<rect key=${i} x=${X2(i) - bw / 2} y=${v > 0 ? mid - h0 : mid} width=${bw} height=${h0} rx=${Math.min(3, bw / 2)} fill=${pcol(v > 0 ? A0 : B0)} class="hr-bar"><title>${dm(R.days[i])}: ${v > 0 ? A0 : B0} ahead by ${fmtP(Math.abs(v))}</title></rect>`; })}
-            ${xl.map(function (i) { return html`<text key=${'x' + i} x=${X2(i)} y=${Hm - 4} class="hr-ax" text-anchor=${i === 0 && L > 0 ? 'start' : i === L && L > 0 ? 'end' : 'middle'}>${dm(R.days[i])}</text>`; })}
-          </svg></div>
-        </div>` : null}
-      </div>
+    var hi = hov > -1 && hov <= L ? hov : -1, at = hi > -1 ? hi : L, ld = two ? R.ldr[at] : '', A0 = ppl[0], B0 = ppl[1];
+    var diff = two ? R.days.map(function (x, i) { return R.cum[A0][i] - R.cum[B0][i]; }) : [], mx = Math.max.apply(null, [1].concat(diff.map(Math.abs)));
+    var srt = ppl.map(function (n) { return R.cum[n][at] || 0; }).sort(function (a, b) { return b - a; }), marg = two ? srt[0] - srt[1] : 0;
+    var pts = function (n) { return fmtP(R.cum[n][at] || 0); }, took = hi > -1 && R.changes.indexOf(hi) > -1;
+    /* who led each day, on the same days as the chart above: up = first person (me) ahead */
+    var lead = two ? { h: 80, draw: function (X, W, pl, pr, gap) { var bw = Math.max(1, Math.min(10, gap * 0.6 || 10)), mid = 46;
+      return html`<text x=${pl} y="15" class="hr-ax">${'Lead each day. Up is ' + A0 + ', down is ' + B0}</text><line x1=${pl} x2=${W - pr} y1=${mid + 4} y2=${mid + 4} class="hr-bl" />
+        ${diff.map(function (v, i) { var h = Math.abs(v) / mx * 26; return h < 0.5 ? null : html`<rect key=${i} x=${Math.min(W - pr - bw, Math.max(pl, X(i) - bw / 2))} y=${v > 0 ? mid + 3 - h : mid + 5} width=${bw} height=${h} rx=${Math.min(2, bw / 2)} fill=${pcol(v > 0 ? A0 : B0)} class="hr-bar" opacity=${hi > -1 && hi !== i ? .35 : 1} />`; })}`; } } : null;
+    return html`<section class="hbk rvc hr">
+      ${SR.chartHead({ l: hi > -1 ? new Date(R.days[hi] + 'T12:00:00').toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }) : 'Habit race, ' + perL,
+        v: !two ? html`<${SR.Odo} text=${pts(A0)} /> points` : ld ? html`${ld} leads by <${SR.Odo} text=${fmtP(marg)} />` : 'Tied',
+        sub: !two ? '1 point for each habit done on the day it is due' : took ? ld + ' took the lead this day' : hi > -1 ? ppl.map(function (n) { return n + ' ' + pts(n); }).join(', ') + ' points' : ld ? (R.since <= 0 ? 'In front all ' + per : 'In front since ' + dm(R.days[R.since])) : pts(A0) + ' points each',
+        right: html`<div class="hr-h"><${SR.Select} cls="hr-sel" value=${hf} w=${240} label="Which habits" options=${hopts} onChange=${setHf} /><${SR.Select} cls="hr-sel" value=${per} w=${150} label="Period" options=${[{ v: 'week', l: 'This week' }, { v: 'month', l: 'This month' }, { v: 'year', l: 'This year' }]} onChange=${function (v) { setPer(v); setHov(-1); }} /></div>` })}
+      <${SR.Lines} n=${R.days.length} k=${per + hf} hi=${hov} setHi=${setHov} ints=${true} label=${'Points ' + perL + ': ' + ppl.map(function (n) { return n + ' ' + fmtP(R.cum[n][L] || 0); }).join(', ') + '. Use the arrow keys to read each day.'}
+        series=${ppl.map(function (n) { return { id: n, v: R.cum[n], col: pcol(n) }; })} marks=${R.changes.map(function (i) { return { i: i, k: ppl.indexOf(R.ldr[i]) }; })} below=${lead}
+        xl=${function (W) { var k = Math.max(1, Math.ceil((L + 1) / (W < 560 ? 4 : 8))), o = []; for (var i = L; i >= 0; i -= k) o.push({ i: i, l: i === L ? 'Today' : dm(R.days[i]), on: i === L }); return o; }} />
+      <div class="hr-p">${ppl.map(function (n, i) { var m = H.mom(S, n) || {}; return html`<div key=${n}><span class="hr-pn"><i class=${i ? 'p' : ''} style=${'border-color:' + pcol(n)}></i>${n}</span><b>${pts(n)}<small> points</small></b><b>${m.pct == null ? html`<small>Nothing due in the last 7 days</small>` : html`${m.pct}%<small> of the last 7 days</small>`}</b>
+        ${m.delta == null ? null : html`<em class=${m.delta > 0 ? 'up' : m.delta < 0 ? 'dn' : ''}>${m.delta ? (m.delta > 0 ? 'Up' : 'Down') + ' from ' + (m.pct - m.delta) + '%' : 'Same as the week before'}</em>`}</div>`; })}</div>
     </section>`;
   };
   /* streak lanes on a habit page: every streak in the last 6 months as a bar */
