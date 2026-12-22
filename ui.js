@@ -118,6 +118,52 @@ window.SR = window.SR || {};
       a.onfinish = a.oncancel = function () { box.remove(); };
     });
   };
+  /* the other way round: fn adds rows or opens a section, then each new piece opens a gap for itself */
+  SR.unfold = function (el) {
+    var r = el.getBoundingClientRect(); if (SR.calm() || !el.animate || !r.height || r.bottom < 0 || r.top > window.innerHeight) return;
+    var cs = getComputedStyle(el), a0 = { opacity: 0 }, a1 = { opacity: 1 }, was = el.style.overflow;
+    ['height', 'minHeight', 'marginTop', 'marginBottom', 'paddingTop', 'paddingBottom'].forEach(function (k) { a1[k] = cs[k]; a0[k] = '0px'; });
+    el.style.overflow = 'hidden';
+    var a = el.animate([a0, a1], { duration: 380, easing: 'cubic-bezier(.2,.9,.25,1)' });
+    a.onfinish = a.oncancel = function () { el.style.overflow = was; };
+  };
+  SR.grow = function (sel, fn) {
+    var had = new Set(document.querySelectorAll(sel)), days = new Set(document.querySelectorAll('.dgroup')), seen = new Set();
+    if (SR.quietList) SR.quietList();
+    ReactDOM.flushSync(fn);
+    document.querySelectorAll(sel).forEach(function (el) {
+      if (had.has(el)) return;
+      /* the first row of a day brings the whole day group with it */
+      var g = el.closest('.dgroup'); if (g && !days.has(g)) el = g;
+      if (!seen.has(el)) { seen.add(el); SR.unfold(el); }
+    });
+  };
+  /* open or close a section: its content sits in 1 element with data-fb=key */
+  SR.foldTo = function (key, open, fn) {
+    var sel = '[data-fb="' + CSS.escape(key) + '"]';
+    document.querySelectorAll('.fold-gh > ' + sel).forEach(function (n) { n.parentNode.remove(); });
+    if (SR.quietList) SR.quietList();
+    if (open) SR.grow(sel, fn); else SR.fold(sel, fn);
+  };
+  /* native <details> open and close the same way */
+  document.addEventListener('click', function (e) {
+    var s = e.target.closest && e.target.closest('details > summary'), d = s && s.parentNode, w = s && s.nextElementSibling;
+    if (!w || SR.calm() || !w.animate || e.defaultPrevented) return;
+    e.preventDefault(); if (d.classList.contains('shutting')) return;
+    if (!d.open) { d.open = true; SR.unfold(w); return; }
+    d.classList.add('shutting'); w.style.overflow = 'hidden';
+    var a = w.animate([{ height: getComputedStyle(w).height, opacity: 1 }, { height: '0px', marginTop: '0px', paddingTop: '0px', paddingBottom: '0px', opacity: 0 }], { duration: 260, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'forwards' });
+    a.onfinish = function () { d.open = false; d.classList.remove('shutting'); w.style.overflow = ''; a.cancel(); };
+  });
+  /* ref on the content under a tab row: slides in from the side of the tab you picked. i = place of the open tab, 'Y' for a menu at the side */
+  SR.slideRef = function (el, i, axis) {
+    if (!el) return; var o = el._si; el._si = i;
+    if (o == null || o === i) return;
+    if (el.scrollTop) el.scrollTop = 0;
+    /* never past the right edge, or the page could be scrolled sideways for a moment on phones */
+    var far = axis === 'Y' ? 20 : Math.max(8, Math.min(20, document.documentElement.clientWidth - el.getBoundingClientRect().right));
+    if (!SR.calm() && el.animate) el.animate([{ opacity: 0, transform: 'translate' + (axis || 'X') + '(' + (i > o ? far : -far) + 'px)' }, { opacity: 1, transform: 'none' }], { duration: 340, easing: 'cubic-bezier(.25,.9,.3,1)' });
+  };
   /* toasts: the newest in front, older ones piled behind it; hover or tap opens the pile and holds the timers */
   var Toast = function (p) {
     var t = p.t, o = R.useState(false), out = o[0], setOut = o[1];
@@ -372,7 +418,7 @@ window.SR = window.SR || {};
       <div class="db-bar"><div class="ntabs db-views" role="tablist" ref=${function (el) { SR.segRef(el); }}>${[['table', 'Table'], ['board', 'Board'], ['list', 'List']].map(function (v) { return html`<button key=${v[0]} type="button" role="tab" aria-selected=${b.view === v[0]} class=${b.view === v[0] ? 'on' : ''} onClick=${function () { b.view = v[0]; bump(); }}>${v[1]}</button>`; })}</div>
         <span style="flex:1"></span><select class="nsel" aria-label="Sort" value=${b.sort || ''} onChange=${function (e) { b.sort = e.target.value; bump(); }}><option value="">Sort: none</option>${P.map(function (pp) { return html`<option key=${pp.id} value=${pp.id}>Sort: ${pp.name}</option>`; })}</select>
         <input class="nsearch" type="search" placeholder="Filter" aria-label="Filter rows" value=${b.q || ''} onInput=${function (e) { b.q = e.target.value; bump(); }} /></div>
-      ${b.view === 'board' ? board : b.view === 'list' ? list : table}
+      <div ref=${function (el) { SR.slideRef(el, ['table', 'board', 'list'].indexOf(b.view || 'table')); }}>${b.view === 'board' ? board : b.view === 'list' ? list : table}</div>
       ${propMenu ? html`<div class="qas-bg" style="background:transparent;padding:0" onMouseDown=${function () { setMenu(null); }}><div class="sr-navmenu" style=${'left:' + Math.min(menu.x, window.innerWidth - 230) + 'px;top:' + Math.min(menu.y, window.innerHeight - 330) + 'px;min-width:210px'} onMouseDown=${function (e) { e.stopPropagation(); }}>
         <input class="sr-navren" style="margin-bottom:4px" defaultValue=${propMenu.name} aria-label="Property name" onKeyDown=${function (e) { if (e.key === 'Enter') { var v = e.target.value.trim(); if (v) propMenu.name = v; setMenu(null); bump(); } }} onBlur=${function (e) { var v = e.target.value.trim(); if (v) propMenu.name = v; bump(); }} />
         ${propMenu.type === 'title' ? html`<div style="font-size:12px;color:var(--muted);padding:4px 8px">The name column cannot change type.</div>` : html`<div style="font-size:11px;color:var(--muted);padding:4px 8px">Type</div>${TYPES.map(function (t) { return html`<button type="button" key=${t[0]} style=${propMenu.type === t[0] ? 'font-weight:600' : ''} onClick=${function () { propMenu.type = t[0]; if (t[0] === 'select' && !propMenu.opts) propMenu.opts = ['Option 1', 'Option 2']; setMenu(null); bump(); }}>${t[1]}${propMenu.type === t[0] ? ' ✓' : ''}</button>`; })}${propMenu.type === 'select' ? html`<button type="button" onClick=${function () { var nm = window.prompt('New option'); if (nm && nm.trim()) { propMenu.opts = (propMenu.opts || []).concat([nm.trim()]); } setMenu(null); bump(); }}>+ Add an option</button>` : null}<button type="button" style="color:var(--red)" onClick=${function () { var id = propMenu.id; b.props = b.props.filter(function (x) { return x.id !== id; }); setMenu(null); bump(); }}>Delete property</button>`}
@@ -453,7 +499,7 @@ window.SR = window.SR || {};
         case 'quote': return wrap('blk-quote', ce(b, '', 'Quote'));
         case 'callout': return wrap('blk-callout', html`<button type="button" class="blk-ico" onClick=${function () { var e2 = window.prompt('Emoji for the callout', b.icon || '💡'); if (e2) { b.icon = e2; bump(); } }}>${b.icon || '💡'}</button>${ce(b, '', 'Type something')}`);
         case 'code': return wrap('blk-code', ce(b, 'blk-mono', 'Code'));
-        case 'toggle': return wrap('blk-toggle', html`<button type="button" class="blk-tg" aria-expanded=${!!b.open} onClick=${function () { b.open = !b.open; bump(); }}>${b.open ? '▾' : '▸'}</button><div style="flex:1;min-width:0">${ce(b, '', 'Toggle')}${b.open ? html`<div class="blk-tbody" contentEditable="true" suppressContentEditableWarning=${true} data-ph="Empty toggle. Click to add content." onBlur=${function (e) { b.body = String(e.currentTarget.innerText || '').trim(); }}>${b.body || ''}</div>` : null}</div>`);
+        case 'toggle': return wrap('blk-toggle', html`<button type="button" class="blk-tg" aria-expanded=${!!b.open} onClick=${function () { SR.foldTo('blk-' + b.id, !b.open, function () { b.open = !b.open; bump(); }); }}>▾</button><div style="flex:1;min-width:0">${ce(b, '', 'Toggle')}${b.open ? html`<div class="blk-tbody" data-fb=${'blk-' + b.id} contentEditable="true" suppressContentEditableWarning=${true} data-ph="Empty toggle. Click to add content." onBlur=${function (e) { b.body = String(e.currentTarget.innerText || '').trim(); }}>${b.body || ''}</div>` : null}</div>`);
         case 'divider': return wrap('blk-div', html`<hr/>`);
         case 'toc': return wrap('blk-toc', html`<div style="flex:1">${L.filter(function (x) { return x.type === 'h' || x.type === 'h2' || x.type === 'h3'; }).map(function (x) { return html`<a key=${x.id} href=${'#blk-' + x.id} class=${'blk-tl blk-tl-' + x.type} onClick=${function (e) { e.preventDefault(); var w = document.getElementById('blk-' + x.id); if (w) w.scrollIntoView({ behavior: 'smooth', block: 'center' }); }}>${plain(x.html) || 'Untitled'}</a>`; })}${L.some(function (x) { return x.type === 'h' || x.type === 'h2' || x.type === 'h3'; }) ? null : html`<span style="color:var(--muted);font-size:13px">Add headings and they show up here.</span>`}</div>`);
         case 'bookmark': return wrap('blk-bm', b.url ? html`<a class="blk-bmc" href=${b.url} target="_blank" rel="noopener"><b>${b.title || b.url}</b><span>${b.url}</span></a>` : html`<form class="blk-bmf" onSubmit=${function (e) { e.preventDefault(); var u = String(e.currentTarget.elements.u.value || '').trim(); if (!u) return; if (!/^https?:/i.test(u)) u = 'https://' + u; b.url = u; try { b.title = new URL(u).hostname.replace(/^www\./, ''); } catch (x) {} bump(); }}><input name="u" class="cal-in" style="margin:0" placeholder="Paste a link, then press Enter" autofocus /></form>`);
@@ -1027,6 +1073,7 @@ window.SR = window.SR || {};
         var G = S.gap, moved = drop && S.over && (O.free ? G._r && G._r !== S.row : S.over !== S.from), id = S.row.getAttribute('data-lift');
         el.querySelectorAll('.drop-gap').forEach(function (g) { g.remove(); }); el.querySelectorAll('.over').forEach(function (l) { l.classList.remove('over'); });
         S.row.classList.remove('cl-lifted'); document.body.classList.remove('sr-pdragging');
+        if (moved && SR.quietList) SR.quietList();
         if (moved) O.drop(id, S.over.getAttribute('data-lift'), G._r ? G._r.getAttribute('data-lift') : null, !!G._a);
         if (SR.calm()) { S.gh.remove(); return; }
         requestAnimationFrame(function () {
@@ -1527,7 +1574,7 @@ window.SR = window.SR || {};
       ${cur ? html`<div class="stx-re">
         <div class="stx-rh"><i style=${'background:' + cur.color}></i><b>${cur.name}</b></div>
         <div class="hm-seg stx-rt">${[['display', 'Display'], ['perms', 'Permissions'], ['mem', 'Members']].map(function (t) { return html`<button type="button" key=${t[0]} class=${rtab === t[0] ? 'on' : ''} onClick=${function () { setRtab(t[0]); }}>${t[1]}</button>`; })}</div>
-        ${rtab === 'display' ? grp(null, [
+        <div ref=${function (el) { SR.slideRef(el, ['display', 'perms', 'mem'].indexOf(rtab)); }}>${rtab === 'display' ? grp(null, [
           row('Name', null, html`<input class="pf2-in stx-in" key=${cur.id} defaultValue=${cur.name} disabled=${!canRoles} onChange=${function (e) { var t = e.target.value.trim(); if (t) guard(function () { SR.editRole(cur.id, { name: t }); }); }} />`),
           html`<div class="stx-col"><b>Colour</b><span>People show in the colour of their first role.</span>
             <div class="stx-cw"><span class="stx-cur" style=${{ background: cur.color }}><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
@@ -1537,7 +1584,7 @@ window.SR = window.SR || {};
         ]) : rtab === 'perms' ? html`
           ${grp(null, row('Full access', 'Can do everything, like a founder', sw(cur.all, function () { guard(function () { SR.editRole(cur.id, { all: !cur.all }); }); }, !canRoles)))}
           <div class="stx-pg">${SR.PERMS.map(function (g) { return html`<div key=${g[0]}>${grp(g[0], g[1].map(function (q) { return html`<div key=${q[0]}>${row(q[1], null, sw(SR.rolePerm(cur, q[0]), function () { var pm = Object.assign({}, cur.perms || {}); pm[q[0]] = !SR.rolePerm(cur, q[0]); guard(function () { SR.editRole(cur.id, { perms: pm }); }); }, !canRoles || cur.all))}</div>`; }))}</div>`; })}</div>` : grp(null, SR.TEAM.map(function (n) { var o = (SR.pinfo(n).roles || []).indexOf(cur.id) > -1; return html`<div key=${n}>${row(html`<span class="st-me">${SR.Avatar(n, 24)}<b>${n}</b></span>`, null, sw(o, function () { guard(function () { SR.toggleRole(n, cur.id); }); }, !canRoles))}</div>`; }))}
-      </div>` : html`<div class="stx-empty">Make your first role, like Founder, Sales or Account manager. Then pick what each role can see and do.</div>`}
+      </div></div>` : html`<div class="stx-empty">Make your first role, like Founder, Sales or Account manager. Then pick what each role can see and do.</div>`}
     </div>`;
     else body = grp(null, row('Google Calendar', 'Nothing is read from or written to Google', html`<span class="st-chip">Paused</span>`));
     var title = NAV.reduce(function (a, g) { return a.concat(g[1]); }, []).filter(function (x) { return x[0] === tab; })[0];
@@ -1546,7 +1593,7 @@ window.SR = window.SR || {};
       <div class="stx-main"><div class="stx-top"><h2>${title ? title[2] : ''}</h2><button type="button" class="st-x" onClick=${p.onClose} aria-label="Close">${SR.Icon('close', 13)}</button></div>
         ${msg ? html`<div class="stx-msg">${msg}</div>` : null}
         ${!canRoles && (tab === 'members' || tab === 'roles') ? html`<div class="stx-mut stx-ro">Only people whose role can manage roles can change this.</div>` : null}
-        <div class="stx-body">${body}</div></div>
+        <div class="stx-body" ref=${function (el) { SR.slideRef(el, NAV[0][1].concat(NAV[1][1]).map(function (x) { return x[0]; }).indexOf(tab), 'Y'); }}>${body}</div></div>
     </div></div>`;
   };
 

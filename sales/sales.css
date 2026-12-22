@@ -27,6 +27,7 @@
 .po2 .po-k .po-sep{color:var(--s-faint)}
 .po2 .po-dot{width:6px;height:6px;border-radius:50%;background:var(--s-gold);flex:none}
 .po2 .n{font-size:14px;margin-top:2px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.po-chev{display:inline-flex;align-items:center;gap:4px}.po-chev svg{transition:transform .35s var(--spring)}.po-chev.on svg{transform:rotate(180deg)}
 .po2 .n:hover{text-decoration:underline;text-underline-offset:3px}
 .po2 .pc-obtns{gap:6px;flex-wrap:nowrap;flex:none;margin-left:0}
 
@@ -180,7 +181,7 @@ html{background:var(--amb),#141415;background-attachment:fixed}
 :root[data-theme="light"]{background:var(--amb),#F4F4F1;background-attachment:fixed}
 body{background:transparent!important}
 html.embed{background:transparent!important}
-.sv-root{background:transparent!important}
+.sv-root{background:transparent!important;overflow-x:clip}
 @media (min-width:861px){.embed .sv-root{padding:18px 18px!important}}
 .pc-bar,.pc-col,.kg-card,[style*="background: var(--s-card);"]{-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur)}
 .pc-ov{background:rgba(8,10,14,.42)!important;-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px)}

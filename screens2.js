@@ -1297,7 +1297,7 @@ window.SR = window.SR || {};
         <input class="ac-in" type="text" value=${v.note || ''} placeholder="e.g. Month 4" aria-label="Note" onChange=${function (e) { put('note', e.target.value); }} />
         <${SR.NumField} cls="sm" pre="$" value=${v.amount} label="Amount" onChange=${function (n) { put('amount', n); }} />
         <${SR.Select} value=${v.paid ? 'paid' : 'unpaid'} w=${150} label="Status" options=${[{ v: 'paid', l: 'Paid' }, { v: 'unpaid', l: 'Not paid yet' }]} onChange=${function (x) { put('paid', x === 'paid'); }} />
-        <span class="ac-pa">${isNew ? html`<button type="button" class="ac-btn" onClick=${function () { A.payments.push(Object.assign({ id: Date.now(), date: form.date, amount: +form.amount || 0, note: form.note || (isSetup ? 'Set-up' : 'Payment'), paid: form.paid }, isSetup ? { setup: true } : {})); setForm(Object.assign({}, form, { note: '' })); setPayEd(null); force(); }}>Add</button><button type="button" class="ac-link" onClick=${function () { setPayEd(null); }}>Cancel</button>`
+        <span class="ac-pa">${isNew ? html`<button type="button" class="ac-btn" onClick=${function () { A.payments.push(Object.assign({ id: Date.now(), date: form.date, amount: +form.amount || 0, note: form.note || (isSetup ? 'Set-up' : 'Payment'), paid: form.paid }, isSetup ? { setup: true } : {})); SR.grow('.ac-pr', function () { setForm(Object.assign({}, form, { note: '' })); setPayEd(null); force(); }); }}>Add</button><button type="button" class="ac-link" onClick=${function () { setPayEd(null); }}>Cancel</button>`
           : html`<button type="button" class="ac-btn" onClick=${function () { setPayEd(null); }}>Done</button><button type="button" class="ac-link r" onClick=${function () { SR.undoable('Payment deleted', function () { A.payments = A.payments.filter(function (z) { return z.id !== q.id; }); setPayEd(null); force(); }); }}>Delete</button>`}</span></div>`;
     };
     var opts = function (a) { return a.map(function (x) { return { v: x, l: x }; }); };
@@ -1454,7 +1454,7 @@ window.SR = window.SR || {};
     var ddH = useState(null), ddS = ddH[0], setDdS = ddH[1];
     var colH = useState(function () { try { return JSON.parse(localStorage.getItem('sr_secol')) || {}; } catch (e) { return {}; } }), colS = colH[0], setColS = colH[1];
     var isCol = function (k) { return !!colS[k]; };
-    var togCol = function (k, v) { setColS(function (o) { var n = Object.assign({}, o); if (v === undefined ? !n[k] : v) n[k] = 1; else delete n[k]; try { localStorage.setItem('sr_secol', JSON.stringify(n)); } catch (e) {} return n; }); };
+    var togCol = function (k) { SR.foldTo('sec-' + k, !!colS[k], function () { setColS(function (o) { var n = Object.assign({}, o); if (!n[k]) n[k] = 1; else delete n[k]; try { localStorage.setItem('sr_secol', JSON.stringify(n)); } catch (e) {} return n; }); }); };
     var E = (c.edits || {})[pt] || {}, ePh = E.ph || {}, eSt = E.st || {}, eGone = E.gone || {}, eAdd = E.add || {};
     var phs = tp.phases.map(function (ph) {
       var st = ph.steps.filter(function (s) { return !eGone[s[0]]; }).map(function (s) { return [s[0], eSt[s[0]] || s[1], s[2], s[3]]; })
@@ -1573,7 +1573,7 @@ window.SR = window.SR || {};
           ${canDel ? html`<button type="button" class=${'edelsec' + (delSec === sid ? ' sure' : '')} onClick=${function () { if (delSec !== sid) { setDelSec(sid); return; } setDelSec(''); removeSec(sid); }}>${delSec === sid ? 'Delete section and its tasks?' : 'Delete section'}</button>` : null}</div>`;
         var shut = ck && isCol(ck);
         return html`<div class=${'sub subtog' + (shut ? ' shut' : '')} style=${'--sc:' + color} role="button" tabindex="0" aria-expanded=${shut ? 'false' : 'true'} onClick=${function () { if (ck) togCol(ck); }} onKeyDown=${function (e) { if (ck && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); togCol(ck); } }}
-          onContextMenu=${function (e) { if (!ck) return; SR.openMenu(e, [{ label: shut ? 'Expand section' : 'Collapse section', fn: function () { togCol(ck); } }, { label: 'Collapse all sections', fn: function () { var n = {}; groups.forEach(function (g) { g.steps.forEach(function (s) { n[pk + '/' + s.id] = 1; }); }); setColS(n); try { localStorage.setItem('sr_secol', JSON.stringify(n)); } catch (x) {} } }, { label: 'Expand all sections', fn: function () { setColS({}); try { localStorage.removeItem('sr_secol'); } catch (x) {} } }, { sep: true }, { label: 'Edit checklist and process', fn: function () { if (pt === 'seo') { SR.seoEdit && SR.seoEdit(c.id); } else setEditFor(pk); } }]); }}><span class="chv">${shut ? '▸' : '▾'}</span>${SR.Icon(icon, 18)}<span>${name}</span><span class="n">${d}/${t}</span></div>`;
+          onContextMenu=${function (e) { if (!ck) return; SR.openMenu(e, [{ label: shut ? 'Expand section' : 'Collapse section', fn: function () { togCol(ck); } }, { label: 'Collapse all sections', fn: function () { var n = {}; groups.forEach(function (g) { g.steps.forEach(function (s) { n[pk + '/' + s.id] = 1; }); }); setColS(n); try { localStorage.setItem('sr_secol', JSON.stringify(n)); } catch (x) {} } }, { label: 'Expand all sections', fn: function () { setColS({}); try { localStorage.removeItem('sr_secol'); } catch (x) {} } }, { sep: true }, { label: 'Edit checklist and process', fn: function () { if (pt === 'seo') { SR.seoEdit && SR.seoEdit(c.id); } else setEditFor(pk); } }]); }}><span class="chv">▾</span>${SR.Icon(icon, 18)}<span>${name}</span><span class="n">${d}/${t}</span></div>`;
       };
       var tasksBlock = function (on, clr) {
         var customCad = []; ongoingTasks.forEach(function (t) { if (t.repeat && !t.milestone && SR.CADENCES.indexOf(t.repeat) < 0 && customCad.indexOf(t.repeat) < 0) customCad.push(t.repeat); }); var order = ['One-off'].concat(SR.CADENCES, customCad, ['Milestones']);
@@ -1589,7 +1589,7 @@ window.SR = window.SR || {};
             var isM = x.label === 'Milestones', isO = x.label === 'One-off', dn = x.tasks.filter(function (t) { return t.done; }).length;
             return html`<div key=${x.label}>
               ${secHead(isM ? 'flag' : isO ? 'check' : 'repeat', isM ? 'Milestones' : x.label, isM ? '#8A6D1F' : isO ? '#4B5563' : ['#0E7490', '#3B6FD4', '#7C3AED', '#C77700', '#BE185D', '#0F766E'][SR.CADENCES.indexOf(x.label) % 6], dn, x.tasks.length, undefined, undefined, pk + '/ong/' + x.label)}
-              ${x.tasks.map(function (t) { k++; var r = rowFor(t, clr, on + '.' + k); return edit || !isCol(pk + '/ong/' + x.label) ? r : null; })}</div>`;
+              ${(function () { var ck = pk + '/ong/' + x.label, rs = x.tasks.map(function (t) { k++; return rowFor(t, clr, on + '.' + k); }); return edit || !isCol(ck) ? html`<div data-fb=${'sec-' + ck}>${rs}</div>` : null; })()}</div>`;
           })}
         </div>`;
       };
@@ -1644,7 +1644,7 @@ window.SR = window.SR || {};
           <div class="pj-card">${rPaused ? null : addRout}
             ${rg.map(function (x) {
               var isM = x.label === 'Milestones', dn = x.tasks.filter(function (t) { return t.done; }).length, ck = pk + '/ong/' + x.label;
-              return html`<div key=${x.label} class="pj-rg">${secHead(isM ? 'flag' : 'repeat', x.label, isM ? '#8A6D1F' : RC[Math.max(0, SR.CADENCES.indexOf(x.label)) % 6], dn, x.tasks.length, undefined, undefined, ck)}${isCol(ck) ? null : x.tasks.map(function (t) { return row(t); })}</div>`;
+              return html`<div key=${x.label} class="pj-rg">${secHead(isM ? 'flag' : 'repeat', x.label, isM ? '#8A6D1F' : RC[Math.max(0, SR.CADENCES.indexOf(x.label)) % 6], dn, x.tasks.length, undefined, undefined, ck)}${isCol(ck) ? null : html`<div data-fb=${'sec-' + ck}>${x.tasks.map(function (t) { return row(t); })}</div>`}</div>`;
             })}
             ${rg.length ? null : html`<div class="pj-empty">No routine checks yet. Add a daily, weekly or every 90 days check above.</div>`}</div></section>
       </div>`;
@@ -1702,7 +1702,7 @@ window.SR = window.SR || {};
           ${flat ? html`<div class="sgrp" style=${'--sc:' + g.ph.color}>${(function () { var stl = p.settling || {}, all = []; g.steps.forEach(function (st) { st.tasks.forEach(function (t) { all.push(t); }); }); var fin = function (t) { return t.done && !stl[t.id] ? 1 : 0; }; var idx = function (t) { return all.indexOf(t); }; return all.slice().sort(function (a, b) { return fin(a) - fin(b) || idx(a) - idx(b); }); })().map(function (t) { k2++; return rowFor(t, g.ph.color, (gi + 1) + '.' + k2); })}</div>`
             : g.steps.map(function (st, si) {
               var d = st.tasks.filter(function (t) { return t.done; }).length;
-              return html`<div key=${st.id} class="sgrp" style=${'--sc:' + st.color}>${secHead(st.icon, st.name, st.color, d, st.tasks.length, st.id, true, pk + '/' + st.id)}${edit || !isCol(pk + '/' + st.id) ? st.tasks.map(function (t) { k2++; return rowFor(t, g.ph.color, (gi + 1) + '.' + k2); }) : null}</div>`;
+              return html`<div key=${st.id} class="sgrp" style=${'--sc:' + st.color}>${secHead(st.icon, st.name, st.color, d, st.tasks.length, st.id, true, pk + '/' + st.id)}${edit || !isCol(pk + '/' + st.id) ? html`<div data-fb=${'sec-' + pk + '/' + st.id}>${st.tasks.map(function (t) { k2++; return rowFor(t, g.ph.color, (gi + 1) + '.' + k2); })}</div>` : null}</div>`;
             })}
           ${edit && !flat ? html`<button type="button" class="ac-open" onClick=${function () { addSec(g.ph.id); }}>+ Add a section</button>` : null}
           </div>
@@ -1817,7 +1817,7 @@ window.SR = window.SR || {};
         <button type="button" class=${'ptab acct' + (tab === 'missions' ? ' on' : '')} style="--pc:var(--accent)" onClick=${function () { setTab('missions'); setMenu(false); }}>${SR.NavIcon ? SR.NavIcon('goals', 15) : null} Target</button>
         <button type="button" class=${'ptab acct' + (tab === 'account' ? ' on' : '')} style="--pc:var(--accent)" onClick=${function () { setTab('account'); setMenu(false); }}>${SR.Icon('shield', 15)} Account</button>
       </div>
-      ${tab === 'account' ? account() : tab === 'missions' ? targetTab() : overview()}
+      <div ref=${function (el) { SR.slideRef(el, tab === 'account' ? 91 : tab === 'missions' ? 90 : projs.indexOf(pt)); }}>${tab === 'account' ? account() : tab === 'missions' ? targetTab() : overview()}</div>
     </div>`;
   };
 
@@ -2515,9 +2515,9 @@ window.SR = window.SR || {};
           var amt = parseFloat(f.amt); if (!String(f.name || '').trim() || !(amt > 0)) { SR.toast && SR.toast('Add a name and an amount'); return; }
           var o = { id: f.id || nid('s'), name: String(f.name).trim(), amt: amt, kind: rec ? 'rec' : 'one', every: rec ? (f.every || 'month') : '', start: f.start || today, cat: f.cat || 'Other', pot: f.pot || '', note: f.note || '', end: f.end || '' };
           if (f.id) F.spends = F.spends.map(function (x) { return x.id === f.id ? o : x; }); else F.spends = F.spends.concat([o]);
-          close(); bump();
+          SR.grow('.fn-r[data-fid]', function () { close(); bump(); });
         };
-        var delSp = function () { var old = F.spends; SR.fold('.fn-r[data-fid="' + CSS.escape(f.id) + '"]', function () { F.spends = old.filter(function (x) { return x.id !== f.id; }); close(); bump(); }); SR.toast && SR.toast('Spend deleted', function () { F.spends = old; bump(); }); };
+        var delSp = function () { var old = F.spends; SR.fold('.fn-r[data-fid="' + CSS.escape(f.id) + '"]', function () { F.spends = old.filter(function (x) { return x.id !== f.id; }); close(); bump(); }); SR.toast && SR.toast('Spend deleted', function () { SR.grow('.fn-r[data-fid]', function () { F.spends = old; bump(); }); }); };
         var prev = []; if (rec && parseFloat(f.amt) > 0) { var tmp = { kind: 'rec', every: f.every || 'month', start: f.start || today, amt: parseFloat(f.amt), end: f.end || '' }; for (var pm = 0; pm < 14 && prev.length < 3; pm++) chargesIn(tmp, shift(today.slice(0, 7), pm)).forEach(function (d) { if (d >= today && prev.length < 3) prev.push(d); }); }
         modal = Modal(f.id ? 'Edit spend' : 'Add spend', html`<div>
           <div class="fin-seg" style="margin-bottom:14px"><button type="button" class=${rec ? 'on' : ''} onClick=${function () { setM('kind', 'rec'); }}>Recurring subscription</button><button type="button" class=${!rec ? 'on' : ''} onClick=${function () { setM('kind', 'one'); }}>One-off payment</button></div>
@@ -2535,9 +2535,9 @@ window.SR = window.SR || {};
           var o = { id: g.id || nid('i'), date: g.date, amt: amt, client: g.client || '', note: g.note || '', wid: g.wid || '', cur: g.cur || '' };
           if (g.id) F.income = F.income.map(function (x) { return x.id === g.id ? o : x; }); else F.income = F.income.concat([o]);
           if (o.date.slice(0, 7) !== mo) setMo(o.date.slice(0, 7));
-          close(); bump();
+          SR.grow('.fn-r[data-fid]', function () { close(); bump(); });
         };
-        var delIn = function () { var old = F.income; SR.fold('.fn-r[data-fid="i' + CSS.escape(g.id) + '"]', function () { F.income = old.filter(function (x) { return x.id !== g.id; }); close(); bump(); }); SR.toast && SR.toast('Payment deleted', function () { F.income = old; bump(); }); };
+        var delIn = function () { var old = F.income; SR.fold('.fn-r[data-fid="i' + CSS.escape(g.id) + '"]', function () { F.income = old.filter(function (x) { return x.id !== g.id; }); close(); bump(); }); SR.toast && SR.toast('Payment deleted', function () { SR.grow('.fn-r[data-fid]', function () { F.income = old; bump(); }); }); };
         modal = Modal(g.id ? 'Edit payment' : 'Add money in', html`<div>
           <div class="fin-g2">${field('Date received', html`<${SR.DateField} cls="fin-sel" required=${true} value=${g.date} onChange=${function (v) { setM('date', v); }} />`)}${field('Amount ($)', html`<input style=${inp} type="number" min="0" step="0.01" value=${g.amt == null ? '' : g.amt} onInput=${function (e) { setM('amt', e.target.value); }} autofocus />`)}</div>
           ${field('Client', html`<${SR.Select} cls="fin-sel" value=${g.client || ''} options=${[{ v: '', l: 'Other' }].concat(clients.map(function (c) { return { v: c.id, l: c.name }; }))} onChange=${function (v) { setM('client', v); }} />`)}
@@ -3164,7 +3164,7 @@ window.SR = window.SR || {};
     var t = useState(function () { try { return localStorage.getItem('sr_fronttab') || 'missions'; } catch (e) { return 'missions'; } }), tab = t[0], setTab = t[1];
     var go = function (k) { setTab(k); try { localStorage.setItem('sr_fronttab', k); } catch (e) {} };
     return html`<div><div class="gl-tabs" ref=${function (el) { SR.segRef(el); }}>${[['missions', 'Overview'], ['tasks', 'Missions']].map(function (x) { return html`<button type="button" key=${x[0]} class=${tab === x[0] ? 'on' : ''} onClick=${function () { go(x[0]); }}>${x[1]}</button>`; })}</div>
-      ${tab === 'missions' ? html`<${SR.Goals} front=${p.front} me=${p.me} clients=${p.clients} allTasks=${p.allTasks} onToggle=${p.onToggle} onOpen=${p.onOpen} onPatch=${p.onPatch} goTasks=${function () { go('tasks'); }} />` : p.tasksNode}</div>`;
+      <div ref=${function (el) { SR.slideRef(el, tab === 'missions' ? 0 : 1); }}>${tab === 'missions' ? html`<${SR.Goals} front=${p.front} me=${p.me} clients=${p.clients} allTasks=${p.allTasks} onToggle=${p.onToggle} onOpen=${p.onOpen} onPatch=${p.onPatch} goTasks=${function () { go('tasks'); }} />` : p.tasksNode}</div></div>`;
   };
 
   /* ---- Overview hub: every battlefront as a planet around the Eclipse orb ---- */
@@ -3405,12 +3405,12 @@ window.SR = window.SR || {};
       <div class="gh-head"><h1>Battlefronts</h1>
         <div class="gh-acts">${view === 'map' ? null : html`<button type="button" class="fin-add" onClick=${function () { setNaming({ id: '__new', v: '' }); }}><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5.5v13M5.5 12h13"/></svg>New front</button>`}
         <div class="hm-seg" role="tablist" aria-label="View">${[['cards', 'Cards'], ['map', 'Map']].map(function (v) { return html`<button key=${v[0]} type="button" role="tab" aria-selected=${view === v[0]} class=${view === v[0] ? 'on' : ''} onClick=${function () { setView(v[0]); }}>${v[1]}</button>`; })}</div></div></div>
-      ${view === 'map' ? html`<${SR.GoalsMap} groups=${GG.map(function (g) { return { g: g, list: rows.filter(function (r) { return grpOf(r) === g.id; }) }; })} icons=${cIc} open=${open} />` : html`<div class="gt">
+      <div ref=${function (el) { SR.slideRef(el, view === 'map' ? 1 : 0); }}>${view === 'map' ? html`<${SR.GoalsMap} groups=${GG.map(function (g) { return { g: g, list: rows.filter(function (r) { return grpOf(r) === g.id; }) }; })} icons=${cIc} open=${open} />` : html`<div class="gt">
         ${GG.map(function (g) { var list = rows.filter(function (r) { return grpOf(r) === g.id; });
           return html`<section key=${g.id} class="gt-g"><div class="gt-gh">${naming && naming.id === g.id ? nameIn() : html`<b onDblClick=${function () { setNaming({ id: g.id, v: g.name }); }}>${g.name}</b>`}<span>${list.length}</span><button type="button" class="gt-plus" aria-label=${'Add a battlefront to ' + g.name} onClick=${function (e) { addIn(e, g); }}><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5.5v13M5.5 12h13"/></svg></button><button type="button" class="gt-more" aria-label=${'Options for ' + g.name} onClick=${function (e) { grpMenu(e, g); }}>⋯</button></div>
             <div class="gt-cs">${list.map(card)}${naming && naming.id === '__bf' && naming.g === g.id ? html`<div class="gt-c gt-e">${nameIn()}</div>` : !list.length ? html`<div class="gt-c gt-e">Empty. Press + to add a battlefront, or move one here with its ⋯ button.</div>` : null}</div></section>`; })}
         ${naming && naming.id === '__new' ? html`<section class="gt-g"><div class="gt-gh">${nameIn()}</div></section>` : null}
-      </div>`}
+      </div>`}</div>
     </div>`;
   };
 
@@ -3848,7 +3848,7 @@ window.SR = window.SR || {};
     if (!me) return null;
     var openH = openId ? H.list().filter(function (x) { return x.id === openId; })[0] : null;
     if (openH) return html`<div><${SR.HabitDetail} me=${me} h=${openH} clients=${clients} re=${re} onBack=${function () { setOpenId(null); }} onEdit=${function (h) { setSheet(h); }} />
-      ${sheet ? html`<${SR.HabitSheet} me=${me} clients=${clients} habit=${sheet} onClose=${function () { setSheet(null); }} onSaved=${function () { setSheet(null); re(); }} />` : null}</div>`;
+      ${sheet ? html`<${SR.HabitSheet} me=${me} clients=${clients} habit=${sheet} onClose=${function () { setSheet(null); }} onSaved=${function () { SR.grow('.hp-r[data-hid]', function () { setSheet(null); re(); }); }} />` : null}</div>`;
     var T = SR.TODAY, all = H.visible(me);
     /* 1110p: All = everything you see, Just me = your own habits, Everyone = habits the whole team does */
     var list = all; /* 1110z: no Just me / Everyone / All switch, every habit you can see shows */
@@ -3873,14 +3873,14 @@ window.SR = window.SR || {};
           <button type="button" class="hb-add" onClick=${function () { setSheet({}); }}><span>+</span><span class="hb-al"> New habit</span></button>
         </div>
       </div>
-      ${tab === 'race' ? (all.length ? html`<${SR.HabitBoard} me=${me} clients=${clients} tick=${rs[0]} />` : html`<section class="hbk hp-empty"><b>No habits to race on yet</b></section>`) : keys.length ? keys.map(function (k) {
+      <div class="hp-b" ref=${function (el) { SR.slideRef(el, tab === 'race' ? 1 : 0); }}>${tab === 'race' ? (all.length ? html`<${SR.HabitBoard} me=${me} clients=${clients} tick=${rs[0]} />` : html`<section class="hbk hp-empty"><b>No habits to race on yet</b></section>`) : keys.length ? keys.map(function (k) {
         var L = groups[k], dd = L.filter(function (h) { return H.people(h).indexOf(me) > -1 && H.dueToday(h, me) && H.cad(h).t === 'days'; });
         return html`<section key=${k || 'none'} class="hbk hp-g">
           <div class="hp-gh">${H.bfMark(k, clients, 22)}<b>${k ? H.bfName(k, clients) : 'Personal'}</b><span style="flex:1"></span><button type="button" class="hp-gadd" aria-label=${'Add a habit to ' + H.bfName(k, clients)} title="Add a habit here" onClick=${function () { setSheet({ bf: k }); }}>+</button></div>
           <div class="hb-l"><${SR.HabitRows} me=${me} list=${L} re=${re} showTgt=${true} onOpen=${function (h) { setOpenId(h.id); window.scrollTo(0, 0); }} onEdit=${function (h) { setSheet(h); }} /></div>
         </section>`;
-      }) : all.length ? null : html`<section class="hbk hp-empty"><b>Build your first habit</b><p>Pick a battlefront, choose how often, and check in each time you do it. Streaks, shields and the team score do the rest.</p><button type="button" class="hb-add" onClick=${function () { setSheet({}); }}><span>+</span> New habit</button></section>`}
-      ${sheet ? html`<${SR.HabitSheet} me=${me} clients=${clients} habit=${sheet} onClose=${function () { setSheet(null); }} onSaved=${function () { setSheet(null); re(); }} />` : null}
+      }) : all.length ? null : html`<section class="hbk hp-empty"><b>Build your first habit</b><p>Pick a battlefront, choose how often, and check in each time you do it. Streaks, shields and the team score do the rest.</p><button type="button" class="hb-add" onClick=${function () { setSheet({}); }}><span>+</span> New habit</button></section>`}</div>
+      ${sheet ? html`<${SR.HabitSheet} me=${me} clients=${clients} habit=${sheet} onClose=${function () { setSheet(null); }} onSaved=${function () { SR.grow('.hp-r[data-hid]', function () { setSheet(null); re(); }); }} />` : null}
     </div>`;
   };
 
@@ -3892,7 +3892,7 @@ window.SR = window.SR || {};
     var L = H.visible(me).filter(function (h) { return h.tgt && String(h.bf || '').replace('::', ':') === key; });
     return html`<div class="ms-pan hp-bfp"><div class="ms-ph"><b>Habits</b><span class="ms-sp"></span><small>${L.length} habit${L.length === 1 ? '' : 's'}</small>${SR.goScreen ? html`<button type="button" class="ms-lk" onClick=${function () { SR.goScreen('habits'); }}>All habits<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>` : null}<button type="button" class="ms-addw" onClick=${function () { setSheet({ bf: bf, tgt: p.target && p.target.id || '' }); }}><span>+</span>Add habit</button></div>
       ${L.length ? html`<div class="hb-l"><${SR.HabitRows} me=${me} list=${L} re=${re} onEdit=${function (h) { setSheet(h); }} /></div>` : html`<div class="hs-note" style="padding:6px 0 4px">Habits linked to this target show here.</div>`}
-      ${sheet ? html`<${SR.HabitSheet} me=${me} clients=${p.clients} habit=${sheet} onClose=${function () { setSheet(null); }} onSaved=${function () { setSheet(null); re(); }} />` : null}
+      ${sheet ? html`<${SR.HabitSheet} me=${me} clients=${p.clients} habit=${sheet} onClose=${function () { setSheet(null); }} onSaved=${function () { SR.grow('.hp-r[data-hid]', function () { setSheet(null); re(); }); }} />` : null}
     </div>`;
   };
 

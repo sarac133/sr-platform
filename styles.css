@@ -621,6 +621,8 @@ h1,h2,h3,.sr-ptitle{letter-spacing:-.015em}
 .task[data-kb="1"]{box-shadow:inset 3px 0 0 var(--accent);background:var(--accentBg)}
 .subtog{cursor:pointer;user-select:none}
 .subtog .chv,.mt-grp h3 .chv{font-size:11px;width:12px;flex:none;opacity:.8}
+.subtog .chv,.fcar,.blk-toggle .blk-tg{transition:transform .32s var(--spring)}
+.subtog.shut .chv,.fcar[aria-expanded="false"],.blk-toggle .blk-tg[aria-expanded="false"]{transform:rotate(-90deg)}
 .subtog.shut{opacity:.75}
 .st-sw2{width:22px;height:22px;border-radius:50%;border:0;cursor:pointer;padding:0}
 .kbk{font-family:inherit;font-size:12px;font-weight:600;padding:3px 8px;border-radius:6px;border:1px solid var(--border);background:var(--card2)}
@@ -837,7 +839,7 @@ button.nb{cursor:pointer}button.nb:hover{background:var(--ntHv)}
 .ntoggle{border:1px solid var(--border);border-radius:8px;background:var(--card)}
 .ntoggle>button.th{width:100%;display:flex;align-items:center;gap:10px;padding:12px 14px;border:0;background:none;font:inherit;font-size:14px;color:var(--text);cursor:pointer;text-align:left;border-radius:8px}
 .ntoggle>button.th:hover{background:var(--ntHv)}
-.ntoggle .car{display:inline-block;transition:transform .15s;color:var(--muted)}.ntoggle.open .car{transform:rotate(90deg)}
+.ntoggle .car{display:inline-block;transition:transform .32s var(--spring);color:var(--muted)}.ntoggle.open .car{transform:rotate(90deg)}
 .ntoggle .in{padding:0 14px 14px}
 .nt .viewsw{border-radius:6px}
 .nt .pill,.nt .pill.on{border-radius:6px}
@@ -845,7 +847,7 @@ button.nb{cursor:pointer}button.nb:hover{background:var(--ntHv)}
 .ntoggle>summary{list-style:none;cursor:pointer;padding:12px 14px;font-size:14px;font-weight:600;border-radius:8px;display:flex;align-items:center}
 .ntoggle>summary::-webkit-details-marker{display:none}
 .ntoggle>summary:hover{background:var(--ntHv)}
-.ntoggle[open]>summary .car{transform:rotate(90deg)}
+.ntoggle[open]:not(.shutting)>summary .car{transform:rotate(90deg)}
 .ntoggle>.work{padding:0 14px 14px}
 /* compact task rows (Notion style) */
 .nt .task{border-left-width:3px;border-radius:4px}
@@ -1799,11 +1801,11 @@ html,body{background:var(--bg,#141415)}
 .ctx button,.sr-navmenu button{border-radius:7px;transition:background-color .12s var(--ease)}
 
 /* expanding sections: content settles in instead of popping */
-.sr-nsub,.frows,.kg-body,.dgroup > .frows{animation:gOpen .32s var(--spring)}
+.sr-nsub,.kg-body{animation:gOpen .32s var(--spring)}
 @keyframes gOpen{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
 :root{interpolate-size:allow-keywords}
 
-@media (prefers-reduced-motion:reduce){.pal,.qas,.fin-mod,.evp,.ctx,.sr-navmenu,.pal-bg,.qas-bg,.fin-scrim,.gd-ov,.sr-nsub,.frows{animation:none!important}.kbtn:active,.fin-btn:active,.nchip:active{transform:none}}
+@media (prefers-reduced-motion:reduce){.pal,.qas,.fin-mod,.evp,.ctx,.sr-navmenu,.pal-bg,.qas-bg,.fin-scrim,.gd-ov,.sr-nsub{animation:none!important}.kbtn:active,.fin-btn:active,.nchip:active{transform:none}}
 /* onboarding: neutral accent (no blue) for the step bars and chosen options */
 .nsb .on-onboard{--accent:rgba(28,28,30,.85);--accentBg:rgba(0,0,0,.06)}
 .nsb.nsbd .on-onboard{--accent:rgba(236,236,240,.82);--accentBg:rgba(255,255,255,.08)}
@@ -3193,7 +3195,7 @@ button.hb-c.full i{animation:hbPop .45s var(--spring,cubic-bezier(.3,1.6,.5,1))}
   .hb-c{width:30px;height:30px}.hb-c i{width:26px;height:26px}
 }
 /* page */
-.hp{display:flex;flex-direction:column;gap:14px;max-width:1100px}
+.hp,.hp-b{display:flex;flex-direction:column;gap:14px}.hp{max-width:1100px}
 .hp-head{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:4px}
 .hp-ring{position:relative;width:40px;height:40px;flex:none;display:grid;place-items:center;color:#5DB98B}
 .hp-ring svg:first-child{position:absolute;inset:0;transform:rotate(-90deg)}

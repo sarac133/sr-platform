@@ -267,9 +267,10 @@
       [['periods', 'p'], ['orgP', 'o'], ['orgT', 't'], ['metaReal', 'm'], ['acct', 'a']].forEach(function (k) { var tgt = SR[k[0]] = SR[k[0]] || {}; Object.keys(tgt).forEach(function (x) { delete tgt[x]; }); Object.assign(tgt, r[k[1]] || {}); });
       toast('Restored');
     };
+    var ROWS = '.task[data-tid],.fn-r[data-fid],.hp-r[data-hid]'; /* rows that open a gap when undo brings them back */
     var undoable = function (msg, fn) {
       var snap = snapshot(); fn(); var st = SR._undoStack = SR._undoStack || []; histR.current.skipUntil = Date.now() + 900;
-      var u = function () { histR.current.skipUntil = Date.now() + 900; restore(snap); }; u.t = Date.now(); st.push(u); if (st.length > 50) st.shift();
+      var u = function () { histR.current.skipUntil = Date.now() + 900; SR.grow(ROWS, function () { restore(snap); }); }; u.t = Date.now(); st.push(u); if (st.length > 50) st.shift();
       toast(msg, function () { var i = st.indexOf(u); if (i >= 0) st.splice(i, 1); u(); });
     };
     SR.pushUndo = function (msg, fn) { var st = SR._undoStack = SR._undoStack || []; var u = function () { fn(); toast('Restored'); }; u.t = Date.now(); st.push(u); if (st.length > 30) st.shift(); toast(msg, function () { var i = st.indexOf(u); if (i >= 0) st.splice(i, 1); u(); }); };
@@ -283,7 +284,7 @@
       var L = H.last;
       if (L.clients === s2.clients && L.tasks === s2.tasks && L.ui === s2.ui && L.res === s2.res) return; /* switching project tabs is not a change */
       H.last = s2;
-      var u = function () { H.skipUntil = Date.now() + 900; undoPair(L, s2); }; u.t = Date.now(); u.auto = true; u.pair = [L, s2];
+      var u = function () { H.skipUntil = Date.now() + 900; SR.grow(ROWS, function () { undoPair(L, s2); }); }; u.t = Date.now(); u.auto = true; u.pair = [L, s2];
       var st = SR._undoStack = SR._undoStack || []; st.push(u); if (st.length > 50) st.shift();
     };
     var undoPair = function (b, a) {
@@ -391,7 +392,7 @@
     var clearSel = function () { setSelected({}); };
     var bulk = function (obj) { if (obj && obj.owner && obj.owner !== me && !SR.can(me, 'assign')) { toast("Your role can't assign tasks to others"); return; } var ids = Object.keys(selected).filter(function (k) { return selected[k]; }).map(Number); setTasks(function (ts) { return ts.map(function (t) { return ids.indexOf(t.id) > -1 ? Object.assign({}, t, obj) : t; }); }); };
     var bulkComplete = function () { Object.keys(selected).filter(function (k) { return selected[k]; }).map(Number).forEach(function (id) { toggle(id); }); clearSel(); };
-    var addCustom = function (list) { var id = seq; var out = list.map(function (t) { return Object.assign({ id: id++, owner: me, date: SR.TODAY, done: false, subs: [], note: '' }, t); }); setTasks(function (ts) { return ts.concat(out); }); setSeq(id); toast(out.length + (out.length > 1 ? ' tasks added' : ' task added')); };
+    var addCustom = function (list) { var id = seq; var out = list.map(function (t) { return Object.assign({ id: id++, owner: me, date: SR.TODAY, done: false, subs: [], note: '' }, t); }); SR.grow('.task[data-tid]', function () { setTasks(function (ts) { return ts.concat(out); }); setSeq(id); }); toast(out.length + (out.length > 1 ? ' tasks added' : ' task added')); };
     var addTask = function () {
       var all = SR.parseTaskLines(newTask, clients, tasks); if (!all.length) return;
       var dOwner = screen === 'mytasks' ? me : (SR.TEAM.indexOf(who) >= 0 ? who : me);
@@ -399,7 +400,7 @@
       if (!items.length) { toast('Nothing new: ' + all.length + ' skipped (already ticked or duplicates)'); return; }
       var dFront = screen === 'client' ? activeClient : screen === 'front' ? activeFront : '';
       var made = items.map(function (it, i) { return { id: seq + i, clientId: it.front || dFront, name: it.name, owner: it.owner || dOwner, date: SR.TODAY, subs: [], note: '' }; });
-      undoable(made.length + ' task' + (made.length === 1 ? '' : 's') + ' added', function () { setTasks(tasks.concat(made)); setSeq(seq + made.length); });
+      SR.grow('.task[data-tid]', function () { undoable(made.length + ' task' + (made.length === 1 ? '' : 's') + ' added', function () { setTasks(tasks.concat(made)); setSeq(seq + made.length); }); });
       setNewTask('');
       var need = made.filter(function (t) { return !t.clientId; }).map(function (t) { return t.id; });
       setQueue([]); if (need.length) setAssignIds(made.map(function (t) { return t.id; }));
@@ -514,7 +515,7 @@
       var t = null; for (var i = 0; i < tasks.length; i++) if (tasks[i].id === id) t = tasks[i];
       if (!t) return;
       var n = Object.assign({}, t, { id: seq, name: t.name + ' (copy)', done: false, status: '', subs: (t.subs || []).map(function (s) { return Object.assign({}, s, { done: false }); }) });
-      setTasks(function (ts) { var out = []; ts.forEach(function (x) { out.push(x); if (x.id === id) out.push(n); }); return out; });
+      SR.grow('.task[data-tid]', function () { setTasks(function (ts) { var out = []; ts.forEach(function (x) { out.push(x); if (x.id === id) out.push(n); }); return out; }); });
       setSeq(seq + 1); toast('Task duplicated');
     };
     var removeTask = function (id) { SR.quietList(); SR.fold('.task[data-tid="' + id + '"]', function () { undoable('Task deleted', function () { setTasks(function (ts) { return ts.filter(function (t) { return t.id !== id; }); }); if (openId === id) setOpenId(null); }); }); };
@@ -1002,7 +1003,7 @@
     else if (screen === 'mytasks') body = html`<${SR.Home} ...${taskProps} who=${who} setWho=${setWho} openClient=${openClient} me=${me} />`;
     else if (screen === 'clients') body = html`<${SR.Clients} tasks=${tasks} clients=${clients} openClient=${openClient} go=${startOnboard} onMove=${moveClient} />`;
     else if (screen === 'onboard') body = html`<${SR.Onboarding} draft=${draft} step=${step} proj=${proj} setProj=${setProj} setField=${setField} next=${onbNext} back=${onbBack} reset=${onbReset} doneClient=${doneClient} openClient=${openClient} />`;
-    else if (screen === 'sales') body = html`<iframe class="sales-frame" title="Sales dashboard" src=${'./sales/index.html?v=' + (SR.BUILD || '1111p')}></iframe>`;
+    else if (screen === 'sales') body = html`<iframe class="sales-frame" title="Sales dashboard" src=${'./sales/index.html?v=' + (SR.BUILD || '1111q')}></iframe>`;
     else if (screen === 'habits') body = html`<${SR.HabitsPage} me=${me} clients=${liveC} />`;
     else if (screen === 'finance') body = html`<${SR.Finance} clients=${clients} openAccount=${function (id) { openClient(id); setClientTab('account'); }} />`;
     else if (screen === 'drive') body = html`<${SR.Drive} />`;
