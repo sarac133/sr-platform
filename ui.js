@@ -43,6 +43,8 @@ window.SR = window.SR || {};
     /* 1110h: phone status bar and app switcher follow the theme */
     var tc = document.getElementById('sr-tc'); if (tc) tc.setAttribute('content', name === 'dark' ? '#141415' : '#F4F4F1');
     if (SR.applyAccent) SR.applyAccent();
+    /* Sales sits in its own frame: switch it in the same moment, not when its storage event arrives */
+    var sf = document.querySelector('iframe.sales-frame'); try { if (sf) sf.contentDocument.documentElement.setAttribute('data-theme', name); } catch (e) {}
   };
   SR.ACCENTS = ['#2F5C99', '#6D4AE0', '#0E8F7E', '#D9622B', '#C2347A', '#3E8E3E'];
   SR.accentKey = function () { return 'sr_accent_' + (SR.ME && SR.ME.username || 'local'); };
@@ -68,6 +70,40 @@ window.SR = window.SR || {};
       });
       prev.current = next;
     });
+  };
+  SR.calm = function () { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); };
+  /* delete collapse: fn removes the data right away, then a picture of each removed row folds shut so the list closes the gap */
+  SR.fold = function (sel, fn) {
+    var shot = function (el) { var after = [], n = el, cs = getComputedStyle(el); while ((n = n.nextElementSibling)) after.push(n); return { el: el, par: el.parentNode, after: after, h: el.offsetHeight + (parseFloat(cs.marginTop) || 0) + (parseFloat(cs.marginBottom) || 0), copy: el.cloneNode(true) }; };
+    var olds = [], used = [];
+    if (!SR.calm()) document.querySelectorAll(sel).forEach(function (el) {
+      var r = el.getBoundingClientRect(); if (!r.height || r.bottom < 0 || r.top > window.innerHeight) return;
+      var g = el.closest('.dgroup'); olds.push([shot(el), g ? shot(g) : null]);
+    });
+    ReactDOM.flushSync(fn);
+    olds.forEach(function (o) {
+      var s = o[0]; if (s.el.isConnected) return;
+      /* the last row of a day takes the whole day group with it */
+      if (!s.par.isConnected) { s = o[1]; if (!s || s.el.isConnected || !s.par.isConnected || used.indexOf(s.el) > -1) return; used.push(s.el); }
+      var box = document.createElement('div'); box.className = 'fold-gh'; box.setAttribute('aria-hidden', 'true'); box.setAttribute('inert', '');
+      [s.copy].concat(Array.prototype.slice.call(s.copy.querySelectorAll('*'))).forEach(function (n) { n.removeAttribute('id'); n.removeAttribute('data-tid'); });
+      box.appendChild(s.copy);
+      s.par.insertBefore(box, s.after.filter(function (n) { return n.parentNode === s.par; })[0] || null);
+      var a = box.animate([{ height: s.h + 'px', opacity: 1 }, { opacity: 0, offset: .55 }, { height: '0px', opacity: 0 }], { duration: 320, easing: 'cubic-bezier(.4,0,.2,1)' });
+      a.onfinish = a.oncancel = function () { box.remove(); };
+    });
+  };
+  /* dark-mode wipe: the new theme spreads from the button that was pressed. fn switches the theme; browsers without view transitions switch at once */
+  SR.themeWipe = function (fn) {
+    var root = document.documentElement, e = window.event, b = e && e.target && e.target.closest ? e.target.closest('button') : null;
+    if (!document.startViewTransition || SR.calm()) { fn(); return; }
+    var r = (b || document.querySelector('.rl-b[aria-label$="mode"]') || root).getBoundingClientRect();
+    var x = e && e.detail > 0 && e.clientX ? e.clientX : r.left + r.width / 2, y = e && e.detail > 0 && e.clientY ? e.clientY : b ? r.top + r.height / 2 : Math.min(r.top + r.height / 2, window.innerHeight);
+    var far = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
+    root.classList.add('sr-wipe');
+    var vt = SR._wipe = document.startViewTransition(fn), end = function () { if (SR._wipe === vt) root.classList.remove('sr-wipe'); };
+    vt.ready.then(function () { root.animate({ clipPath: ['circle(0px at ' + x + 'px ' + y + 'px)', 'circle(' + far + 'px at ' + x + 'px ' + y + 'px)'] }, { duration: 520, easing: 'cubic-bezier(.4,0,.2,1)', pseudoElement: '::view-transition-new(root)' }); }).catch(function () {});
+    vt.finished.then(end, end);
   };
   /* drag the right edge of any table header to resize the column; double-click resets it */
   SR.colResizer = function (doc) {
@@ -761,10 +797,10 @@ window.SR = window.SR || {};
     if (t.deadline && p.showClient && !late) meta.push(html`<span key="d" class="chip" style=${'font-weight:600;color:' + (t.deadline === SR.TODAY || t.deadline === SR.addDays(SR.TODAY, 1) ? 'var(--gold)' : 'var(--muted)')}>Deadline ${SR.fmtDeadline(t.deadline)}</span>`);
     var cls = 'task' + (t.done ? ' fin' : '') + (p.active ? ' sel' : '') + (p.just ? ' just' : '') + (sel ? ' picked' : '') + (p.rail ? ' fr' : '');
     var dnd = p.dnd && SR.dnd;
-    var rowOver = function (on) { return function (e) { var el = e.currentTarget; if (on) { if (SR._drag != null && SR._drag !== t.id) { e.preventDefault(); el.classList.add('over'); } } else if (!e.relatedTarget || !el.contains(e.relatedTarget)) el.classList.remove('over'); }; };
+    var rowOver = function (e) { if (SR._drag != null && SR._drag !== t.id) e.preventDefault(); };
     return html`<div class=${cls} data-tid=${t.id} style=${p.rail ? '--fc:' + p.clientColor : null} onContextMenu=${function (e) { if (SR.taskMenu) SR.taskMenu(e, t); }}
-      onDragEnter=${dnd ? rowOver(true) : null} onDragOver=${dnd ? rowOver(true) : null} onDragLeave=${dnd ? rowOver(false) : null}
-      onDrop=${dnd ? function (e) { e.preventDefault(); e.stopPropagation(); e.currentTarget.classList.remove('over'); var id = SR._drag; SR._drag = null; if (id != null) SR.dnd.dropOnTask(id, t.id, p.dropDate); } : null}>
+      onDragEnter=${dnd ? rowOver : null} onDragOver=${dnd ? rowOver : null}
+      onDrop=${dnd ? function (e) { e.preventDefault(); e.stopPropagation(); var id = SR._drag; SR._drag = null; if (id != null) SR.dnd.dropOnTask(id, t.id, p.dropDate, SR._dropAfter); } : null}>
       ${dnd ? html`<span class="grip" title="Drag to reorder or move" aria-hidden="true" onDragStart=${function (e) { SR._drag = t.id; var ms = sel && SR.selIds ? SR.selIds() : []; SR._dragMulti = ms.length > 1 && ms.indexOf(t.id) >= 0 ? ms : null; e.dataTransfer.effectAllowed = 'move'; try { e.dataTransfer.setData('text/plain', String(t.id)); var row = e.currentTarget.closest('.task'); e.dataTransfer.setDragImage(row, 20, 20); setTimeout(function () { row.classList.add('dragging'); if (SR._dragMulti) document.querySelectorAll('.task.picked').forEach(function (r) { r.classList.add('dragging'); }); }, 0); } catch (x) {} }} onDragEnd=${function (e) { SR._drag = null; SR._dragMulti = null; document.querySelectorAll('.task.dragging').forEach(function (r) { r.classList.remove('dragging'); }); }}>⋮⋮</span>` : null}
       <button type="button" class=${'cb' + (t.done ? ' done' : '')} onClick=${function () { p.onToggle(t.id); }} aria-pressed=${t.done ? 'true' : 'false'} aria-label=${(t.done ? 'Mark not done: ' : 'Mark done: ') + t.name}><span>${t.done ? html`<i class="ck">✓</i>` : ''}</span></button>
       <button type="button" class="tx" onClick=${function () { p.onOpen(t.id); }} aria-expanded=${p.active ? 'true' : 'false'}>
@@ -886,7 +922,7 @@ window.SR = window.SR || {};
       if (rail) groups.forEach(function (g) { var ix = g.items.map(function (t, i) { return [t, i]; }); ix.sort(function (a, b) { return (a[0].done ? 1 : 0) - (b[0].done ? 1 : 0) || frank(a[0]) - frank(b[0]) || a[1] - b[1]; }); g.items = ix.map(function (x) { return x[0]; }); });
       body = html`<div>
         ${groups.map(function (g, gi) {
-          return html`<div key=${gi} class="dgroup" onDragOver=${p.dnd && g.date !== null ? function (e) { if (SR._drag != null) e.preventDefault(); } : null} onDragEnter=${p.dnd ? hl(true) : null} onDragLeave=${p.dnd ? hl(false) : null}
+          return html`<div key=${'d' + g.date} class="dgroup" onDragOver=${p.dnd && g.date !== null ? function (e) { if (SR._drag != null) e.preventDefault(); } : null} onDragEnter=${p.dnd ? hl(true) : null} onDragLeave=${p.dnd ? hl(false) : null}
             onDrop=${p.dnd && g.date !== null ? function (e) { e.preventDefault(); e.currentTarget.classList.remove('dover'); var id = SR._drag; SR._drag = null; if (id != null) SR.dnd.dropOnDay(id, g.date); } : null}>
             <div style="display:flex;justify-content:space-between;align-items:baseline;margin-top:18px;padding-bottom:6px;border-bottom:1px solid var(--border)">
               <h3 style=${'margin:0;font-family:Inter,system-ui,sans-serif;font-size:19px;color:' + (g.danger ? 'var(--red)' : 'var(--text)')}>${g.label}</h3>
@@ -904,32 +940,58 @@ window.SR = window.SR || {};
   };
 
 
-  /* pointer-based task dragging: smooth ghost, auto scroll, and it drives the same drop handlers as native drag */
+  /* pointer-based task dragging: the row lifts off, the list parts where it will land, auto scroll, and it drives the same drop handlers as native drag */
   SR.pdrag = function () {
     if (SR._pdragOn) return; SR._pdragOn = true;
-    var st = null, ghost = null, cur = null, raf = 0, vy = 0;
+    var st = null, ghost = null, cur = null, raf = 0, vy = 0, gap = null;
+    var ROW = '.task[data-tid]';
+    /* open the gap before or after a row; row null = back where the task came from */
+    var part = function (row, after) {
+      if (!(row || st.row).parentNode || (gap && gap._row === row && (!row || gap._after === after))) return;
+      var old = gap, g = gap = document.createElement('div'); g.className = 'drop-gap'; g._row = row; g._after = after;
+      var at = row || st.row; at.parentNode.insertBefore(g, row && after ? at.nextSibling : at);
+      if (old) { g.offsetHeight; old.classList.add('shut'); old.style.height = '0px'; setTimeout(function () { old.remove(); }, SR.calm() ? 0 : 300); }
+      g.style.height = st.h + 'px'; g.classList.toggle('home', !row);
+    };
+    /* the 2 places next to the task itself are where it already is */
+    var isHome = function (row, after) { var n = row; do { n = after ? n.nextElementSibling : n.previousElementSibling; } while (n && n.classList.contains('drop-gap')); return n === st.row; };
+    /* let go: the row glides to where it landed, or fades when it left this list */
+    var settle = function (g, id) {
+      if (SR.calm()) { g.remove(); return; }
+      requestAnimationFrame(function () {
+        var row = Array.prototype.filter.call(document.querySelectorAll(ROW), function (n) { return n.getAttribute('data-tid') === String(id) && n.offsetHeight; })[0], r = row && row.getBoundingClientRect(), a;
+        g.classList.remove('up');
+        if (r && r.bottom > 0 && r.top < window.innerHeight) { row.animate([{ opacity: 0 }, { opacity: 0 }], { duration: 220 }); a = g.animate([{ transform: g.style.transform }, { transform: 'translate(' + r.left + 'px,' + r.top + 'px)' }], { duration: 220, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'forwards' }); }
+        else a = g.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, fill: 'forwards' });
+        a.onfinish = a.oncancel = function () { g.remove(); };
+      });
+    };
     var fire = function (type, el, e, rel) {
       if (!el) return;
       var ev; try { ev = new DragEvent(type, { bubbles: true, cancelable: true, clientX: e.clientX, clientY: e.clientY, relatedTarget: rel || null, dataTransfer: new DataTransfer() }); } catch (x) { return; }
       el.dispatchEvent(ev);
     };
     var cleanup = function () {
-      if (ghost) { ghost.remove(); ghost = null; }
-      if (st && st.row) st.row.classList.remove('dragging');
-      document.querySelectorAll('.task.dragging,.task.over,.dgroup.dover,.wlc.dover,.tdrop').forEach(function (n) { n.classList.remove('dragging', 'over', 'dover', 'tdrop'); });
+      if (ghost) { settle(ghost, st.id); ghost = null; }
+      if (st && st.row) st.row.classList.remove('lifted');
+      gap = null;
+      document.querySelectorAll('.drop-gap').forEach(function (n) { n.remove(); });
+      document.querySelectorAll('.task.dragging,.dgroup.dover,.wlc.dover,.tdrop').forEach(function (n) { n.classList.remove('dragging', 'dover', 'tdrop'); });
       document.body.classList.remove('sr-pdragging'); cancelAnimationFrame(raf); raf = 0; vy = 0;
-      SR._drag = null; SR._dragMulti = null; st = null; cur = null;
+      SR._drag = null; SR._dragMulti = null; SR._dropAfter = false; st = null; cur = null;
     };
     var loop = function () { if (!st || !st.on) return; if (vy) window.scrollBy(0, vy); raf = requestAnimationFrame(loop); };
     var begin = function (e) {
       st.on = true; var id = st.id;
       SR._drag = id; var ms = SR.selIds ? SR.selIds() : []; SR._dragMulti = ms.length > 1 && ms.indexOf(id) >= 0 ? ms : null;
       var r = st.row.getBoundingClientRect(); st.dx = e.clientX - r.left; st.dy = e.clientY - r.top;
-      ghost = st.row.cloneNode(true); ghost.removeAttribute('data-tid'); ghost.classList.remove('dragging', 'over', 'sel');
-      ghost.style.cssText = 'position:fixed;z-index:99999;pointer-events:none;left:0;top:0;width:' + r.width + 'px;background:var(--card);border:1px solid var(--border);border-radius:8px;box-shadow:0 10px 30px rgba(0,0,0,.22);opacity:.96;transform:translate(' + r.left + 'px,' + r.top + 'px)';
-      if (SR._dragMulti) { var b = document.createElement('span'); b.textContent = SR._dragMulti.length + ' tasks'; b.style.cssText = 'position:absolute;right:10px;top:50%;transform:translateY(-50%);background:var(--accent);color:#fff;font-size:12px;font-weight:700;padding:2px 8px;border-radius:10px'; ghost.appendChild(b); }
-      document.body.appendChild(ghost);
-      st.row.classList.add('dragging'); if (SR._dragMulti) document.querySelectorAll('.task.picked').forEach(function (n) { n.classList.add('dragging'); });
+      var copy = st.row.cloneNode(true), lift = document.createElement('div'); copy.removeAttribute('data-tid'); copy.classList.remove('sel', 'picked');
+      ghost = document.createElement('div'); ghost.className = 'drag-gh'; lift.className = 'dg-lift'; lift.appendChild(copy); ghost.appendChild(lift);
+      ghost.style.width = r.width + 'px'; ghost.style.transform = 'translate(' + r.left + 'px,' + r.top + 'px)'; lift.style.transformOrigin = st.dx + 'px ' + st.dy + 'px';
+      if (SR._dragMulti) { var b = document.createElement('span'); b.textContent = SR._dragMulti.length + ' tasks'; b.style.cssText = 'position:absolute;right:10px;top:50%;transform:translateY(-50%);background:var(--accent);color:#fff;font-size:12px;font-weight:700;padding:2px 8px;border-radius:10px'; lift.appendChild(b); }
+      (document.querySelector('.nsb') || document.body).appendChild(ghost); ghost.offsetHeight; ghost.classList.add('up');
+      SR._noFlip = true; st.h = r.height + (parseFloat(getComputedStyle(st.row).marginBottom) || 0);
+      part(null); st.row.classList.add('lifted'); if (SR._dragMulti) document.querySelectorAll('.task.picked').forEach(function (n) { n.classList.add('dragging'); });
       document.body.classList.add('sr-pdragging');
       raf = requestAnimationFrame(loop);
     };
@@ -948,7 +1010,14 @@ window.SR = window.SR || {};
       e.preventDefault();
       ghost.style.transform = 'translate(' + (e.clientX - st.dx) + 'px,' + (e.clientY - st.dy) + 'px)';
       var h = window.innerHeight; vy = e.clientY < 80 ? -Math.ceil((80 - e.clientY) / 4) : e.clientY > h - 80 ? Math.ceil((e.clientY - (h - 80)) / 4) : 0;
-      var t = document.elementFromPoint(e.clientX, e.clientY);
+      var at = function (y) { var n = document.elementFromPoint(e.clientX, y); return n && (n.closest('.drop-gap') || n.closest(ROW)) || n; };
+      var t = at(e.clientY), hit = function (n) { return n && (n.classList.contains('drop-gap') || (n.matches(ROW) && n.querySelector('.grip'))); };
+      /* hairline between 2 rows, or a gap that is just closing: keep what we have */
+      if ((!hit(t) && (hit(at(e.clientY - 4)) && hit(at(e.clientY + 4)))) || (t && t.classList.contains('drop-gap') && t !== gap)) t = cur;
+      else if (t && t === gap) t = gap._row;
+      else if (hit(t)) { var tr = t.getBoundingClientRect(), aft = e.clientY > tr.top + tr.height / 2; if (!SR._dragMulti && isHome(t, aft)) { part(null); t = null; } else part(t, aft); }
+      else part(null);
+      SR._dropAfter = !!gap._after;
       if (t !== cur) { if (cur) fire('dragleave', cur, e, t); if (t) fire('dragenter', t, e, cur); cur = t; }
       if (t) fire('dragover', t, e);
     }, true);

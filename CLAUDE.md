@@ -10,7 +10,7 @@ Build history and the reasons behind past decisions: `docs/HISTORY.md` (read onl
 - Never lose data. No change may risk deleting or overwriting saved data.
 - Edit existing files. Do not create new files, zips or copies unless asked.
 - Matt pushes to GitHub himself. Commit locally, then tell him the push command: `git push origin main`.
-- Bump the build label on every delivery (1111i, then 1111j...). It is the `?v=` on every file in `index.html`, the `?v=` on `sales/sales.css` in `sales/index.html`, and the fallback in `app.js` (`SR.BUILD || '1111i'`). Update all with sed.
+- Bump the build label on every delivery (1111j, then 1111k...). It is the `?v=` on every file in `index.html`, the `?v=` on `sales/sales.css` in `sales/index.html`, and the fallback in `app.js` (`SR.BUILD || '1111j'`). Update all with sed.
 - After each delivery add 1 line to the History list in `docs/HISTORY.md`. Do not add history to this file.
 - This file describes the app as it is now. When something changes, edit its line here; never append a dated note.
 - Writing style with Matt: short, simple language, no em dashes, numerals not words, short paragraphs then bullets, tables for comparisons, answers in chat not documents.
@@ -52,7 +52,7 @@ Build history and the reasons behind past decisions: `docs/HISTORY.md` (read onl
 ## Design system
 - Light and dark themes. Font: Inter everywhere, including Sales. No other font families.
 - One glass system for Eclipse and Sales. Tokens: `--g-surf`, `--g-pop`, `--g-field`, `--g-line`/`--g-line2`, `--g-hi`, `--g-sh`/`--g-shpop`, `--g-blur`, `--g-scrim`. Old names (`--glass`, `--card`, `--border`, `--input`) point at them.
-- Motion: `--spring` and `--ease`. Pop-ups and menus open on the spring, press feedback on buttons and cards, nothing moves under reduced motion.
+- Motion: `--spring` and `--ease`. Pop-ups and menus open on the spring, press feedback on buttons and cards, nothing moves under reduced motion. Shared pieces in ui.js: `SR.fold(selector, fn)` for every row delete (fn removes the data first, then a copy of the row folds shut), `SR.pdrag` (lifted row, `.drop-gap` parts the list), `SR.themeWipe` (theme spreads from the button), `SR.calm()` (reduced motion on). `SR.Odo` in screens2.js rolls the digits of the Finance totals.
 - Every dropdown uses the frosted pickers (`SR.Select` and friends), never a native select. Tooltips use `data-tip` (native titles do not show).
 - CSS: edit the existing rule for a selector. Never add a new block at the end of styles.css to override an older one, and avoid `!important`. Remove styles whose class is no longer used.
 

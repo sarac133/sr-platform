@@ -8,7 +8,7 @@
   };
 
   function App() {
-    var s = useState(SR.getTheme()); var theme = s[0], setTheme = s[1];
+    var s = useState(SR.getTheme()); var theme = s[0], setTheme = function (t) { if (t !== theme) SR.themeWipe(function () { ReactDOM.flushSync(function () { s[1](t); }); SR.applyTheme(t); }); };
     var snd = useState(SR.soundOn()), soundOn = snd[0], setSoundOn = snd[1];
     var nm = useState(function () { try { return localStorage.getItem('sr_navmin') === '1'; } catch (e) { return false; } }); var navMin = nm[0], setNavMinS = nm[1];
     var setNavMin = function (v) { setNavMinS(v); try { localStorage.setItem('sr_navmin', v ? '1' : '0'); } catch (e) {} };
@@ -516,7 +516,7 @@
       setTasks(function (ts) { var out = []; ts.forEach(function (x) { out.push(x); if (x.id === id) out.push(n); }); return out; });
       setSeq(seq + 1); toast('Task duplicated');
     };
-    var removeTask = function (id) { SR.quietList(); undoable('Task deleted', function () { setTasks(function (ts) { return ts.filter(function (t) { return t.id !== id; }); }); if (openId === id) setOpenId(null); }); };
+    var removeTask = function (id) { SR.quietList(); SR.fold('.task[data-tid="' + id + '"]', function () { undoable('Task deleted', function () { setTasks(function (ts) { return ts.filter(function (t) { return t.id !== id; }); }); if (openId === id) setOpenId(null); }); }); };
     SR.taskMenu = function (e, t) {
       SR.openMenu(e, [
         { label: 'Open', fn: function () { openFn(t.id); } },
@@ -719,19 +719,19 @@
     };
 
     /* ---------- drag and drop, templates, palette ---------- */
-    var moveTask = function (id, beforeId, date) {
+    var moveTask = function (id, nextTo, date, after) {
       setTasks(function (ts) {
         var t = null, rest = ts.filter(function (x) { if (x.id === id) { t = x; return false; } return true; });
         if (!t) return ts;
         var n = Object.assign({}, t); if (date !== undefined && date !== null) n.date = date;
-        var i = beforeId == null ? rest.length : rest.findIndex(function (x) { return x.id === beforeId; }); if (i < 0) i = rest.length;
+        var i = nextTo == null ? -1 : rest.findIndex(function (x) { return x.id === nextTo; }); if (i < 0) i = rest.length; else if (after) i++;
         rest.splice(i, 0, n); return rest;
       });
     };
     var dragIds = function (id) { var ms = SR._dragMulti; SR._dragMulti = null; return ms && ms.indexOf(id) >= 0 ? ms : [id]; };
     SR.selIds = function () { return Object.keys(selected).filter(function (k) { return selected[k]; }).map(Number); };
     SR.dnd = {
-      dropOnTask: function (id, targetId, date) { var ids = dragIds(id); undoable(ids.length > 1 ? ids.length + ' tasks moved' : 'Task moved', function () { ids.forEach(function (x) { if (x !== targetId) moveTask(x, targetId, date); }); }); },
+      dropOnTask: function (id, targetId, date, after) { var ids = dragIds(id); undoable(ids.length > 1 ? ids.length + ' tasks moved' : 'Task moved', function () { (after ? ids.slice().reverse() : ids).forEach(function (x) { if (x !== targetId) moveTask(x, targetId, date, after); }); }); },
       dropOnDay: function (id, date) { var ids = dragIds(id); undoable((ids.length > 1 ? ids.length + ' tasks moved to ' : 'Moved to ') + (date ? SR.fmtDeadline(date) : 'no date'), function () { ids.forEach(function (x) { patch(x, { date: date }); }); }); },
       dropOnPerson: function (id, name) { var ids = dragIds(id); undoable(name ? 'Assigned to ' + name : 'Unassigned', function () { ids.forEach(function (x) { patch(x, { owner: name }); }); }); },
       dropOnMine: function (id) { var ids = dragIds(id); undoable((ids.length > 1 ? ids.length + ' tasks' : 'Task') + ' assigned to you', function () { ids.forEach(function (x) { patch(x, { owner: me }); }); }); },
@@ -1001,7 +1001,7 @@
     else if (screen === 'mytasks') body = html`<${SR.Home} ...${taskProps} who=${who} setWho=${setWho} openClient=${openClient} me=${me} />`;
     else if (screen === 'clients') body = html`<${SR.Clients} tasks=${tasks} clients=${clients} openClient=${openClient} go=${startOnboard} />`;
     else if (screen === 'onboard') body = html`<${SR.Onboarding} draft=${draft} step=${step} proj=${proj} setProj=${setProj} setField=${setField} next=${onbNext} back=${onbBack} reset=${onbReset} doneClient=${doneClient} openClient=${openClient} />`;
-    else if (screen === 'sales') body = html`<iframe class="sales-frame" title="Sales dashboard" src=${'./sales/index.html?v=' + (SR.BUILD || '1111i')}></iframe>`;
+    else if (screen === 'sales') body = html`<iframe class="sales-frame" title="Sales dashboard" src=${'./sales/index.html?v=' + (SR.BUILD || '1111j')}></iframe>`;
     else if (screen === 'habits') body = html`<${SR.HabitsPage} me=${me} clients=${liveC} />`;
     else if (screen === 'finance') body = html`<${SR.Finance} clients=${clients} openAccount=${function (id) { openClient(id); setClientTab('account'); }} />`;
     else if (screen === 'drive') body = html`<${SR.Drive} />`;
@@ -1028,7 +1028,7 @@
         ${openTask ? html`<${SR.TaskDrawer} showHow=${showHow} task=${openTask} clients=${clients} where=${where} subDraft=${subDraft} onSubDraft=${setSubDraft}
           onClose=${function () { setOpenId(null); }} onPatch=${function (id, o) { if (o && o.owner && o.owner !== me && !SR.can(me, 'assign')) { toast("Your role can't assign tasks to others"); return; } patch(id, o); }} noDelete=${!SR.can(me, 'delTasks')} onDelete=${function (id) { if (!SR.can(me, 'delTasks')) return; removeTask(id); }} onOpenClient=${screen === 'client' ? null : function (cid) { setOpenId(null); openClient(cid); }} onToggle=${toggle} onToggleSub=${toggleSub} onAddSub=${addSub} onComment=${addComment} me=${me} allTasks=${tasks} onLog=${logTime} onTimer=${function (id, on) { if (on) startTimer(id); else stopTimer(id); }} onSchedule=${scheduleTasks} />` : null}
       </main>
-      <${SR.BulkBar} clients=${clients} onDelete=${function () { if (!SR.can(me, 'delTasks')) { toast("Your role can't delete tasks"); return; } var ids = Object.keys(selected).filter(function (k) { return selected[k]; }).map(Number); SR.quietList(); undoable(ids.length === 1 ? 'Task deleted' : ids.length + ' tasks deleted', function () { setTasks(function (ts) { return ts.filter(function (t) { return ids.indexOf(t.id) < 0; }); }); clearSel(); }); }} dock=${!!openTask} count=${selCount} onBulk=${bulk} onComplete=${bulkComplete} onClearSel=${clearSel} />
+      <${SR.BulkBar} clients=${clients} onDelete=${function () { if (!SR.can(me, 'delTasks')) { toast("Your role can't delete tasks"); return; } var ids = Object.keys(selected).filter(function (k) { return selected[k]; }).map(Number); if (!ids.length) return; SR.quietList(); SR.fold(ids.map(function (k) { return '.task[data-tid="' + k + '"]'; }).join(','), function () { undoable(ids.length === 1 ? 'Task deleted' : ids.length + ' tasks deleted', function () { setTasks(function (ts) { return ts.filter(function (t) { return ids.indexOf(t.id) < 0; }); }); clearSel(); }); }); }} dock=${!!openTask} count=${selCount} onBulk=${bulk} onComplete=${bulkComplete} onClearSel=${clearSel} />
       ${ctxMenu ? html`<${SR.CtxMenu} menu=${ctxMenu} onClose=${function () { setCtxMenu(null); }} />` : null}
       ${endId && SR.clientById(clients, endId) ? html`<${SR.EndClientModal} key=${endId} client=${SR.clientById(clients, endId)} onClose=${function () { setEndId(null); }} onSave=${saveEnd} />` : null}
       ${cf ? html`<${SR.Confirm} cf=${cf} onClose=${function () { setCf(null); }} />` : null}

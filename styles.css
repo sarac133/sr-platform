@@ -1229,7 +1229,7 @@ button.nb{cursor:pointer}button.nb:hover{background:var(--ntHv)}
 @media (max-width:760px){.gd-rail{width:56px}.gd-rail .gd-nav span,.gd-rfoot{display:none}.gd-lh,.gd-row{grid-template-columns:minmax(0,1fr) 80px 40px}.gd-lh .c-own,.gd-row .c-own,.gd-lh .c-sz,.gd-row .c-sz{display:none}}
 
 /* smoother task dragging */
-.task{transition:background .12s,box-shadow .12s}.task.dragging{transition:none}.task.over{box-shadow:0 -3px 0 var(--accent) inset;background:color-mix(in srgb,var(--accent) 6%,transparent)}.dgroup{transition:background .12s,outline-color .12s}.task .grip{touch-action:none}
+.task{transition:background .12s,box-shadow .12s}.task.dragging{transition:none}.dgroup{transition:background .12s,outline-color .12s}.task .grip{touch-action:none}
 .sr-main{transition:padding-right .22s cubic-bezier(.2,.85,.25,1)}.sr-panel{will-change:transform,opacity;animation-duration:.22s}@media(prefers-reduced-motion:reduce){.sr-main{transition:none}}
 
 /* task panel: never scroll sideways */
@@ -1242,6 +1242,18 @@ button.nb{cursor:pointer}button.nb:hover{background:var(--ntHv)}
 .grip{touch-action:none;cursor:grab}.task{-webkit-user-select:none;user-select:none}.task .tt{-webkit-user-select:none}
 body.sr-pdragging,body.sr-pdragging *{cursor:grabbing!important;-webkit-user-select:none;user-select:none}
 .task.dragging{opacity:.3}
+/* drag lift: the row rises (scale and shadow on .dg-lift, position on .drag-gh), .drop-gap parts the list */
+.task.lifted{position:absolute;visibility:hidden}
+.drop-gap{height:0;transition:height .28s var(--ease)}
+.dgroup.dover:has(.drop-gap:not(.home):not(.shut)){outline-color:transparent;background:transparent}
+.drag-gh{position:fixed;left:0;top:0;z-index:99999;pointer-events:none}
+.dg-lift{position:relative;border-radius:10px;background:linear-gradient(var(--card),var(--card)),var(--bg);box-shadow:0 0 0 1px transparent,0 0 0 rgba(0,0,0,0);transition:transform .35s var(--spring),box-shadow .25s var(--ease)}
+.drag-gh.up .dg-lift{transform:scale(1.025);box-shadow:0 0 0 1px var(--g-line2),0 18px 40px rgba(0,0,0,.3)}
+/* delete collapse (SR.fold) and dark-mode wipe (SR.themeWipe) */
+.fold-gh{overflow:hidden;pointer-events:none}.fold-gh *{animation:none!important}
+::view-transition-old(root),::view-transition-new(root){animation:none;mix-blend-mode:normal}
+.sr-wipe *,.sr-wipe *::before,.sr-wipe *::after{transition:none!important}
+@media (prefers-reduced-motion:reduce){.drop-gap,.dg-lift,.odo-d i{transition:none}.drag-gh.up .dg-lift{transform:none}}
 
 /* battlefront sub-groups inside each day (Notion style) */
 .fgh{display:flex;align-items:center;gap:8px;height:30px;border-radius:6px;padding:0 4px;transition:background .12s}
@@ -2863,6 +2875,9 @@ button.ac-chip{cursor:pointer}
 .fn-n{padding:0 18px;min-width:0}.fn-n + .fn-n{border-left:1px solid var(--g-line)}
 .fn-l{display:block;font-size:12px;color:var(--muted);font-weight:500}
 .fn-n b{display:block;font-size:22px;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums;line-height:1.25;color:inherit}
+/* odometer (SR.Odo): .odo-t is the real text for screen readers and copying */
+.odo{position:relative}.odo-t{position:absolute;opacity:0;white-space:nowrap}.odo-v{display:inline-flex;user-select:none;-webkit-user-select:none}
+.odo-d{display:block;height:1.25em;overflow:hidden}.odo-d i{display:block;font-style:normal;line-height:1.25;white-space:pre;transition:transform .6s var(--spring)}
 .fn-n b.g{color:#3FB07A}.fn-n b.y{color:#D9A23A}.fn-n b.r{color:#E5534B}
 .fn-n em{display:block;font-style:normal;font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .fn-cols{display:grid;gap:14px;align-items:start}
@@ -2997,7 +3012,8 @@ button.ac-chip{cursor:pointer}
   .fn-strip{grid-template-columns:repeat(4,minmax(0,1fr))!important;row-gap:0!important;padding:12px 0!important}
   .fn-n{padding:0 8px!important}.fn-n + .fn-n{border-left:1px solid var(--g-line)!important}
   .fn-n .fn-l{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
-  .fn-n b{font-size:15px!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .fn-n{container-type:inline-size}
+  .fn-n b{font-size:15px!important;font-size:min(15px,calc(100cqi / var(--n,8) / .6))!important;white-space:nowrap;overflow:hidden}
   .fn-n em{display:none!important}
   .fn-in,.fn-in[class]{grid-template-columns:minmax(0,1fr) auto!important;grid-template-rows:auto auto;row-gap:0!important;column-gap:10px!important;min-height:0!important;padding:9px 12px!important}
   .fn-in .fn-d{display:none}

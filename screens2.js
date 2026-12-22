@@ -22,6 +22,14 @@ window.SR = window.SR || {};
     }, [p.value]);
     return p.fmt ? p.fmt(shown) : Math.round(shown);
   };
+  /* odometer: each digit of an already formatted amount rolls to its new value; signs and commas just sit between them */
+  SR.Odo = function (p) {
+    var s = String(p.text), n = s.length;
+    return html`<span class="odo"><span class="odo-t">${s}</span><span class="odo-v" aria-hidden="true">${s.split('').map(function (c, i) {
+      var k = n - i, num = c >= '0' && c <= '9';
+      return num ? html`<span key=${'n' + k} class="odo-d"><i style=${'transform:translateY(-' + c * 10 + '%);transition-delay:' + Math.min(k - 1, 6) * 30 + 'ms'}>${'0\n1\n2\n3\n4\n5\n6\n7\n8\n9'}</i></span>` : html`<span key=${'c' + k}>${c}</span>`;
+    })}</span></span>`;
+  };
   /* click-to-edit value (text, number, date or select) */
   SR.Editable = function (p) {
     /* native fields: always visible, save on change */
@@ -2401,7 +2409,7 @@ window.SR = window.SR || {};
           if (f.id) F.spends = F.spends.map(function (x) { return x.id === f.id ? o : x; }); else F.spends = F.spends.concat([o]);
           close(); bump();
         };
-        var delSp = function () { var old = F.spends; F.spends = old.filter(function (x) { return x.id !== f.id; }); close(); bump(); SR.toast && SR.toast('Spend deleted', function () { F.spends = old; bump(); }); };
+        var delSp = function () { var old = F.spends; SR.fold('.fn-r[data-fid="' + CSS.escape(f.id) + '"]', function () { F.spends = old.filter(function (x) { return x.id !== f.id; }); close(); bump(); }); SR.toast && SR.toast('Spend deleted', function () { F.spends = old; bump(); }); };
         var prev = []; if (rec && parseFloat(f.amt) > 0) { var tmp = { kind: 'rec', every: f.every || 'month', start: f.start || today, amt: parseFloat(f.amt), end: f.end || '' }; for (var pm = 0; pm < 14 && prev.length < 3; pm++) chargesIn(tmp, shift(today.slice(0, 7), pm)).forEach(function (d) { if (d >= today && prev.length < 3) prev.push(d); }); }
         modal = Modal(f.id ? 'Edit spend' : 'Add spend', html`<div>
           <div class="fin-seg" style="margin-bottom:14px"><button type="button" class=${rec ? 'on' : ''} onClick=${function () { setM('kind', 'rec'); }}>Recurring subscription</button><button type="button" class=${!rec ? 'on' : ''} onClick=${function () { setM('kind', 'one'); }}>One-off payment</button></div>
@@ -2421,7 +2429,7 @@ window.SR = window.SR || {};
           if (o.date.slice(0, 7) !== mo) setMo(o.date.slice(0, 7));
           close(); bump();
         };
-        var delIn = function () { var old = F.income; F.income = old.filter(function (x) { return x.id !== g.id; }); close(); bump(); SR.toast && SR.toast('Payment deleted', function () { F.income = old; bump(); }); };
+        var delIn = function () { var old = F.income; SR.fold('.fn-r[data-fid="i' + CSS.escape(g.id) + '"]', function () { F.income = old.filter(function (x) { return x.id !== g.id; }); close(); bump(); }); SR.toast && SR.toast('Payment deleted', function () { F.income = old; bump(); }); };
         modal = Modal(g.id ? 'Edit payment' : 'Add money in', html`<div>
           <div class="fin-g2">${field('Date received', html`<${SR.DateField} cls="fin-sel" required=${true} value=${g.date} onChange=${function (v) { setM('date', v); }} />`)}${field('Amount ($)', html`<input style=${inp} type="number" min="0" step="0.01" value=${g.amt == null ? '' : g.amt} onInput=${function (e) { setM('amt', e.target.value); }} autofocus />`)}</div>
           ${field('Client', html`<${SR.Select} cls="fin-sel" value=${g.client || ''} options=${[{ v: '', l: 'Other' }].concat(clients.map(function (c) { return { v: c.id, l: c.name }; }))} onChange=${function (v) { setM('client', v); }} />`)}
@@ -2496,7 +2504,7 @@ window.SR = window.SR || {};
       var colOf = {}; spList.forEach(function (s, i) { colOf[s.id] = SPLITC[i % 6]; });
       var openSpend = function (s) { setMd({ t: 'spend', f: s ? Object.assign({}, s) : { kind: 'rec', every: 'month', start: today, cat: 'Sales tools', pot: '' } }); };
       var openIncome = function (x) { setMd({ t: 'income', f: x ? Object.assign({}, x) : { date: mo === today.slice(0, 7) ? today : mo + '-01', client: '' } }); };
-      var num = function (label, val, cls, sub) { return html`<div class="fn-n"><span class="fn-l" data-s=${label === 'Unpaid invoices' ? 'Unpaid' : label}>${label}</span><b class=${cls || ''}>${val}</b>${sub ? html`<em>${sub}</em>` : null}</div>`; };
+      var num = function (label, val, cls, sub) { return html`<div class="fn-n"><span class="fn-l" data-s=${label === 'Unpaid invoices' ? 'Unpaid' : label}>${label}</span><b class=${cls || ''} style=${'--n:' + val.length}><${SR.Odo} text=${val} /></b>${sub ? html`<em>${sub}</em>` : null}</div>`; };
       var dd = function (d) { return (+d.slice(8, 10)) + ' ' + MS[+d.slice(5, 7) - 1]; };
 
       return html`<div class="fin fn2">
@@ -2516,7 +2524,7 @@ window.SR = window.SR || {};
           <div class="fin-card fn-card">
             <div class="fn-ch"><b><${SR.Ed} id="finance.h2" def="Money in" /></b><span class="fn-hint">${rows.length ? rows.length + (rows.length === 1 ? ' payment' : ' payments') : ''}</span><button type="button" class="fin-plus" aria-label="Add money in" onClick=${function () { openIncome(); }}>${PLUS}</button></div>
             ${rows.map(function (r) {
-              return html`<button key=${r.k} type="button" class="fn-r fn-in" title=${r.bill ? 'From client billing. Opens the Account tab' : 'Edit payment'} onClick=${r.fn}>
+              return html`<button key=${r.k} data-fid=${r.k} type="button" class="fn-r fn-in" title=${r.bill ? 'From client billing. Opens the Account tab' : 'Edit payment'} onClick=${r.fn}>
                 <span class="fn-d">${dd(r.d)}</span>
                 <span class="fn-nm">${r.c ? SR.ClientMark(r.c, 26, cic[r.c.id]) : html`<span class="fn-av">${r.n.slice(0, 1)}</span>`}<span><b>${r.n}</b>${r.sub ? html`<em>${r.sub}</em>` : null}<em class="fn-m">${dd(r.d)}${r.sub ? ' · ' + r.sub : ''}</em></span></span>
                 <b class="fn-a">${fm(r.a)}</b>
@@ -2531,7 +2539,7 @@ window.SR = window.SR || {};
               var nx = nextCharge(s, today), ri = spList.filter(function (z) { return z.kind !== 'one'; }).indexOf(s);
               var rep = s.kind === 'one' ? 'One-off' : s.every === 'year' ? 'Yearly' : s.every === 'week' ? 'Weekly' : 'Monthly';
               var when = s.kind === 'one' ? (nx ? dd(nx) : 'Paid ' + dd(s.start)) : nx ? dd(nx) : 'Ended';
-              return html`<button key=${s.id} type="button" class=${'fn-r fn-sp' + (ri > -1 && hv === ri ? ' on' : '')} onMouseEnter=${function () { if (ri > -1) setHv(ri); }} onMouseLeave=${function () { setHv(-1); }} onClick=${function () { openSpend(s); }}>
+              return html`<button key=${s.id} data-fid=${s.id} type="button" class=${'fn-r fn-sp' + (ri > -1 && hv === ri ? ' on' : '')} onMouseEnter=${function () { if (ri > -1) setHv(ri); }} onMouseLeave=${function () { setHv(-1); }} onClick=${function () { openSpend(s); }}>
                 <span class="fn-dot" style=${'background:' + colOf[s.id]}></span>
                 <span class="fn-nm"><span><b>${s.name}</b><em>${s.cat} · ${rep}</em></span></span>
                 <span class="fn-d r">${when}</span>
@@ -3625,7 +3633,7 @@ window.SR = window.SR || {};
       e.stopPropagation(); var r = e.currentTarget.getBoundingClientRect();
       var nn = H.nudgeable(me, h).map(function (x) { var was = H.nudgeOf(h, x); return { label: was ? x + ' nudged ' + H.ago(was.ts) : 'Nudge ' + x, fn: function () { if (H.nudge(me, h, x)) { if (SR.toast) SR.toast(x + ' got a nudge in Eclipse'); p.re(); } } }; });
       var items = nn.concat([{ label: 'Edit', fn: function () { p.onEdit(h); } }, { label: H.isPaused(h) ? 'Resume' : 'Pause', fn: function () { var was = H.isPaused(h); H.setPause(h, !was); p.re(); if (SR.toast) SR.toast(was ? h.name + ' resumed' : h.name + ' paused. Paused days never break a streak.'); } },
-        { label: 'Delete', danger: true, fn: function () { var go = function () { H.remove(h); p.re(); }; if (SR.undoable) SR.undoable('Habit "' + h.name + '" deleted', go); else go(); } }]);
+        { label: 'Delete', danger: true, fn: function () { SR.fold('.hp-r[data-hid="' + CSS.escape(h.id) + '"]', function () { SR.undoable('Habit "' + h.name + '" deleted', function () { H.remove(h); p.re(); }); }); } }]);
       SR.openMenuAt(Math.max(8, r.right - 150), r.bottom + 4, items);
     };
     var circle = function (h, sl, cls, tip, inner, click) {
@@ -3684,7 +3692,7 @@ window.SR = window.SR || {};
       var lost = !paused && st.cur === 0 && st.lost && st.lost.d >= A(T, -3) ? (st.lost.by && st.lost.by.length ? st.lost.by.join(' and ') + ' broke the ' + st.lost.n + ' streak' : 'Lost a ' + st.lost.n + ' streak') : '';
       var last = st.slots[st.slots.length - 2], yOpen = canMe && last && last.st === 'open';
       var tg = h.tgt && p.showTgt ? H.targetsOf(h.bf).filter(function (x) { return x.v === h.tgt; })[0] : null;
-      return html`<div key=${h.id} class=${'hb-r hp-r' + (paused ? ' paused' : '') + (nbOn ? ' nudged' : '')} style=${'--hc:' + col}>
+      return html`<div key=${h.id} data-hid=${h.id} class=${'hb-r hp-r' + (paused ? ' paused' : '') + (nbOn ? ' nudged' : '')} style=${'--hc:' + col}>
         <span class="hb-ic">${ic(h.icon || 'target', 16)}</span>
         <button type="button" class="hb-nm" onClick=${function () { if (p.onOpen) p.onOpen(h); else p.onEdit(h); }} title=${p.onOpen ? 'Open habit' : 'Edit habit'}><b>${h.name}</b><small class=${nbOn ? 'warn' : lost ? 'bad' : yOpen ? 'warn' : ''}>${paused ? 'Paused' : nbOn ? nb.from + ' nudged you ' + H.ago(nb.ts) + (H.progTxt(h, me) ? ' · ' + H.progTxt(h, me) : '') : lost || (yOpen ? 'Finish yesterday before midnight' : sub)}${tg ? html` · <span class="hp-tg">${tg.l}</span>` : null}</small></button>
         <span class="hb-wk">${cells(h, n, st, canMe)}</span>
