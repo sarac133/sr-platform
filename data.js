@@ -462,6 +462,15 @@ window.SR = window.SR || {};
       ch.on('postgres_changes', { event: '*', schema: 'public', table: 'profiles' }, function (p) { remote.profiles && remote.profiles(p.new || null); });
       ch.subscribe();
     };
+    /* 1111d: who has Eclipse open (Supabase presence, nothing saved) */
+    S.presence = function (name, cb) {
+      if (!cloud || !name) return;
+      var ch = sb.channel('sr-presence', { config: { presence: { key: name } } });
+      var tr = function () { try { ch.track({ away: document.hidden }); } catch (x) {} };
+      ch.on('presence', { event: 'sync' }, function () { var st = ch.presenceState(), o = {}; Object.keys(st).forEach(function (k) { o[k] = (st[k] || []).some(function (m) { return !m.away; }) ? 'on' : 'away'; }); cb(o); });
+      ch.subscribe(function (s) { if (s === 'SUBSCRIBED') tr(); });
+      document.addEventListener('visibilitychange', tr);
+    };
     /* Google Calendar, through the Netlify functions */
     S.gaccs = function () { if (!cloud) return Promise.resolve([]); return sb.from('google_accounts').select('user_id,google_email,last_sync,is_primary').order('is_primary', { ascending: false }).then(function (r) { return r.data || []; }); };
     S.myGaccs = function () { if (!cloud) return Promise.resolve([]); return sb.from('google_accounts').select('*').eq('user_id', session.user.id).order('connected_at').then(function (r) { return r.data || []; }); };

@@ -1048,8 +1048,72 @@ window.SR = window.SR || {};
   /* ---------- profile: username, photo, colour ---------- */
   SR.PROFILE_COLORS = ['#4C7BD9', '#D9A441', '#3FA46A', '#B25AA6', '#D26363', '#3E9BB0', '#7C6BD6', '#E07B39'];
   /* 1111b: title and status per person, shared with the team in SR.uiprefs.pinfo {name: {title, emoji, status, until}} (until = last day it shows) */
-  SR.pinfo = function (n) { var all = (SR.uiprefs && SR.uiprefs.pinfo) || {}, x = n && all[n]; if (!x) return {}; var o = { title: x.title || '' }; if ((x.status || x.emoji) && (!x.until || x.until >= SR.TODAY)) { o.emoji = x.emoji || ''; o.status = x.status || ''; } return o; };
-  SR.setPinfo = function (n, o, old) { var all = Object.assign({}, (SR.uiprefs && SR.uiprefs.pinfo) || {}); if (old && old !== n) delete all[old]; all[n] = o; SR.uiprefs.pinfo = all; };
+  SR.pinfo = function (n) { var all = (SR.uiprefs && SR.uiprefs.pinfo) || {}, x = n && all[n]; if (!x) return {}; var o = { title: x.title || '', roles: x.roles || [], banner: x.banner || '' }; if ((x.status || x.emoji) && (!x.until || x.until >= SR.TODAY)) { o.emoji = x.emoji || ''; o.status = x.status || ''; } return o; };
+  SR.setPinfo = function (n, o, old) { var all = Object.assign({}, (SR.uiprefs && SR.uiprefs.pinfo) || {}); var prev = all[n] || (old && all[old]) || {}; if (old && old !== n) delete all[old]; all[n] = Object.assign({}, prev, o); SR.uiprefs.pinfo = all; };
+  /* 1111d: roles, login streak, online state, People panel */
+  SR.ROLE_COLORS = ['#8CBBE8', '#5BBF85', '#D9A441', '#E07A6B', '#B48CF2', '#4FC1B0', '#A1A1A6'];
+  SR.roles = function () { return (SR.uiprefs && SR.uiprefs.roles) || []; };
+  SR.addRole = function (name) { name = (name || '').trim(); if (!name) return; var r = SR.roles(); if (r.some(function (x) { return x.name.toLowerCase() === name.toLowerCase(); })) return; SR.uiprefs.roles = r.concat([{ id: 'r' + Date.now().toString(36), name: name, color: SR.ROLE_COLORS[r.length % SR.ROLE_COLORS.length] }]); };
+  SR.editRole = function (id, o) { SR.uiprefs.roles = SR.roles().map(function (x) { return x.id === id ? Object.assign({}, x, o) : x; }); };
+  SR.delRole = function (id) { SR.uiprefs.roles = SR.roles().filter(function (x) { return x.id !== id; }); var all = Object.assign({}, SR.uiprefs.pinfo || {}); Object.keys(all).forEach(function (n) { if ((all[n].roles || []).indexOf(id) > -1) all[n] = Object.assign({}, all[n], { roles: all[n].roles.filter(function (r) { return r !== id; }) }); }); SR.uiprefs.pinfo = all; };
+  SR.toggleRole = function (n, id) { var cur = SR.pinfo(n).roles || []; SR.setPinfo(n, { roles: cur.indexOf(id) > -1 ? cur.filter(function (r) { return r !== id; }) : cur.concat([id]) }); };
+  SR.rolesOf = function (n) { var mine = SR.pinfo(n).roles || []; return SR.roles().filter(function (r) { return mine.indexOf(r.id) > -1; }); };
+  var wkd = function (d) { return new Date(d + 'T12:00:00').getDay(); };
+  /* streak counts days with a visit; Saturday and Sunday without one do not break it */
+  SR.markLogin = function (me) {
+    if (!me || !SR.uiprefs) return; var L = SR.uiprefs.login || {}, x = L[me] || {}, T = SR.TODAY, now = Date.now();
+    if (x.d === T && x.seen && now - x.seen < 600000) return;
+    var n = x.n || 0;
+    if (x.d !== T) { var ok = !!x.d && x.d < T; if (ok) for (var d = SR.addDays(x.d, 1); d < T; d = SR.addDays(d, 1)) { var w = wkd(d); if (w !== 0 && w !== 6) { ok = false; break; } } n = ok ? n + 1 : 1; }
+    var o = Object.assign({}, L); o[me] = { d: T, n: n, b: Math.max(x.b || 0, n), seen: now }; SR.uiprefs.login = o;
+  };
+  SR.loginStreak = function (n) { var x = ((SR.uiprefs && SR.uiprefs.login) || {})[n]; if (!x || !x.d) return 0; var ok = x.d === SR.TODAY; if (!ok && x.d < SR.TODAY) { ok = true; for (var d = SR.addDays(x.d, 1); d < SR.TODAY; d = SR.addDays(d, 1)) { var w = wkd(d); if (w !== 0 && w !== 6) { ok = false; break; } } } return ok ? x.n || 0 : 0; };
+  SR.onlineOf = function (n) { return (SR._online || {})[n] || ''; };
+  var ago = function (ts) { if (!ts) return ''; var m = Math.round((Date.now() - ts) / 60000); return m < 2 ? 'just now' : m < 60 ? m + ' min ago' : m < 1440 ? Math.round(m / 60) + 'h ago' : m < 2880 ? 'yesterday' : Math.round(m / 1440) + ' days ago'; };
+  var localTime = function (n) { var z = ((SR.uiprefs && SR.uiprefs.tzOf) || {})[n]; if (!z) return ''; try { return new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: z }).format(new Date()) + ' · ' + z.split('/').pop().replace(/_/g, ' '); } catch (x) { return ''; } };
+  var dotCls = function (n) { var o = SR.onlineOf(n); return o === 'on' ? 'on' : o === 'away' ? 'aw' : 'of'; };
+  var AvD = function (n, z) { return html`<span class="pp-av" style=${'width:' + z + 'px;height:' + z + 'px'}>${SR.Avatar(n, z)}<i class=${'pp-d ' + dotCls(n)}></i></span>`; };
+  var subOf = function (n) { var o = SR.onlineOf(n), st = SR.pinfo(n).status; if (o && st) return st; if (o === 'away') return 'Away'; if (o) return SR.pinfo(n).title || 'Online'; var x = ((SR.uiprefs && SR.uiprefs.login) || {})[n]; return x && x.seen ? 'Last seen ' + ago(x.seen) : 'Offline'; };
+  SR.PersonCard = function (p) {
+    var n = p.name, inf = SR.pinfo(n), pf = (SR.PROFILES && SR.PROFILES[n]) || {}, rl = SR.rolesOf(n), lt = localTime(n), sk = SR.loginStreak(n);
+    var H = SR.habit, hs = H && H.visible ? H.visible(p.me).filter(function (h) { return H.people(h).indexOf(n) > -1 && H.dueToday(h, n); }) : [];
+    var ref = R.useRef(null);
+    R.useEffect(function () {
+      var md = function (e) { if (ref.current && !ref.current.contains(e.target) && !(e.target.closest && e.target.closest('.pp-row'))) p.onClose(); };
+      var k = function (e) { if (e.key === 'Escape') p.onClose(); };
+      document.addEventListener('mousedown', md); document.addEventListener('keydown', k); return function () { document.removeEventListener('mousedown', md); document.removeEventListener('keydown', k); };
+    }, []);
+    var bg = inf.banner ? { backgroundImage: 'url("' + inf.banner + '")' } : { background: 'linear-gradient(135deg,' + (pf.color || (rl[0] && rl[0].color) || '#3a3a3f') + ',#1c1c1e)' };
+    return html`<div ref=${ref} class="pp-card" role="dialog" aria-label=${n} style=${'top:' + Math.max(12, Math.min(p.y, window.innerHeight - 440)) + 'px'}>
+      <div class="pp-bn" style=${bg}></div>
+      <div class="pp-cb">
+        <div class="pp-cav">${AvD(n, 64)}</div>
+        <div class="pp-cn">${n}</div>
+        ${inf.title ? html`<div class="pp-ct">${inf.title}</div>` : null}
+        ${rl.length ? html`<div class="pp-rl">${rl.map(function (r) { return html`<span key=${r.id}><i style=${'background:' + r.color}></i>${r.name}</span>`; })}</div>` : null}
+        <div class="pp-meta">
+          ${lt ? html`<div><span>Local time</span><b>${lt}</b></div>` : null}
+          <div><span>Login streak</span><b>${sk} ${sk === 1 ? 'day' : 'days'}</b></div>
+        </div>
+        ${inf.status ? html`<div class="pp-st">${inf.status}</div>` : null}
+        ${hs.length ? html`<div class="pp-hl"><div class="pp-hh">Habits today</div>${hs.map(function (h) { var g = H.goalOf(h), v = H.val(n, h, SR.TODAY), dn = v >= g; return html`<div key=${h.id} class=${'pp-h' + (dn ? ' dn' : '')}><i class=${'pp-ck' + (dn ? ' on' : '')}></i><span>${h.name}</span><em>${dn ? 'Done' : g > 1 ? v + '/' + g : ''}</em></div>`; })}</div>` : null}
+      </div></div>`;
+  };
+  SR.PeoplePanel = function (p) {
+    var fs = R.useState(0), force = fs[1], ss = R.useState(null), sel = ss[0], setSel = ss[1];
+    R.useEffect(function () { var f = function () { force(function (x) { return x + 1; }); }; window.addEventListener('sr-online', f); var iv = setInterval(f, 60000); return function () { window.removeEventListener('sr-online', f); clearInterval(iv); }; }, []);
+    var team = SR.TEAM.slice(), roles = SR.roles(), on = team.filter(function (n) { return SR.onlineOf(n); }), off = team.filter(function (n) { return !SR.onlineOf(n); });
+    var groups = [], used = {};
+    roles.forEach(function (r) { var m = on.filter(function (n) { return !used[n] && (SR.pinfo(n).roles || []).indexOf(r.id) > -1; }); m.forEach(function (n) { used[n] = 1; }); if (m.length) groups.push({ k: r.id, t: r.name, c: r.color, m: m }); });
+    var rest = on.filter(function (n) { return !used[n]; }); if (rest.length) groups.push({ k: '_on', t: roles.length ? 'Online' : 'Online', m: rest });
+    if (off.length) groups.push({ k: '_off', t: 'Offline', m: off, off: true });
+    var row = function (n, o) { return html`<button type="button" key=${n} class=${'pp-row' + (sel && sel.n === n ? ' sel' : '') + (o ? ' off' : '')} onClick=${function (e) { var r = e.currentTarget.getBoundingClientRect(); setSel(sel && sel.n === n ? null : { n: n, y: r.top - 20 }); }}>${AvD(n, 30)}<span class="pp-tx"><b>${n}</b><span>${subOf(n)}</span></span></button>`; };
+    return html`<aside class="pp" aria-label="People">
+      <div class="pp-top"><b>People</b><span>${on.length} online</span><button type="button" class="pp-x" aria-label="Close people" onClick=${p.onClose}>${SR.Icon('close', 12)}</button></div>
+      <div class="pp-list">${groups.map(function (g) { return html`<div key=${g.k}><div class="pp-g">${g.c ? html`<i style=${'background:' + g.c}></i>` : null}${g.t} · ${g.m.length}</div>${g.m.map(function (n) { return row(n, g.off); })}</div>`; })}</div>
+      ${sel ? html`<${SR.PersonCard} key=${sel.n} name=${sel.n} y=${sel.y} me=${p.me} onClose=${function () { setSel(null); }} />` : null}
+    </aside>`;
+  };
   SR.statusLine = function (n) { var x = SR.pinfo(n); return ((x.emoji ? x.emoji + ' ' : '') + (x.status || '')).trim(); };
   var EMOJI = ['🎯', '🔥', '🚀', '💪', '🧠', '📞', '💼', '📈', '✍️', '🎧', '☕', '🏋️', '✈️', '🏖️', '🤒', '🍽️', '📚', '🧘', '🏆', '⚡', '🛠️', '📅', '🌙', '😎'];
   /* 1111c: every emoji, loaded once from emojibase (jsdelivr) when the picker opens; the short list above is the fallback */
@@ -1076,13 +1140,18 @@ window.SR = window.SR || {};
   };
   SR.ProfileForm = function (p) {
     var pf = p.profile || {}, inf = (SR.uiprefs && SR.uiprefs.pinfo && pf.username && SR.uiprefs.pinfo[pf.username]) || {};
-    var st = R.useState({ username: pf.username || '', avatar: pf.avatar || '', color: pf.color || SR.PROFILE_COLORS[0], claimed: '', title: inf.title || '', emoji: inf.emoji || '', status: inf.status || '', clr: inf.until ? (inf.until === SR.TODAY ? 'today' : 'week') : 'never' }), v = st[0], setV = st[1];
+    var st = R.useState({ username: pf.username || '', avatar: pf.avatar || '', color: pf.color || SR.PROFILE_COLORS[0], claimed: '', title: inf.title || '', banner: inf.banner || '', emoji: inf.emoji || '', status: inf.status || '', clr: inf.until ? (inf.until === SR.TODAY ? 'today' : 'week') : 'never' }), v = st[0], setV = st[1];
     var es = R.useState(''), err = es[0], setErr = es[1], bs = R.useState(false), busy = bs[0], setBusy = bs[1];
-    var fileRef = R.useRef(null), emRef = R.useRef(null), eo = R.useState(false), emOpen = eo[0], setEmOpen = eo[1];
+    var bnRef = R.useRef(null), fileRef = R.useRef(null), emRef = R.useRef(null), eo = R.useState(false), emOpen = eo[0], setEmOpen = eo[1];
     var set = function (k, x) { var o = Object.assign({}, v); o[k] = x; setV(o); };
     var pick = function (e) {
       var f = e.target.files && e.target.files[0]; if (!f) return; var r = new FileReader();
       r.onload = function () { var im = new Image(); im.onload = function () { var c = document.createElement('canvas'), z = 160, m = Math.min(im.width, im.height), cx = c.getContext('2d'); c.width = c.height = z; cx.drawImage(im, (im.width - m) / 2, (im.height - m) / 2, m, m, 0, 0, z, z); set('avatar', c.toDataURL('image/jpeg', 0.85)); }; im.src = String(r.result); };
+      r.readAsDataURL(f); e.target.value = '';
+    };
+    var pickBn = function (e) {
+      var f = e.target.files && e.target.files[0]; if (!f) return; var r = new FileReader();
+      r.onload = function () { var im = new Image(); im.onload = function () { var c = document.createElement('canvas'), W = 720, Hh = 240, sc = Math.max(W / im.width, Hh / im.height), w = im.width * sc, h = im.height * sc; c.width = W; c.height = Hh; c.getContext('2d').drawImage(im, (W - w) / 2, (Hh - h) / 2, w, h); set('banner', c.toDataURL('image/jpeg', 0.72)); }; im.src = r.result; };
       r.readAsDataURL(f); e.target.value = '';
     };
     var save = function (e) {
@@ -1090,11 +1159,15 @@ window.SR = window.SR || {};
       if (!/^[A-Za-z0-9_]{2,20}$/.test(n)) { setErr('Name: 2 to 20 letters, numbers or underscores.'); return; }
       setBusy(true); setErr('');
       var until = !(v.status.trim() || v.emoji) || v.clr === 'never' ? '' : v.clr === 'today' ? SR.TODAY : SR.addDays(SR.TODAY, 6);
-      try { SR.setPinfo(n, { title: v.title.trim(), emoji: v.emoji, status: v.status.trim(), until: until }, pf.username); } catch (x) {}
+      try { SR.setPinfo(n, { title: v.title.trim(), banner: v.banner || '', emoji: v.emoji, status: v.status.trim(), until: until }, pf.username); } catch (x) {}
       p.onSave({ username: n, avatar: v.avatar, color: v.color, claimed: v.claimed || '' }).then(null, function (x) { setBusy(false); setErr(/duplicate|unique/i.test(x.message || '') ? 'That name is taken.' : (x.message || 'Could not save.')); });
     };
     var initial = (v.username || '?')[0].toUpperCase();
     return html`<form class="pf2" onSubmit=${save}>
+      <div class="pf2-bn" style=${v.banner ? { backgroundImage: 'url("' + v.banner + '")' } : { background: 'linear-gradient(135deg,' + v.color + ',#1c1c1e)' }}>
+        <button type="button" class="pf2-bnb" onClick=${function () { bnRef.current && bnRef.current.click(); }}>${v.banner ? 'Change cover' : 'Add cover'}</button>
+        ${v.banner ? html`<button type="button" class="pf2-bnb" onClick=${function () { set('banner', ''); }}>Remove</button>` : null}
+        <input ref=${bnRef} type="file" accept="image/*" style="display:none" onChange=${pickBn} /></div>
       <div class="pf2-top">
         <div class="pf2-avw"><button type="button" class="pf-av pf2-av" onClick=${function () { fileRef.current && fileRef.current.click(); }} aria-label="Choose a profile photo" style=${'background:' + v.color}>${v.avatar ? html`<img alt="" src=${v.avatar} />` : html`<span>${initial}</span>`}<i>Change</i></button>
           ${v.avatar ? html`<button type="button" class="pf2-rm" onClick=${function () { set('avatar', ''); }}>Remove</button>` : null}
@@ -1146,6 +1219,11 @@ window.SR = window.SR || {};
       <div class="mdl-top"><h2>Settings</h2><button type="button" class="st-x" onClick=${p.onClose} aria-label="Close">${SR.Icon('close', 13)}</button></div>
       <div class="mdl-body">
         ${grp('Profile', row(html`<span class="st-me">${SR.Avatar(p.me, 30)}<span><b>${p.me || 'You'}${SR.pinfo(p.me).title ? html`<em class="st-ttl">${SR.pinfo(p.me).title}</em>` : null}</b><span>${SR.statusLine(p.me) || (cloud && SR.store.user ? SR.store.user.email : 'Saved in this browser')}</span></span></span>`, null, html`<button type="button" class="st-btn" onClick=${p.onProfile}>Edit profile</button>`))}
+        ${grp('Team roles', [
+          html`<div class="st-row st-rl"><div class="st-rlw">${SR.roles().map(function (r) { return html`<span key=${r.id} class="st-role"><button type="button" class="st-rdot" title="Change colour" style=${'background:' + r.color} onClick=${function () { var i = SR.ROLE_COLORS.indexOf(r.color); SR.editRole(r.id, { color: SR.ROLE_COLORS[(i + 1) % SR.ROLE_COLORS.length] }); force(function (x) { return x + 1; }); }}></button><input value=${r.name} aria-label="Role name" size=${Math.max(3, r.name.length)} onChange=${function (e) { var t = e.target.value.trim(); if (t) SR.editRole(r.id, { name: t }); force(function (x) { return x + 1; }); }} /><button type="button" class="st-rx" aria-label=${'Delete ' + r.name} onClick=${function () { SR.delRole(r.id); force(function (x) { return x + 1; }); }}>×</button></span>`; })}
+            <input class="st-radd" placeholder="+ Add a role" onKeyDown=${function (e) { if (e.key === 'Enter') { e.preventDefault(); SR.addRole(e.target.value); e.target.value = ''; force(function (x) { return x + 1; }); } }} /></div></div>`,
+          SR.roles().length ? SR.TEAM.map(function (n) { var mine = SR.pinfo(n).roles || []; return html`<div key=${n} class="st-row"><div class="st-t"><span class="st-me">${SR.Avatar(n, 24)}<b>${n}</b></span></div><div class="st-c st-rpick">${SR.roles().map(function (r) { var o = mine.indexOf(r.id) > -1; return html`<button type="button" key=${r.id} class=${'st-rp' + (o ? ' on' : '')} style=${o ? '--rc:' + r.color : ''} onClick=${function () { SR.toggleRole(n, r.id); force(function (x) { return x + 1; }); }}><i style=${'background:' + r.color}></i>${r.name}</button>`; })}</div></div>`; }) : null
+        ])}
         ${grp('Appearance', [
           row('Theme', null, html`<span class="st-segs">${seg(p.theme === 'light', 'Light', function () { p.setTheme('light'); })}${seg(p.theme === 'dark', 'Dark', function () { p.setTheme('dark'); })}</span>`),
           row('Row density', 'Height of task rows', SR.Select ? html`<${SR.Select} cls="st-dd" value=${SR.getDensity()} w=${170} label="Row density" options=${[{ v: 'compact', l: 'Compact' }, { v: 'comfortable', l: 'Comfortable' }, { v: 'spacious', l: 'Spacious' }]} onChange=${function (d) { SR.setDensity(d); force(function (x) { return x + 1; }); }} />` : null),
