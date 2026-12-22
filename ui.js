@@ -72,6 +72,21 @@ window.SR = window.SR || {};
     });
   };
   SR.calm = function () { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); };
+  /* closing fade for menus and pickers: the real one goes at once, a copy that cannot be clicked fades out in its place */
+  SR.bye = function (el, host) {
+    if (!el || !el.isConnected || !el.animate || SR.calm()) return;
+    var c = el.cloneNode(true), top = el.scrollTop;
+    c.classList.add('bye'); c.setAttribute('aria-hidden', 'true'); c.inert = true;
+    (host || document.querySelector('.nsb') || document.body).appendChild(c); c.scrollTop = top;
+    var a = c.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(.97)' }], { duration: 140, easing: 'cubic-bezier(.25,.9,.3,1)', fill: 'forwards' });
+    a.onfinish = a.oncancel = function () { c.remove(); };
+  };
+  /* a <div> that fades with SR.bye when it unmounts; keep=true fades inside its own parent */
+  SR.ByeBox = function (p) {
+    var r = R.useRef(null), q = Object.assign({}, p, { ref: r }); delete q.keep;
+    R.useLayoutEffect(function () { var el = r.current; return function () { SR.bye(el, p.keep ? el.parentNode : null); }; }, []);
+    return html`<div ...${q} />`;
+  };
   /* delete collapse: fn removes the data right away, then a picture of each removed row folds shut so the list closes the gap */
   SR.fold = function (sel, fn) {
     var shot = function (el) { var after = [], n = el, cs = getComputedStyle(el); while ((n = n.nextElementSibling)) after.push(n); return { el: el, par: el.parentNode, after: after, h: el.offsetHeight + (parseFloat(cs.marginTop) || 0) + (parseFloat(cs.marginBottom) || 0), copy: el.cloneNode(true) }; };
@@ -344,14 +359,14 @@ window.SR = window.SR || {};
     return html`<div class="db">
       <div class="db-head"><div class="db-title" contentEditable="true" suppressContentEditableWarning=${true} spellcheck="false" data-ph="Untitled database" onBlur=${function (e) { b.title = String(e.currentTarget.textContent || '').trim(); bump(); }} onKeyDown=${function (e) { if (e.key === 'Enter') { e.preventDefault(); e.currentTarget.blur(); } }}>${b.title}</div>
         <div class="db-tools"><button type="button" class="dbx" onClick=${function () { if (window.confirm('Delete this database and all its rows?')) p.onDelete(); }} title="Delete database">Delete</button></div></div>
-      <div class="db-bar"><div class="ntabs db-views" role="tablist">${[['table', 'Table'], ['board', 'Board'], ['list', 'List']].map(function (v) { return html`<button key=${v[0]} type="button" role="tab" aria-selected=${b.view === v[0]} class=${b.view === v[0] ? 'on' : ''} onClick=${function () { b.view = v[0]; bump(); }}>${v[1]}</button>`; })}</div>
+      <div class="db-bar"><div class="ntabs db-views" role="tablist" ref=${function (el) { SR.segRef(el); }}>${[['table', 'Table'], ['board', 'Board'], ['list', 'List']].map(function (v) { return html`<button key=${v[0]} type="button" role="tab" aria-selected=${b.view === v[0]} class=${b.view === v[0] ? 'on' : ''} onClick=${function () { b.view = v[0]; bump(); }}>${v[1]}</button>`; })}</div>
         <span style="flex:1"></span><select class="nsel" aria-label="Sort" value=${b.sort || ''} onChange=${function (e) { b.sort = e.target.value; bump(); }}><option value="">Sort: none</option>${P.map(function (pp) { return html`<option key=${pp.id} value=${pp.id}>Sort: ${pp.name}</option>`; })}</select>
         <input class="nsearch" type="search" placeholder="Filter" aria-label="Filter rows" value=${b.q || ''} onInput=${function (e) { b.q = e.target.value; bump(); }} /></div>
       ${b.view === 'board' ? board : b.view === 'list' ? list : table}
-      ${propMenu ? html`<div class="qas-bg" style="background:transparent;padding:0" onMouseDown=${function () { setMenu(null); }}><div class="sr-navmenu" style=${'left:' + Math.min(menu.x, window.innerWidth - 230) + 'px;top:' + Math.min(menu.y, window.innerHeight - 330) + 'px;min-width:210px'} onMouseDown=${function (e) { e.stopPropagation(); }}>
+      ${propMenu ? html`<div class="qas-bg" style="background:transparent;padding:0" onMouseDown=${function () { setMenu(null); }}><${SR.ByeBox} class="sr-navmenu" style=${'left:' + Math.min(menu.x, window.innerWidth - 230) + 'px;top:' + Math.min(menu.y, window.innerHeight - 330) + 'px;min-width:210px'} onMouseDown=${function (e) { e.stopPropagation(); }}>
         <input class="sr-navren" style="margin-bottom:4px" defaultValue=${propMenu.name} aria-label="Property name" onKeyDown=${function (e) { if (e.key === 'Enter') { var v = e.target.value.trim(); if (v) propMenu.name = v; setMenu(null); bump(); } }} onBlur=${function (e) { var v = e.target.value.trim(); if (v) propMenu.name = v; bump(); }} />
         ${propMenu.type === 'title' ? html`<div style="font-size:12px;color:var(--muted);padding:4px 8px">The name column cannot change type.</div>` : html`<div style="font-size:11px;color:var(--muted);padding:4px 8px">Type</div>${TYPES.map(function (t) { return html`<button type="button" key=${t[0]} style=${propMenu.type === t[0] ? 'font-weight:600' : ''} onClick=${function () { propMenu.type = t[0]; if (t[0] === 'select' && !propMenu.opts) propMenu.opts = ['Option 1', 'Option 2']; setMenu(null); bump(); }}>${t[1]}${propMenu.type === t[0] ? ' ✓' : ''}</button>`; })}${propMenu.type === 'select' ? html`<button type="button" onClick=${function () { var nm = window.prompt('New option'); if (nm && nm.trim()) { propMenu.opts = (propMenu.opts || []).concat([nm.trim()]); } setMenu(null); bump(); }}>+ Add an option</button>` : null}<button type="button" style="color:var(--red)" onClick=${function () { var id = propMenu.id; b.props = b.props.filter(function (x) { return x.id !== id; }); setMenu(null); bump(); }}>Delete property</button>`}
-      </div></div>` : null}</div>`;
+      <//></div>` : null}</div>`;
   };
 
   SR.Blocks = function (p) {
@@ -444,13 +459,13 @@ window.SR = window.SR || {};
     var opBlock = ops ? L[idx(ops.id)] : null;
     var PS = P.pageStyle = P.pageStyle || {}; var psm = R.useState(false), psOpen = psm[0], setPsOpen = psm[1];
     return html`<div class=${'blocks' + (PS.font === 'serif' ? ' pg-serif' : PS.font === 'mono' ? ' pg-mono' : '') + (PS.small ? ' pg-small' : '') + (PS.full ? ' pg-full' : '')} data-bid=${p.id} aria-label="Notes">
-      <div class="pg-ctl"><button type="button" class="pg-b" aria-label="Page style" title="Page style: font, text size, width" onClick=${function () { setPsOpen(!psOpen); }}>Aa</button>${psOpen ? html`<div class="sr-navmenu pg-menu"><div style="font-size:11px;color:var(--muted);padding:4px 9px">Font</div>${[['', 'Default'], ['serif', 'Serif'], ['mono', 'Mono']].map(function (f) { return html`<button type="button" key=${f[0]} style=${(PS.font || '') === f[0] ? 'font-weight:600' : ''} onClick=${function () { PS.font = f[0]; bump(); }}>${f[1]}${(PS.font || '') === f[0] ? ' ✓' : ''}</button>`; })}<button type="button" onClick=${function () { PS.small = !PS.small; bump(); }}>Small text${PS.small ? ' ✓' : ''}</button><button type="button" onClick=${function () { PS.full = !PS.full; bump(); }}>Full width${PS.full ? ' ✓' : ''}</button><button type="button" onClick=${function () { setPsOpen(false); }}>Close</button></div>` : null}</div>
+      <div class="pg-ctl"><button type="button" class="pg-b" aria-label="Page style" title="Page style: font, text size, width" onClick=${function () { setPsOpen(!psOpen); }}>Aa</button>${psOpen ? html`<${SR.ByeBox} keep=${true} class="sr-navmenu pg-menu"><div style="font-size:11px;color:var(--muted);padding:4px 9px">Font</div>${[['', 'Default'], ['serif', 'Serif'], ['mono', 'Mono']].map(function (f) { return html`<button type="button" key=${f[0]} style=${(PS.font || '') === f[0] ? 'font-weight:600' : ''} onClick=${function () { PS.font = f[0]; bump(); }}>${f[1]}${(PS.font || '') === f[0] ? ' ✓' : ''}</button>`; })}<button type="button" onClick=${function () { PS.small = !PS.small; bump(); }}>Small text${PS.small ? ' ✓' : ''}</button><button type="button" onClick=${function () { PS.full = !PS.full; bump(); }}>Full width${PS.full ? ' ✓' : ''}</button><button type="button" onClick=${function () { setPsOpen(false); }}>Close</button><//>` : null}</div>
       ${L.map(render)}
       <div class="blk-add" onClick=${function () { var last = L[L.length - 1]; if (last && last.type === 'p' && !plain(last.html)) { SR._fb = last.id; bump(); } else add(null, { type: 'p', html: '' }); }}>${L.length ? '' : 'Click to write. Type / for headings, lists, tables and databases.'}</div>
-      ${menu ? html`<div class="qas-bg" style="background:transparent;padding:0" onMouseDown=${function () { setMenu(null); }}><div class="sr-navmenu blk-menu" style=${'left:' + Math.min(menu.x, window.innerWidth - 300) + 'px;top:' + Math.min(menu.y, window.innerHeight - 360) + 'px'} onMouseDown=${function (e) { e.preventDefault(); e.stopPropagation(); }}>
+      ${menu ? html`<div class="qas-bg" style="background:transparent;padding:0" onMouseDown=${function () { setMenu(null); }}><${SR.ByeBox} class="sr-navmenu blk-menu" style=${'left:' + Math.min(menu.x, window.innerWidth - 300) + 'px;top:' + Math.min(menu.y, window.innerHeight - 360) + 'px'} onMouseDown=${function (e) { e.preventDefault(); e.stopPropagation(); }}>
         ${cmdHit.concat(colorHit.map(function (c) { return 'color:' + c[0]; })).map(function (c) { return html`<button type="button" key=${c} onClick=${function () { var m = menu; setMenu(null); var el = document.querySelector('.blk-t[data-bid="' + m.id + '"]'), bb = L[idx(m.id)]; if (el) el.innerHTML = ''; if (!bb) return; bb.html = ''; if (c === 'delete') { if (bb.html === '' && L.length) del(m.id); } else if (c === 'duplicate') { var cp = JSON.parse(JSON.stringify(bb)); cp.id = uid(); L.splice(idx(m.id) + 1, 0, cp); bump(); } else { var nm = c.slice(6), col = COLORS.filter(function (x) { return x[0] === nm; })[0]; bb.color = col ? col[1] : ''; bump(); } }}><b>${c.indexOf('color:') === 0 ? 'Color: ' + c.slice(6) : '/' + c}</b><span>${c === 'delete' ? 'Remove this block' : c === 'duplicate' ? 'Make a copy of this block' : 'Change the text color'}</span></button>`; })}
-        <div style="font-size:11px;color:var(--muted);padding:4px 9px">${!cmdQ && recent.length ? 'Recent and basic blocks' : 'Basic blocks'}</div>${menuItems.length || cmdHit.length || colorHit.length ? [].concat.apply([], menuItems.map(function (k) { return k === 'mention' ? (SR.TEAM || []).map(function (n) { return ['mention:' + n, 'Mention ' + n, 'Tag them on this page']; }) : [[k, BK[k][0], BK[k][1]]]; })).map(function (e) { return html`<button type="button" key=${e[0]} onClick=${function () { var m = menu; var el = document.querySelector('.blk-t[data-bid="' + m.id + '"]'); if (el && !m.after) { el.innerHTML = ''; var bb = L[idx(m.id)]; if (bb) bb.html = ''; } pickMenu(e[0]); }}><b>${e[1]}</b><span>${e[2]}</span></button>`; }) : html`<div style="padding:8px 10px;color:var(--muted)">No results</div>`}</div></div>` : null}
-      ${ops && opBlock ? html`<div class="qas-bg" style="background:transparent;padding:0" onMouseDown=${function () { setOps(null); }}><div class="sr-navmenu" style=${'left:' + Math.min(ops.x, window.innerWidth - 230) + 'px;top:' + Math.min(ops.y, window.innerHeight - 300) + 'px'} onMouseDown=${function (e) { e.stopPropagation(); }}>
+        <div style="font-size:11px;color:var(--muted);padding:4px 9px">${!cmdQ && recent.length ? 'Recent and basic blocks' : 'Basic blocks'}</div>${menuItems.length || cmdHit.length || colorHit.length ? [].concat.apply([], menuItems.map(function (k) { return k === 'mention' ? (SR.TEAM || []).map(function (n) { return ['mention:' + n, 'Mention ' + n, 'Tag them on this page']; }) : [[k, BK[k][0], BK[k][1]]]; })).map(function (e) { return html`<button type="button" key=${e[0]} onClick=${function () { var m = menu; var el = document.querySelector('.blk-t[data-bid="' + m.id + '"]'); if (el && !m.after) { el.innerHTML = ''; var bb = L[idx(m.id)]; if (bb) bb.html = ''; } pickMenu(e[0]); }}><b>${e[1]}</b><span>${e[2]}</span></button>`; }) : html`<div style="padding:8px 10px;color:var(--muted)">No results</div>`}<//></div>` : null}
+      ${ops && opBlock ? html`<div class="qas-bg" style="background:transparent;padding:0" onMouseDown=${function () { setOps(null); }}><${SR.ByeBox} class="sr-navmenu" style=${'left:' + Math.min(ops.x, window.innerWidth - 230) + 'px;top:' + Math.min(ops.y, window.innerHeight - 300) + 'px'} onMouseDown=${function (e) { e.stopPropagation(); }}>
         ${opBlock.html !== undefined ? html`<div style="font-size:11px;color:var(--muted);padding:4px 9px">${(function () { var tx = plain(opBlock.html).trim(); var w = tx ? tx.split(/\s+/).length : 0; return w + ' word' + (w === 1 ? '' : 's') + ', ' + tx.length + ' characters'; })()}</div>` : null}
         <button type="button" onClick=${function () { var o = ops; setOps(null); del(o.id); }}>Delete</button>
         <button type="button" onClick=${function () { var o = ops; setOps(null); var u = location.href.split('#')[0] + '#blk-' + o.id; try { navigator.clipboard.writeText(u); } catch (x) {} }}>Copy link to block</button>
@@ -458,7 +473,7 @@ window.SR = window.SR || {};
         <button type="button" onClick=${function () { var o = ops; setOps(null); var i = idx(o.id), cp = JSON.parse(JSON.stringify(L[i])); cp.id = uid(); L.splice(i + 1, 0, cp); bump(); }}>Duplicate</button>
         <button type="button" onClick=${function () { var o = ops; setOps(null); var i = idx(o.id); if (i > 0) { var t = L[i]; L[i] = L[i - 1]; L[i - 1] = t; bump(); } }}>Move up</button>
         <button type="button" onClick=${function () { var o = ops; setOps(null); var i = idx(o.id); if (i < L.length - 1) { var t = L[i]; L[i] = L[i + 1]; L[i + 1] = t; bump(); } }}>Move down</button>
-        ${opBlock.html !== undefined ? html`<div style="font-size:11px;color:var(--muted);padding:6px 9px 2px">Turn into</div>${['p', 'h', 'h2', 'h3', 'ul', 'ol', 'todo', 'toggle', 'quote', 'callout', 'code'].map(function (k) { return html`<button type="button" key=${k} onClick=${function () { var o = ops; setOps(null); turn(o.id, k); }}>${BK[k][0]}</button>`; })}` : null}</div></div>` : null}
+        ${opBlock.html !== undefined ? html`<div style="font-size:11px;color:var(--muted);padding:6px 9px 2px">Turn into</div>${['p', 'h', 'h2', 'h3', 'ul', 'ol', 'todo', 'toggle', 'quote', 'callout', 'code'].map(function (k) { return html`<button type="button" key=${k} onClick=${function () { var o = ops; setOps(null); turn(o.id, k); }}>${BK[k][0]}</button>`; })}` : null}<//></div>` : null}
       ${fmt ? html`<div class="blk-fmt" style=${'left:' + Math.max(8, Math.min(window.innerWidth - 230, fmt.x - 105)) + 'px;top:' + Math.max(8, fmt.y - 42) + 'px'} onMouseDown=${function (e) { e.preventDefault(); }}>
         <button type="button" title="Bold (Ctrl B)" onClick=${function () { fmtDo('bold'); }}><b>B</b></button><button type="button" title="Italic (Ctrl I)" onClick=${function () { fmtDo('italic'); }}><i>I</i></button><button type="button" title="Underline (Ctrl U)" onClick=${function () { fmtDo('underline'); }}><u>U</u></button><button type="button" title="Strikethrough" onClick=${function () { fmtDo('strikeThrough'); }}><s>S</s></button>
         <button type="button" title="Code (Ctrl E)" onClick=${function () { wrapCode(); var q = window.getSelection(), n = q.anchorNode && (q.anchorNode.nodeType === 1 ? q.anchorNode : q.anchorNode.parentElement), el = n && n.closest('.blk-t'); if (el) { var bb = L[idx(el.getAttribute('data-bid'))]; if (bb) save(bb, el); } }} style="font-family:monospace">&lt;/&gt;</button><button type="button" title="Link (Ctrl K)" onClick=${function () { var s = window.getSelection(), n = s.anchorNode && (s.anchorNode.nodeType === 1 ? s.anchorNode : s.anchorNode.parentElement), el = n && n.closest('.blk-t'); if (el) link(L[idx(el.getAttribute('data-bid'))], el); }}>🔗</button></div>` : null}
@@ -745,20 +760,23 @@ window.SR = window.SR || {};
     if (!BF_ICONS[k]) k = isClient ? 'briefcase' : 'target';
     return html`<span class="sr-bfm" style=${'--cc:' + (f.color || '#8E96A3') + ';width:' + z + 'px;height:' + z + 'px;border-radius:' + Math.round(z / 3.2) + 'px'} aria-hidden="true">${SR.SfIcon(k, Math.round(z * 0.64))}</span>`;
   };
-  /* 1106h: slide the segmented-control pill under the chosen button. The first placement jumps, later ones spring. */
+  /* 1106h: slide the segmented-control pill, or the underline of a tab row, to the chosen button. The first placement jumps, later ones spring. */
   SR.segInd = function (root) {
-    (root || document).querySelectorAll('.hm-seg').forEach(function (el) {
+    (root || document).querySelectorAll('.hm-seg,.gl-tabs,.cp-tabs,.ntabs').forEach(function (el) {
       var b = el.querySelector('button.on');
       if (!b) { el.style.setProperty('--seg-o', '0'); return; }
       var first = !el.classList.contains('seg-live');
       if (first) el.classList.add('seg-nt');
       el.style.setProperty('--seg-x', b.offsetLeft + 'px');
+      el.style.setProperty('--seg-y', (b.offsetTop + b.offsetHeight - 2) + 'px');
       el.style.setProperty('--seg-w', b.offsetWidth + 'px');
       el.style.setProperty('--seg-o', '1');
       if (first) { el.classList.add('seg-live'); requestAnimationFrame(function () { requestAnimationFrame(function () { el.classList.remove('seg-nt'); }); }); }
     });
   };
-  if (!SR._segRs) { SR._segRs = 1; window.addEventListener('resize', function () { SR.segInd(); }); }
+  /* ref for a tab row: runs after every render, so the line follows the chosen tab */
+  SR.segRef = function (el) { if (el && el.parentNode) SR.segInd(el.parentNode); };
+  if (!SR._segRs) { SR._segRs = 1; window.addEventListener('resize', function () { SR.segInd(); }); if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { SR.segInd(); }); }
   SR.Icon = function (name, size) {
     var z = size || 16;
     return html`<svg viewBox="0 0 24 24" width=${z} height=${z} fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none" dangerouslySetInnerHTML=${{ __html: ICONS[name] || ICONS.list }}></svg>`;
@@ -905,9 +923,7 @@ window.SR = window.SR || {};
       SR.copyText(r.text, r.html).then(function () { setOk(true); setTimeout(function () { setOk(false); }, 1600);
         if (SR.toast) SR.toast('Mission report copied · ' + r.acc.toFixed(2) + '% · ' + r.streak + ' day' + (r.streak === 1 ? '' : 's') + ' streak' + (r.plan ? ' · plan of ' + r.plan : '')); });
     };
-    return html`<button type="button" class=${'mr-btn' + (ok ? ' ok' : '')} title="Copy today's mission report" aria-label="Copy today's mission report" onClick=${go}>${ok
-      ? html`<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>`
-      : html`<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="3.5" width="8" height="3.5" rx="1.2"/><path d="M8 5.2H6.5A1.5 1.5 0 0 0 5 6.7v12.8A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5V6.7a1.5 1.5 0 0 0-1.5-1.5H16"/><path d="M8.5 12h7M8.5 15.5h5"/></svg>`}<span>Report</span></button>`;
+    return html`<button type="button" class=${'mr-btn' + (ok ? ' ok' : '')} title="Copy today's mission report" aria-label="Copy today's mission report" onClick=${go}><span class="ic-sw" aria-hidden="true"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="3.5" width="8" height="3.5" rx="1.2"/><path d="M8 5.2H6.5A1.5 1.5 0 0 0 5 6.7v12.8A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5V6.7a1.5 1.5 0 0 0-1.5-1.5H16"/><path d="M8.5 12h7M8.5 15.5h5"/></svg><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span>Report</span></button>`;
   };
 
   /* task list (Home) */
@@ -1514,6 +1530,7 @@ window.SR = window.SR || {};
       window.addEventListener('scroll', sc, true); window.addEventListener('resize', close); window.addEventListener('blur', close);
       return function () { document.removeEventListener('mousedown', md, true); document.removeEventListener('keydown', kd); window.removeEventListener('scroll', sc, true); window.removeEventListener('resize', close); window.removeEventListener('blur', close); };
     }, [p.menu]);
+    R.useLayoutEffect(function () { var el = ref.current; return function () { SR.bye(el); }; }, []);
     var onKey = function (e) {
       if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return; e.preventDefault();
       var bs = Array.prototype.slice.call(ref.current.querySelectorAll('button:not([disabled])')), i = bs.indexOf(document.activeElement);
@@ -1547,7 +1564,7 @@ window.SR = window.SR || {};
       var rd = new FileReader(); rd.onload = function () { var im = new Image(); im.onload = function () { var S = 128, k = Math.min(1, S / Math.max(im.width, im.height)), cv = document.createElement('canvas'); cv.width = Math.max(1, Math.round(im.width * k)); cv.height = Math.max(1, Math.round(im.height * k)); cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height); var url = cv.toDataURL('image/png'); setD(function (o) { return Object.assign({}, o, { logo: url }); }); }; im.src = rd.result; }; rd.readAsDataURL(f);
     };
     var ms = R.useState(Object.assign({}, M)), m = ms[0], setM = ms[1];
-    R.useEffect(function () { var kd = function (e) { if (e.key === 'Escape' && !document.querySelector('.sp-pop')) p.onClose(); }; document.addEventListener('keydown', kd); return function () { document.removeEventListener('keydown', kd); }; }, []);
+    R.useEffect(function () { var kd = function (e) { if (e.key === 'Escape' && !document.querySelector('.sp-pop:not(.bye)')) p.onClose(); }; document.addEventListener('keydown', kd); return function () { document.removeEventListener('keydown', kd); }; }, []);
     var set = function (k) { return function (e) { var v = e.target.value; setD(function (o) { var n = Object.assign({}, o); n[k] = v; return n; }); }; };
     var setm = function (k) { return function (e) { var v = e.target.value; setM(function (o) { var n = Object.assign({}, o); n[k] = v; return n; }); }; };
     /* 1106s: compact pop-up in the Onboard / pipeline style (.ob-*), solid enough to read */
@@ -1621,7 +1638,7 @@ window.SR = window.SR || {};
 (function () {
   if (window.__srNsel) return; window.__srNsel = 1;
   var pop = null, ptr = 'mouse';
-  var close = function () { if (pop) { pop.remove(); pop = null; } };
+  var close = function () { if (pop) { var p = pop; pop = null; if (window.SR && SR.bye) SR.bye(p); p.remove(); } };
   document.addEventListener('pointerdown', function (e) { ptr = e.pointerType || 'mouse'; }, true);
   document.addEventListener('mousedown', function (e) {
     var sel = e.target && e.target.closest ? e.target.closest('select') : null;

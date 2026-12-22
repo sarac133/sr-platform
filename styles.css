@@ -1687,13 +1687,17 @@ body.sr-pdragging,body.sr-pdragging *{cursor:grabbing!important;-webkit-user-sel
 .hm-seg{position:relative;isolation:isolate}
 .hm-seg::before{content:"";position:absolute;z-index:-1;top:3px;bottom:3px;left:0;width:var(--seg-w,0);transform:translateX(var(--seg-x,0));border-radius:8px;background:rgba(255,255,255,.14);box-shadow:inset 0 .5px 0 rgba(255,255,255,.18),0 1px 3px rgba(0,0,0,.25);opacity:var(--seg-o,0);transition:transform .5s var(--spring),width .5s var(--spring),opacity .2s}
 .hm-seg.seg-live button.on{background:none;box-shadow:none}
+.gl-tabs,.cp-tabs,.ntabs{position:relative}
+.gl-tabs::after,.cp-tabs::after,.ntabs::after{content:"";position:absolute;top:0;left:0;height:2px;width:var(--seg-w,0);transform:translate(var(--seg-x,0),var(--seg-y,0));background:var(--text);opacity:var(--seg-o,0);pointer-events:none;transition:transform .5s var(--spring),width .5s var(--spring),opacity .2s}
+.gl-tabs::after{background:var(--accent)}
+.gl-tabs.seg-live button.on,.cp-tabs.seg-live .ptab.on,.ntabs.seg-live button.on{border-bottom-color:transparent}
 .nsb:not(.nsbd) .hm-seg::before{background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.12),0 0 0 .5px rgba(0,0,0,.04)}
 
 @media (prefers-reduced-motion:reduce){
-  .ni .ni-p,.rl,.rl-sp,.rl-chev svg,.rl-sub,.rl-l,.rl-name,.rl-gl,.rf,.pg-in,.hm-seg::before,.rl-b[aria-label$="mode"] .ni{animation:none!important;transition:none!important}
+  .ni .ni-p,.rl,.rl-sp,.rl-chev svg,.rl-sub,.rl-l,.rl-name,.rl-gl,.rf,.pg-in,.hm-seg::before,.gl-tabs::after,.cp-tabs::after,.ntabs::after,.rl-b[aria-label$="mode"] .ni{animation:none!important;transition:none!important}
   .rl-b:active,.rl-si:active,.tb-search:active,.hm-seg button:active{transform:none}
 }
-.hm-seg.seg-nt::before{transition:none}
+.hm-seg.seg-nt::before,.seg-nt::after{transition:none}
 
 /* 1106i: Clients page. Quiet header with one primary action, one glass toolbar, the table on a translucent card,
    and a soft neutral glow behind the page (Apple / Linear feel). */
@@ -2058,11 +2062,21 @@ button.hw-c.full i::after{content:"✓";display:flex;align-items:center;justify-
 .dp-nav{width:28px;height:28px;border-radius:8px;border:0;background:none;color:var(--text);font-size:18px;line-height:1;cursor:pointer}
 .dp-nav:hover{background:var(--g-hover)}
 .dp-g{display:grid;grid-template-columns:repeat(7,1fr);gap:2px}
+.dp-w{overflow:hidden;margin:0 -4px;padding:2px 4px}
 .dp-wd{text-align:center;font-size:10.5px;font-weight:600;color:var(--muted);padding:2px 0 4px}
 .dp-d{height:32px;border:0;border-radius:9px;background:none;color:var(--text);font:inherit;font-size:12.5px;font-variant-numeric:tabular-nums;cursor:pointer;transition:background-color .12s,transform .3s var(--spring)}
 .dp-d:hover{background:var(--g-hover)}.dp-d:active{transform:scale(.9)}
 .dp-d.now{box-shadow:inset 0 0 0 1.5px var(--g-line2);font-weight:700}
-.dp-d.on{background:var(--text);color:var(--bg,#141415);font-weight:700}
+.dp-d.out{color:var(--muted);opacity:.55}
+.dp-d.on{background:var(--text);color:var(--bg,#141415);font-weight:700;opacity:1}
+.dp-d:focus-visible{outline:2px solid var(--accent);outline-offset:-1px}
+.dp-d.pop{animation:dpPop .4s var(--spring)}
+.dp-sl{animation:dpSl .28s var(--ease)}
+@keyframes dpPop{from{transform:scale(.8)}to{transform:none}}
+@keyframes dpSl{from{opacity:0;transform:translateX(var(--dx,0))}to{opacity:1;transform:none}}
+.bye,.bye *{pointer-events:none}.bye *{animation:none}
+@media (prefers-reduced-motion:reduce){.dp-d.pop,.dp-sl{animation:none}}
+@media (pointer:coarse){.dp-w .dp-d{height:38px}}
 .dp-f{display:flex;justify-content:space-between;margin-top:6px;padding-top:6px;border-top:1px solid var(--g-line)}
 .dp-f button{border:0;background:none;color:var(--muted);font:inherit;font-size:12.5px;font-weight:600;padding:6px 8px;border-radius:8px;cursor:pointer}
 .dp-f button:hover{color:var(--text);background:var(--g-hover)}
@@ -2946,6 +2960,11 @@ button.ac-chip{cursor:pointer}
 .mr-wrap{display:inline-flex;align-items:center;gap:8px}
 .mr-btn{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:5px;height:24px;padding:0 9px;border-radius:8px;font-size:11.5px;font-weight:600;color:var(--muted);background:var(--g-field,rgba(127,127,127,.1));border:1px solid var(--g-line,rgba(127,127,127,.18));transition:color .15s var(--ease),border-color .15s var(--ease),transform .35s var(--spring)}
 .mr-btn:hover{color:var(--text);border-color:var(--g-line2,rgba(127,127,127,.3))}.mr-btn:active{transform:scale(.95)}.mr-btn:focus-visible{outline:2px solid var(--g-line2)}
+.ic-sw{display:inline-grid;place-items:center}
+.ic-sw svg{grid-area:1/1;transition:transform .35s var(--spring),opacity .2s var(--ease),filter .2s var(--ease)}
+.ic-sw svg:last-child,.ok>.ic-sw svg:first-child{opacity:0;transform:scale(.25);filter:blur(2px)}
+.ok>.ic-sw svg:last-child{opacity:1;transform:none;filter:none}
+@media (prefers-reduced-motion:reduce){.ic-sw svg{transition:none}}
 .mr-btn.ok{color:#3FB07A;border-color:color-mix(in srgb,#3FB07A 40%,transparent)}
 
 /* 1110h: phone fixes. Battlefront/target 2-column panels never grow wider than the screen (long task names cut with ...) */

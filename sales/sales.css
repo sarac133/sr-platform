@@ -140,7 +140,10 @@
 .pc-cnt > span:empty{display:none}
 .pc-mval{font-size:14px;font-weight:700;color:var(--s-green);margin-top:3px;font-variant-numeric:tabular-nums}
 .pc-cnt .pc-pips i{width:8px;height:8px}
-.pc-row{display:flex;align-items:center;gap:11px;padding:10px 12px;border:1px solid var(--pc-line);border-radius:11px;background:var(--pc-field);margin-top:8px;font-size:13px;color:var(--s-text);cursor:copy;transition:border-color .15s}.pc-row:hover{border-color:var(--s-muted)}.pc-row .ic,.pc-row .cp{color:var(--s-faint);display:flex}.pc-row .ok{font-size:11px;font-weight:700;color:var(--s-green)}
+.pc-row{display:flex;align-items:center;gap:11px;padding:10px 12px;border:1px solid var(--pc-line);border-radius:11px;background:var(--pc-field);margin-top:8px;font-size:13px;color:var(--s-text);cursor:copy;transition:border-color .15s}.pc-row:hover{border-color:var(--s-muted)}.pc-row .ic,.pc-row .cp{color:var(--s-faint);display:flex}.pc-row .ok{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:700;color:var(--s-green)}
+.pc-row .ok svg{animation:pcTick .35s var(--spring)}
+@keyframes pcTick{from{opacity:0;transform:scale(.25);filter:blur(2px)}to{opacity:1;transform:none;filter:none}}
+@media (prefers-reduced-motion:reduce){.pc-row .ok svg{animation:none}}
 
 .pc-row .tx{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pc-row button{background:none;border:none;color:var(--s-faint);cursor:pointer;font-size:13px;padding:2px 4px;font-family:inherit}

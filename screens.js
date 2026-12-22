@@ -462,7 +462,7 @@ window.SR = window.SR || {};
   SR.EndClientModal = function (p) {
     var c = p.client, fs = useState({ reason: 'ended', date: SR.TODAY, note: '', wb: '' }), f = fs[0], setF = fs[1];
     var set = function (k, v) { setF(function (o) { var n = Object.assign({}, o); n[k] = v; return n; }); };
-    React.useEffect(function () { var esc = function (e) { if (e.key === 'Escape' && !document.querySelector('.sp-pop')) p.onClose(); }; window.addEventListener('keydown', esc); return function () { window.removeEventListener('keydown', esc); }; }, []);
+    React.useEffect(function () { var esc = function (e) { if (e.key === 'Escape' && !document.querySelector('.sp-pop:not(.bye)')) p.onClose(); }; window.addEventListener('keydown', esc); return function () { window.removeEventListener('keydown', esc); }; }, []);
     var wbOpts = [['', 'No'], [SR.addMonths(f.date || SR.TODAY, 3), 'In 3 months'], [SR.addMonths(f.date || SR.TODAY, 6), 'In 6 months']];
     var own = f.wb && !wbOpts.some(function (o) { return o[0] === f.wb; });
     return html`<div class="ob-ov" onMouseDown=${function (e) { if (e.target === e.currentTarget) p.onClose(); }}>

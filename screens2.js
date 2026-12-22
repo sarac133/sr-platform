@@ -1761,12 +1761,12 @@ window.SR = window.SR || {};
           ${drow('Contract ends', HH.end ? SR.fmtDay(HH.end) : 'No end date', HH.dl != null ? (HH.dl < 0 ? 'ended ' + Math.abs(HH.dl) + ' days ago' : HH.dl + ' days left') : '')}
           <button type="button" class="cp-dl" onClick=${function () { setDet(false); setTab('account'); }}>Open account ›</button></div><//>` : null}
       </div>
-      <div class="ptabs cp-tabs" role="tablist">
+      <div class="ptabs cp-tabs" role="tablist" ref=${function (el) { SR.segRef(el); }}>
         ${projs.map(ptab)}
         <span class="padd">
           <button type="button" class="ptab plus" aria-label="Add a project" aria-expanded=${menu ? 'true' : 'false'} onClick=${function () { setMenu(!menu); }}>${SR.Icon('plus', 16)}</button>
-          ${menu ? html`<div class="pmenu" role="menu"><div class="pm0">New custom project</div><form class="pmnew" onSubmit=${function (e) { e.preventDefault(); var nm = String(e.currentTarget.elements.n.value || '').trim(); if (!nm) return; var cp = (SR.uiprefs.customProj = SR.uiprefs.customProj || {}), id = 'cp_' + Date.now().toString(36), n0 = Object.keys(cp).length; cp[id] = { label: nm, color: SR.CP_COLORS[n0 % SR.CP_COLORS.length] }; setMenu(false); p.addProject(c.id, id); }}><input name="n" class="cal-in" style="margin:0" placeholder="Enter your project" aria-label="Custom project name" /></form>
-          ${missing.length ? html`<div class="pm0">Add a project</div>${missing.map(function (t) { var T = SR.TEMPLATES[t]; return html`<button key=${t} type="button" role="menuitem" style=${'--pc:' + (T.color || '#C9A84C')} onClick=${function () { setMenu(false); p.addProject(c.id, t); }}><i></i>${T.label}</button>`; })}` : html`<div class="pm0">All templates added</div>`}</div>` : null}
+          ${menu ? html`<${SR.ByeBox} keep=${true} class="pmenu" role="menu"><div class="pm0">New custom project</div><form class="pmnew" onSubmit=${function (e) { e.preventDefault(); var nm = String(e.currentTarget.elements.n.value || '').trim(); if (!nm) return; var cp = (SR.uiprefs.customProj = SR.uiprefs.customProj || {}), id = 'cp_' + Date.now().toString(36), n0 = Object.keys(cp).length; cp[id] = { label: nm, color: SR.CP_COLORS[n0 % SR.CP_COLORS.length] }; setMenu(false); p.addProject(c.id, id); }}><input name="n" class="cal-in" style="margin:0" placeholder="Enter your project" aria-label="Custom project name" /></form>
+          ${missing.length ? html`<div class="pm0">Add a project</div>${missing.map(function (t) { var T = SR.TEMPLATES[t]; return html`<button key=${t} type="button" role="menuitem" style=${'--pc:' + (T.color || '#C9A84C')} onClick=${function () { setMenu(false); p.addProject(c.id, t); }}><i></i>${T.label}</button>`; })}` : html`<div class="pm0">All templates added</div>`}<//>` : null}
         </span>
         <span class="cp-tsep" aria-hidden="true"></span>
         <button type="button" class=${'ptab acct' + (tab === 'missions' ? ' on' : '')} style="--pc:var(--accent)" onClick=${function () { setTab('missions'); setMenu(false); }}>${SR.NavIcon ? SR.NavIcon('goals', 15) : null} Target</button>
@@ -2823,6 +2823,7 @@ window.SR = window.SR || {};
       document.addEventListener('mousedown', md, true); document.addEventListener('keydown', kd, true); window.addEventListener('scroll', sc, true); window.addEventListener('resize', p.onClose);
       return function () { document.removeEventListener('mousedown', md, true); document.removeEventListener('keydown', kd, true); window.removeEventListener('scroll', sc, true); window.removeEventListener('resize', p.onClose); };
     }, []);
+    React.useLayoutEffect(function () { var el = ref.current; return function () { SR.bye(el); }; }, []);
     var host = document.querySelector('.nsb') || document.body;
     return ReactDOM.createPortal(html`<div ref=${ref} class=${'sp-pop' + (below ? '' : ' up')} style=${pos} role=${p.role || 'dialog'}>${p.children}</div>`, host);
   };
@@ -2854,18 +2855,40 @@ window.SR = window.SR || {};
 
   var MN = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
   var dIso = function (y, m, d) { return y + '-' + String(m + 1).padStart(2, '0') + '-' + String(d).padStart(2, '0'); };
+  var dAdd = function (v, days, months) {
+    var y = +v.slice(0, 4), m = +v.slice(5, 7) - 1, d = +v.slice(8, 10), x;
+    if (months) x = new Date(y, m + months, Math.min(d, new Date(y, m + months + 1, 0).getDate())); else x = new Date(y, m, d + days);
+    return dIso(x.getFullYear(), x.getMonth(), x.getDate());
+  };
+  /* always 6 weeks, so the card never changes height. cur.d = the day the keyboard is on (its month is shown), cur.dir = slide direction */
   SR.DateField = function (p) {
-    var o = useState(false), open = o[0], setOpen = o[1], bt = React.useRef(null);
-    var base = p.value || SR.TODAY, vm = useState(null), view = vm[0] || [+base.slice(0, 4), +base.slice(5, 7) - 1], setView = vm[1];
-    var y = view[0], m = view[1], first = (new Date(y, m, 1).getDay() + 6) % 7, nd = new Date(y, m + 1, 0).getDate(), cells = [];
-    for (var i = 0; i < first; i++) cells.push(null); for (var k = 1; k <= nd; k++) cells.push(k);
-    var pick = function (v) { setOpen(false); setView(null); p.onChange(v); };
+    var o = useState(false), open = o[0], setOpen = o[1], bt = React.useRef(null), box = React.useRef(null), tm = React.useRef(0);
+    var cs = useState({ d: SR.TODAY, dir: 0 }), cur = cs[0], setCur = cs[1], ks = useState(null), picked = ks[0], setPicked = ks[1];
+    var y = +cur.d.slice(0, 4), m = +cur.d.slice(5, 7) - 1, first = (new Date(y, m, 1).getDay() + 6) % 7, cells = [], sel = picked || p.value;
+    for (var i = 0; i < 42; i++) cells.push(dAdd(dIso(y, m, 1), i - first));
+    React.useEffect(function () { if (open && cur.focus && box.current) { var b = box.current.querySelector('.dp-d[tabindex="0"]'); if (b) b.focus({ preventScroll: true }); } }, [open, cur]);
+    React.useEffect(function () { return function () { clearTimeout(tm.current); }; }, []);
+    var close = function () { clearTimeout(tm.current); setOpen(false); setPicked(null); if (bt.current && box.current && box.current.contains(document.activeElement)) bt.current.focus({ preventScroll: true }); };
+    var toggle = function () { if (open) return close(); setCur({ d: (p.value || SR.TODAY).slice(0, 10), dir: 0, focus: true }); setOpen(true); };
+    var go = function (v, focus) { var a = v.slice(0, 7), b = cur.d.slice(0, 7); setCur({ d: v, dir: a > b ? 1 : a < b ? -1 : 0, focus: focus }); };
+    /* the value is saved at once; the card stays a moment so the chosen day can pop */
+    var pick = function (v) { if (picked) return; p.onChange(v); if (!v || SR.calm()) return close(); setPicked(v); go(v, true); tm.current = setTimeout(close, 180); };
+    var key = function (e) {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      var wd = (new Date(cur.d + 'T12:00:00').getDay() + 6) % 7, k = e.key, st = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7, Home: -wd, End: 6 - wd }[k];
+      var mo = k === 'PageUp' ? -1 : k === 'PageDown' ? 1 : 0;
+      if (st == null && !mo) return;
+      e.preventDefault(); e.stopPropagation(); go(dAdd(cur.d, st || 0, mo * (e.shiftKey ? 12 : 1)), true);
+    };
+    var long = function (v) { return new Date(v + 'T12:00:00').toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }); };
     var nice = p.value ? new Date(p.value + 'T12:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : (p.ph || 'Pick a date');
-    return html`<span class=${'sp-sel' + (p.cls ? ' ' + p.cls : '')}><button type="button" ref=${bt} class=${'sp-btn' + (open ? ' on' : '') + (p.value ? '' : ' ph')} aria-label=${p.label || 'Pick a date'} onClick=${function () { setOpen(!open); setView(null); }}><svg class="sp-cal" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="4" y="5.5" width="16" height="14" rx="3"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/></svg><span class="sp-v">${nice}</span></button>
-      ${open ? html`<${SR.Pop} anchor=${bt.current} w=${264} h=${320} onClose=${function () { setOpen(false); setView(null); }}><div class="dp">
-        <div class="dp-h"><button type="button" class="dp-nav" aria-label="Previous month" onClick=${function () { setView(m ? [y, m - 1] : [y - 1, 11]); }}>‹</button><b>${MN[m]} ${y}</b><button type="button" class="dp-nav" aria-label="Next month" onClick=${function () { setView(m < 11 ? [y, m + 1] : [y + 1, 0]); }}>›</button></div>
-        <div class="dp-g">${['M', 'T', 'W', 'T', 'F', 'S', 'S'].map(function (d, j) { return html`<span key=${'h' + j} class="dp-wd">${d}</span>`; })}
-          ${cells.map(function (c, j) { if (!c) return html`<span key=${'e' + j}></span>`; var v = dIso(y, m, c); return html`<button type="button" key=${v} class=${'dp-d' + (v === p.value ? ' on' : '') + (v === SR.TODAY ? ' now' : '')} onClick=${function () { pick(v); }}>${c}</button>`; })}</div>
+    var sl = cur.dir ? ' dp-sl' : '', dx = '--dx:' + cur.dir * 12 + 'px', ym = y + '-' + m;
+    return html`<span class=${'sp-sel' + (p.cls ? ' ' + p.cls : '')}><button type="button" ref=${bt} class=${'sp-btn' + (open ? ' on' : '') + (p.value ? '' : ' ph')} aria-label=${p.label || 'Pick a date'} aria-haspopup="dialog" aria-expanded=${open} onClick=${toggle}><svg class="sp-cal" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="4" y="5.5" width="16" height="14" rx="3"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/></svg><span class="sp-v">${nice}</span></button>
+      ${open ? html`<${SR.Pop} anchor=${bt.current} w=${264} h=${350} onClose=${close}><div class="dp" ref=${box}>
+        <div class="dp-h"><button type="button" class="dp-nav" aria-label="Previous month" onClick=${function () { go(dAdd(cur.d, 0, -1)); }}>‹</button><b key=${ym} class=${sl} style=${dx} aria-live="polite">${MN[m]} ${y}</b><button type="button" class="dp-nav" aria-label="Next month" onClick=${function () { go(dAdd(cur.d, 0, 1)); }}>›</button></div>
+        <div class="dp-g">${['M', 'T', 'W', 'T', 'F', 'S', 'S'].map(function (d, j) { return html`<span key=${'h' + j} class="dp-wd">${d}</span>`; })}</div>
+        <div class="dp-w" onKeyDown=${key}><div key=${ym} class=${'dp-g' + sl} style=${dx}>
+          ${cells.map(function (v) { return html`<button type="button" key=${v} tabindex=${v === cur.d ? 0 : -1} aria-label=${long(v)} aria-pressed=${v === sel} class=${'dp-d' + (v.slice(0, 7) === cur.d.slice(0, 7) ? '' : ' out') + (v === sel ? ' on' : '') + (v === picked ? ' pop' : '') + (v === SR.TODAY ? ' now' : '')} onClick=${function () { pick(v); }}>${+v.slice(8)}</button>`; })}</div></div>
         <div class="dp-f"><button type="button" onClick=${function () { pick(SR.TODAY); }}>Today</button>${p.value && !p.required ? html`<button type="button" onClick=${function () { pick(''); }}>Clear</button>` : null}</div></div><//>` : null}</span>`;
   };
   /* number field that looks like the rest: prefix/suffix inside a frosted pill */
@@ -2874,7 +2897,7 @@ window.SR = window.SR || {};
   };
   /* pop-up shell in the pipeline pop-up style (.ob-*) */
   SR.Sheet = function (p) {
-    React.useEffect(function () { var kd = function (e) { if (e.key === 'Escape' && !document.querySelector('.sp-pop')) p.onClose(); }; document.addEventListener('keydown', kd); return function () { document.removeEventListener('keydown', kd); }; }, []);
+    React.useEffect(function () { var kd = function (e) { if (e.key === 'Escape' && !document.querySelector('.sp-pop:not(.bye)')) p.onClose(); }; document.addEventListener('keydown', kd); return function () { document.removeEventListener('keydown', kd); }; }, []);
     var host = document.querySelector('.nsb') || document.body;
     return ReactDOM.createPortal(html`<div class="ob-ov" onMouseDown=${function (e) { if (e.target === e.currentTarget) p.onClose(); }}><form class="ob-modal sp-sheet" onSubmit=${function (e) { e.preventDefault(); if (!p.disabled) p.onSubmit(); }}>
       <div class=${'ob-mh' + (p.pill ? '' : ' np')}>${p.pill ? html`<span class="ob-pill">${p.pill}</span>` : null}<span style="flex:1"></span><button type="button" class="ob-ib" aria-label="Close" onClick=${p.onClose}>✕</button></div>
@@ -3050,7 +3073,7 @@ window.SR = window.SR || {};
   SR.FrontTabs = function (p) {
     var t = useState(function () { try { return localStorage.getItem('sr_fronttab') || 'missions'; } catch (e) { return 'missions'; } }), tab = t[0], setTab = t[1];
     var go = function (k) { setTab(k); try { localStorage.setItem('sr_fronttab', k); } catch (e) {} };
-    return html`<div><div class="gl-tabs">${[['missions', 'Overview'], ['tasks', 'Missions']].map(function (x) { return html`<button type="button" key=${x[0]} class=${tab === x[0] ? 'on' : ''} onClick=${function () { go(x[0]); }}>${x[1]}</button>`; })}</div>
+    return html`<div><div class="gl-tabs" ref=${function (el) { SR.segRef(el); }}>${[['missions', 'Overview'], ['tasks', 'Missions']].map(function (x) { return html`<button type="button" key=${x[0]} class=${tab === x[0] ? 'on' : ''} onClick=${function () { go(x[0]); }}>${x[1]}</button>`; })}</div>
       ${tab === 'missions' ? html`<${SR.Goals} front=${p.front} me=${p.me} clients=${p.clients} allTasks=${p.allTasks} onToggle=${p.onToggle} onOpen=${p.onOpen} onPatch=${p.onPatch} goTasks=${function () { go('tasks'); }} />` : p.tasksNode}</div>`;
   };
 
@@ -3315,7 +3338,7 @@ window.SR = window.SR || {};
       m(); var ro = window.ResizeObserver ? new ResizeObserver(m) : null; if (ro) ro.observe(el); else window.addEventListener('resize', m);
       return function () { if (ro) ro.disconnect(); else window.removeEventListener('resize', m); };
     }, []);
-    React.useEffect(function () { var k = function (e) { if (e.key !== 'Escape' || document.querySelector('.ctx,.sr-navmenu')) return; if (sel) setSel(null); else if (foc) setFoc(null); }; window.addEventListener('keydown', k); return function () { window.removeEventListener('keydown', k); }; }, [sel, foc]);
+    React.useEffect(function () { var k = function (e) { if (e.key !== 'Escape' || document.querySelector('.ctx:not(.bye),.sr-navmenu:not(.bye)')) return; if (sel) setSel(null); else if (foc) setFoc(null); }; window.addEventListener('keydown', k); return function () { window.removeEventListener('keydown', k); }; }, [sel, foc]);
     var W = sz[0], H = sz[1], G = p.groups || [], n = Math.max(1, G.length);
     var narrow = W < 640, cols = narrow ? 1 : n <= 3 ? n : Math.min(n, Math.ceil(Math.sqrt(n * W / H))), rowsN = Math.ceil(n / cols);
     var cw = W / cols, ch = H / rowsN, R = Math.max(50, Math.min(cw * 0.42, ch * 0.4));
