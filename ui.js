@@ -1052,6 +1052,28 @@ window.SR = window.SR || {};
   SR.setPinfo = function (n, o, old) { var all = Object.assign({}, (SR.uiprefs && SR.uiprefs.pinfo) || {}); if (old && old !== n) delete all[old]; all[n] = o; SR.uiprefs.pinfo = all; };
   SR.statusLine = function (n) { var x = SR.pinfo(n); return ((x.emoji ? x.emoji + ' ' : '') + (x.status || '')).trim(); };
   var EMOJI = ['🎯', '🔥', '🚀', '💪', '🧠', '📞', '💼', '📈', '✍️', '🎧', '☕', '🏋️', '✈️', '🏖️', '🤒', '🍽️', '📚', '🧘', '🏆', '⚡', '🛠️', '📅', '🌙', '😎'];
+  /* 1111c: every emoji, loaded once from emojibase (jsdelivr) when the picker opens; the short list above is the fallback */
+  var EGR = [[0, '😀', 'Smileys'], [1, '👋', 'People'], [3, '🐻', 'Animals and nature'], [4, '🍔', 'Food and drink'], [5, '✈️', 'Travel and places'], [6, '⚽', 'Activities'], [7, '💡', 'Objects'], [8, '🔣', 'Symbols'], [9, '🏳️', 'Flags']];
+  SR.emojiData = function () {
+    if (SR._emo) return Promise.resolve(SR._emo);
+    if (!SR._emoP) SR._emoP = fetch('https://cdn.jsdelivr.net/npm/emojibase-data@16/en/compact.json').then(function (r) { return r.json(); }).then(function (d) {
+      SR._emo = d.filter(function (x) { return x.group != null && x.group !== 2 && x.unicode; }).sort(function (a, b) { return (a.order || 0) - (b.order || 0); }).map(function (x) { return { e: x.unicode, g: x.group, k: (x.label + ' ' + (x.tags || []).join(' ')).toLowerCase() }; });
+      return SR._emo;
+    }, function () { SR._emoP = null; return null; });
+    return SR._emoP;
+  };
+  var EmojiPick = function (p) {
+    var ds = R.useState(SR._emo || null), data = ds[0], setData = ds[1], qs = R.useState(''), q = qs[0], setQ = qs[1], gs = R.useState(0), grp = gs[0], setGrp = gs[1];
+    var gridRef = R.useRef(null), inRef = R.useRef(null);
+    R.useEffect(function () { if (!data) SR.emojiData().then(function (d) { if (d) setData(d); }); setTimeout(function () { if (inRef.current) inRef.current.focus(); }, 30); }, []);
+    var list = !data ? EMOJI.map(function (e) { return { e: e, g: 0 }; }) : q.trim() ? data.filter(function (x) { return q.trim().toLowerCase().split(/\s+/).every(function (w) { return x.k.indexOf(w) > -1; }); }).slice(0, 400) : data.filter(function (x) { return x.g === grp; });
+    return html`<div class="pf2-ep">
+      <input ref=${inRef} class="pf2-in pf2-es" placeholder="Search emoji" value=${q} onInput=${function (e) { setQ(e.target.value); if (gridRef.current) gridRef.current.scrollTop = 0; }} />
+      ${data && !q.trim() ? html`<div class="pf2-et">${EGR.map(function (g) { return html`<button key=${g[0]} type="button" title=${g[2]} aria-label=${g[2]} class=${grp === g[0] ? 'on' : ''} onClick=${function () { setGrp(g[0]); if (gridRef.current) gridRef.current.scrollTop = 0; }}>${g[1]}</button>`; })}</div>` : null}
+      <div class="pf2-eg" ref=${gridRef}>${list.length ? list.map(function (x) { return html`<button key=${x.e} type="button" class=${p.value === x.e ? 'on' : ''} onClick=${function () { p.onPick(x.e); }}>${x.e}</button>`; }) : html`<div class="pf2-e0">No emoji found</div>`}</div>
+      ${p.value ? html`<button type="button" class="pf2-ex" onClick=${function () { p.onPick(''); }}>No emoji</button>` : null}
+    </div>`;
+  };
   SR.ProfileForm = function (p) {
     var pf = p.profile || {}, inf = (SR.uiprefs && SR.uiprefs.pinfo && pf.username && SR.uiprefs.pinfo[pf.username]) || {};
     var st = R.useState({ username: pf.username || '', avatar: pf.avatar || '', color: pf.color || SR.PROFILE_COLORS[0], claimed: '', title: inf.title || '', emoji: inf.emoji || '', status: inf.status || '', clr: inf.until ? (inf.until === SR.TODAY ? 'today' : 'week') : 'never' }), v = st[0], setV = st[1];
@@ -1088,7 +1110,7 @@ window.SR = window.SR || {};
           <input class="pf2-in" placeholder="What are you up to?" maxlength="60" value=${v.status} onInput=${function (e) { set('status', e.target.value); }} />
           ${SR.Select ? html`<${SR.Select} cls="pf2-clr" value=${v.clr} w=${170} label="Clear status after" options=${[{ v: 'today', l: 'Clear after today' }, { v: 'week', l: 'Clear after a week' }, { v: 'never', l: "Don't clear" }]} onChange=${function (x) { set('clr', x); }} />` : null}
         </div>
-        ${emOpen && SR.Pop ? html`<${SR.Pop} anchor=${emRef.current} w=${244} onClose=${function () { setEmOpen(false); }}><div class="pf2-eg">${EMOJI.map(function (x) { return html`<button key=${x} type="button" class=${v.emoji === x ? 'on' : ''} onClick=${function () { set('emoji', x); setEmOpen(false); }}>${x}</button>`; })}${v.emoji ? html`<button type="button" class="pf2-ex" onClick=${function () { set('emoji', ''); setEmOpen(false); }}>No emoji</button>` : null}</div><//>` : null}
+        ${emOpen && SR.Pop ? html`<${SR.Pop} anchor=${emRef.current} w=${320} onClose=${function () { setEmOpen(false); }}><${EmojiPick} value=${v.emoji} onPick=${function (x) { set('emoji', x); setEmOpen(false); }} /><//>` : null}
       </div>
       ${(!p.profile && p.claimable && p.claimable.length) ? html`<div class="sr-lab">Existing tasks</div><div class="cal-note" style="margin-bottom:6px">The starter data has tasks assigned to placeholder names. Take over one set, or start empty.</div>
         <select class="cal-in" value=${v.claimed} onChange=${function (e) { set('claimed', e.target.value); }}><option value="">Start with no assigned tasks</option>${p.claimable.map(function (n) { return html`<option key=${n} value=${n}>Take over the tasks assigned to ${n}</option>`; })}</select>` : null}

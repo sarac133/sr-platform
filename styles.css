@@ -3955,3 +3955,13 @@ button.hb-c.full i{animation:hbPop .45s var(--spring,cubic-bezier(.3,1.6,.5,1))}
 @media (max-width:600px){.pf2-sr{flex-wrap:wrap}.pf2-sr .pf2-clr{width:100%}.pf2-sr .pf2-clr .sp-btn{width:100%}}
 .sp-pop:has(.pf2-eg){background:#fff!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 .nsb.nsbd .sp-pop:has(.pf2-eg),.nsbd .sp-pop:has(.pf2-eg){background:#2A2A2D!important}
+/* 1111c: full emoji picker (search, groups, scrolling grid) */
+.pf2-ep{display:flex;flex-direction:column;gap:6px;padding:8px}
+.pf2-es{height:30px}
+.pf2-et{display:flex;justify-content:space-between}
+.pf2-et button{all:unset;cursor:pointer;width:30px;height:28px;border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:16px;opacity:.55}.pf2-et button.on,.pf2-et button:hover{opacity:1;background:rgba(127,127,127,.16)}
+.pf2-ep .pf2-eg{grid-template-columns:repeat(8,1fr);padding:0;max-height:248px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.pf2-ep .pf2-eg button{height:34px;font-size:21px}
+.pf2-e0{grid-column:1/-1;text-align:center;font-size:12px;color:var(--muted);padding:18px 0}
+.sp-pop:has(.pf2-ep){background:#fff!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+.nsbd .sp-pop:has(.pf2-ep){background:#2A2A2D!important}
