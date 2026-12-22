@@ -7,7 +7,7 @@
 /* Opened on its own, go through the dashboard login first. Add ?standalone=1 to open it on its own anyway. */
 (function () { if (window.top === window && !/[?&]standalone=1/.test(location.search)) { location.replace('../?screen=sales'); return; } if (window.top !== window) document.documentElement.className += ' embed'; })();
 </script>
-<link rel="stylesheet" href="sales.css?v=1111q">
+<link rel="stylesheet" href="sales.css?v=1111r">
 <script>
 (function(){function t(){var v=null;try{v=localStorage.getItem('sr_theme')}catch(e){}if(v!=='dark'&&v!=='light')v=(window.matchMedia&&matchMedia('(prefers-color-scheme: light)').matches)?'light':'dark';document.documentElement.setAttribute('data-theme',v)}t();window.addEventListener('storage',t);if(window.matchMedia)matchMedia('(prefers-color-scheme: dark)').addEventListener('change',t)})();
 </script>
@@ -15,6 +15,8 @@
 <script>
 /* menus and pickers fade out on close, same code as Eclipse. A new kind of menu only needs its class added here */
 try { if (window.top !== window && parent.SR && parent.SR.fadeMenus) parent.SR.fadeMenus(document, '.xddp,.crm-ddp,.mp-pop,.rv-pop,.cb-cal,.sq-pop,.nsel-pop'); } catch (e) {}
+/* cards grow into their pop-up, status texts change softly: the same shared code */
+try { if (window.top !== window && parent.SR && parent.SR.popFrom) { parent.SR.popFrom(document, '.pc-card,.crm-r', '.pc-ov .pc-modal'); parent.SR.swapText(document, '.em-sub,.em-prog,.pc-chip'); } } catch (e) {}
 </script>
 <script>
 /* 1110m: every native <select> opens the platform's own solid list when clicked with a mouse (touch keeps the phone's own picker).
@@ -228,7 +230,7 @@ try { if (window.top !== window && parent.SR && parent.SR.fadeMenus) parent.SR.f
       </div>
       <div style="overflow-y: auto; padding: 0 26px 24px; display: flex; flex-direction: column; gap: 8px;">
         <sc-if value="{{ backupsLoading }}" hint-placeholder-val="{{ true }}">
-          <div style="font-size: 12px; color: var(--s-faint); padding: 14px 0;">Loading snapshots…</div>
+          <sc-for list="{{ skRows }}" as="k" hint-placeholder-count="4"><div class="sk sk-snap" style="--i: {{ k.i }};"><i style="width: 38%;"></i><i style="width: 56%;"></i></div></sc-for>
         </sc-if>
         <sc-if value="{{ backupsEmpty }}" hint-placeholder-val="{{ false }}">
           <div style="font-size: 12px; color: var(--s-faint); padding: 14px 0;">No snapshots yet. The first one is written the next time you edit something.</div>
@@ -262,7 +264,7 @@ try { if (window.top !== window && parent.SR && parent.SR.fadeMenus) parent.SR.f
   </div>
   <div class="sv-right">
     <sc-if value="{{ isEmails }}" hint-placeholder-val="{{ false }}">
-      <button class="sv-btn em-sync0" onClick="{{ syncApollo }}" title="Sync Apollo · last sync {{ apolloLastSync }}">↻ Sync</button>
+      <button class="sv-btn em-sync0 {{ goSeq }}" onClick="{{ syncApollo }}" title="Sync Apollo · last sync {{ apolloLastSync }}"><span class="go-l">↻ Sync</span><span class="go-i" aria-hidden="true"><i></i><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></span></button>
     </sc-if>
   </div>
 </div>
@@ -342,7 +344,7 @@ try { if (window.top !== window && parent.SR && parent.SR.fadeMenus) parent.SR.f
       <div class="em-hd">
         <h3>Apollo campaigns</h3>
         <span class="em-sub em-cnt" title="{{ sqSummary }}">{{ filteredApolloCounted }} in the numbers</span>
-        <button class="sv-ghost em-sync1" style="margin-left: auto;" onClick="{{ syncApollo }}" title="Sync Apollo · last sync {{ apolloLastSync }}">↻ Sync</button>
+        <button class="sv-ghost em-sync1 {{ goSeq }}" style="margin-left: auto;" onClick="{{ syncApollo }}" title="Sync Apollo · last sync {{ apolloLastSync }}"><span class="go-l">↻ Sync</span><span class="go-i" aria-hidden="true"><i></i><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></span></button>
         <button class="sv-ghost em-filt" style="margin-left: auto;" onClick="{{ toggleSqPop }}">☰ Filters<sc-if value="{{ sqFilterCount }}" hint-placeholder-val="{{ false }}"> · {{ sqFilterCount }}</sc-if></button>
       </div>
       <sc-if value="{{ sqPop }}" hint-placeholder-val="{{ false }}">
@@ -376,8 +378,8 @@ try { if (window.top !== window && parent.SR && parent.SR.fadeMenus) parent.SR.f
           </div>
         </div>
       </sc-if>
-      <sc-if value="{{ apolloLoading }}" hint-placeholder-val="{{ false }}">
-        <div style="padding: 40px; text-align: center; color: var(--s-blue); font-size: 13px;">Loading sequences from Apollo…</div>
+      <sc-if value="{{ apolloFirst }}" hint-placeholder-val="{{ false }}">
+        <sc-for list="{{ skRows }}" as="k" hint-placeholder-count="4"><div class="sk em-seq" style="--i: {{ k.i }};"><i style="width: 62%;"></i><i style="width: 70%;"></i><i style="width: 70%;"></i><i style="width: 70%;"></i><i style="width: 70%;"></i></div></sc-for>
       </sc-if>
       <sc-if value="{{ hasApolloError }}" hint-placeholder-val="{{ false }}">
         <div style="padding: 14px 20px; color: var(--s-red); font-size: 12px; border-top: 1px solid var(--pc-line2);">{{ apolloError }}</div>
@@ -423,10 +425,10 @@ try { if (window.top !== window && parent.SR && parent.SR.fadeMenus) parent.SR.f
         <div class="em-hd">
           <h3>Email replies</h3>
           <span class="em-sub" style="margin-left: auto;">Synced {{ apolloContactsLastSync }}</span>
-          <button class="sv-btn" onClick="{{ syncApolloContacts }}">Sync replies</button>
+          <button class="sv-btn {{ goCon }}" onClick="{{ syncApolloContacts }}"><span class="go-l">Sync replies</span><span class="go-i" aria-hidden="true"><i></i><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></span></button>
           <button class="sv-ghost em-full" onClick="{{ syncApolloContactsFull }}" title="Re-pull every campaign, even the ones that have not changed">Full</button>
         </div>
-        <sc-if value="{{ apolloContactsProgress }}" hint-placeholder-val="{{ false }}"><div style="padding: 0 20px 10px; font-size: 11px; color: var(--s-blue);">{{ apolloContactsProgress }}</div></sc-if>
+        <sc-if value="{{ apolloContactsProgress }}" hint-placeholder-val="{{ false }}"><div style="padding: 0 20px 10px; font-size: 11px; color: var(--s-blue);"><span class="em-prog">{{ apolloContactsProgress }}</span></div></sc-if>
         <div class="em-eidd"><div class="xdd ph"><button class="xddb" onClick="{{ eiDd.toggle }}">{{ eiDd.btn }}<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button><sc-if value="{{ eiDd.open }}" hint-placeholder-val="{{ false }}"><div class="xddbg" onClick="{{ eiDd.close }}"></div><div class="xddp"><sc-for list="{{ eiDd.items }}" as="it" hint-placeholder-count="4"><button class="{{ it.cls }}" onClick="{{ it.pick }}">{{ it.label }}<span class="ct">{{ it.count }}</span></button></sc-for></div></sc-if></div></div>
         <div class="em-tabs em-ei">
           <sc-for list="{{ eiTabs }}" as="t" hint-placeholder-count="5">
@@ -1097,7 +1099,7 @@ try { if (window.top !== window && parent.SR && parent.SR.fadeMenus) parent.SR.f
             <span style="font-size: 12px; color: var(--s-faint);">{{ callListTotalAll }} total</span>
             <span style="font-size: 11px; color: var(--s-faint);">Synced {{ apolloContactsLastSync }}</span>
           </div>
-          <button onClick="{{ syncApolloContacts }}" style="padding: 9px 18px; background: var(--s-fill); color: var(--s-filltx); border: none; border-radius: 8px; font-size: 12px; font-weight: 600; cursor: pointer; font-family: inherit; white-space: nowrap;" style-hover="opacity: 0.9;">{{ apolloSyncLabel }}</button>
+          <button class="{{ goCon }}" onClick="{{ syncApolloContacts }}" style="padding: 9px 18px; background: var(--s-fill); color: var(--s-filltx); border: none; border-radius: 8px; font-size: 12px; font-weight: 600; cursor: pointer; font-family: inherit; white-space: nowrap;" style-hover="opacity: 0.9;"><span class="go-l">↻ Sync contacts</span><span class="go-i" aria-hidden="true"><i></i><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></span></button>
         </div>
         <!-- FILTER BAR -->
         <div style="padding: 0 22px 16px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
@@ -1145,7 +1147,7 @@ try { if (window.top !== window && parent.SR && parent.SR.fadeMenus) parent.SR.f
           </sc-for>
         </div>
         <sc-if value="{{ hasApolloContactsProgress }}" hint-placeholder-val="{{ false }}">
-          <div style="padding: 12px 22px; background: rgba(140,187,232,0.05); border-top: 1px solid var(--s-card3); font-size: 12px; color: var(--s-blue);">{{ apolloContactsProgress }}</div>
+          <div style="padding: 12px 22px; background: rgba(140,187,232,0.05); border-top: 1px solid var(--s-card3); font-size: 12px; color: var(--s-blue);"><span class="em-prog">{{ apolloContactsProgress }}</span></div>
         </sc-if>
         <sc-if value="{{ hasApolloContactsError }}" hint-placeholder-val="{{ false }}">
           <div style="padding: 12px 22px; background: rgba(245,118,109,0.05); border-top: 1px solid var(--s-card3); font-size: 12px; color: var(--s-red);">{{ apolloContactsError }}</div>
@@ -5018,6 +5020,7 @@ class Component extends DCLogic {
     const todo = full ? seqs : seqs.filter(q => q.status === 'Active' || !hasData || oldSig[q.id] !== sigOf(q));
     const skippedSeqs = seqs.length - todo.length;
     if (!todo.length) {
+      this._goDone('con');
       this.setState({ apolloContactsLoading: false, apolloContactsProgress: `Nothing changed. All ${seqs.length} campaigns are up to date. Use Full sync to force a re-pull.`, apolloContactsLastSync: new Date().toISOString() });
       return;
     }
@@ -5201,6 +5204,7 @@ class Component extends DCLogic {
       merged[id] = existing[id];
     });
 
+    if (!this.state.apolloContactsError) this._goDone('con');
     this.setState(prev => {
       // Drop anyone moved to Leads / Pipeline while the sync was running
       // Drop anyone added to Leads / Pipeline while the sync was running
@@ -5796,6 +5800,9 @@ class Component extends DCLogic {
     }));
   }
 
+  // A sync went well: its button shows a tick for a moment (screen only, never saved).
+  _goDone(k) { this._goOk = k; clearTimeout(this._goT); this._goT = setTimeout(() => { this._goOk = ''; this.forceUpdate(); }, 1400); }
+
   async loadApolloSequences() {
     this.setState({ apolloLoading: true });
     const result = await this.fetchApollo('sequences', { per_page: 50 });
@@ -5828,6 +5835,7 @@ class Component extends DCLogic {
       const last = hist[hist.length - 1];
       if (!last || last.total !== snapTotal) hist.push({ t: Date.now(), total: snapTotal });
       while (hist.length > 60) hist.shift();
+      this._goDone('seq');
       this.setState({ apolloSequences: sequences, apolloSentHistory: hist, apolloLoading: false, apolloLastSync: new Date().toISOString(), apolloError: null });
     } else {
       this.setState({ apolloLoading: false, apolloError: result?.error || this._lastApolloError || 'Failed to load sequences' });
@@ -5846,6 +5854,7 @@ class Component extends DCLogic {
     if (first) { el.classList.add('seg-live'); requestAnimationFrame(() => requestAnimationFrame(() => el.classList.remove('seg-nt'))); }
   }
   componentDidMount() {
+    requestAnimationFrame(() => { try { if (window.parent !== window && window.parent.SR.salesUp) window.parent.SR.salesUp(); } catch (e) {} });
     setTimeout(() => { try { this._segInd(); } catch (e) {} }, 0);
     this._clock = setInterval(() => this.forceUpdate(), 30000);
     this._onResize = () => { clearTimeout(this._rz); this._rz = setTimeout(() => this.forceUpdate(), 150); };
@@ -7582,7 +7591,7 @@ class Component extends DCLogic {
           filteredApolloOpenRate: fSent > 0 ? ((fOpens / fSent) * 100).toFixed(1) : '0.0',
         };
       })(),
-      apolloLoading: s.apolloLoading || false,
+      apolloFirst: !!s.apolloLoading && !(s.apolloSequences || []).length, skRows: [0, 1, 2, 3].map(i => ({ i })),
       notApolloLoading: !s.apolloLoading,
       apolloError: s.apolloError || '',
       hasApolloError: !!(s.apolloError),
@@ -7605,7 +7614,7 @@ class Component extends DCLogic {
       hasApolloContactsProgress: !!(s.apolloContactsProgress),
       apolloContactsError: s.apolloContactsError || '',
       hasApolloContactsError: !!(s.apolloContactsError),
-      apolloSyncLabel: s.apolloContactsLoading ? 'Syncing…' : '↻ Sync contacts',
+      goCon: 'go' + (s.apolloContactsLoading ? ' busy' : this._goOk === 'con' ? ' ok' : ''), goSeq: 'go' + (s.apolloLoading ? ' busy' : this._goOk === 'seq' ? ' ok' : ''),
       // Filters
       clSearch: s.clSearch || '',
       onClSearchChange: (ev) => this.setState({ clSearch: ev.target.value, apolloContactsVisible: 100 }),

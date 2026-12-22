@@ -3389,7 +3389,7 @@ window.SR = window.SR || {};
     /* 1107k: + on a front adds a battlefront straight into it (or onboards a client there) */
     var addIn = function (e, g) { e.preventDefault(); e.stopPropagation(); var b = e.currentTarget.getBoundingClientRect();
       SR.openMenuAt(b.left, b.bottom + 4, [{ label: 'New battlefront', fn: function () { setNaming({ id: '__bf', g: g.id, v: '' }); } }, { label: 'Onboard a client', fn: function () { if (SR.act && SR.act.onboard) SR.act.onboard(g.id); } }]); };
-    var open = function (r) { if (r.cl && p.openTarget) p.openTarget(r.F.id); else p.openFront(r.F.id); };
+    var open = function (r) { SR.morph('.gt-c,.gm-card', function () { if (r.cl && p.openTarget) p.openTarget(r.F.id); else p.openFront(r.F.id); }); };
     /* 1 card per battlefront: progress inside, name and target under it. Without a target the open tasks take the big number */
     var tasksOf = function (r) { return html`<span>${r.T ? r.open + ' open' : ''}${r.late ? html`<b>${r.late} late</b>` : null}</span>`; };
     var card = function (r) { var F = r.F;

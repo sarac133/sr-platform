@@ -509,7 +509,7 @@ window.SR = window.SR || {};
     if (sort !== 'mine') vis.sort(function (x, y) { if (sort === 'mrr') return y.mrr - x.mrr; if (sort === 'name') return x.c.name.localeCompare(y.c.name); if (sort === 'end') return (x.H.end || '9').localeCompare(y.H.end || '9'); return rank[x.h] - rank[y.h] || y.mrr - x.mrr; });
     var tag = function (h, txt) { var L = SR.HLAB[h]; return html`<span class=${'ntag ' + L[1]}>${txt || L[0]}</span>`; };
     var dot = function (c) { return html`<span class="nav" style=${'background:' + c.color}>${SR.ini ? SR.ini(c.name) : c.name.split(/\s+/).map(function (w) { return w[0]; }).join('').slice(0, 2).toUpperCase()}</span>`; };
-    var open = function (c) { p.openClient(c.id); };
+    var open = function (c) { SR.morph('.nrow,.ncard,.lc-card', function () { p.openClient(c.id); }); };
     var nextTxt = function (r) { return r.nxt ? html`<span style=${r.SR.dueDay(nxt) < SR.TODAY ? 'color:var(--red)' : ''}>${r.nxt.name.length > 34 ? r.nxt.name.slice(0, 32) + '…' : r.nxt.name}</span> <span class="m">${SR.fmtDay(r.nxt.date)}</span>` : html`<span class="m">Nothing scheduled</span>`; };
     var grip = html`<span class="cl-grip" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg></span>`;
     var nudge = function (e, i) { if (!e.altKey || sort !== 'mine' || (e.key !== 'ArrowUp' && e.key !== 'ArrowDown')) return; e.preventDefault(); var up = e.key === 'ArrowUp', to = vis[i + (up ? -1 : 1)]; if (to) p.onMove(vis[i].c.id, to.c.id, !up); };

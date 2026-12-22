@@ -7,6 +7,13 @@
       leads: '30', cvr: '2.5', cpc: '2', ctr: '5', volume: '', close: '10', deal: '', margin: '20', comm: '10', acct: '', lp: '', cpm: '12', creative: '', pixel: '', domain: '', seoId: '', vis: '20', by: '2026-12-31', market: '', prompts: '25', articles: '4', access: '' };
   };
 
+  /* Sales in its iframe: a soft placeholder until Sales says it is drawn (SR.salesUp), or after 4 seconds at the latest */
+  function SalesFrame() {
+    var u = useState(false), up = u[0], setUp = u[1];
+    useEffect(function () { var h = setTimeout(function () { setUp(true); }, 4000); SR.salesUp = function () { setUp(true); }; return function () { clearTimeout(h); SR.salesUp = null; }; }, []);
+    return html`<div class=${'sf-w' + (up ? ' up' : '')}>${up ? null : html`<div class="sf-sk" role="status" aria-label="Loading Sales">${SR.skel(1, 'sf-t', ['100%'])}${SR.skel(4, 'sf-c', ['45%', '70%', '30%'])}</div>`}
+      <iframe class="sales-frame" title="Sales dashboard" src=${'./sales/index.html?v=' + (SR.BUILD || '1111r')}></iframe></div>`;
+  }
   function App() {
     var s = useState(SR.getTheme()); var theme = s[0], setTheme = function (t) { if (t !== theme) SR.themeWipe(function () { ReactDOM.flushSync(function () { s[1](t); }); SR.applyTheme(t); }); };
     var snd = useState(SR.soundOn()), soundOn = snd[0], setSoundOn = snd[1];
@@ -141,7 +148,7 @@
     }, [events]);
     /* remember each person's timezone so the others see their meetings in the right hour */
     /* 1111h: one profile save for the pop-up and Settings > My profile */
-    var saveProfile = function (p) { var old = SR.ME && SR.ME.username; return SR.store.saveProfile(p).then(function (row) { SR.ME = row; if (old && old !== row.username) renameOwner(old, row.username); SR.applyProfiles(Object.keys(SR.PROFILES).map(function (k) { return SR.PROFILES[k]; }).filter(function (x) { return x.user_id !== row.user_id; }).concat([row])); setMeS(row.username); setProfOpen(false); toast('Profile saved'); }); };
+    var saveProfile = function (p) { var old = SR.ME && SR.ME.username; return SR.store.saveProfile(p).then(function (row) { SR.ME = row; if (old && old !== row.username) renameOwner(old, row.username); SR.applyProfiles(Object.keys(SR.PROFILES).map(function (k) { return SR.PROFILES[k]; }).filter(function (x) { return x.user_id !== row.user_id; }).concat([row])); setMeS(row.username); setTimeout(function () { setProfOpen(false); }, 700); toast('Profile saved'); }); };
     SR._me = me;
     /* 1111h: on-screen role permissions; pages a role cannot see leave the menu and send you Home */
     var PG = { sales: 'sales', finance: 'finance', drive: 'drive', clients: 'clients', client: 'clients', onboard: 'clients' };
@@ -996,14 +1003,14 @@
     else if (screen === 'overview') body = html`<${SR.GoalsHub} tasks=${tasks} clients=${clients} me=${me} openTarget=${function (id) { openClient(id); setClientTab('missions'); }} openFront=${function (id) { setActiveFront(id); setScreen('front'); setOpenId(null); try { localStorage.setItem('sr_fronttab', 'missions'); } catch (e) {} }} />`;
     else if (screen === 'war') body = html`<${SR.Battlefronts} tasks=${tasks} clients=${clients} me=${me} onQuick=${function (fid, nm) { var t = { id: seq, clientId: fid, name: nm, owner: me, date: SR.TODAY, subs: [], note: '' }; undoable('Task added', function () { setTasks(tasks.concat([t])); setSeq(seq + 1); }); }} onOpenClient=${openClient} onGo=${function (sc) { setScreen(sc); setOpenId(null); }} />`;
     else if (screen === 'front') { var AF = SR.FRONTS[activeFront] || (SR.uiprefs.fronts && SR.uiprefs.fronts[activeFront]); body = !AF ? html`<div style="padding:24px;color:var(--muted)">This battlefront was removed.</div>` : html`<div style="display:flex;flex-direction:column;gap:6px">
-        <div><div style="font-size:13px;color:var(--muted)">Battlefront</div><div style="display:flex;align-items:center;gap:10px"><input type="color" class="sr-fcolor" value=${/^#[0-9a-f]{6}$/i.test(AF.color) ? AF.color : '#8F99AA'} title="Change colour" aria-label="Battlefront colour" onInput=${function (e) { editFront(AF.id, { color: e.target.value }); }} /><h1 key=${AF.id} contentEditable="true" suppressContentEditableWarning=${true} spellcheck="false" style="margin:0;font-family:Inter,system-ui,sans-serif;font-size:32px;outline:none" onBlur=${function (e) { renFront(AF.id, e.currentTarget.textContent); }} onKeyDown=${function (e) { if (e.key === 'Enter') { e.preventDefault(); e.currentTarget.blur(); } }}>${AF.name}</h1><button type="button" class="nchip" style="margin-left:8px" onClick=${function () { ask('Delete ' + AF.name + '?', 'Its tasks move to another battlefront.', 'Delete battlefront', function () { delFront(AF.id); }); }}>Delete</button></div>
+        <div class="fr-head"><div style="font-size:13px;color:var(--muted)">Battlefront</div><div style="display:flex;align-items:center;gap:10px"><input type="color" class="sr-fcolor" value=${/^#[0-9a-f]{6}$/i.test(AF.color) ? AF.color : '#8F99AA'} title="Change colour" aria-label="Battlefront colour" onInput=${function (e) { editFront(AF.id, { color: e.target.value }); }} /><h1 key=${AF.id} contentEditable="true" suppressContentEditableWarning=${true} spellcheck="false" style="margin:0;font-family:Inter,system-ui,sans-serif;font-size:32px;outline:none" onBlur=${function (e) { renFront(AF.id, e.currentTarget.textContent); }} onKeyDown=${function (e) { if (e.key === 'Enter') { e.preventDefault(); e.currentTarget.blur(); } }}>${AF.name}</h1><button type="button" class="nchip" style="margin-left:8px" onClick=${function () { ask('Delete ' + AF.name + '?', 'Its tasks move to another battlefront.', 'Delete battlefront', function () { delFront(AF.id); }); }}>Delete</button></div>
 </div>
         <${SR.FrontTabs} front=${AF} me=${me} clients=${clients} allTasks=${tasks} onToggle=${toggle} onOpen=${openFn} onPatch=${patch} tasksNode=${html`<${SR.TaskList} ...${taskProps} selected=${selected} tasks=${tasks.filter(function (t) { return t.clientId === AF.id && (!t.done || settling[t.id] || t.doneDay === SR.TODAY); })} flat=${false} dnd=${true} showClient=${false} qFront=${AF.id} lockFront=${true} />`} />
       </div>`; }
     else if (screen === 'mytasks') body = html`<${SR.Home} ...${taskProps} who=${who} setWho=${setWho} openClient=${openClient} me=${me} />`;
     else if (screen === 'clients') body = html`<${SR.Clients} tasks=${tasks} clients=${clients} openClient=${openClient} go=${startOnboard} onMove=${moveClient} />`;
     else if (screen === 'onboard') body = html`<${SR.Onboarding} draft=${draft} step=${step} proj=${proj} setProj=${setProj} setField=${setField} next=${onbNext} back=${onbBack} reset=${onbReset} doneClient=${doneClient} openClient=${openClient} />`;
-    else if (screen === 'sales') body = html`<iframe class="sales-frame" title="Sales dashboard" src=${'./sales/index.html?v=' + (SR.BUILD || '1111q')}></iframe>`;
+    else if (screen === 'sales') body = html`<${SalesFrame} />`;
     else if (screen === 'habits') body = html`<${SR.HabitsPage} me=${me} clients=${liveC} />`;
     else if (screen === 'finance') body = html`<${SR.Finance} clients=${clients} openAccount=${function (id) { openClient(id); setClientTab('account'); }} />`;
     else if (screen === 'drive') body = html`<${SR.Drive} />`;
@@ -1102,8 +1109,8 @@
     if (phase === 'notallowed') return box(html`<h2 style="margin:0 0 8px">Not on the team yet</h2><p class="cal-note">${(SR.store.user && SR.store.user.email) || 'This email'} has not been added to the Sarac Ramsay dashboard. Ask Matt to add it, then sign in again.</p><button type="button" class="mdl-b pri" onClick=${function () { SR.store.signOut(); }}>Sign out</button>`);
     if (phase === 'profile') return box(html`<h2 style="margin:0 0 6px">${SR.store.mode === 'cloud' ? 'Set up your profile' : 'Welcome. Who is using this?'}</h2><p class="cal-note" style="margin-bottom:14px">Pick a username and a photo. Teammates see these, and use your username to ping you.</p>
       <${SR.ProfileForm} cta="Continue" claimable=${SR.LEGACY.filter(function (n) { return !Object.keys(SR.PROFILES).some(function (k) { return SR.PROFILES[k].claimed === n || k.toLowerCase() === n.toLowerCase(); }); })} onSave=${function (p) { return SR.store.saveProfile(p).then(function (row) { SR.ME = row; return SR.store.profiles().then(function (l) { var extras = SR.TEAM.filter(function (n) { return n !== row.username; }); SR.applyProfiles(l); if (SR.store.mode !== 'cloud') SR.TEAM = [row.username].concat(extras); return load(); }); }); }} />`, true);
-    if (phase === 'newpw') return box(html`<form onSubmit=${function (e) { e.preventDefault(); if (f.pw.length < 8) { say('Use at least 8 characters.'); return; } SR.store.newPassword(f.pw).then(function () { setBusy(true); enter(); }, function (x) { say(x.message); }); }}><h2 style="margin:0 0 12px">Choose a new password</h2>
-      <input class="cal-in" type="password" autocomplete="new-password" placeholder="New password" value=${f.pw} onInput=${function (e) { upd('pw', e.target.value); }} /><button type="submit" class="mdl-b pri" style="width:100%">Save password</button>${err ? html`<p class="cal-note" style="margin-top:12px">${err}</p>` : null}</form>`);
+    if (phase === 'newpw') return box(html`<form onSubmit=${function (e) { e.preventDefault(); if (f.pw.length < 8) { say('Use at least 8 characters.'); return; } setBusy(true); SR.store.newPassword(f.pw).then(function () { enter(); }, function (x) { say(x.message); }); }}><h2 style="margin:0 0 12px">Choose a new password</h2>
+      <input class="cal-in" type="password" autocomplete="new-password" placeholder="New password" value=${f.pw} onInput=${function (e) { upd('pw', e.target.value); }} /><${SR.GoBtn} type="submit" cls="mdl-b pri" style="width:100%" busy=${busy} bad=${!!err}>Save password<//>${err ? html`<p class="cal-note" style="margin-top:12px">${err}</p>` : null}</form>`);
     var submit = function (e) {
       e.preventDefault(); setErr(''); var em = f.email.trim();
       if (!em) { say('Enter your email.'); return; }
@@ -1121,7 +1128,7 @@
       ${mode !== 'reset' ? html`<input class="cal-in" type="password" placeholder="Password" autocomplete=${mode === 'up' ? 'new-password' : 'current-password'} value=${f.pw} onInput=${function (e) { upd('pw', e.target.value); }} />` : null}
       ${mode === 'up' ? html`<input class="cal-in" type="password" placeholder="Repeat password" autocomplete="new-password" value=${f.pw2} onInput=${function (e) { upd('pw2', e.target.value); }} />` : null}
       ${mode !== 'reset' ? html`<label class="au-chk"><input type="checkbox" checked=${f.keep} onChange=${function (e) { upd('keep', e.target.checked); }} /> Keep me signed in on this device</label>` : null}
-      <button type="submit" class="mdl-b pri" style="width:100%" disabled=${busy}>${mode === 'up' ? 'Create account' : mode === 'reset' ? 'Send reset link' : 'Sign in'}</button>
+      <${SR.GoBtn} type="submit" cls="mdl-b pri" style="width:100%" busy=${busy} bad=${!!err}>${mode === 'up' ? 'Create account' : mode === 'reset' ? 'Send reset link' : 'Sign in'}<//>
       ${mode === 'in' ? html`<button type="button" class="edbtn" style="border:0;margin-top:6px;width:100%" onClick=${function () { setMode('reset'); setErr(''); }}>Forgot your password?</button>` : null}
       ${mode === 'reset' ? html`<button type="button" class="edbtn" style="border:0;margin-top:6px;width:100%" onClick=${function () { setMode('in'); setErr(''); }}>Back to sign in</button>` : null}
       ${mode !== 'reset' ? html`<div class="au-or">or</div><button type="button" class="edbtn" style="width:100%" onClick=${function () { SR.store.setRemember(f.keep); SR.store.google().catch(function (x) { say(x.message); }); }}>Continue with Google (also connects your calendar)</button>` : null}

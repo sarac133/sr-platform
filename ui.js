@@ -164,6 +164,84 @@ window.SR = window.SR || {};
     var far = axis === 'Y' ? 20 : Math.max(8, Math.min(20, document.documentElement.clientWidth - el.getBoundingClientRect().right));
     if (!SR.calm() && el.animate) el.animate([{ opacity: 0, transform: 'translate' + (axis || 'X') + '(' + (i > o ? far : -far) + 'px)' }, { opacity: 1, transform: 'none' }], { duration: 340, easing: 'cubic-bezier(.25,.9,.3,1)' });
   };
+  /* a card opens into its page: fn changes the screen, then the pressed card (sel) grows into the header of the new page and its icon glides along */
+  SR.morph = function (sel, fn) {
+    var root = document.documentElement, e = window.event, card = e && e.target && e.target.closest && e.target.closest(sel);
+    /* a page always opens at its top, also from a card far down the list */
+    var go = function () { ReactDOM.flushSync(fn); window.scrollTo(0, 0); };
+    if (!card || !document.startViewTransition || SR.calm()) { go(); return; }
+    var name = function (el, n) { if (el) el.style.viewTransitionName = n; }, seen = function (el) { var r = el && el.getBoundingClientRect(); return r && r.height && r.bottom > 0 && r.top < window.innerHeight; };
+    var pair = [card, card.querySelector('.sr-cmark,.nav')], head = [];
+    name(pair[0], 'sr-card'); name(pair[1], 'sr-mark'); root.classList.add('sr-morph');
+    var vt = SR._morph = document.startViewTransition(function () {
+      go();
+      pair.forEach(function (el) { name(el, ''); });
+      var h = document.querySelector('.cp-head,.fr-head'); if (!seen(h)) return;
+      head = [h, h.querySelector('.sr-cmark,.sr-fcolor')]; name(head[0], 'sr-card'); name(head[1], 'sr-mark');
+    });
+    var end = function () { if (SR._morph !== vt) return; root.classList.remove('sr-morph'); head.forEach(function (el) { name(el, ''); }); };
+    vt.ready.catch(function () {}); vt.finished.then(end, end);
+  };
+  /* the same for a pop-up: when a card (sel) is pressed and a pop-up (pop) shows up, it grows out of that card. Used by Sales */
+  SR.popFrom = function (doc, sel, pop) {
+    doc.addEventListener('click', function (e) {
+      var card = e.target.closest && e.target.closest(sel); if (!card || SR.calm() || doc.querySelector(pop)) return;
+      var c = card.getBoundingClientRect(), n = 0, win = doc.defaultView;
+      var look = function () {
+        var m = doc.querySelector(pop); if (!m) { if (n++ < 12) win.requestAnimationFrame(look); return; }
+        var r = m.getBoundingClientRect(); if (!r.width || !m.animate) return;
+        var k = Math.min(1, c.width / r.width), cut = Math.max(0, r.height - c.height / k), rad = getComputedStyle(m).borderTopLeftRadius;
+        /* the part of the pop-up that is as tall as the card opens downwards; the negative inset leaves room for the shadow */
+        m.animate([{ transformOrigin: '0 0', transform: 'translate(' + (c.left - r.left) + 'px,' + (c.top - r.top) + 'px) scale(' + k + ')', clipPath: 'inset(0px 0px ' + cut + 'px 0px round ' + rad + ')', opacity: .2 }, { opacity: 1, offset: .35 },
+          { transformOrigin: '0 0', transform: 'none', clipPath: 'inset(-90px -90px -90px -90px round ' + rad + ')', opacity: 1 }], { duration: 380, easing: 'cubic-bezier(.2,.9,.25,1)' });
+      };
+      win.requestAnimationFrame(look);
+    }, true);
+  };
+  /* status texts: when the words inside one of these change in place, the old words blur out and the new ones come in.
+     A new kind of status only needs its class in the list. More than 2 at once is a redrawn list, not a change */
+  SR.swapText = function (doc, sel) {
+    new MutationObserver(function (list) {
+      if (SR.calm()) return;
+      var hits = new Map();
+      list.forEach(function (m) {
+        var el = m.target.nodeType === 3 ? m.target.parentElement : m.target; el = el && el.closest(sel); if (!el || el.classList.contains('tx-gh') || hits.has(el)) return;
+        var out = m.type === 'characterData' ? m.target : m.addedNodes[0], old = m.type === 'characterData' ? m.oldValue : m.removedNodes[0] && m.removedNodes[0].nodeType === 3 ? m.removedNodes[0].nodeValue : null;
+        if (out && out.nodeType === 3 && old && old.trim() && old !== out.nodeValue) hits.set(el, [out, old]);
+      });
+      if (hits.size > 2) return;
+      hits.forEach(function (h, el) {
+        var r = el.getBoundingClientRect(); if (!el.isConnected || !el.animate || !r.height) return;
+        var path = [], n = h[0]; while (n && n !== el) { path.unshift(Array.prototype.indexOf.call(n.parentNode.childNodes, n)); n = n.parentNode; } if (!n) return;
+        var g = el.cloneNode(true), t = g; path.forEach(function (i) { t = t.childNodes[i]; }); t.nodeValue = h[1];
+        g.removeAttribute('id'); g.classList.add('tx-gh'); g.setAttribute('aria-hidden', 'true');
+        g.style.cssText += ';position:absolute;left:0;top:0;margin:0;background:none;box-shadow:none;white-space:nowrap;pointer-events:none';
+        Array.prototype.forEach.call(el.parentNode.querySelectorAll(':scope > .tx-gh'), function (x) { x.remove(); });
+        el.parentNode.appendChild(g);
+        /* exactly on top of the text; a status at the right edge keeps its right side */
+        var q = el.parentNode.getBoundingClientRect(), w = g.getBoundingClientRect(), end = q.right - r.right < r.left - q.left;
+        g.style.left = (end ? r.right - w.right : r.left - w.left) + 'px'; g.style.top = r.top - w.top + 'px';
+        var a = g.animate([{ opacity: 1, filter: 'blur(0px)', transform: 'none' }, { opacity: 0, filter: 'blur(3px)', transform: 'translateY(-5px)' }], { duration: 170, easing: 'cubic-bezier(.4,0,1,1)', fill: 'forwards' });
+        a.onfinish = a.oncancel = function () { g.remove(); };
+        /* a chip keeps its background, only the words come in */
+        var bare = getComputedStyle(el).backgroundColor === 'rgba(0, 0, 0, 0)', col = getComputedStyle(el).color;
+        el.animate(bare ? [{ opacity: 0, filter: 'blur(3px)', transform: 'translateY(5px)' }, { opacity: 1, filter: 'blur(0px)', transform: 'none' }] : [{ color: 'transparent' }, { color: col }], { duration: 260, delay: 90, easing: 'cubic-bezier(.25,.9,.3,1)', fill: 'backwards' });
+      });
+    }).observe(doc.documentElement, { subtree: true, childList: true, characterData: true, characterDataOldValue: true });
+  };
+  SR.swapText(document, '.gh-pace,.ntag,.lc-chip,.ac-chip,.stx-msg,.sr-nfoot');
+  /* button for work that takes a moment: spinner while busy, then a tick for a second, only when it went well (no bad) */
+  SR.goIcon = html`<span class="go-i" aria-hidden="true"><i></i><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>`;
+  SR.GoBtn = function (p) {
+    var o = R.useState(false), ok = o[0], setOk = o[1], was = R.useRef(false);
+    R.useEffect(function () { var w = was.current; was.current = !!p.busy; if (p.busy) setOk(false); else if (w && !p.bad) setOk(true); }, [p.busy]);
+    R.useEffect(function () { if (!ok) return; var h = setTimeout(function () { setOk(false); }, 1200); return function () { clearTimeout(h); }; }, [ok]);
+    return html`<button type=${p.type || 'button'} class=${p.cls + ' go' + (p.busy ? ' busy' : ok ? ' ok' : '')} style=${p.style || ''} disabled=${!!(p.busy || ok || p.disabled)} aria-busy=${!!p.busy} onClick=${p.onClick}><span class="go-l">${p.children}</span>${SR.goIcon}</button>`;
+  };
+  /* soft placeholder: n grey rows in the shape of what is coming. cls = class of the real row, cells = widths of the bars in it */
+  SR.skel = function (n, cls, cells) {
+    return Array.from({ length: n }, function (_, i) { return html`<div key=${'sk' + i} class=${'sk ' + cls} style=${'--i:' + i} aria-hidden="true">${cells.map(function (w, j) { return html`<i key=${j} style=${'width:' + w}></i>`; })}</div>`; });
+  };
   /* toasts: the newest in front, older ones piled behind it; hover or tap opens the pile and holds the timers */
   var Toast = function (p) {
     var t = p.t, o = R.useState(false), out = o[0], setOut = o[1];
@@ -1455,7 +1533,7 @@ window.SR = window.SR || {};
       setBusy(true); setErr('');
       var until = !(v.status.trim() || v.emoji) || v.clr === 'never' ? '' : v.clr === 'today' ? SR.TODAY : SR.addDays(SR.TODAY, 6);
       try { SR.setPinfo(n, { banner: v.banner || '', bio: v.bio.trim(), emoji: v.emoji, status: v.status.trim(), until: until }, pf.username); } catch (x) {}
-      p.onSave({ username: n, avatar: v.avatar, color: v.color, claimed: v.claimed || '' }).then(null, function (x) { setBusy(false); setErr(/duplicate|unique/i.test(x.message || '') ? 'That name is taken.' : (x.message || 'Could not save.')); });
+      p.onSave({ username: n, avatar: v.avatar, color: v.color, claimed: v.claimed || '' }).then(function () { setBusy(false); }, function (x) { setBusy(false); setErr(/duplicate|unique/i.test(x.message || '') ? 'That name is taken.' : (x.message || 'Could not save.')); });
     };
     var initial = (v.username || '?')[0].toUpperCase();
     var myRoles = SR.rolesOf(pf.username || v.username);
@@ -1486,7 +1564,7 @@ window.SR = window.SR || {};
       ${(!p.profile && p.claimable && p.claimable.length) ? html`<div class="sr-lab">Existing tasks</div><div class="cal-note" style="margin-bottom:6px">The starter data has tasks assigned to placeholder names. Take over one set, or start empty.</div>
         <select class="cal-in" value=${v.claimed} onChange=${function (e) { set('claimed', e.target.value); }}><option value="">Start with no assigned tasks</option>${p.claimable.map(function (n) { return html`<option key=${n} value=${n}>Take over the tasks assigned to ${n}</option>`; })}</select>` : null}
       ${err ? html`<p class="cal-note" style="color:#E5484D">${err}</p>` : null}
-      <div class="pf2-ft">${p.onCancel ? html`<button type="button" class="st-btn" onClick=${p.onCancel}>Cancel</button>` : null}<button type="submit" class="pf2-save" disabled=${busy}>${p.cta || 'Save'}</button></div></form>`;
+      <div class="pf2-ft">${p.onCancel ? html`<button type="button" class="st-btn" onClick=${p.onCancel}>Cancel</button>` : null}<${SR.GoBtn} type="submit" cls="pf2-save" busy=${busy} bad=${!!err}>${p.cta || 'Save'}<//></div></form>`;
   };
   SR.ProfileModal = function (p) {
     R.useEffect(function () { var k = function (e) { if (e.key === 'Escape') p.onClose(); }; document.addEventListener('keydown', k); return function () { document.removeEventListener('keydown', k); }; }, []);
@@ -1510,7 +1588,7 @@ window.SR = window.SR || {};
     var bz = R.useState(''), busy = bz[0], setBusy = bz[1];
     var mz = R.useState(''), msg = mz[0], setMsg = mz[1];
     var az = R.useState(''), ask = az[0], setAsk = az[1];
-    var ok = SR.store.backupOk && SR.store.backupOk();
+    var ok = SR.store.backupOk && SR.store.backupOk(), bad = /failed/i.test(msg);
     var load = function () { SR.store.backups().then(setList, function (e) { setList([]); setMsg(/backups/.test(String(e && e.message)) ? 'The backups table is not set up yet. Run the 1111h SQL in Supabase.' : 'Could not load backups: ' + (e && e.message)); }); };
     R.useEffect(function () { if (ok) load(); }, []);
     if (!ok) return p.grp(null, p.row('Backups', 'Backups run when you are signed in to Eclipse online.', null));
@@ -1525,12 +1603,12 @@ window.SR = window.SR || {};
       SR.store.backupRestore(b.id).then(function () { setMsg('Restored. Reloading...'); setTimeout(function () { location.reload(); }, 900); }, function (e) { setBusy(''); setMsg('Restore failed, nothing lost: ' + (e && e.message)); });
     };
     return html`<div class="stx-bk">
-      ${p.grp(null, p.row('Daily backup', 'Made the first time someone opens Eclipse each day. The newest 30 are kept.', html`<button type="button" class="st-btn stx-bkn" disabled=${!!busy} onClick=${now}>${busy === 'now' ? 'Backing up...' : 'Back up now'}</button>`))}
+      ${p.grp(null, p.row('Daily backup', 'Made the first time someone opens Eclipse each day. The newest 30 are kept.', html`<${SR.GoBtn} cls="st-btn stx-bkn" busy=${busy === 'now'} bad=${bad} disabled=${!!busy} onClick=${now}>Back up now<//>`))}
       ${msg ? html`<div class="stx-msg">${msg}</div>` : null}
-      ${list == null ? html`<div class="stx-bke">Loading...</div>` : !list.length ? html`<div class="stx-bke">No backups yet.</div>` : p.grp('Backups', list.map(function (b) {
+      ${list == null ? html`<div role="status" aria-label="Loading backups">${SR.skel(4, 'st-row stx-bkr', ['46%', '120px'])}</div>` : !list.length ? html`<div class="stx-bke">No backups yet.</div>` : p.grp('Backups', list.map(function (b) {
         return html`<div key=${b.id} class="st-row stx-bkr"><div class="st-t"><b>${when(b)}</b><span>${sub(b)}</span></div><div class="st-c">
-          <button type="button" class="st-btn" disabled=${!!busy} onClick=${function () { dl(b); }}>${busy === 'dl' + b.id ? '...' : 'Download'}</button>
-          ${p.canRestore ? html`<button type="button" class=${'st-btn' + (ask === b.id ? ' st-red' : '')} disabled=${!!busy} onClick=${function () { rs(b); }}>${busy === 'rs' + b.id ? 'Restoring...' : ask === b.id ? 'You sure?' : 'Restore'}</button>` : null}</div></div>`;
+          <${SR.GoBtn} cls="st-btn" busy=${busy === 'dl' + b.id} bad=${bad} disabled=${!!busy} onClick=${function () { dl(b); }}>Download<//>
+          ${p.canRestore ? html`<${SR.GoBtn} cls=${'st-btn' + (ask === b.id ? ' st-red' : '')} busy=${busy === 'rs' + b.id} bad=${bad} disabled=${!!busy} onClick=${function () { rs(b); }}>${ask === b.id ? 'You sure?' : 'Restore'}<//>` : null}</div></div>`;
       }))}
     </div>`;
   };

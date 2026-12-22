@@ -241,6 +241,15 @@ html.embed{background:transparent!important}
 @media (max-width:760px){.sv-nav{grid-template-columns:1fr}.sv-left{display:none}}
 .sv-btn{padding:8px 14px;border-radius:10px;border:none;background:var(--s-fill);color:var(--s-filltx);font-family:inherit;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap}
 .sv-btn:hover{background:#3571A8}
+/* the same as SR.GoBtn in Eclipse (styles.css): label, spinner and tick share 1 spot */
+button.go{position:relative}.go-l{display:inline-block;transition:opacity .2s var(--ease),filter .2s var(--ease)}
+.go-i{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none}
+.go-i>*{grid-area:1/1;opacity:0;transform:scale(.4);filter:blur(2px);transition:transform .35s var(--spring),opacity .2s var(--ease),filter .2s var(--ease)}
+.go-i i{width:12px;height:12px;box-sizing:border-box;border-radius:50%;border:2px solid currentColor;border-right-color:transparent}
+.go.busy,.go.ok{pointer-events:none}.go.busy .go-l,.go.ok .go-l{opacity:0;filter:blur(2px)}
+.go.busy .go-i i{opacity:1;transform:none;filter:none;animation:goSpin .7s linear infinite}.go.ok .go-i svg{opacity:1;transform:none;filter:none}
+@keyframes goSpin{to{rotate:360deg}}
+@media (prefers-reduced-motion:reduce){.sk,.sk i{animation:none}.go-l,.go-i>*{transition:none}.go.busy .go-i i{animation-duration:1.6s}}
 .sv-ghost{padding:7px 12px;border-radius:10px;border:1px solid var(--pc-line);background:var(--pc-field);color:var(--s-muted);font-family:inherit;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap}
 .sv-ghost:hover{color:var(--s-text)}
 .sv-card{background:var(--pc-glass),var(--s-card);border:1px solid var(--pc-line);border-radius:18px;box-shadow:0 10px 30px rgba(0,0,0,.22),inset 0 1px 0 rgba(255,255,255,.05);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur)}
@@ -278,6 +287,9 @@ html.embed{background:transparent!important}
 .em-hd h3{margin:0;font-size:17px;font-weight:700;color:#7FB0E0;letter-spacing:-.2px}
 .em-sub{font-size:11px;color:var(--s-faint)}
 .em-seq{border-top:1px solid var(--pc-line2)}
+.sk{pointer-events:none;animation:skIn .3s calc(.15s + var(--i,0)*40ms) var(--ease) both}.sk i{display:block;height:12px;border-radius:6px;background:linear-gradient(90deg,var(--g-line) 25%,var(--g-line2) 50%,var(--g-line) 75%);background-size:200% 100%;animation:srsk 1.2s linear infinite}
+.sk.em-seq{padding:15px 18px}.sk-snap{display:grid;gap:8px;padding:13px 14px;border:1px solid var(--g-line);border-radius:9px}
+@keyframes skIn{from{opacity:0}}@keyframes srsk{to{background-position:-200% 0}}
 .em-seq .top{display:flex;align-items:center;gap:8px}
 .em-seq .nm{font-size:13px;font-weight:700;color:var(--s-text);flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .em-seq .ran{font-size:11px;color:var(--s-faint);margin-top:2px}

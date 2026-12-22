@@ -270,11 +270,11 @@ window.SR = window.SR || {};
       </div>
       ${err ? html`<div class="gd-err" role="alert">${err} <button type="button" class="gd-link" onClick=${function () { load(false); }}>Try again</button></div>` : null}
       ${grid ? null : listHead}
-      <div class=${grid ? 'gd-grid' : 'gd-list'}>
-        ${loading && !rows.length ? html`<div class="gd-empty">Loading…</div>` : null}
+      <div class=${(grid ? 'gd-grid' : 'gd-list') + (rows.length ? ' sk-in' : '')} aria-busy=${loading}>
+        ${loading && !rows.length ? (grid ? SR.skel(8, 'gd-card', ['100%', '70%']) : SR.skel(9, 'gd-row', ['52%', '70%', '60%', '50%'])) : null}
         ${emptyConnected ? html`<div class="gd-empty">${emptyText}</div>` : null}
         ${rows.map(function (f) { return grid ? card(f) : row(f); })}
-        ${next ? html`<div class="gd-more"><button type="button" class="gd-btn" disabled=${loading} onClick=${function () { load(true); }}>${loading ? 'Loading…' : 'Load more'}</button></div>` : null}
+        ${next ? html`<div class="gd-more"><${SR.GoBtn} cls="gd-btn" busy=${loading} bad=${!!err} onClick=${function () { load(true); }}>Load more<//></div>` : null}
       </div>
     </div>`;
 
@@ -304,7 +304,7 @@ window.SR = window.SR || {};
         <h4>Move "${mv.f.name}"</h4>
         <div class="gd-mvcr">${mv.st.map(function (s, i) { return html`<span key=${s.id}>${i ? ' › ' : ''}<button type="button" class="gd-link" onClick=${function () { mvLoad(mv.st.slice(0, i + 1)); }}>${s.name}</button></span>`; })}</div>
         <div class="gd-mvlist">
-          ${mv.list === null ? html`<div class="gd-empty">Loading…</div>` : mv.list.length ? mv.list.filter(function (x) { return x.id !== mv.f.id; }).map(function (x) { return html`<button type="button" key=${x.id} class="gd-mvrow" onClick=${function () { mvLoad(mv.st.concat([{ id: x.id, name: x.name }])); }}>${Ico(FOLDER, 18)}<span>${x.name}</span></button>`; }) : html`<div class="gd-empty">No folders here.</div>`}
+          ${mv.list === null ? SR.skel(5, 'gd-mvrow', ['60%']) : mv.list.length ? mv.list.filter(function (x) { return x.id !== mv.f.id; }).map(function (x) { return html`<button type="button" key=${x.id} class="gd-mvrow" onClick=${function () { mvLoad(mv.st.concat([{ id: x.id, name: x.name }])); }}>${Ico(FOLDER, 18)}<span>${x.name}</span></button>`; }) : html`<div class="gd-empty">No folders here.</div>`}
         </div>
         <div class="gd-dact"><button type="button" class="gd-btn" onClick=${function () { setMv(null); }}>Cancel</button><button type="button" class="gd-btn pri" onClick=${function () { var f = mv.f; setMv(null); moveTo(f, cur.id, cur.name); }}>Move here</button></div>
       </div></div>`;
