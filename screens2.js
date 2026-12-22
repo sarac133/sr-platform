@@ -3464,7 +3464,7 @@ window.SR = window.SR || {};
   H.cad = function (h) { return h.cad && h.cad.t ? h.cad : { t: 'days', days: h.days && h.days.length ? h.days : [1, 2, 3, 4, 5] }; };
   H.off = function () { var o = SR.uiprefs.habitOff || {}; return { team: o.team || [], people: o.people || {} }; };
   H.paused = function (h, d) { return (h.pauses || []).some(function (p) { return p[0] <= d && (!p[1] || d <= p[1]); }); };
-  H.isPaused = function (h) { return (h.pauses || []).some(function (p) { return !p[1]; }); };
+  H.isPaused = function (h) { return (h.pauses || []).some(function (p) { return !p[1] && p[0] <= SR.TODAY; }); };
   H.dayOff = function (d, n) { var o = H.off(); return o.team.indexOf(d) > -1 || (n && n !== '__team' && n !== '__all' && (o.people[n] || []).indexOf(d) > -1) || ((n === '__team' || n === '__all') && Object.keys(o.people).some(function (k) { return (o.people[k] || []).indexOf(d) > -1; })); };
   H.val = function (n, h, d) { if (n !== '__team' && n !== '__all' && h.kind === 'auto' && H.autoVal) { var av = H.autoVal(n, h, d); if (av != null) return av; } if (n === '__all') return Math.min.apply(null, H.people(h).map(function (x) { return H.val(x, h, d); })); if (n === '__team') return SR.TEAM.reduce(function (s, x) { return s + H.val(x, h, d); }, 0); var m = SR.gt(n)[h.id]; return m && m[d] ? +m[d] || 0 : 0; };
   H.goalOf = function (h) { return h.kind === 'count' || (h.kind === 'auto' && !(H.AUTO && H.AUTO[h.src] && H.AUTO[h.src].check)) ? Math.max(1, +h.goal || 1) : 1; };
@@ -3699,7 +3699,6 @@ window.SR = window.SR || {};
   SR.HabitsPage = function (p) {
     var me = p.me, clients = p.clients || [], rs = useState(0), re = function () { rs[1](function (x) { return x + 1; }); };
     var sh = useState(null), sheet = sh[0], setSheet = sh[1];
-    var of = useState(false), offOpen = of[0], setOffOpen = of[1];
     /* 1110y: Habits | Race tabs, per device */
     var tb = useState(function () { return localStorage.getItem('sr_habtab') === 'race' ? 'race' : 'list'; }), tab = tb[0], setTab0 = tb[1];
     var setTab = function (v) { setTab0(v); try { localStorage.setItem('sr_habtab', v); } catch (e) {} };
@@ -3745,7 +3744,6 @@ window.SR = window.SR || {};
         <div class="hp-t"><h1>Habits</h1><small>${dueDay.length ? doneDay + ' of ' + dueDay.length + ' done today' : 'Nothing due today'}${score.length ? ' · This week ' : ''}${score.map(function (x, i) { return html`<span key=${x.n} class="hp-sc">${i ? ' · ' : ''}${lead && lead.n === x.n && lead.pct > 0 ? html`<span class="hp-crown" title="Leading this week">♛</span>` : null}${x.n} <b>${x.pct}%</b></span>`; })}</small></div>
         <div class="hp-tools">
           <div class="hm-seg hp-tab" role="tablist" aria-label="Habits or race">${[['list', 'Habits'], ['race', 'Race']].map(function (v) { return html`<button key=${v[0]} type="button" role="tab" aria-selected=${tab === v[0]} class=${tab === v[0] ? 'on' : ''} onClick=${function () { setTab(v[0]); }}>${v[1]}</button>`; })}</div>
-          <button type="button" class="hp-off" onClick=${function () { setOffOpen(true); }}>${SR.Icon ? SR.Icon('clock', 14) : null}<span>Days off</span></button>
           <button type="button" class="hb-add" onClick=${function () { setSheet({}); }}><span>+</span><span class="hb-al"> New habit</span></button>
         </div>
       </div>
@@ -3757,7 +3755,6 @@ window.SR = window.SR || {};
         </section>`;
       }) : all.length ? null : html`<section class="hbk hp-empty"><b>Build your first habit</b><p>Pick a battlefront, choose how often, and check in each time you do it. Streaks, shields and the team score do the rest.</p><button type="button" class="hb-add" onClick=${function () { setSheet({}); }}><span>+</span> New habit</button></section>`}
       ${sheet ? html`<${SR.HabitSheet} me=${me} clients=${clients} habit=${sheet} onClose=${function () { setSheet(null); }} onSaved=${function () { setSheet(null); re(); }} />` : null}
-      ${offOpen ? html`<${DaysOff} me=${me} onClose=${function () { setOffOpen(false); re(); }} />` : null}
     </div>`;
   };
 
@@ -4263,6 +4260,9 @@ window.SR = window.SR || {};
     var h0 = p.habit || {}, isNew = !h0.id, me = p.me, clients = p.clients || [];
     var d0 = useState(function () { return { name: h0.name || '', kind: h0.kind || 'check', src: h0.src || 'dials', goal: h0.goal || (h0.kind === 'auto' ? 50 : 1), unit: h0.unit || '', bf: h0.bf || '', tgt: h0.tgt || '', who: h0.who === 'team' || h0.who === 'all' ? 'all' : 'me', rep: h0.rep !== undefined ? h0.rep : !!h0.who && h0.who !== 'me', cad: JSON.parse(JSON.stringify(H.cad(h0))), icon: h0.icon || 'target', color: h0.color || COLORS[H.list().length % COLORS.length] }; }), D = d0[0], setD = d0[1];
     var oft = useState(function () { return oftenOf(H.cad(h0)); }), often = oft[0], setOften = oft[1];
+    /* 1111a: pause per habit = the pause that runs now or later (h.pauses [from, to|null]); past pauses stay as history */
+    var T0 = SR.TODAY, pz0 = (h0.pauses || []).map(function (q, i) { return [q, i]; }).filter(function (x) { return !x[0][1] || x[0][1] >= T0; }).pop();
+    var pzs = useState(function () { return { f: pz0 ? pz0[0][0] : '', t: pz0 ? pz0[0][1] || '' : '' }; }), PZ = pzs[0], setPZ = pzs[1];
     var er = useState(''), err = er[0], setErr = er[1];
     var ed = useState(false), editT = ed[0], setEditT = ed[1], ts = useState(0);
     var up = function (o) { setD(Object.assign({}, D, o)); setErr(''); };
@@ -4286,8 +4286,13 @@ window.SR = window.SR || {};
       var aSrc = D.kind === 'auto' ? H.AUTO[D.src] : null;
       if (D.kind === 'auto' && !aSrc) { setErr('Pick what counts'); return; }
       if ((D.kind === 'count' || (aSrc && !aSrc.check)) && !(+D.goal > 0)) { setErr('Set a goal above 0'); return; }
+      var pf = PZ.f || (PZ.t ? SR.TODAY : ''), pt = PZ.t;
+      if (pf && pt && pt < pf) { setErr('Paused until must be on or after the start'); return; }
+      var pauses = (h0.pauses || []).filter(function (q, i) { return !pz0 || i !== pz0[1]; }).map(function (q) { return q.slice(); });
+      if (pf) pauses.push([pf, pt || null]);
+      pauses.sort(function (a, b) { return a[0] < b[0] ? -1 : 1; });
       var who = D.who === 'all' ? (h0.who === 'team' ? 'team' : 'all') : 'me';
-      var h = Object.assign({}, h0, { name: nm, kind: D.kind, src: aSrc ? D.src : undefined, goal: D.kind === 'count' || (aSrc && !aSrc.check) ? +D.goal : undefined, unit: D.kind === 'count' ? String(D.unit || '').trim() : aSrc ? aSrc.unit : undefined, bf: D.bf, tgt: D.bf ? D.tgt : '', who: who, owner: h0.owner || me, rep: true, cad: D.cad, icon: D.icon, color: D.color, start: h0.start || SR.TODAY, pauses: h0.pauses || [] });
+      var h = Object.assign({}, h0, { name: nm, kind: D.kind, src: aSrc ? D.src : undefined, goal: D.kind === 'count' || (aSrc && !aSrc.check) ? +D.goal : undefined, unit: D.kind === 'count' ? String(D.unit || '').trim() : aSrc ? aSrc.unit : undefined, bf: D.bf, tgt: D.bf ? D.tgt : '', who: who, owner: h0.owner || me, rep: true, cad: D.cad, icon: D.icon, color: D.color, start: h0.start || SR.TODAY, pauses: pauses });
       if (isNew) h.id = 'h' + Date.now().toString(36);
       H.upsert(h);
       if (SR.toast) SR.toast(isNew ? 'Habit added. Check in to start the streak.' : 'Habit saved');
@@ -4325,7 +4330,7 @@ window.SR = window.SR || {};
         ${often === 'set' ? html`<div class="hs-days">${[1, 2, 3, 4, 5, 6, 0].map(dayBtn)}</div>` : null}
         <div class="hs-row2">
           <div class="ob-f"><label>Icon</label><${PickPop} label="Icon" face=${html`<span class="hs-face" style=${'color:' + H.colOf({ bf: D.bf, color: D.color })}>${ic(D.icon, 17)}</span>`} w=${312} items=${function (close) { return PICK_ICONS.map(function (n) { return html`<button key=${n} type="button" class=${'hs-i' + (D.icon === n ? ' on' : '')} style=${'--hc:' + D.color} aria-label=${n} onClick=${function () { up({ icon: n }); close(); }}>${ic(n, 16)}</button>`; }); }} /></div>
-          
+          <div class="ob-f hs-pz"><label>Pause</label><div class="hs-pzr"><${SR.DateField} value=${PZ.f} label="Paused from" ph="From" onChange=${function (v) { setPZ({ f: v || '', t: PZ.t }); setErr(''); }} /><span class="hs-pzt">to</span><${SR.DateField} value=${PZ.t} label="Paused until" ph=${PZ.f ? 'Until I resume' : 'Until'} onChange=${function (v) { setPZ({ f: PZ.f || (v ? SR.TODAY : ''), t: v || '' }); setErr(''); }} /></div></div>
         </div>
         ${err ? html`<div class="hs-err" role="alert">${err}</div>` : null}
       </div>`}
