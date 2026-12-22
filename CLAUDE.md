@@ -10,7 +10,7 @@ Build history and the reasons behind past decisions: `docs/HISTORY.md` (read onl
 - Never lose data. No change may risk deleting or overwriting saved data.
 - Edit existing files. Do not create new files, zips or copies unless asked.
 - Matt pushes to GitHub himself. Commit locally, then tell him the push command: `git push origin main`.
-- Bump the build label on every delivery (1111o, then 1111p...). It is the `?v=` on every file in `index.html`, the `?v=` on `sales/sales.css` in `sales/index.html`, and the fallback in `app.js` (`SR.BUILD || '1111o'`). Update all with sed.
+- Bump the build label on every delivery (1111p, then 1111q...). It is the `?v=` on every file in `index.html`, the `?v=` on `sales/sales.css` in `sales/index.html`, and the fallback in `app.js` (`SR.BUILD || '1111p'`). Update all with sed.
 - After each delivery add 1 line to the History list in `docs/HISTORY.md`. Do not add history to this file.
 - This file describes the app as it is now. When something changes, edit its line here; never append a dated note.
 - Writing style with Matt: short, simple language, no em dashes, numerals not words, short paragraphs then bullets, tables for comparisons, answers in chat not documents.
@@ -47,6 +47,7 @@ Build history and the reasons behind past decisions: `docs/HISTORY.md` (read onl
 - Roles can hide pages: a page a role cannot see leaves the menu and sends you Home.
 - The open screen is saved in localStorage `sr_screen` (list `SCR` in app.js) and restored on refresh. Opening `sales/index.html` alone redirects to `../?screen=sales` unless `?standalone=1`.
 - Shortcuts: `G` then `H/M/S/O` (Home, Home, Sales, Overview), `C` new task, `J/K` move, `X` tick, `E` open, `/` search, `?` help, Cmd/Ctrl+K palette, Cmd/Ctrl+Z undo, Cmd/Ctrl+\ fold the menu.
+- Battlefronts page (`SR.GoalsHub`): Cards or Map. Cards sit in groups you make yourself; ticks (`.gt-m`) show progress, the thin line shows how much of the time is used. Without a target the card shows open tasks.
 - Overview hub: canvas "constellation" (`SR.hubEngine`, `SR.Hub` in screens2.js). Battlefronts are planets, missions are moons. Planet positions in `SR.uiprefs.hub`, missions in `SR.uiprefs.goals.missions`, progress from `SR.missionProg`.
 
 ## Design system

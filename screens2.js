@@ -3384,31 +3384,31 @@ window.SR = window.SR || {};
     var grpMenu = function (e, g) { e.preventDefault(); e.stopPropagation(); var b = e.currentTarget.getBoundingClientRect();
       SR.openMenuAt(b.left, b.bottom + 4, [{ label: 'Rename front', fn: function () { setNaming({ id: g.id, v: g.name }); } }].concat(GG.length > 1 ? [{ sep: true }, { label: 'Delete front', danger: true, fn: function () { var left = GG.filter(function (x) { return x.id !== g.id; }), of = Object.assign({}, GOF); Object.keys(of).forEach(function (k) { if (of[k] === g.id) delete of[k]; }); saveG(left, of); } }] : [])); };
     var commitName = function () { if (!naming) return; var v = String(naming.v || '').trim(); if (v && naming.id === '__bf') { var nid = SR.act && SR.act.addFront ? SR.act.addFront(v) : null; if (nid) { var of = Object.assign({}, GOF); of[nid] = naming.g; saveG(GG.slice(), of); } setNaming(null); return; } if (v) { if (naming.id === '__new') saveG(GG.concat([{ id: 'g_' + Date.now().toString(36), name: v }])); else saveG(GG.map(function (g) { return g.id === naming.id ? Object.assign({}, g, { name: v }) : g; })); } setNaming(null); };
-    var nameIn = function () { return html`<input class="gt-in" autofocus value=${naming.v} placeholder=${naming.id === '__bf' ? 'Battlefront name' : 'Front name'} onInput=${function (e) { var v = e.target.value; setNaming(function (o) { return Object.assign({}, o, { v: v }); }); }} onKeyDown=${function (e) { if (e.key === 'Enter') commitName(); if (e.key === 'Escape') setNaming(null); }} onBlur=${commitName} />`; };
+    var nameIn = function () { return html`<input class="gt-in" autoFocus value=${naming.v} placeholder=${naming.id === '__bf' ? 'Battlefront name' : 'Front name'} onInput=${function (e) { var v = e.target.value; setNaming(function (o) { return Object.assign({}, o, { v: v }); }); }} onKeyDown=${function (e) { if (e.key === 'Enter') commitName(); if (e.key === 'Escape') setNaming(null); }} onBlur=${commitName} />`; };
     var cIc = SR.clientIcons(p.clients || []);
     /* 1107k: + on a front adds a battlefront straight into it (or onboards a client there) */
     var addIn = function (e, g) { e.preventDefault(); e.stopPropagation(); var b = e.currentTarget.getBoundingClientRect();
       SR.openMenuAt(b.left, b.bottom + 4, [{ label: 'New battlefront', fn: function () { setNaming({ id: '__bf', g: g.id, v: '' }); } }, { label: 'Onboard a client', fn: function () { if (SR.act && SR.act.onboard) SR.act.onboard(g.id); } }]); };
     var open = function (r) { if (r.cl && p.openTarget) p.openTarget(r.F.id); else p.openFront(r.F.id); };
-    var row = function (r) { var F = r.F;
-      return html`<div key=${F.id} class=${'gt-r ' + r.st} role="button" tabindex="0" onClick=${function () { open(r); }} onKeyDown=${function (e) { if (e.key === 'Enter') open(r); }} onContextMenu=${function (e) { rowMenu(e, r); }}>
-        <span class="gt-nm">${r.cl ? SR.ClientMark(F, 22, cIc[F.id]) : SR.FrontMark(F, 22)}<b>${F.name}</b></span>
-        <span class="gt-tg">${r.T ? r.title : html`<em>Set a target</em>`}</span>
-        <span class="gt-pg">${r.T ? html`<span class="gt-bar" data-tip=${r.el == null || r.pc >= 100 ? null : r.pc + '% done, ' + r.el + '% of the time used'}><i style=${'width:' + Math.min(100, r.pc) + '%'}></i>${r.el == null || r.pc >= 100 ? null : html`<s style=${'left:' + r.el + '%'}></s>`}</span><b>${r.pc}%</b>` : null}</span>
-        <span class="gt-v">${r.T ? html`${r.val} <em>of ${r.goal}</em>` : null}</span>
-        <span class="gt-pc">${r.T ? html`<b>${r.pace}</b>${r.d == null || r.pc >= 100 || r.d < 0 ? null : html`<em>${r.d === 0 ? 'Due today' : r.d + (r.d === 1 ? ' day left' : ' days left')}</em>`}` : null}</span>
-        <span class="gt-tk">${r.open || html`<em>0</em>`}${r.late ? html`<b>${r.late} late</b>` : null}</span>
-        <button type="button" class="gt-more" aria-label=${'Options for ' + F.name} onClick=${function (e) { rowMenu(e, r); }}>⋯</button></div>`; };
+    /* 1 card per battlefront: progress inside, name and target under it. Without a target the open tasks take the big number */
+    var tasksOf = function (r) { return html`<span>${r.T ? r.open + ' open' : ''}${r.late ? html`<b>${r.late} late</b>` : null}</span>`; };
+    var card = function (r) { var F = r.F;
+      return html`<div key=${F.id} class=${'gt-c ' + r.st} role="button" tabindex="0" onClick=${function () { open(r); }} onKeyDown=${function (e) { if (e.key === 'Enter' && e.target === e.currentTarget) open(r); }} onContextMenu=${function (e) { rowMenu(e, r); }}>
+        <div class="gt-p">
+          <div class="gt-t">${r.cl ? SR.ClientMark(F, 28, cIc[F.id]) : SR.FrontMark(F, 28)}${r.T ? html`<span class=${'gh-pace ' + r.st}>${r.pace}</span>` : null}</div>
+          <div class="gt-n"><b>${r.T ? r.pc + '%' : r.open}</b><span>${r.T ? r.val + ' of ' + r.goal : r.open === 1 ? 'open task' : 'open tasks'}</span></div>
+          <div class="gt-m" style=${'--p:' + (r.T ? Math.min(100, r.pc) : 0) + '%'} data-tip=${!r.T || r.el == null || r.pc >= 100 ? null : r.pc + '% done, ' + r.el + '% of the time used'}><i></i>${!r.T || r.el == null || r.pc >= 100 ? null : html`<s style=${'left:' + r.el + '%'}></s>`}</div>
+          <div class="gt-f"><span>${!r.T ? (r.late ? '' : 'Nothing late') : r.d == null ? 'No end date' : r.d < 0 ? 'Ended ' + -r.d + (r.d === -1 ? ' day ago' : ' days ago') : r.d === 0 ? 'Due today' : r.d + (r.d === 1 ? ' day left' : ' days left')}</span>${tasksOf(r)}</div>
+        </div>
+        <div class="gt-l"><span><b>${F.name}</b><small>${r.T ? r.title : 'No target yet'}</small></span><button type="button" class="gt-more" aria-label=${'Options for ' + F.name} onClick=${function (e) { rowMenu(e, r); }}>⋯</button></div></div>`; };
     return html`<div ref=${hr} class="gh">
       <div class="gh-head"><h1>Battlefronts</h1>
         <div class="gh-acts">${view === 'map' ? null : html`<button type="button" class="fin-add" onClick=${function () { setNaming({ id: '__new', v: '' }); }}><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5.5v13M5.5 12h13"/></svg>New front</button>`}
-        <div class="hm-seg" role="tablist" aria-label="View">${[['cards', 'Table'], ['map', 'Map']].map(function (v) { return html`<button key=${v[0]} type="button" role="tab" aria-selected=${view === v[0]} class=${view === v[0] ? 'on' : ''} onClick=${function () { setView(v[0]); }}>${v[1]}</button>`; })}</div></div></div>
+        <div class="hm-seg" role="tablist" aria-label="View">${[['cards', 'Cards'], ['map', 'Map']].map(function (v) { return html`<button key=${v[0]} type="button" role="tab" aria-selected=${view === v[0]} class=${view === v[0] ? 'on' : ''} onClick=${function () { setView(v[0]); }}>${v[1]}</button>`; })}</div></div></div>
       ${view === 'map' ? html`<${SR.GoalsMap} groups=${GG.map(function (g) { return { g: g, list: rows.filter(function (r) { return grpOf(r) === g.id; }) }; })} icons=${cIc} open=${open} />` : html`<div class="gt">
-        <div class="gt-h"><span>Battlefront</span><span>Target</span><span>Progress</span><span>Now</span><span>Pace</span><span>Open tasks</span><span></span></div>
         ${GG.map(function (g) { var list = rows.filter(function (r) { return grpOf(r) === g.id; });
           return html`<section key=${g.id} class="gt-g"><div class="gt-gh">${naming && naming.id === g.id ? nameIn() : html`<b onDblClick=${function () { setNaming({ id: g.id, v: g.name }); }}>${g.name}</b>`}<span>${list.length}</span><button type="button" class="gt-plus" aria-label=${'Add a battlefront to ' + g.name} onClick=${function (e) { addIn(e, g); }}><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5.5v13M5.5 12h13"/></svg></button><button type="button" class="gt-more" aria-label=${'Options for ' + g.name} onClick=${function (e) { grpMenu(e, g); }}>⋯</button></div>
-            ${list.map(row)}${naming && naming.id === '__bf' && naming.g === g.id ? html`<div class="gt-r gt-newr"><span class="gt-nm"><span class="sr-bfm gt-ph" style="width:24px;height:24px;border-radius:8px"></span>${nameIn()}</span></div>` : null}
-            ${!list.length && !(naming && naming.g === g.id) ? html`<div class="gt-empty">Empty. Press + to add a battlefront, or right-click one to move it here.</div>` : null}</section>`; })}
+            <div class="gt-cs">${list.map(card)}${naming && naming.id === '__bf' && naming.g === g.id ? html`<div class="gt-c gt-e">${nameIn()}</div>` : !list.length ? html`<div class="gt-c gt-e">Empty. Press + to add a battlefront, or move one here with its ⋯ button.</div>` : null}</div></section>`; })}
         ${naming && naming.id === '__new' ? html`<section class="gt-g"><div class="gt-gh">${nameIn()}</div></section>` : null}
       </div>`}
     </div>`;
@@ -3755,7 +3755,7 @@ window.SR = window.SR || {};
       return click ? html`<button type="button" key=${sl.k} class=${'hb-c ' + cls} title=${tip} aria-label=${tip} onClick=${click}>${inner}</button>` : html`<span key=${sl.k} class=${'hb-c ' + cls} title=${tip}>${inner}</span>`;
     };
     var cells = function (h, n, st, canMe) {
-      var c = H.cad(h), col = 'var(--hc)';
+      var c = H.cad(h), col = H.colOf(h);
       if (c.t === 'days') {
         var map = {}; st.slots.forEach(function (s) { map[s.from] = s; });
         return week.map(function (d) {
@@ -3779,25 +3779,24 @@ window.SR = window.SR || {};
         var fill = s.st === 'done' ? col : s.got ? 'conic-gradient(' + col + ' 0 ' + Math.round(s.got / s.need * 360) + 'deg,transparent 0)' : '';
         return circle(h, { k: s.from }, (s.st === 'done' ? 'full got' : s.st === 'miss' ? 'miss' : s.st === 'saved' ? 'saved' : fill ? 'got' : '') + (s.to >= T ? ' today' : ''), tip, html`<i style=${fill ? 'background:' + fill : ''}>${s.st === 'done' ? check : s.st === 'saved' ? ic('shield', 11) : null}</i>`, null);
       });
-      /* these marks are weeks or months, not weekdays, so they look different and say so */
-      return html`${out}<small>${c.t === 'week' ? 'wks' : c.t === 'month' ? 'mo' : ''}</small>`;
+      return out;
     };
     var action = function (h, n, st, canMe) {
-      var c = H.cad(h), ms = n === me ? st : c.t !== 'days' ? H.stats(h, me) : st, cur = ms.slots[ms.slots.length - 1];
+      var col = H.colOf(h), c = H.cad(h), ms = n === me ? st : c.t !== 'days' ? H.stats(h, me) : st, cur = ms.slots[ms.slots.length - 1];
       if (!canMe) return html`<span class="hp-who">${h.who === 'me' ? h.owner : ''}</span>`;
       if (H.isPaused(h)) return html`<span class="hp-who">Paused</span>`;
       if (!H.dueToday(h, me)) { var nx = ''; if (c.t === 'days') for (var k = 1; k < 15 && !nx; k++) { var dd = A(T, k); if ((c.days || []).indexOf(wdOf(dd)) > -1 && !H.dayOff(dd, me) && !H.paused(h, dd)) nx = k === 1 ? 'Tomorrow' : DLN[wdOf(dd)]; } return html`<span class="hp-who" title=${T < H.startOf(h) ? 'Starts ' + short(H.startOf(h)) : 'Not a habit day today. Check in opens on the next habit day.'}>${T < H.startOf(h) ? 'Starts ' + dm(H.startOf(h)) : (h.pauses || []).some(function (q) { return q[1] && q[0] <= T && T <= q[1]; }) ? 'Back ' + dm(A((h.pauses || []).filter(function (q) { return q[1] && q[0] <= T && T <= q[1]; })[0][1], 1)) : nx === 'Tomorrow' ? 'Tomorrow' : nx ? 'Next ' + nx : 'Not today'}</span>`; }
       if (H.isAuto(h)) {
         var av = H.val(me, h, T), ag = H.goalOf(h), aok = av >= ag, a = H.AUTO[h.src];
-        return html`<span class=${'hp-auto' + (aok ? ' ok' : '')} title=${'Ticks itself from ' + a.src + (a.check ? '' : ': ' + av + ' of ' + ag + (a.unit ? ' ' + a.unit : ''))}><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 3L5 13.5h6L10 21l8-10.5h-6z"/></svg>${a.check ? (aok ? 'Done' : 'Not yet') : html`<b>${av}</b><small>/${ag}</small>`}</span>`;
+        return html`<span class=${'hp-auto' + (aok ? ' ok' : '')} style=${'--hc:' + col} title=${'Ticks itself from ' + a.src + (a.check ? '' : ': ' + av + ' of ' + ag + (a.unit ? ' ' + a.unit : ''))}><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 3L5 13.5h6L10 21l8-10.5h-6z"/></svg>${a.check ? (aok ? 'Done' : 'Not yet') : html`<b>${av}</b><small>/${ag}</small>`}</span>`;
       }
       if (h.kind === 'count') {
         var v = h.who === 'team' ? H.val('__team', h, T) : H.val(me, h, T), g = H.goalOf(h), ok = v >= g;
-        return html`<span class=${'hp-cnt' + (ok ? ' ok' : '')}><button type="button" aria-label="Take 1 off" disabled=${!H.val(me, h, T)} onClick=${function (e) { bump(h, T, -1, e.currentTarget); }}>−</button><b title=${(h.who === 'team' ? 'Team total today: ' : 'Today: ') + v + ' of ' + g + (h.unit ? ' ' + h.unit : '')}>${v}<small>/${g}</small></b><button type="button" aria-label="Add 1" onClick=${function (e) { bump(h, T, 1, e.currentTarget); }}>+</button></span>`;
+        return html`<span class=${'hp-cnt' + (ok ? ' ok' : '')} style=${'--hc:' + col}><button type="button" aria-label="Take 1 off" disabled=${!H.val(me, h, T)} onClick=${function (e) { bump(h, T, -1, e.currentTarget); }}>−</button><b title=${(h.who === 'team' ? 'Team total today: ' : 'Today: ') + v + ' of ' + g + (h.unit ? ' ' + h.unit : '')}>${v}<small>/${g}<span class="hp-u">${h.unit ? ' ' + h.unit : ''}</span></small></b><button type="button" aria-label="Add 1" onClick=${function (e) { bump(h, T, 1, e.currentTarget); }}>+</button></span>`;
       }
       var mine = H.dayDone(me, h, T), full = mine || (c.t !== 'days' && cur && cur.got >= cur.need);
       var sub = c.t !== 'days' && cur ? cur.got + '/' + cur.need : '';
-      return html`<button type="button" class=${'hp-ci' + (full ? ' done' : '')} aria-pressed=${mine} title=${mine ? 'Done today. Click to undo.' : full ? 'Done for this period. Click to log today too.' : 'Check in for today'} onClick=${function (e) { bump(h, T, mine ? -H.val(me, h, T) : 1, e.currentTarget); }}>${full ? html`${check}<span>Done</span>` : html`<span>Check in</span>`}${sub ? html`<small>${sub}</small>` : null}</button>`;
+      return html`<button type="button" class=${'hp-ci' + (full ? ' done' : '')} style=${'--hc:' + col} aria-pressed=${mine} title=${mine ? 'Done today. Click to undo.' : full ? 'Done for this period. Click to log today too.' : 'Check in for today'} onClick=${function (e) { bump(h, T, mine ? -H.val(me, h, T) : 1, e.currentTarget); }}>${full ? html`${check}<span>Done</span>` : html`<span>Check in</span>`}${sub ? html`<small>${sub}</small>` : null}</button>`;
     };
     return html`${list.map(function (h) {
       var ppl = H.people(h), canMe = ppl.indexOf(me) > -1, n = H.sk(h, canMe ? me : ppl[0]), st = H.stats(h, n), paused = H.isPaused(h), col = H.colOf(h);
@@ -3811,7 +3810,7 @@ window.SR = window.SR || {};
       return html`<div key=${h.id} data-hid=${h.id} class=${'hb-r hp-r' + (paused ? ' paused' : '') + (nbOn ? ' nudged' : '')} style=${'--hc:' + col}>
         <span class="hb-ic">${ic(h.icon || 'target', 16)}</span>
         <button type="button" class="hb-nm" onClick=${function () { if (p.onOpen) p.onOpen(h); else p.onEdit(h); }} title=${p.onOpen ? 'Open habit' : 'Edit habit'}><b>${h.name}</b><small class=${nbOn ? 'warn' : lost ? 'bad' : yOpen ? 'warn' : ''}>${paused ? 'Paused' : nbOn ? nb.from + ' nudged you ' + H.ago(nb.ts) + (H.progTxt(h, me) ? ' · ' + H.progTxt(h, me) : '') : lost || (yOpen ? 'Finish yesterday before midnight' : sub)}${tg ? html` · <span class="hp-tg">${tg.l}</span>` : null}</small></button>
-        <span class=${'hb-wk' + (H.cad(h).t === 'days' ? '' : ' per')}>${cells(h, n, st, canMe)}</span>
+        <span class="hb-wk">${cells(h, n, st, canMe)}</span>
         <span class=${'hb-st' + (st.cur ? ' on' : '')} title=${(h.who === 'team' ? 'Team streak ' : h.who === 'all' ? 'Shared streak (breaks when anyone misses) ' : 'Streak ') + st.cur + ' · best ' + st.best + (st.sh ? ' · ' + st.sh + ' shield' + (st.sh > 1 ? 's' : '') : '')}>${ic('flame', 14)}<b>${st.cur}</b>${st.sh ? html`<span class="hb-sh">${ic('shield', 11)}${st.sh > 1 ? st.sh : ''}</span>` : null}</span>
         <span class="hp-act">${action(h, n, st, canMe)}</span>
         <button type="button" class="hb-more" aria-label=${'More for ' + h.name} onClick=${function (e) { menu(e, h); }}>⋯</button>
@@ -3868,20 +3867,19 @@ window.SR = window.SR || {};
     return html`<div class="hp">
       <div class="hp-head">
         <div class="hp-ring" title="Today"><svg viewBox="0 0 36 36" width="40" height="40"><circle cx="18" cy="18" r="15" class="tr" /><circle cx="18" cy="18" r="15" class="fg" style=${'stroke-dasharray:' + C.toFixed(1) + ';stroke-dashoffset:' + (C * (1 - pct)).toFixed(1)} /></svg>${dueDay.length && pct === 1 ? check : null}</div>
-        <div class="hp-t"><h1>Habits</h1><small>${dueDay.length ? doneDay + ' of ' + dueDay.length + ' done today' : 'Nothing due today'}${score.length ? ' · This week ' : ''}${score.map(function (x, i) { return html`<span key=${x.n} class="hp-sc">${i ? ' · ' : ''}${lead && lead.n === x.n && lead.pct > 0 ? H.crown : null}${x.n} <b>${x.pct}%</b></span>`; })}</small></div>
+        <div class="hp-t"><h1>Habits</h1><small>${dueDay.length ? doneDay + ' of ' + dueDay.length + ' done today' : 'Nothing due today'}${score.length ? ' · This week ' : ''}${score.map(function (x, i) { return html`<span key=${x.n} class="hp-sc">${i ? ' · ' : ''}${lead && lead.n === x.n && lead.pct > 0 ? html`<span class="hp-crown" title="Leading this week">♛</span>` : null}${x.n} <b>${x.pct}%</b></span>`; })}</small></div>
         <div class="hp-tools">
           <div class="hm-seg hp-tab" role="tablist" aria-label="Habits or race">${[['list', 'Habits'], ['race', 'Race']].map(function (v) { return html`<button key=${v[0]} type="button" role="tab" aria-selected=${tab === v[0]} class=${tab === v[0] ? 'on' : ''} onClick=${function () { setTab(v[0]); }}>${v[1]}</button>`; })}</div>
           <button type="button" class="hb-add" onClick=${function () { setSheet({}); }}><span>+</span><span class="hb-al"> New habit</span></button>
         </div>
       </div>
-      ${tab === 'race' ? (all.length ? html`<${SR.HabitBoard} me=${me} clients=${clients} tick=${rs[0]} />` : html`<section class="hbk hp-empty"><b>No habits to race on yet</b></section>`) : keys.length ? html`<section class="hbk hp-list">
-        <div class="hp-wd" aria-hidden="true"><b>Battlefront</b><b>Habit</b><span>${['M', 'T', 'W', 'T', 'F', 'S', 'S'].map(function (d, i) { return html`<i key=${i} class=${A(monOf(T), i) === T ? 'on' : ''}>${d}</i>`; })}</span><em>Streak</em><em>Today</em></div>
-        ${keys.map(function (k) {
-        return html`<div key=${k || 'none'} class="hp-g">
-          <div class="hp-gh">${H.bfMark(k, clients, 22)}<b title=${k ? H.bfName(k, clients) : 'Personal'}>${k ? H.bfName(k, clients) : 'Personal'}</b><button type="button" class="fin-plus" aria-label=${'Add a habit to ' + (k ? H.bfName(k, clients) : 'Personal')} data-tip="Add a habit here" onClick=${function () { setSheet({ bf: k }); }}><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5.5v13M5.5 12h13"/></svg></button></div>
-          <div class="hb-l"><${SR.HabitRows} me=${me} list=${groups[k]} re=${re} showTgt=${true} onOpen=${function (h) { setOpenId(h.id); window.scrollTo(0, 0); }} onEdit=${function (h) { setSheet(h); }} /></div>
-        </div>`;
-      })}</section>` : all.length ? null : html`<section class="hbk hp-empty"><b>Build your first habit</b><p>Pick a battlefront, choose how often, and check in each time you do it. Streaks, shields and the team score do the rest.</p><button type="button" class="hb-add" onClick=${function () { setSheet({}); }}><span>+</span> New habit</button></section>`}
+      ${tab === 'race' ? (all.length ? html`<${SR.HabitBoard} me=${me} clients=${clients} tick=${rs[0]} />` : html`<section class="hbk hp-empty"><b>No habits to race on yet</b></section>`) : keys.length ? keys.map(function (k) {
+        var L = groups[k], dd = L.filter(function (h) { return H.people(h).indexOf(me) > -1 && H.dueToday(h, me) && H.cad(h).t === 'days'; });
+        return html`<section key=${k || 'none'} class="hbk hp-g">
+          <div class="hp-gh">${H.bfMark(k, clients, 22)}<b>${k ? H.bfName(k, clients) : 'Personal'}</b><span style="flex:1"></span><button type="button" class="hp-gadd" aria-label=${'Add a habit to ' + H.bfName(k, clients)} title="Add a habit here" onClick=${function () { setSheet({ bf: k }); }}>+</button></div>
+          <div class="hb-l"><${SR.HabitRows} me=${me} list=${L} re=${re} showTgt=${true} onOpen=${function (h) { setOpenId(h.id); window.scrollTo(0, 0); }} onEdit=${function (h) { setSheet(h); }} /></div>
+        </section>`;
+      }) : all.length ? null : html`<section class="hbk hp-empty"><b>Build your first habit</b><p>Pick a battlefront, choose how often, and check in each time you do it. Streaks, shields and the team score do the rest.</p><button type="button" class="hb-add" onClick=${function () { setSheet({}); }}><span>+</span> New habit</button></section>`}
       ${sheet ? html`<${SR.HabitSheet} me=${me} clients=${clients} habit=${sheet} onClose=${function () { setSheet(null); }} onSaved=${function () { setSheet(null); re(); }} />` : null}
     </div>`;
   };
