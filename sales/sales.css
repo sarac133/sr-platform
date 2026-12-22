@@ -1000,7 +1000,8 @@ button.ls-nm:hover b{text-decoration:underline;text-underline-offset:3px}
 .pc-cdl span{flex:1;min-width:0}
 .pc-cdl button{border:0;background:var(--pc-btn);color:var(--pc-btnt);font-family:inherit;font-size:12px;font-weight:700;padding:6px 12px;border-radius:9px;cursor:pointer}
 /* 1110h: phone layout. CRM stacks (lists and regions as a sideways chip row, then the table full width, rows show name, status, date);
-   Pipeline columns snap one by one when swiped. */
+   Pipeline columns snap to the middle when swiped; the ones at the sides shrink and blur (browsers without view timelines keep them flat). */
+@keyframes pcDepth{0%{transform:translateX(-5%) scale(.9);filter:blur(3px);opacity:.55}42%,58%{transform:none;filter:none;opacity:1}100%{transform:translateX(5%) scale(.9);filter:blur(3px);opacity:.55}}
 @media (max-width:700px){
   .crm-lay{flex-direction:column;gap:12px!important}
   .crm-aside{width:100%!important;position:static!important}
@@ -1018,8 +1019,10 @@ button.ls-nm:hover b{text-decoration:underline;text-underline-offset:3px}
   .crm-r .st small{display:none}
   .crm-heart{opacity:.55}
   .crm-fold{min-width:0;max-width:100%}
-  .pc-board{scroll-snap-type:x mandatory;grid-auto-columns:minmax(78vw,1fr)!important;-webkit-overflow-scrolling:touch}
-  .pc-col{scroll-snap-align:start}
+  .pc-board{scroll-snap-type:x mandatory;grid-auto-columns:100%;padding-inline:9%;scrollbar-width:none}
+  .pc-board::-webkit-scrollbar{display:none}
+  .pc-col{scroll-snap-align:center;scroll-snap-stop:always;box-sizing:border-box;min-width:0}
+  @supports (animation-timeline:view()){@media (prefers-reduced-motion:no-preference){.pc-col{animation:pcDepth linear both;animation-timeline:view(inline)}}}
 }
 /* 1110i: phone redesign (Matt's notes). Desktop: .crm-chips is display:contents and .crm-mtop hidden, so nothing changes there. */
 .crm-chips{display:contents}

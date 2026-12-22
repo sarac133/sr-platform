@@ -93,6 +93,18 @@ window.SR = window.SR || {};
       a.onfinish = a.oncancel = function () { box.remove(); };
     });
   };
+  /* toasts: the newest in front, older ones piled behind it; hover or tap opens the pile and holds the timers */
+  var Toast = function (p) {
+    var t = p.t, o = R.useState(false), out = o[0], setOut = o[1];
+    R.useEffect(function () { if (p.open || out) return; var h = setTimeout(function () { setOut(true); }, t.undo ? 8000 : 3500); return function () { clearTimeout(h); }; }, [p.open, out]);
+    R.useEffect(function () { if (!out) return; var h = setTimeout(function () { p.onGone(t.id); }, SR.calm() ? 0 : 200); return function () { clearTimeout(h); }; }, [out]);
+    return html`<div class=${'sr-toast' + (p.i ? ' back' : '') + (out ? ' out' : '')} style=${'--i:' + p.i}><span class="tq-ic">${SR.Icon('check', 13)}</span><span class="tq-m">${t.m}</span>${t.undo ? html`<button type="button" class="sr-undo" onClick=${function () { p.onGone(t.id); t.undo(); }}>Undo <kbd>${/Mac/.test(navigator.platform) ? '⌘Z' : 'Ctrl Z'}</kbd></button>` : null}</div>`;
+  };
+  SR.Toasts = function (p) {
+    var o = R.useState(false), n = p.list.length, open = o[0] && n > 0;
+    R.useEffect(function () { if (!n) o[1](false); }, [n]);
+    return html`<div role="status" class=${'tq-pile' + (open && n > 1 ? ' open' : '')} style=${'--n:' + n} onMouseEnter=${function () { o[1](true); }} onMouseLeave=${function () { o[1](false); }}>${p.list.map(function (t, i) { return html`<${Toast} key=${t.id} t=${t} i=${n - 1 - i} open=${open} onGone=${p.onGone} />`; })}</div>`;
+  };
   /* dark-mode wipe: the new theme spreads from the button that was pressed. fn switches the theme; browsers without view transitions switch at once */
   SR.themeWipe = function (fn) {
     var root = document.documentElement, e = window.event, b = e && e.target && e.target.closest ? e.target.closest('button') : null;
@@ -1035,6 +1047,65 @@ window.SR = window.SR || {};
     document.addEventListener('pointercancel', function (e) { if (st) finish(e, false); }, true);
     document.addEventListener('keydown', function (e) { if (st && st.on && e.key === 'Escape') finish(e, false); }, true);
     document.addEventListener('selectstart', function (e) { if (st && st.on) e.preventDefault(); }, true);
+  };
+  /* phone task rows: swipe right = done, left = tomorrow. The row follows the finger and the action stretches in behind it.
+     Done presses the row's own tick, Tomorrow is the same as dropping the task on that day, with its Undo */
+  SR.swipe = function () {
+    if (SR._swiped) return; SR._swiped = true;
+    var st = null, EDGE = 24, GO = 84;
+    var ease = 'cubic-bezier(.2,.8,.2,1)';
+    var begin = function (e, dx) {
+      var row = st.row, a = st.act = document.createElement('span'); st.on = true; st.right = dx > 0;
+      st.fin = row.classList.contains('fin'); a.className = 'sw-act ' + (st.right ? 'r' : 'l'); a.setAttribute('aria-hidden', 'true');
+      a.innerHTML = '<span><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="' + (st.right ? 'm5 12.5 4.5 4.5L19 7.5' : 'M5 12h13M12.5 6.5 18 12l-5.5 5.5') + '"/></svg>' + (st.right ? (st.fin ? 'Not done' : 'Done') : 'Tomorrow') + '</span>';
+      row.appendChild(a); st.par = row.parentNode; st.par.style.overflowX = 'clip';
+      try { row.setPointerCapture(e.pointerId); } catch (x) {}
+    };
+    var paint = function (dx) {
+      /* past the trigger point the row gets heavier */
+      var m = Math.abs(dx), x = m > GO ? GO + (m - GO) * .55 : m; st.x = dx < 0 ? -x : x;
+      st.row.style.transform = 'translateX(' + st.x + 'px)'; st.act.style.width = x + 'px'; st.act.classList.toggle('go', st.go = m >= GO);
+    };
+    var clear = function (s) { s.act.remove(); s.row.style.transform = ''; if (s.par) s.par.style.overflowX = ''; };
+    var back = function (s) {
+      if (SR.calm() || !s.row.isConnected) { clear(s); return; }
+      var o = { duration: 280, easing: ease }; s.act.animate([{ width: Math.abs(s.x) + 'px' }, { width: '0px' }], o).onfinish = function () { clear(s); };
+      s.row.animate([{ transform: 'translateX(' + s.x + 'px)' }, { transform: 'none' }], o); s.row.style.transform = ''; s.act.style.width = '0px';
+    };
+    var later = function (s) {
+      var id = Number(s.row.getAttribute('data-tid')), w = s.row.offsetWidth;
+      var go = function () { SR.quietList(); SR.fold('.task[data-tid="' + id + '"]', function () { SR.dnd.dropOnDay(id, SR.addDays(SR.TODAY, 1)); }); s.x = -w; back(s); };
+      if (SR.calm()) { go(); return; }
+      var o = { duration: 180, easing: ease, fill: 'forwards' }; s.act.animate([{ width: Math.abs(s.x) + 'px' }, { width: w + 'px' }], o);
+      s.row.animate([{ transform: 'translateX(' + s.x + 'px)' }, { transform: 'translateX(' + -w + 'px)' }], o).onfinish = function () { s.row.style.transform = 'translateX(' + -w + 'px)'; s.act.style.width = w + 'px'; this.cancel(); go(); };
+    };
+    var end = function (e, ok) {
+      var s = st; st = null; if (!s || !s.on) return;
+      var eat = function (ev) { if (ev.isTrusted) { ev.stopPropagation(); ev.preventDefault(); } }; document.addEventListener('click', eat, true); setTimeout(function () { document.removeEventListener('click', eat, true); }, 60);
+      if (ok && s.go && s.row.isConnected && !s.right) { later(s); return; }
+      if (ok && s.go && s.row.isConnected) s.row.querySelector('.cb').click();
+      back(s);
+    };
+    document.addEventListener('pointerdown', function (e) {
+      if (e.pointerType !== 'touch') return; if (st) { end(e, false); return; }
+      if (!window.matchMedia('(max-width:860px)').matches || e.clientX < EDGE || e.clientX > window.innerWidth - EDGE) return;
+      var row = e.target.closest && e.target.closest('.task[data-tid]'); if (!row || row.querySelector('.sw-act') || !row.querySelector('.cb')) return;
+      st = { row: row, x0: e.clientX, y0: e.clientY, pid: e.pointerId, x: 0 };
+    }, true);
+    document.addEventListener('pointermove', function (e) {
+      if (!st || e.pointerId !== st.pid) return; var dx = e.clientX - st.x0, dy = e.clientY - st.y0;
+      if (!st.on) {
+        if (Math.abs(dy) > 10 && Math.abs(dy) >= Math.abs(dx)) { st = null; return; }
+        if (Math.abs(dx) < 10 || Math.abs(dx) < Math.abs(dy) * 1.3) return;
+        /* tomorrow only where a task can be moved to a day, and not when it is done */
+        if (dx < 0 && (!st.row.querySelector('.grip') || st.row.classList.contains('fin'))) { st = null; return; }
+        var right = dx > 0; st.x0 += right ? 10 : -10; dx = e.clientX - st.x0; begin(e, right ? 1 : -1);
+      }
+      paint(st.right ? Math.max(0, dx) : Math.min(0, dx));
+    }, true);
+    document.addEventListener('pointerup', function (e) { if (st && e.pointerId === st.pid) end(e, true); }, true);
+    document.addEventListener('pointercancel', function (e) { if (st && e.pointerId === st.pid) end(e, false); }, true);
+    document.addEventListener('contextmenu', function (e) { if (st && st.on) { e.preventDefault(); e.stopPropagation(); } else st = null; }, true);
   };
   /* 1107i: bulk bar for selected tasks. Frosted, the same fields as the task panel: battlefront and project, assigned, do on, deadline, repeats */
   SR.BulkBar = function (p) {

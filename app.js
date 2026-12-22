@@ -81,8 +81,7 @@
     var phS = useState({}); var phaseSel = phS[0], setPhaseSel = phS[1];
     var psS = useState({}); var projSel = psS[0], setProjSel = psS[1];
     var jlS = useState(null); var justLive = jlS[0], setJustLive = jlS[1];
-    var tsS = useState(''); var toastMsg = tsS[0], setToastMsg = tsS[1];
-    var tuS = useState(null); var toastUndo = tuS[0], setToastUndo = tuS[1];
+    var tsS = useState([]); var toasts = tsS[0], setToasts = tsS[1];
     var clkS = useState(0); var clk = clkS[0], setClk = clkS[1];
     var afS = useState(''); var activeFront = afS[0], setActiveFront = afS[1];
     var nfS = useState(null); var newFront = nfS[0], setNewFront = nfS[1];
@@ -197,7 +196,7 @@
     SR.store.onRemote(SR.remote);
     useEffect(function () {
       var rs = function () { setTimeout(function () { SR._drag = null; SR._dragMulti = null; SR._dragC = null; if (SR._spr) { clearTimeout(SR._spr.t); SR._spr = null; } document.querySelectorAll('.tdrop,.task.over').forEach(function (x) { x.classList.remove('tdrop'); x.classList.remove('over'); }); }, 0); };
-      SR.pdrag();
+      SR.pdrag(); SR.swipe();
       var scr = null, sy = 0, tick = function () { if (!scr) return; window.scrollBy(0, scr); requestAnimationFrame(tick); };
       var edge = function (e) { if (SR._drag == null) { scr = null; return; } var h = window.innerHeight, y = e.clientY; sy = y < 90 ? -Math.ceil((90 - y) / 6) : y > h - 90 ? Math.ceil((y - (h - 90)) / 6) : 0; if (sy && !scr) { scr = sy; requestAnimationFrame(tick); } else scr = sy || null; };
       document.addEventListener('dragover', edge, true); document.addEventListener('dragend', function () { scr = null; }, true); document.addEventListener('drop', function () { scr = null; }, true);
@@ -255,7 +254,9 @@
       var o0 = typeof obj === 'function' ? null : obj, cur0 = null; for (var q = 0; q < tasks.length; q++) if (tasks[q].id === id) cur0 = tasks[q];
       if (cur0 && o0 && o0.owner && o0.owner !== cur0.owner && o0.owner !== me) notify(o0.owner, me + ' assigned you: ' + cur0.name, id);
       setTasks(function (ts) { return ts.map(function (t) { if (t.id !== id) return t; var o = typeof obj === 'function' ? obj(t) : obj; var n = Object.assign({}, t, o); if (o && o.done === true && !t.done) n.doneDay = SR.TODAY; else if (o && o.done === false) n.doneDay = ''; return n; }); }); };
-    var toast = function (m, undo) { setToastMsg(m); setToastUndo(undo ? { fn: undo } : null); clearTimeout(SR._tt); SR._tt = setTimeout(function () { setToastMsg(''); setToastUndo(null); }, undo ? 8000 : 3500); };
+    /* newest last. Only the newest may offer Undo: it puts a whole snapshot back, so an older one would wipe what came after it */
+    var toast = function (m, undo) { var id = SR._toastId = (SR._toastId || 0) + 1; setToasts(function (l) { var top = l[l.length - 1]; return (top && !undo && !top.undo && top.m === m ? l.slice(0, -1) : l).map(function (x) { return x.undo ? Object.assign({}, x, { undo: null }) : x; }).concat([{ id: id, m: m, undo: undo || null }]).slice(-4); }); };
+    var dropToast = function (id) { setToasts(function (l) { return l.filter(function (x) { return x.id !== id; }); }); };
     /* undo: snapshot before a delete, put it back from the toast or with Ctrl/Cmd+Z */
     var UIK = ['fronts', 'frontEdits', 'frontsHidden', 'goals', 'customProj', 'goalGroups', 'goalGroupOf', 'habits', 'habitOff', 'habitTpl', 'routPause'];
     var snapshot = function () { return { clients: clients, tasks: tasks, seq: seq, projSel: projSel, ui: JSON.stringify(UIK.reduce(function (o, k) { if (SR.uiprefs && SR.uiprefs[k] !== undefined) o[k] = SR.uiprefs[k]; return o; }, {})), res: JSON.stringify({ p: SR.periods || {}, o: SR.orgP || {}, t: SR.orgT || {}, m: SR.metaReal || {}, a: SR.acct || {} }) }; };
@@ -313,7 +314,7 @@
       commitHist();
       var us = SR._undoStack || [], top = us[us.length - 1], ft = SR._frameTop;
       if (ft && ft.t && ft.win && !ft.win.closed && (!top || (top.t || 0) < ft.t)) { try { ft.win.postMessage({ sr: 'undo' }, '*'); } catch (x) {} return true; }
-      if (top) { us.pop()(); setToastMsg(''); setToastUndo(null); return true; }
+      if (top) { us.pop()(); setToasts([]); return true; }
       return false;
     };
     /* 1111h: rows snap instead of gliding while tasks are removed or re-sorted from another device, so the list never twitches */
@@ -1001,7 +1002,7 @@
     else if (screen === 'mytasks') body = html`<${SR.Home} ...${taskProps} who=${who} setWho=${setWho} openClient=${openClient} me=${me} />`;
     else if (screen === 'clients') body = html`<${SR.Clients} tasks=${tasks} clients=${clients} openClient=${openClient} go=${startOnboard} />`;
     else if (screen === 'onboard') body = html`<${SR.Onboarding} draft=${draft} step=${step} proj=${proj} setProj=${setProj} setField=${setField} next=${onbNext} back=${onbBack} reset=${onbReset} doneClient=${doneClient} openClient=${openClient} />`;
-    else if (screen === 'sales') body = html`<iframe class="sales-frame" title="Sales dashboard" src=${'./sales/index.html?v=' + (SR.BUILD || '1111j')}></iframe>`;
+    else if (screen === 'sales') body = html`<iframe class="sales-frame" title="Sales dashboard" src=${'./sales/index.html?v=' + (SR.BUILD || '1111k')}></iframe>`;
     else if (screen === 'habits') body = html`<${SR.HabitsPage} me=${me} clients=${liveC} />`;
     else if (screen === 'finance') body = html`<${SR.Finance} clients=${clients} openAccount=${function (id) { openClient(id); setClientTab('account'); }} />`;
     else if (screen === 'drive') body = html`<${SR.Drive} />`;
@@ -1046,7 +1047,7 @@
       ${false && queue.length && queue.indexOf(openId) >= 0 ? html`<div class="qbar" role="status"><span>Set up task <b>${queue.indexOf(openId) + 1}</b> of ${queue.length}</span><button type="button" onClick=${function () { qStep(-1); }} disabled=${queue.indexOf(openId) === 0}>Back</button><button type="button" class="go" onClick=${function () { qStep(1); }}>${queue.indexOf(openId) === queue.length - 1 ? 'Done' : 'Next'}</button><button type="button" aria-label="Stop" onClick=${function () { setQueue([]); }}>×</button></div>` : null}
       ${helpOpen ? html`<${SR.ShortcutHelp} onClose=${function () { setHelpOpen(false); }} />` : null}
       ${palOpen ? html`<${SR.Palette} items=${palItems()} onClose=${function () { setPalOpen(false); }} />` : null}
-      ${toastMsg ? html`<div role="status" class="sr-toast tq" key=${toastMsg}><span class="tq-ic">${SR.Icon('check', 13)}</span><span class="tq-m">${toastMsg}</span>${toastUndo ? html`<button type="button" class="sr-undo" onClick=${function () { var f = toastUndo.fn; setToastMsg(''); setToastUndo(null); f(); }}>Undo <kbd>${/Mac/.test(navigator.platform) ? '⌘Z' : 'Ctrl Z'}</kbd></button>` : null}</div>` : null}
+      <${SR.Toasts} list=${toasts} onGone=${dropToast} />
     </div>`;
   }
 
