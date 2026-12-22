@@ -1267,7 +1267,6 @@ window.SR = window.SR || {};
     var sAll = parts.length ? parts.every(function (q) { return q.paid; }) : !!A.setupPaid;
     var sTxt = sAll ? 'Paid' : sPaid > 0 ? SR.money(sPaid) + ' of ' + SR.money(+A.setup || 0) + ' paid' : 'Not paid yet';
     var ltv = isSetup ? sPaid : pays.filter(function (q) { return q.paid; }).reduce(function (t, q) { return t + (+q.amount || 0); }, 0);
-    var contractVal = isSetup ? +A.setup || 0 : (+A.setup) + (+A.retainer) * termM;
     var next = pays.filter(function (q) { return !q.paid; })[0];
     var lastPaid = pays.filter(function (q) { return q.paid; }).slice(-1)[0];
     var remDate = SR.addDays(end, -(+A.remindDays || 30)), toRem = dayDiff(SR.TODAY, remDate);
@@ -1284,7 +1283,6 @@ window.SR = window.SR || {};
     var cS = useState(false), editC = cS[0], setEditC = cS[1];
     var alS = useState(false), showAll = alS[0], setShowAll = alS[1];
     var paS = useState(false), payAll = paS[0], setPayAll = paS[1];
-    var lastPaidId = lastPaid ? lastPaid.id : null;
     var peS = useState(null), payEd = peS[0], setPayEd = peS[1];
     var feS = useState(false), feeEd = feS[0], setFeeEd = feS[1];
     var due = function (q) { if (!q.paid && !q.date) return ['Not due yet', 'n']; var n = dayDiff(SR.TODAY, q.date); return eff(q) === 'paid' ? ['Paid', 'g'] : n < 0 ? ['Overdue ' + Math.abs(n) + 'd', 'r'] : n === 0 ? ['Due today', 'y'] : ['Due in ' + n + ' days', 'y']; };
@@ -1297,7 +1295,7 @@ window.SR = window.SR || {};
         <input class="ac-in" type="text" value=${v.note || ''} placeholder="e.g. Month 4" aria-label="Note" onChange=${function (e) { put('note', e.target.value); }} />
         <${SR.NumField} cls="sm" pre="$" value=${v.amount} label="Amount" onChange=${function (n) { put('amount', n); }} />
         <${SR.Select} value=${v.paid ? 'paid' : 'unpaid'} w=${150} label="Status" options=${[{ v: 'paid', l: 'Paid' }, { v: 'unpaid', l: 'Not paid yet' }]} onChange=${function (x) { put('paid', x === 'paid'); }} />
-        <span class="ac-pa">${isNew ? html`<button type="button" class="ac-btn" onClick=${function () { A.payments.push(Object.assign({ id: Date.now(), date: form.date, amount: +form.amount || 0, note: form.note || (isSetup ? 'Set-up' : 'Payment'), paid: form.paid }, isSetup ? { setup: true } : {})); SR.grow('.ac-pr', function () { setForm(Object.assign({}, form, { note: '' })); setPayEd(null); force(); }); }}>Add</button><button type="button" class="ac-link" onClick=${function () { setPayEd(null); }}>Cancel</button>`
+        <span class="ac-pa">${isNew ? html`<button type="button" class="ac-btn" onClick=${function () { var id = Date.now(); A.payments.push(Object.assign({ id: id, date: form.date, amount: +form.amount || 0, note: form.note || (isSetup ? 'Set-up' : 'Payment'), paid: form.paid }, isSetup ? { setup: true } : {})); setForm(Object.assign({}, form, { note: '' })); setSel(id); setPayEd(null); force(); }}>Add</button><button type="button" class="ac-link" onClick=${function () { setPayEd(null); }}>Cancel</button>`
           : html`<button type="button" class="ac-btn" onClick=${function () { setPayEd(null); }}>Done</button><button type="button" class="ac-link r" onClick=${function () { SR.undoable('Payment deleted', function () { A.payments = A.payments.filter(function (z) { return z.id !== q.id; }); setPayEd(null); force(); }); }}>Delete</button>`}</span></div>`;
     };
     var opts = function (a) { return a.map(function (x) { return { v: x, l: x }; }); };
@@ -1310,6 +1308,26 @@ window.SR = window.SR || {};
     var feeTx = function (fee, st) { return isSetup ? money(st) + ' set-up, one-off' : plan === 'both' ? money(fee) + ' a month, set-up ' + money(st) : money(fee) + ' a month'; };
     var remTxt = A.remindOn ? (A.remindDays || 30) + ' days before · ' + fmtLong(remDate) : 'Off';
     var nx = next ? due(next) : null;
+    /* Billing: the next invoice on top, then 1 tile per payment. Old paid months and far away ones fold into 1 tile each */
+    var seS = useState(null), sel = seS[0], setSel = seS[1];
+    var payTx = function (q) { return [q.note, q.date ? fmtLong(q.date) : 'No date yet', money(q.amount)].filter(Boolean).join(' · '); };
+    var pdL = pays.filter(function (q) { return q.paid; }), upL = pays.filter(function (q) { return !q.paid && eff(q) !== 'overdue'; });
+    var old0 = pdL.slice(0, Math.max(0, pdL.length - 2)), late0 = upL.slice(3);
+    var old = payAll || old0.length < 2 ? [] : old0, late = payAll || late0.length < 2 ? [] : late0;
+    var tiles = pays.filter(function (q) { return old.indexOf(q) < 0 && late.indexOf(q) < 0; });
+    var cur = tiles.filter(function (q) { return q.id === sel; })[0] || (tiles.indexOf(next) > -1 ? next : tiles[tiles.length - 1]);
+    var moTx = function (q) {
+      if (!q.date) return 'Part ' + (pays.indexOf(q) + 1);
+      var twin = pays.some(function (z) { return z !== q && z.date && z.date.slice(0, 7) === q.date.slice(0, 7); });
+      return new Date(q.date + 'T12:00:00').toLocaleDateString('en-GB', twin ? { day: 'numeric', month: 'short' } : { month: 'short' }) + (!twin && q.date.slice(0, 4) !== SR.TODAY.slice(0, 4) ? ' ' + q.date.slice(2, 4) : '');
+    };
+    var moIc = function (k) { return html`<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${k === 'g' ? html`<path d="m5 12.5 4.5 4.5L19 7.5"/>` : k === 'r' ? html`<path d="M12 6.5v7M12 17.5v.01"/>` : html`<circle cx="12" cy="12" r="8"/>${k === 'y' ? html`<path d="M12 8v4.2l2.6 1.6"/>` : null}`}</svg>`; };
+    var fold = function (l, list) { return html`<button type="button" key=${l} class=${'ac-mo ' + (l === 'Earlier' ? 'g' : 'n')} aria-label=${l + ': ' + list.length + ' payments, ' + money(list.reduce(function (t, q) { return t + (+q.amount || 0); }, 0)) + '. Show all'} onClick=${function () { setPayAll(true); }}>${moIc(l === 'Earlier' ? 'g' : 'n')}<span>${list.length} ${l.toLowerCase()}</span></button>`; };
+    var paidNow = function () { next.paid = true; if (!next.date) next.date = SR.TODAY; if (isSetup) A.setupPaid = pays.every(function (z) { return z.paid; }); setSel(null); setPayEd(null); force(); if (SR.toast) SR.toast('Marked as paid'); };
+    /* [big text, line under it, colour, button] */
+    var hero = isSetup && !parts.length ? [money(A.setup), 'One-off set-up · ' + (A.setupPaid ? 'Paid' : 'Not paid yet'), A.setupPaid ? 'g' : 'y', [A.setupPaid ? 'Mark as not paid' : 'Mark as paid', function () { A.setupPaid = !A.setupPaid; force(); if (SR.toast) SR.toast(A.setupPaid ? 'Set-up marked as paid' : 'Set-up marked as not paid'); }]]
+      : next ? [money(next.amount), nx[0] + (next.date ? ' · ' + fmtLong(next.date) : ''), nx[1], ['Mark as paid', paidNow]]
+      : pays.length ? ['All paid', lastPaid && lastPaid.date ? 'Last payment ' + fmtLong(lastPaid.date) : '', '', null] : ['No payments yet', 'Log the first one with + Log payment', '', null];
     return html`<div class=${'acx' + (showAll || editC ? ' all' : '')}>
       <div class="ac-top">
         ${isSetup ? html`<div class="ac-s"><span>Set-up fee</span><b><${SR.CountUp} value=${+A.setup} fmt=${money} /><small>one-off</small></b></div>
@@ -1322,26 +1340,21 @@ window.SR = window.SR || {};
       </div>
       <div class="ac-two">
         <section class="ac-card">
-          <div class="ac-ch">${SR.Icon('coin', 16)}<b>Billing</b></div>
-          ${isSetup ? html`<div class="ac-next"><div class="ac-nl"><div class="ac-k">Set-up fee · one-off<span class=${'ac-chip ' + (sAll ? 'g' : 'y')}>${sTxt}</span></div><div class="ac-amt">${money(A.setup)}</div><div class="ac-sub">No monthly fee${A.start ? ' · work started ' + fmtLong(A.start) : ''}</div></div>
-            <div class="ac-nr">${parts.length ? (sAll ? null : html`<button type="button" class="ac-btn w" onClick=${function () { var q = parts.filter(function (z) { return !z.paid; })[0]; if (q) { q.paid = true; if (!q.date) q.date = SR.TODAY; } A.setupPaid = parts.every(function (z) { return z.paid; }); force(); if (SR.toast) SR.toast('Marked as paid'); }}>Mark ${SR.money(+(parts.filter(function (z) { return !z.paid; })[0] || {}).amount || 0)} as paid</button>`) : html`<button type="button" class=${'ac-btn' + (A.setupPaid ? '' : ' w')} onClick=${function () { A.setupPaid = !A.setupPaid; force(); if (SR.toast) SR.toast(A.setupPaid ? 'Set-up marked as paid' : 'Set-up marked as not paid'); }}>${A.setupPaid ? 'Mark as not paid' : 'Mark as paid'}</button>`}</div></div>`
-          : next ? html`<div class="ac-next"><div class="ac-nl"><div class="ac-k">Next invoice<span class=${'ac-chip ' + nx[1]}>${nx[0]}</span></div><div class="ac-amt">${money(next.amount)}</div><div class="ac-sub">${fmtLong(next.date)} · ${next.note}</div></div>
-            <div class="ac-nr"><button type="button" class="ac-btn w" onClick=${function () { next.paid = true; force(); if (SR.toast) SR.toast('Marked as paid'); }}>Mark as paid</button></div></div>`
-            : html`<div class="ac-next ok"><div class="ac-k">Next invoice</div><div class="ac-sub">All invoices are paid.</div></div>`}
-          ${isSetup && !parts.length && payEd !== 'new' ? html`<div class="ac-sec"><span>Payments</span><button type="button" class="ac-link" onClick=${function () { setForm(Object.assign({}, form, { amount: A.setup, note: 'Set-up' })); setPayEd('new'); }}>Split into parts</button></div>` : html`<div class="ac-sec"><span>Payments</span><span class="ac-secr">${pays.filter(function (q) { return q.paid; }).length > 3 ? html`<button type="button" class="ac-link" onClick=${function () { setPayAll(!payAll); }}>${payAll ? 'Compact' : 'Show all'}</button>` : null}<button type="button" class="ac-link" onClick=${function () { setPayEd(payEd === 'new' ? null : 'new'); }}>+ Log payment</button></span></div>
-          ${(function () { var pd = pays.filter(function (q) { return q.paid; }), hid = !payAll && pd.length > 3 ? pd.slice(0, pd.length - 2) : [], tot = hid.reduce(function (t, q) { return t + (+q.amount || 0); }, 0);
-            return hid.length ? html`<button type="button" class="ac-fold" onClick=${function () { setPayAll(true); }}><span>${fmtLong(hid[0].date).replace(/^\d+ /, '')} to ${fmtLong(hid[hid.length - 1].date).replace(/^\d+ /, '')}</span><span class="ac-pn">${hid.length} payments</span><span class="ac-num">${money(tot)}</span><span class="ac-chip g">Paid</span><span class="ac-fsh">Show</span></button>` : null; })()}
-          ${pays.filter(function (q) { var pd = pays.filter(function (z) { return z.paid; }); return payAll || !q.paid || pd.length <= 3 || pd.indexOf(q) >= pd.length - 2 || payEd === q.id; }).map(function (q) { if (payEd === q.id) return payEdit(q); var ch = chipOf(q); return html`<div class="ac-pr" key=${q.id} role="button" tabindex="0" title="Click to edit" onClick=${function () { setPayEd(q.id); }} onKeyDown=${function (e) { if (e.key === 'Enter') setPayEd(q.id); }}><span>${q.date ? fmtLong(q.date) : 'No date yet'}</span><span class="ac-pn">${q.note}</span><span class="ac-num">${money(q.amount)}</span><button type="button" class=${'ac-chip ' + ch[1]} title="Click to switch paid / not paid" onClick=${function (e) { e.stopPropagation(); q.paid = !q.paid; force(); }}>${ch[0]}</button></div>`; })}
+          <div class="ac-ch">${SR.Icon('coin', 16)}<b>Billing</b><span style="flex:1"></span>${payAll && (old0.length > 1 || late0.length > 1) ? html`<button type="button" class="ac-link" onClick=${function () { setPayAll(false); }}>Show fewer</button>` : null}${isSetup && !parts.length ? html`<button type="button" class="ac-link" onClick=${function () { setForm(Object.assign({}, form, { amount: A.setup, note: 'Set-up' })); setPayEd('new'); }}>Split into parts</button>` : html`<button type="button" class="ac-link" onClick=${function () { setPayEd(payEd === 'new' ? null : 'new'); }}>+ Log payment</button>`}</div>
+          <div class="ac-hero"><div><b class="ac-amt">${hero[0]}</b><span class=${'ac-sub ' + hero[2]}>${hero[1]}</span></div>${hero[3] ? html`<button type="button" class=${'ac-btn' + (hero[3][0] === 'Mark as not paid' ? '' : ' w')} onClick=${hero[3][1]}>${hero[3][0]}</button>` : null}</div>
+          ${pays.length ? html`<div class="ac-ms" role="group" aria-label="Payments">
+            ${old.length ? fold('Earlier', old) : null}${tiles.map(function (q) { var ch = chipOf(q), on = cur && cur.id === q.id; return html`<button type="button" key=${q.id} class=${'ac-mo ' + ch[1] + (on ? ' on' : '')} aria-pressed=${on} aria-label=${payTx(q) + ', ' + ch[0]} onClick=${function () { setSel(q.id); setPayEd(null); }}>${moIc(ch[1])}<span>${moTx(q)}</span></button>`; })}${late.length ? fold('Later', late) : null}
+          </div>` : null}
+          ${cur && payEd !== 'new' ? payEd === cur.id ? payEdit(cur) : html`<div class="ac-det"><span>${payTx(cur)}</span><button type="button" class=${'ac-chip ' + chipOf(cur)[1]} aria-label="Switch paid or not paid" data-tip="Switch paid / not paid" onClick=${function () { setSel(cur.id); cur.paid = !cur.paid; force(); }}>${chipOf(cur)[0]}</button><button type="button" class="ac-link" onClick=${function () { setSel(cur.id); setPayEd(cur.id); }}>Edit</button></div>` : null}
           ${payEd === 'new' ? payEdit(null, true) : null}
-          ${pays.length || payEd === 'new' ? null : html`<div class="ac-empty">No payments yet.</div>`}`}
-          <div class="ac-sec"><span>Fees</span><button type="button" class="ac-link" onClick=${function () { setFeeEd(!feeEd); }}>${feeEd ? 'Done' : 'Edit'}</button></div>
-          ${feeEd ? html`<div class="ac-fe ac-dt"><span class="ac-fn">They pay</span><${SR.Select} value=${plan} w=${210} label="They pay" options=${[{ v: 'retainer', l: 'A monthly retainer' }, { v: 'both', l: 'Set-up + monthly retainer' }, { v: 'setup', l: 'A one-off set-up only' }]} onChange=${setPlan} /></div>` : html`<div class="ac-fr"><span>They pay</span><b>${plan === 'setup' ? 'A one-off set-up only' : plan === 'both' ? 'Set-up + monthly retainer' : 'A monthly retainer'}</b></div>`}
-          ${projs.map(function (t) { var T = SR.TEMPLATES[t] || { label: t }, f = A.pf[t];
-            return feeEd ? html`<div class="ac-fe" key=${t}><span class="ac-fn">${T.label}</span><${SR.Select} value=${f.mode} w=${190} label="How we charge" options=${opts(['Main service', 'Upsell add-on', 'Charged separately', 'Included free'])} onChange=${setPf(t, 'mode')} />${isSetup ? null : html`<${SR.NumField} cls="sm" pre="$" suf="/ mo" value=${f.fee} label="Monthly fee" onChange=${setPf(t, 'fee')} />`}${plan === 'retainer' ? null : html`<${SR.NumField} cls="sm" pre="$" suf="set-up" value=${f.setup} label="Set-up fee" onChange=${setPf(t, 'setup')} />`}</div>`
-              : html`<div class="ac-fr" key=${t}><span>${T.label}</span><b>${feeTx(f.fee, f.setup)}${f.mode && f.mode !== 'Main service' ? html`<small> · ${f.mode}</small>` : null}</b></div>`; })}
-          ${projs.length > 1 && !feeEd ? html`<div class="ac-fr tot"><span>Total</span><b>${feeTx(A.retainer, A.setup)}</b></div>` : null}
-          ${feeEd && !isSetup ? html`<div class="ac-hint">Changing a fee also updates the unpaid "Month" payments.</div>` : null}
-          <div class="ac-foot"><span>Received so far <b>${money(ltv)}</b></span><span>Contract value <b>${money(contractVal)}</b></span></div>
+          <div class="ac-fees">
+            ${feeEd ? html`<div class="ac-fe"><span class="ac-fn">They pay</span><${SR.Select} value=${plan} w=${210} label="They pay" options=${[{ v: 'retainer', l: 'A monthly retainer' }, { v: 'both', l: 'Set-up + monthly retainer' }, { v: 'setup', l: 'A one-off set-up only' }]} onChange=${setPlan} /></div>` : null}
+            ${projs.map(function (t) { var T = SR.TEMPLATES[t] || { label: t }, f = A.pf[t];
+              return feeEd ? html`<div class="ac-fe" key=${t}><span class="ac-fn">${T.label}</span><${SR.Select} value=${f.mode} w=${190} label="How we charge" options=${opts(['Main service', 'Upsell add-on', 'Charged separately', 'Included free'])} onChange=${setPf(t, 'mode')} />${isSetup ? null : html`<${SR.NumField} cls="sm" pre="$" suf="/ mo" value=${f.fee} label="Monthly fee" onChange=${setPf(t, 'fee')} />`}${plan === 'retainer' ? null : html`<${SR.NumField} cls="sm" pre="$" suf="set-up" value=${f.setup} label="Set-up fee" onChange=${setPf(t, 'setup')} />`}</div>`
+                : html`<div class="ac-fr" key=${t}><span>${T.label}${f.mode && f.mode !== 'Main service' ? html`<small> · ${f.mode}</small>` : null}</span><b>${feeTx(f.fee, f.setup)}</b></div>`; })}
+            ${feeEd && !isSetup ? html`<div class="ac-hint">Changing a fee also updates the unpaid "Month" payments.</div>` : null}
+          </div>
+          <div class="ac-foot"><span><b>${money(ltv)}</b> received</span><button type="button" class="ac-link" onClick=${function () { setFeeEd(!feeEd); }}>${feeEd ? 'Done' : 'Edit fees'}</button></div>
         </section>
         <section class="ac-card">
           <div class="ac-ch">${SR.Icon('users', 16)}<b>Client and contract</b><span style="flex:1"></span><button type="button" class=${'ac-ed' + (editC ? ' on' : '')} onClick=${function () { setEditC(!editC); }}>${editC ? 'Done' : 'Edit'}</button></div>
