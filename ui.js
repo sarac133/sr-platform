@@ -730,9 +730,10 @@ window.SR = window.SR || {};
     var ix = owner ? (owner.charCodeAt(0) + owner.length) % 6 : -1;
     var st = ix < 0 ? 'background:var(--line);color:var(--muted)' : 'background:' + PAL[ix][0] + ';color:' + PAL[ix][1];
     var pf = owner && SR.PROFILES && SR.PROFILES[owner];
-    if (pf && pf.avatar) return html`<img alt=${owner} title=${owner} src=${pf.avatar} style=${'width:' + z + 'px;height:' + z + 'px;border-radius:50%;flex:none;object-fit:cover'} />`;
+    var tip = owner ? [owner, SR.pinfo ? SR.pinfo(owner).title : '', SR.statusLine ? SR.statusLine(owner) : ''].filter(Boolean).join(' · ') : '';
+    if (pf && pf.avatar) return html`<img alt=${owner} title=${tip} src=${pf.avatar} style=${'width:' + z + 'px;height:' + z + 'px;border-radius:50%;flex:none;object-fit:cover'} />`;
     if (pf && pf.color) st = 'background:' + pf.color + ';color:#fff';
-    return html`<span aria-label=${'Owner ' + (owner || 'unassigned')}
+    return html`<span aria-label=${'Owner ' + (owner || 'unassigned')} title=${tip || null}
       style=${'width:' + z + 'px;height:' + z + 'px;border-radius:50%;flex:none;font-size:' + Math.round(z * 0.46) + 'px;font-weight:700;display:flex;align-items:center;justify-content:center;' + st}>${init}</span>`;
   };
 
@@ -1046,10 +1047,16 @@ window.SR = window.SR || {};
 
   /* ---------- profile: username, photo, colour ---------- */
   SR.PROFILE_COLORS = ['#4C7BD9', '#D9A441', '#3FA46A', '#B25AA6', '#D26363', '#3E9BB0', '#7C6BD6', '#E07B39'];
+  /* 1111b: title and status per person, shared with the team in SR.uiprefs.pinfo {name: {title, emoji, status, until}} (until = last day it shows) */
+  SR.pinfo = function (n) { var all = (SR.uiprefs && SR.uiprefs.pinfo) || {}, x = n && all[n]; if (!x) return {}; var o = { title: x.title || '' }; if ((x.status || x.emoji) && (!x.until || x.until >= SR.TODAY)) { o.emoji = x.emoji || ''; o.status = x.status || ''; } return o; };
+  SR.setPinfo = function (n, o, old) { var all = Object.assign({}, (SR.uiprefs && SR.uiprefs.pinfo) || {}); if (old && old !== n) delete all[old]; all[n] = o; SR.uiprefs.pinfo = all; };
+  SR.statusLine = function (n) { var x = SR.pinfo(n); return ((x.emoji ? x.emoji + ' ' : '') + (x.status || '')).trim(); };
+  var EMOJI = ['🎯', '🔥', '🚀', '💪', '🧠', '📞', '💼', '📈', '✍️', '🎧', '☕', '🏋️', '✈️', '🏖️', '🤒', '🍽️', '📚', '🧘', '🏆', '⚡', '🛠️', '📅', '🌙', '😎'];
   SR.ProfileForm = function (p) {
-    var st = R.useState({ username: p.profile ? p.profile.username : '', avatar: p.profile ? p.profile.avatar || '' : '', color: p.profile ? p.profile.color || SR.PROFILE_COLORS[0] : SR.PROFILE_COLORS[0], claimed: '' }), v = st[0], setV = st[1];
+    var pf = p.profile || {}, inf = (SR.uiprefs && SR.uiprefs.pinfo && pf.username && SR.uiprefs.pinfo[pf.username]) || {};
+    var st = R.useState({ username: pf.username || '', avatar: pf.avatar || '', color: pf.color || SR.PROFILE_COLORS[0], claimed: '', title: inf.title || '', emoji: inf.emoji || '', status: inf.status || '', clr: inf.until ? (inf.until === SR.TODAY ? 'today' : 'week') : 'never' }), v = st[0], setV = st[1];
     var es = R.useState(''), err = es[0], setErr = es[1], bs = R.useState(false), busy = bs[0], setBusy = bs[1];
-    var fileRef = R.useRef(null);
+    var fileRef = R.useRef(null), emRef = R.useRef(null), eo = R.useState(false), emOpen = eo[0], setEmOpen = eo[1];
     var set = function (k, x) { var o = Object.assign({}, v); o[k] = x; setV(o); };
     var pick = function (e) {
       var f = e.target.files && e.target.files[0]; if (!f) return; var r = new FileReader();
@@ -1058,28 +1065,40 @@ window.SR = window.SR || {};
     };
     var save = function (e) {
       e.preventDefault(); var n = v.username.trim();
-      if (!/^[A-Za-z0-9_]{2,20}$/.test(n)) { setErr('Username: 2 to 20 letters, numbers or underscores.'); return; }
+      if (!/^[A-Za-z0-9_]{2,20}$/.test(n)) { setErr('Name: 2 to 20 letters, numbers or underscores.'); return; }
       setBusy(true); setErr('');
-      p.onSave({ username: n, avatar: v.avatar, color: v.color, claimed: v.claimed || '' }).then(null, function (x) { setBusy(false); setErr(/duplicate|unique/i.test(x.message || '') ? 'That username is taken.' : (x.message || 'Could not save.')); });
+      var until = !(v.status.trim() || v.emoji) || v.clr === 'never' ? '' : v.clr === 'today' ? SR.TODAY : SR.addDays(SR.TODAY, 6);
+      try { SR.setPinfo(n, { title: v.title.trim(), emoji: v.emoji, status: v.status.trim(), until: until }, pf.username); } catch (x) {}
+      p.onSave({ username: n, avatar: v.avatar, color: v.color, claimed: v.claimed || '' }).then(null, function (x) { setBusy(false); setErr(/duplicate|unique/i.test(x.message || '') ? 'That name is taken.' : (x.message || 'Could not save.')); });
     };
     var initial = (v.username || '?')[0].toUpperCase();
-    return html`<form onSubmit=${save}>
-      <div style="display:flex;align-items:center;gap:16px;margin-bottom:14px">
-        <button type="button" class="pf-av" onClick=${function () { fileRef.current && fileRef.current.click(); }} aria-label="Choose a profile photo" style=${'background:' + v.color}>${v.avatar ? html`<img alt="" src=${v.avatar} />` : html`<span>${initial}</span>`}<i>Change</i></button>
-        <div style="flex:1;min-width:0"><div class="sr-lab">Photo</div><div class="cal-note">Square works best. Click the circle to upload.</div>${v.avatar ? html`<button type="button" class="edbtn" style="margin-top:6px" onClick=${function () { set('avatar', ''); }}>Remove photo</button>` : null}</div>
-        <input ref=${fileRef} type="file" accept="image/*" style="display:none" onChange=${pick} /></div>
-      <div class="sr-lab">Username</div><div class="cal-note" style="margin-bottom:6px">This is what teammates see and use to @mention you.</div>
-      <input class="cal-in" placeholder="e.g. Matt" maxlength="20" value=${v.username} onInput=${function (e) { set('username', e.target.value); }} autofocus />
+    return html`<form class="pf2" onSubmit=${save}>
+      <div class="pf2-top">
+        <div class="pf2-avw"><button type="button" class="pf-av pf2-av" onClick=${function () { fileRef.current && fileRef.current.click(); }} aria-label="Choose a profile photo" style=${'background:' + v.color}>${v.avatar ? html`<img alt="" src=${v.avatar} />` : html`<span>${initial}</span>`}<i>Change</i></button>
+          ${v.avatar ? html`<button type="button" class="pf2-rm" onClick=${function () { set('avatar', ''); }}>Remove</button>` : null}
+          <input ref=${fileRef} type="file" accept="image/*" style="display:none" onChange=${pick} /></div>
+        <div class="pf2-f">
+          <label><span>Name</span><input class="pf2-in" placeholder="Matt" maxlength="20" value=${v.username} onInput=${function (e) { set('username', e.target.value); }} /></label>
+          <label><span>Title</span><input class="pf2-in" placeholder="Head of Sales" maxlength="40" value=${v.title} onInput=${function (e) { set('title', e.target.value); }} /></label>
+        </div>
+      </div>
+      <div class="pf2-st"><span class="pf2-l">Status</span>
+        <div class="pf2-sr">
+          <button type="button" ref=${emRef} class="pf2-em" aria-label="Pick an emoji" onClick=${function () { setEmOpen(!emOpen); }}>${v.emoji || html`<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M8.5 14.2c.9 1.2 2.1 1.8 3.5 1.8s2.6-.6 3.5-1.8"/><path d="M9 9.8h.01M15 9.8h.01" stroke-width="2.4"/></svg>`}</button>
+          <input class="pf2-in" placeholder="What are you up to?" maxlength="60" value=${v.status} onInput=${function (e) { set('status', e.target.value); }} />
+          ${SR.Select ? html`<${SR.Select} cls="pf2-clr" value=${v.clr} w=${170} label="Clear status after" options=${[{ v: 'today', l: 'Clear after today' }, { v: 'week', l: 'Clear after a week' }, { v: 'never', l: "Don't clear" }]} onChange=${function (x) { set('clr', x); }} />` : null}
+        </div>
+        ${emOpen && SR.Pop ? html`<${SR.Pop} anchor=${emRef.current} w=${244} onClose=${function () { setEmOpen(false); }}><div class="pf2-eg">${EMOJI.map(function (x) { return html`<button key=${x} type="button" class=${v.emoji === x ? 'on' : ''} onClick=${function () { set('emoji', x); setEmOpen(false); }}>${x}</button>`; })}${v.emoji ? html`<button type="button" class="pf2-ex" onClick=${function () { set('emoji', ''); setEmOpen(false); }}>No emoji</button>` : null}</div><//>` : null}
+      </div>
       ${(!p.profile && p.claimable && p.claimable.length) ? html`<div class="sr-lab">Existing tasks</div><div class="cal-note" style="margin-bottom:6px">The starter data has tasks assigned to placeholder names. Take over one set, or start empty.</div>
         <select class="cal-in" value=${v.claimed} onChange=${function (e) { set('claimed', e.target.value); }}><option value="">Start with no assigned tasks</option>${p.claimable.map(function (n) { return html`<option key=${n} value=${n}>Take over the tasks assigned to ${n}</option>`; })}</select>` : null}
-      <div class="sr-lab">Colour</div><div class="pf-cols">${SR.PROFILE_COLORS.map(function (c) { return html`<button key=${c} type="button" aria-label=${c} class=${v.color === c ? 'on' : ''} style=${'background:' + c} onClick=${function () { set('color', c); }}></button>`; })}</div>
       ${err ? html`<p class="cal-note" style="color:#E5484D">${err}</p>` : null}
-      <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px">${p.onCancel ? html`<button type="button" class="edbtn" onClick=${p.onCancel}>Cancel</button>` : null}<button type="submit" class="mdl-b pri" disabled=${busy}>${p.cta || 'Save'}</button></div></form>`;
+      <div class="pf2-ft">${p.onCancel ? html`<button type="button" class="st-btn" onClick=${p.onCancel}>Cancel</button>` : null}<button type="submit" class="pf2-save" disabled=${busy}>${p.cta || 'Save'}</button></div></form>`;
   };
   SR.ProfileModal = function (p) {
     R.useEffect(function () { var k = function (e) { if (e.key === 'Escape') p.onClose(); }; document.addEventListener('keydown', k); return function () { document.removeEventListener('keydown', k); }; }, []);
-    return html`<div class="mdl-bg" onMouseDown=${function (e) { if (e.target === e.currentTarget) p.onClose(); }}><div class="mdl sm" role="dialog" aria-label="Your profile"><h2 style="margin:0 0 14px">Your profile</h2>
-      <${SR.ProfileForm} profile=${p.profile} onSave=${p.onSave} onCancel=${p.onClose} /></div></div>`;
+    return html`<div class="mdl-bg" onMouseDown=${function (e) { if (e.target === e.currentTarget) p.onClose(); }}><div class="mdl sm st-mdl pf2-mdl" role="dialog" aria-label="Your profile"><div class="mdl-top"><h2>Your profile</h2><button type="button" class="st-x" onClick=${p.onClose} aria-label="Close">${SR.Icon('close', 13)}</button></div>
+      <div class="mdl-body"><${SR.ProfileForm} profile=${p.profile} onSave=${p.onSave} onCancel=${p.onClose} /></div></div></div>`;
   };
 
   /* ---------- settings: sound, theme, time zone, Google Calendar, account ---------- */
@@ -1104,10 +1123,10 @@ window.SR = window.SR || {};
     return html`<div class="mdl-bg st-bg" onMouseDown=${function (e) { if (e.target === e.currentTarget) p.onClose(); }}><div class="mdl st-mdl" role="dialog" aria-label="Settings">
       <div class="mdl-top"><h2>Settings</h2><button type="button" class="st-x" onClick=${p.onClose} aria-label="Close">${SR.Icon('close', 13)}</button></div>
       <div class="mdl-body">
-        ${grp('Profile', row(html`<span class="st-me">${SR.Avatar(p.me, 30)}<span><b>${p.me || 'You'}</b><span>${cloud && SR.store.user ? SR.store.user.email : 'Saved in this browser'}</span></span></span>`, null, html`<button type="button" class="st-btn" onClick=${p.onProfile}>Edit profile</button>`))}
+        ${grp('Profile', row(html`<span class="st-me">${SR.Avatar(p.me, 30)}<span><b>${p.me || 'You'}${SR.pinfo(p.me).title ? html`<em class="st-ttl">${SR.pinfo(p.me).title}</em>` : null}</b><span>${SR.statusLine(p.me) || (cloud && SR.store.user ? SR.store.user.email : 'Saved in this browser')}</span></span></span>`, null, html`<button type="button" class="st-btn" onClick=${p.onProfile}>Edit profile</button>`))}
         ${grp('Appearance', [
           row('Theme', null, html`<span class="st-segs">${seg(p.theme === 'light', 'Light', function () { p.setTheme('light'); })}${seg(p.theme === 'dark', 'Dark', function () { p.setTheme('dark'); })}</span>`),
-          row('Row density', 'Height of task rows', html`<span class="st-segs">${[['compact', 'Compact'], ['comfortable', 'Comfortable'], ['spacious', 'Spacious']].map(function (d) { return seg(SR.getDensity() === d[0], d[1], function () { SR.setDensity(d[0]); force(function (x) { return x + 1; }); }); })}</span>`),
+          row('Row density', 'Height of task rows', SR.Select ? html`<${SR.Select} cls="st-dd" value=${SR.getDensity()} w=${170} label="Row density" options=${[{ v: 'compact', l: 'Compact' }, { v: 'comfortable', l: 'Comfortable' }, { v: 'spacious', l: 'Spacious' }]} onChange=${function (d) { SR.setDensity(d); force(function (x) { return x + 1; }); }} />` : null),
           row('Accent color', 'Buttons and highlights', html`<span class="st-sws">${[''].concat(SR.ACCENTS).map(function (a) { var on = SR.getAccent() === a; return html`<button type="button" key=${a || 'def'} class=${'st-sw2' + (on ? ' on' : '')} aria-label=${a ? 'Accent ' + a : 'Default accent'} aria-pressed=${on ? 'true' : 'false'} title=${a ? a : 'Default'} style=${'background:' + (a || 'conic-gradient(#2F5C99,#DBBF69,#2F5C99)') + ';--sw:' + (a || 'var(--text)')} onClick=${function () { SR.setAccent(a); force(function (x) { return x + 1; }); }}></button>`; })}</span>`),
           row('Sound', 'Chime when you tick a task', html`<span class="st-segs">${seg(p.soundOn, 'On', function () { p.setSound(true); SR.playTick(); })}${seg(!p.soundOn, 'Off', function () { p.setSound(false); })}</span>`)
         ])}
