@@ -3,7 +3,7 @@ window.SR = window.SR || {};
 (function (SR) {
   var html = SR.html, R = React, useState = React.useState;
   var card = 'background:var(--card);border:1px solid var(--border);border-radius:7px';
-  var H1 = function (t) { return html`<h1 style="margin:0;font-family:'DM Sans',system-ui,sans-serif;font-size:32px">${t}</h1>`; };
+  var H1 = function (t) { return html`<h1 style="margin:0;font-family:Inter,system-ui,sans-serif;font-size:32px">${t}</h1>`; };
   var label = function (t) { return html`<div style="font-size:11px;letter-spacing:0.12em;font-weight:700;color:var(--muted)">${t}</div>`; };
 
 
@@ -694,7 +694,7 @@ window.SR = window.SR || {};
     return html`<main style="max-width:780px;margin:0 auto;padding:36px 24px 60px;display:flex;flex-direction:column;gap:26px">
       <ol aria-label="Steps" style="list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px">${stepper}</ol>
       <section style=${card + ';padding:32px 36px;display:flex;flex-direction:column;gap:24px'}>
-        <div><h1 style="margin:0;font-family:'DM Sans',system-ui,sans-serif;font-size:30px">${STEPS[step][1]}</h1><p style="margin:6px 0 0;font-size:15px;color:var(--muted)">${STEPS[step][2]}</p></div>
+        <div><h1 style="margin:0;font-family:Inter,system-ui,sans-serif;font-size:30px">${STEPS[step][1]}</h1><p style="margin:6px 0 0;font-size:15px;color:var(--muted)">${STEPS[step][2]}</p></div>
         ${body}
         ${step === 3 ? html`<div style="display:flex;flex-direction:column;gap:10px;padding-top:6px;border-top:1px solid var(--line)">
           <div style="font-size:13px;color:var(--muted);padding-top:14px">What these numbers add up to</div>
