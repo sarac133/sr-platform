@@ -1212,6 +1212,36 @@ window.SR = window.SR || {};
       <div class="mdl-body">${L.map(function (x) { return html`<div key=${x[0]} class="st-row"><div class="st-t"><b>${x[1]}</b></div><div class="st-c"><kbd class="kbk">${x[0]}</kbd></div></div>`; })}</div></div></div>`;
   };
 
+  /* 1111h: Settings > Backups. Daily backup list, Back up now, Download, Restore (asks twice). */
+  SR.BackupsPane = function (p) {
+    var st = R.useState(null), list = st[0], setList = st[1];
+    var bz = R.useState(''), busy = bz[0], setBusy = bz[1];
+    var mz = R.useState(''), msg = mz[0], setMsg = mz[1];
+    var az = R.useState(''), ask = az[0], setAsk = az[1];
+    var ok = SR.store.backupOk && SR.store.backupOk();
+    var load = function () { SR.store.backups().then(setList, function (e) { setList([]); setMsg(/backups/.test(String(e && e.message)) ? 'The backups table is not set up yet. Run the 1111h SQL in Supabase.' : 'Could not load backups: ' + (e && e.message)); }); };
+    R.useEffect(function () { if (ok) load(); }, []);
+    if (!ok) return p.grp(null, p.row('Backups', 'Backups run when you are signed in to Eclipse online.', null));
+    var kb = function (n) { return n > 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB'; };
+    var when = function (b) { var d = new Date(b.made_at); return d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }) + ', ' + d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }); };
+    var sub = function (b) { var c = b.counts || {}; return [c._note || 'Manual', (c.tasks || 0) + ' tasks', (c.sales_rows || 0) + ' sales rows', kb(b.size || 0)].join(' · '); };
+    var now = function () { setBusy('now'); setMsg(''); SR.store.backupNow(null, 'Manual').then(function () { setBusy(''); setMsg('Backup made.'); load(); }, function (e) { setBusy(''); setMsg('Backup failed: ' + (e && e.message)); }); };
+    var dl = function (b) { setBusy('dl' + b.id); SR.store.backupGet(b.id).then(function (d) { var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(d)], { type: 'application/json' })); a.download = 'eclipse-backup-' + b.id.replace(/[ :]/g, '-') + '.json'; document.body.appendChild(a); a.click(); a.remove(); setBusy(''); }, function (e) { setBusy(''); setMsg('Download failed: ' + (e && e.message)); }); };
+    var rs = function (b) {
+      if (ask !== b.id) { setAsk(b.id); setTimeout(function () { setAsk(function (x) { return x === b.id ? '' : x; }); }, 5000); return; }
+      setAsk(''); setBusy('rs' + b.id); setMsg('Restoring. A "Before restore" backup is made first...');
+      SR.store.backupRestore(b.id).then(function () { setMsg('Restored. Reloading...'); setTimeout(function () { location.reload(); }, 900); }, function (e) { setBusy(''); setMsg('Restore failed, nothing lost: ' + (e && e.message)); });
+    };
+    return html`<div class="stx-bk">
+      ${p.grp(null, p.row('Daily backup', 'Made the first time someone opens Eclipse each day. The newest 30 are kept.', html`<button type="button" class="st-btn stx-bkn" disabled=${!!busy} onClick=${now}>${busy === 'now' ? 'Backing up...' : 'Back up now'}</button>`))}
+      ${msg ? html`<div class="stx-msg">${msg}</div>` : null}
+      ${list == null ? html`<div class="stx-bke">Loading...</div>` : !list.length ? html`<div class="stx-bke">No backups yet.</div>` : p.grp('Backups', list.map(function (b) {
+        return html`<div key=${b.id} class="st-row stx-bkr"><div class="st-t"><b>${when(b)}</b><span>${sub(b)}</span></div><div class="st-c">
+          <button type="button" class="st-btn" disabled=${!!busy} onClick=${function () { dl(b); }}>${busy === 'dl' + b.id ? '...' : 'Download'}</button>
+          ${p.canRestore ? html`<button type="button" class=${'st-btn' + (ask === b.id ? ' st-red' : '')} disabled=${!!busy} onClick=${function () { rs(b); }}>${busy === 'rs' + b.id ? 'Restoring...' : ask === b.id ? 'You sure?' : 'Restore'}</button>` : null}</div></div>`;
+      }))}
+    </div>`;
+  };
   SR.SettingsModal = function (p) {
     R.useEffect(function () { var k = function (e) { if (e.key === 'Escape') p.onClose(); }; document.addEventListener('keydown', k); return function () { document.removeEventListener('keydown', k); }; }, []);
     var cloud = SR.store.mode === 'cloud', zones = []; try { zones = Intl.supportedValuesOf('timeZone'); } catch (x) {} if (zones.indexOf(SR.tz) < 0) zones = [SR.tz].concat(zones);
@@ -1225,12 +1255,13 @@ window.SR = window.SR || {};
     var me = p.me, canRoles = SR.can(me, 'manageRoles');
     var guard = function (fn) { if (!canRoles) { setMsg('Your role cannot change roles.'); return; } var ok = SR.roleGuard(fn); setMsg(ok ? '' : 'That would take away your own Manage roles permission.'); rf(); if (p.onRoles) p.onRoles(); };
     var grp = function (t, rows) { return html`<section class="st-g">${t ? html`<h3>${t}</h3>` : null}<div class="st-grp">${rows}</div></section>`; };
-    var NAV = [['Your account', [['profile', 'clients', 'My profile'], ['appearance', 'sun', 'Appearance'], ['tz', 'globe', 'Time zone']]], ['Workspace', [['members', 'users', 'Members'], ['roles', 'shield', 'Roles'], ['integrations', 'bolt', 'Integrations']]]];
+    var NAV = [['Your account', [['profile', 'clients', 'My profile'], ['appearance', 'sun', 'Appearance'], ['tz', 'globe', 'Time zone']]], ['Workspace', [['members', 'users', 'Members'], ['roles', 'shield', 'Roles'], ['backups', 'clock', 'Backups'], ['integrations', 'bolt', 'Integrations']]]];
     var ic = function (n) { return SR.SfIcon ? SR.SfIcon(n, 15) : null; };
     var roles = SR.roles(), cur = roles.filter(function (r) { return r.id === rsel; })[0] || roles[0];
     var sw = function (on, fn, dis) { return html`<label class=${'st-sw' + (dis ? ' dis' : '')}><input type="checkbox" checked=${!!on} disabled=${!!dis} onChange=${fn} /><i></i></label>`; };
     var body;
     if (tab === 'profile') body = html`<div class="stx-pf">${p.onSaveProfile ? html`<${SR.ProfileForm} key=${me} profile=${SR.ME} onSave=${p.onSaveProfile} />` : null}</div>`;
+    else if (tab === 'backups') body = html`<${SR.BackupsPane} canRestore=${canRoles} grp=${grp} row=${row} />`;
     else if (tab === 'appearance') body = grp(null, [
       row('Theme', null, html`<span class="st-segs">${seg(p.theme === 'light', 'Light', function () { p.setTheme('light'); })}${seg(p.theme === 'dark', 'Dark', function () { p.setTheme('dark'); })}</span>`),
       row('Row density', 'Height of task rows', SR.Select ? html`<${SR.Select} cls="st-dd" value=${SR.getDensity()} w=${170} label="Row density" options=${[{ v: 'compact', l: 'Compact' }, { v: 'comfortable', l: 'Comfortable' }, { v: 'spacious', l: 'Spacious' }]} onChange=${function (d) { SR.setDensity(d); rf(); }} />` : null),

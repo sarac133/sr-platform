@@ -1,12 +1,27 @@
+/* 1111h: only signed-in Eclipse team members may use this (Supabase token checked with is_allowed). The URL and anon key are the public ones from index.html. */
+const SB_URL = 'https://nufzfyifftrgypphrnlo.supabase.co';
+const SB_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im51ZnpmeWlmZnRyZ3lwcGhybmxvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTMwMjA4NzMsImV4cCI6MjEwODU5Njg3M30.zMx1Q1eGOXD7rjll6DU2l6qrafid3f-9AVUpUzzjOV8';
+const allowed = async (auth) => {
+  const tok = (auth || '').replace(/^Bearer\s+/i, '');
+  if (!tok) return false;
+  try {
+    const r = await fetch(SB_URL + '/rest/v1/rpc/is_allowed', { method: 'POST', headers: { apikey: SB_ANON, Authorization: 'Bearer ' + tok, 'Content-Type': 'application/json' }, body: '{}' });
+    return r.ok && (await r.json()) === true;
+  } catch (e) { return false; }
+};
 exports.handler = async (event) => {
+  const origin = (event.headers && (event.headers.origin || event.headers.Origin)) || '';
+  const okOrigin = /^https:\/\/([a-z0-9-]+--)?saracramsay-os\.netlify\.app$/.test(origin) || /^http:\/\/localhost(:\d+)?$/.test(origin);
   const headers = {
-    'Access-Control-Allow-Origin': '*',
-    'Access-Control-Allow-Headers': 'Content-Type',
+    'Access-Control-Allow-Origin': okOrigin ? origin : 'https://saracramsay-os.netlify.app',
+    'Vary': 'Origin',
+    'Access-Control-Allow-Headers': 'Content-Type, Authorization',
     'Access-Control-Allow-Methods': 'POST, OPTIONS',
     'Content-Type': 'application/json'
   };
   if (event.httpMethod === 'OPTIONS') return { statusCode: 200, headers, body: '' };
   if (event.httpMethod !== 'POST') return { statusCode: 405, headers, body: JSON.stringify({ error: 'Method not allowed' }) };
+  if (!(await allowed(event.headers && (event.headers.authorization || event.headers.Authorization)))) return { statusCode: 401, headers, body: JSON.stringify({ error: 'Sign in to Eclipse to use Apollo.' }) };
 
   try {
     const { action, data, apiKey } = JSON.parse(event.body);

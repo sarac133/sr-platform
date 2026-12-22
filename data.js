@@ -462,6 +462,60 @@ window.SR = window.SR || {};
       ch.on('postgres_changes', { event: '*', schema: 'public', table: 'profiles' }, function (p) { remote.profiles && remote.profiles(p.new || null); });
       ch.subscribe();
     };
+    /* 1111h: daily backups of everything into table `backups` (gzip + base64). Restore only adds or
+       overwrites rows that are in the backup, never deletes, and makes a "Before restore" backup first. */
+    var BK_T = [['tasks', 'id'], ['events', 'id'], ['notifs', 'id'], ['kv', 'key'], ['profiles', 'user_id'], ['sales_rows', 'key']];
+    var bsb = function () { return window.__SR_BK_SB || (cloud && session ? sb : null); };
+    var b64 = function (buf) { var u = new Uint8Array(buf), s = '', i; for (i = 0; i < u.length; i += 32768) s += String.fromCharCode.apply(null, u.subarray(i, i + 32768)); return btoa(s); };
+    var gz = function (txt) { return new Response(new Blob([txt]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer().then(b64); };
+    var ungz = function (s) { var bin = atob(s), u = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).text().then(JSON.parse); };
+    var bkDump = function () {
+      var c = bsb(), out = { v: 1, at: new Date().toISOString(), tables: {} };
+      return BK_T.reduce(function (pr, t) { return pr.then(function () {
+        var rows = [], page = function (from) { return c.from(t[0]).select('*').order(t[1]).range(from, from + 999).then(function (r) { if (r.error) throw r.error; rows = rows.concat(r.data || []); return (r.data || []).length === 1000 ? page(from + 1000) : rows; }); };
+        return page(0).then(function (x) { out.tables[t[0]] = x; });
+      }); }, Promise.resolve()).then(function () { return out; });
+    };
+    S.backupOk = function () { return !!bsb() && typeof CompressionStream !== 'undefined'; };
+    S.backupNow = function (id, note) {
+      var c = bsb(); if (!c || typeof CompressionStream === 'undefined') return Promise.reject(new Error('Backups need the cloud login.'));
+      var d = new Date(), pad = function (n) { return (n < 10 ? '0' : '') + n; };
+      id = id || (SR.TODAY + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds()));
+      return bkDump().then(function (dump) {
+        var counts = {}; Object.keys(dump.tables).forEach(function (k) { counts[k] = dump.tables[k].filter(function (r) { return !r.deleted; }).length; });
+        if (note) counts._note = note;
+        return gz(JSON.stringify(dump)).then(function (z) {
+          return c.from('backups').insert({ id: id, gz: z, size: z.length, counts: counts }).then(function (r) {
+            if (r.error) throw r.error;
+            return c.from('backups').select('id').order('made_at', { ascending: false }).range(30, 400).then(function (o) { var old = (o.data || []).map(function (x) { return x.id; }); if (old.length) return c.from('backups').delete().in('id', old); });
+          }).then(function () { return { id: id, size: z.length, counts: counts }; });
+        });
+      });
+    };
+    S.backupDaily = function () {
+      var c = bsb(); if (!c || typeof CompressionStream === 'undefined') return Promise.resolve(null);
+      var day = SR.TODAY; try { if (localStorage.getItem('sr_bk_day') === day) return Promise.resolve(null); } catch (e) {}
+      var mark = function () { try { localStorage.setItem('sr_bk_day', day); } catch (e) {} };
+      return c.from('backups').select('id').eq('id', day).limit(1).then(function (r) {
+        if (r.error) return null;
+        if (r.data && r.data.length) { mark(); return null; }
+        return S.backupNow(day, 'Daily').then(function (x) { mark(); return x; });
+      }).catch(function () { return null; });
+    };
+    S.backups = function () { var c = bsb(); if (!c) return Promise.resolve([]); return c.from('backups').select('id,size,counts,made_at').order('made_at', { ascending: false }).limit(40).then(function (r) { if (r.error) throw r.error; return r.data || []; }); };
+    S.backupGet = function (id) { var c = bsb(); return c.from('backups').select('gz').eq('id', id).limit(1).then(function (r) { if (r.error) throw r.error; if (!r.data || !r.data[0]) throw new Error('Backup not found'); return ungz(r.data[0].gz); }); };
+    S.backupRestore = function (id) {
+      var c = bsb();
+      return S.backupGet(id).then(function (dump) {
+        return S.backupNow(null, 'Before restore').then(function () {
+          return BK_T.filter(function (t) { return t[0] !== 'profiles'; }).reduce(function (pr, t) { return pr.then(function () {
+            var rows = (dump.tables[t[0]] || []).map(function (r) { var o = Object.assign({}, r); delete o.updated_at; delete o.updated_by; return o; }), chunks = [];
+            for (var i = 0; i < rows.length; i += 500) chunks.push(rows.slice(i, i + 500));
+            return chunks.reduce(function (p2, ch) { return p2.then(function () { return c.from(t[0]).upsert(ch, { onConflict: t[1] }).then(function (r) { if (r.error) throw r.error; }); }); }, Promise.resolve());
+          }); }, Promise.resolve());
+        });
+      });
+    };
     /* 1111d: who has Eclipse open (Supabase presence, nothing saved) */
     S.presence = function (name, cb) {
       if (!cloud || !name) return;

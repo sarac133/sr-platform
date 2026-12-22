@@ -6359,9 +6359,12 @@ class Component extends DCLogic {
       let res, text;
       // Apollo rate-limits (429). Wait and retry instead of dropping the page.
       for (let attempt = 0; attempt < 4; attempt++) {
+        /* 1111h: the Apollo function needs the Eclipse sign-in token */
+        let tok = '';
+        try { const P = window.parent && window.parent.SR && window.parent.SR.store; if (P && P.token) tok = await P.token(); } catch (e) {}
         res = await fetch('/.netlify/functions/apollo', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok },
           body: JSON.stringify({ action, data, apiKey })
         });
         text = await res.text();

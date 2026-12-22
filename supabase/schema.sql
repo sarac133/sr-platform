@@ -152,3 +152,41 @@ create policy team_all on sales_snapshots for all to authenticated using (is_all
 do $$ begin
   begin execute 'alter publication supabase_realtime add table sales_rows'; exception when duplicate_object then null; end;
 end $$;
+
+-- ============================================================================
+-- Security and daily backups (build 1111h). Run this whole block once, in the
+-- Supabase SQL editor, BEFORE pushing 1111h. Nothing here deletes data.
+-- ============================================================================
+
+-- A. Who may use Eclipse. Until now anyone with an @saracramsay.com or
+--    @welcometoimf.com email got in. From now on only the emails in
+--    allowed_users do. Everyone who already has an account on those domains is
+--    copied in first, so nobody who uses Eclipse today is locked out.
+--    Check the list this prints: remove anyone you do not know with
+--    delete from allowed_users where email = 'name@domain';
+insert into allowed_users (email)
+  select lower(u.email) from auth.users u
+  where u.email is not null and u.email_confirmed_at is not null
+    and lower(split_part(u.email, '@', 2)) in (select lower(domain) from allowed_domains)
+on conflict do nothing;
+create or replace function is_allowed() returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from allowed_users where lower(email) = lower(coalesce(auth.jwt() ->> 'email', '')));
+$$;
+-- To add a new employee later:  insert into allowed_users (email) values ('name@saracramsay.com');
+
+-- B. Daily backups of everything (tasks, events, notifications, settings,
+--    profiles, Sales). The first person to open Eclipse each day makes one;
+--    the app keeps the newest 30. Stored gzip-compressed.
+create table if not exists backups (
+  id text primary key,
+  gz text not null,
+  size integer not null default 0,
+  counts jsonb not null default '{}',
+  made_at timestamptz not null default now(),
+  made_by uuid default auth.uid());
+alter table backups enable row level security;
+drop policy if exists team_all on backups;
+create policy team_all on backups for all to authenticated using (is_allowed()) with check (is_allowed());
+
+select email from allowed_users order by email;
