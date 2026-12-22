@@ -25,14 +25,14 @@
     var navRef = React.useRef(null); SR.useFlip(navRef, '.sr-navrow[data-fk]', 'data-fk');
     var setClientsOpen = function (v) { setClientsOpenS(v); try { localStorage.setItem('sr_navclients', v ? '1' : '0'); } catch (e) {} };
     var fo = useState(function () { try { return localStorage.getItem('sr_navfronts') === '1'; } catch (e) { return false; } }); var frontsOpen = fo[0], setFrontsOpenS = fo[1];
-    // 1111e: glass icon rail with flyouts (desktop)
+    // 1111f: glass icon rail with flyouts (desktop)
     var flS = useState(null), fly = flS[0], setFly = flS[1];
     var fpS = useState(function () { try { return localStorage.getItem('sr_railpin') || ''; } catch (e) { return ''; } }), flyPin = fpS[0], setFlyPinS = fpS[1];
     var setFlyPin = function (v) { setFlyPinS(v); try { if (v) localStorage.setItem('sr_railpin', v); else localStorage.removeItem('sr_railpin'); } catch (e) {} };
     var fqS = useState(''), flyQ = fqS[0], setFlyQ = fqS[1];
     var sbS = useState(function () { try { return +localStorage.getItem('sr_salesbadge') || 0; } catch (e) { return 0; } }), salesBadge = sbS[0], setSalesBadge = sbS[1];
     useEffect(function () { var on = function (e) { if (e.data && e.data.sr === 'chg' && e.source && document.querySelector('iframe.sales-frame') && e.source === document.querySelector('iframe.sales-frame').contentWindow) { SR._frameTop = { t: e.data.t || 0, win: e.source }; return; } if (e.data && e.data.sr === 'undoReq' && SR.globalUndo) { var sf = document.querySelector('iframe.sales-frame'); if (sf && e.source === sf.contentWindow) { var ft0 = SR._frameTop; SR._frameTop = null; SR.globalUndo(); SR._frameTop = ft0; } return; } if (e.data && e.data.sr === 'badge' && typeof e.data.n === 'number') { setSalesBadge(e.data.n); try { localStorage.setItem('sr_salesbadge', String(e.data.n)); } catch (x) {} } }; window.addEventListener('message', on); return function () { window.removeEventListener('message', on); }; }, []);
-    // 1111e: the desktop menu opens wide (labels, groups, inline lists) or folds to the icon rail. Cmd/Ctrl + \\ toggles it.
+    // 1111f: the desktop menu opens wide (labels, groups, inline lists) or folds to the icon rail. Cmd/Ctrl + \\ toggles it.
     var nmS = useState(function () { try { return localStorage.getItem('sr_navmini') === '1'; } catch (e) { return false; } }), navMini = nmS[0], setNavMiniS = nmS[1];
     var setNavMini = function (v) { setNavMiniS(v); setFly(null); try { localStorage.setItem('sr_navmini', v ? '1' : '0'); } catch (e) {} };
     var nxS = useState(function () { try { return JSON.parse(localStorage.getItem('sr_navx') || '{"fronts":1,"clients":0}'); } catch (e) { return { fronts: 1, clients: 0 }; } }), navX = nxS[0], setNavXS = nxS[1];
@@ -60,11 +60,11 @@
     var nt = useState(''); var newTask = nt[0], setNewTask = nt[1];
     var INIT = SR.INIT || {};
     var cls = useState(INIT.clients || SR.SEED_CLIENTS.slice()); var clients = cls[0], setClients = cls[1];
-    var liveC = clients.filter(function (c) { return !c.ended; }); /* 1111e: ended clients leave the menu and Home, stay on Clients > Lifecycle */
-    SR._clients = clients; /* 1111e: Sales Revenue reads MRR from here */
+    var liveC = clients.filter(function (c) { return !c.ended; }); /* 1111f: ended clients leave the menu and Home, stay on Clients > Lifecycle */
+    SR._clients = clients; /* 1111f: Sales Revenue reads MRR from here */
     useEffect(function () { var f = document.querySelector('iframe.sales-frame'); if (f && f.contentWindow) { try { f.contentWindow.postMessage({ sr: 'cl' }, '*'); } catch (x) {} } }, [clients, screen]);
     var tks = useState(INIT.tasks || SR.SEED_TASKS.slice()); var tasks = tks[0], setTasks = tks[1];
-    SR._tasks = tasks; /* 1111e: auto habits read today's tasks */
+    SR._tasks = tasks; /* 1111f: auto habits read today's tasks */
     var sq = useState(Math.max(INIT.seq || 0, SR.SEED_SEQ, (INIT.maxId || 0) + 1)); var seq = sq[0], setSeq = sq[1];
     var evS = useState(INIT.events || []); var events = evS[0], setEvents = evS[1];
     /* results */
@@ -141,7 +141,14 @@
       try { var bk = JSON.parse(localStorage.getItem('sr_ev_bak') || '[]'), last = bk[0], now = Date.now(); if (last && now - last.t < 600000) { last.n = events.length; last.ev = events; } else bk.unshift({ t: now, n: events.length, ev: events }); localStorage.setItem('sr_ev_bak', JSON.stringify(bk.slice(0, 12))); } catch (e) {}
     }, [events]);
     /* remember each person's timezone so the others see their meetings in the right hour */
-    /* 1111e: People panel, login streak, presence */
+    /* 1111f: one profile save for the pop-up and Settings > My profile */
+    var saveProfile = function (p) { var old = SR.ME && SR.ME.username; return SR.store.saveProfile(p).then(function (row) { SR.ME = row; if (old && old !== row.username) renameOwner(old, row.username); SR.applyProfiles(Object.keys(SR.PROFILES).map(function (k) { return SR.PROFILES[k]; }).filter(function (x) { return x.user_id !== row.user_id; }).concat([row])); setMeS(row.username); setProfOpen(false); toast('Profile saved'); }); };
+    SR._me = me;
+    /* 1111f: on-screen role permissions; pages a role cannot see leave the menu and send you Home */
+    var PG = { sales: 'sales', finance: 'finance', drive: 'drive', clients: 'clients', client: 'clients', onboard: 'clients' };
+    var navOK = function (k) { return !PG[k] || SR.can(me, PG[k]); };
+    useEffect(function () { if (me && !navOK(screen)) setScreen('home'); });
+    /* 1111d: People panel, login streak, presence */
     var ppS = useState(function () { try { return localStorage.getItem('sr_people') === '1'; } catch (x) { return false; } }), ppOpen = ppS[0], setPpOpen0 = ppS[1];
     var setPpOpen = function (v) { setPpOpen0(v); try { localStorage.setItem('sr_people', v ? '1' : '0'); } catch (x) {} };
     useEffect(function () { document.documentElement.classList.toggle('pp-open', !!ppOpen); }, [ppOpen]);
@@ -157,7 +164,7 @@
     useEffect(function () {
       var go = function () {
         var T = SR.TODAY, late = tasks.filter(function (t) { return !t.done && t.date && t.date < T && !(t.slots && t.slots.length) && !SR.isRec(t); });
-        /* 1111e: recurring tasks are never overdue: a past one quietly moves to today (no toast, no "rolled" count) */
+        /* 1111f: recurring tasks are never overdue: a past one quietly moves to today (no toast, no "rolled" count) */
         var rec = {}, nr = 0; tasks.forEach(function (t) { if (!t.done && t.date && t.date < T && !(t.slots && t.slots.length) && SR.isRec(t)) { rec[t.id] = 1; nr++; } });
         if (nr) { if (histR && histR.current) histR.current.skipUntil = Date.now() + 1500; } if (nr) setTasks(function (ts) { return ts.map(function (t) { return rec[t.id] && !t.done && t.date && t.date < T ? Object.assign({}, t, { date: T }) : t; }); });
         if (!late.length || localStorage.getItem('sr_roll') === 'off') return;
@@ -235,7 +242,7 @@
       SR.slackPost((to ? '@' + to + ': ' : '') + text);
     };
     SR.notify = notify;
-    /* 1111e: in-app only note (no Slack), e.g. a habit nudge; extra fields like {habit} ride along */
+    /* 1111f: in-app only note (no Slack), e.g. a habit nudge; extra fields like {habit} ride along */
     SR.notifyIn = function (to, text, extra) { setNotifs(function (a) { return a.concat([Object.assign({ id: 'n' + Date.now() + Math.random().toString(36).slice(2, 5), to: to || '', text: text, taskId: null, ts: new Date().toISOString(), read: false }, extra || {})]); }); };
     SR.openPalette = function () { setPalOpen(true); };
 
@@ -264,7 +271,7 @@
     };
     SR.pushUndo = function (msg, fn) { var st = SR._undoStack = SR._undoStack || []; var u = function () { fn(); toast('Restored'); }; u.t = Date.now(); st.push(u); if (st.length > 30) st.shift(); toast(msg, function () { var i = st.indexOf(u); if (i >= 0) st.splice(i, 1); u(); }); };
     SR.undoable = undoable; SR.toast = toast; SR._bump = function () { setClk(function (c) { return c + 1; }); };
-    /* 1111e: Ctrl/Cmd+Z undoes the latest change anywhere. After each settled change (0.5s) the app keeps a before/after pair;
+    /* 1111f: Ctrl/Cmd+Z undoes the latest change anywhere. After each settled change (0.5s) the app keeps a before/after pair;
        undo puts back only what that change touched (tasks and clients by id, account, results and goals by key), so live edits from other devices stay. */
     var histR = React.useRef({ last: null, tm: 0, skipUntil: 0 }), snapR = React.useRef(null); snapR.current = snapshot;
     var commitHist = function () {
@@ -307,7 +314,7 @@
       if (top) { us.pop()(); setToastMsg(''); setToastUndo(null); return true; }
       return false;
     };
-    /* 1111e: rows snap instead of gliding while tasks are removed or re-sorted from another device, so the list never twitches */
+    /* 1111f: rows snap instead of gliding while tasks are removed or re-sorted from another device, so the list never twitches */
     SR.quietList = function () { SR._noFlip = true; clearTimeout(SR._nfT); SR._nfT = setTimeout(function () { SR._noFlip = false; }, 700); };
     var openBlockers = function (t) { return (t.blockedBy || []).map(function (b) { for (var i = 0; i < tasks.length; i++) if (tasks[i].id === b) return tasks[i]; return null; }).filter(function (x) { return x && !x.done; }); };
     SR.blockers = openBlockers;
@@ -379,7 +386,7 @@
     var setPhase = function (cid, ph) { setPhaseSel(function (o) { var n = Object.assign({}, o); n[cid] = ph; return n; }); };
     var onSelect = function (id) { setSelected(function (sv) { var n = Object.assign({}, sv); if (n[id]) delete n[id]; else n[id] = true; return n; }); };
     var clearSel = function () { setSelected({}); };
-    var bulk = function (obj) { var ids = Object.keys(selected).filter(function (k) { return selected[k]; }).map(Number); setTasks(function (ts) { return ts.map(function (t) { return ids.indexOf(t.id) > -1 ? Object.assign({}, t, obj) : t; }); }); };
+    var bulk = function (obj) { if (obj && obj.owner && obj.owner !== me && !SR.can(me, 'assign')) { toast("Your role can't assign tasks to others"); return; } var ids = Object.keys(selected).filter(function (k) { return selected[k]; }).map(Number); setTasks(function (ts) { return ts.map(function (t) { return ids.indexOf(t.id) > -1 ? Object.assign({}, t, obj) : t; }); }); };
     var bulkComplete = function () { Object.keys(selected).filter(function (k) { return selected[k]; }).map(Number).forEach(function (id) { toggle(id); }); clearSel(); };
     var addCustom = function (list) { var id = seq; var out = list.map(function (t) { return Object.assign({ id: id++, owner: me, date: SR.TODAY, done: false, subs: [], note: '' }, t); }); setTasks(function (ts) { return ts.concat(out); }); setSeq(id); toast(out.length + (out.length > 1 ? ' tasks added' : ' task added')); };
     var addTask = function () {
@@ -444,7 +451,7 @@
     var setField = function (k, v) { setDraft(function (d) { var n = Object.assign({}, d); n[k] = v; return n; }); };
     var createClient = function () {
       var id = (draft.name || 'client').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 24) || ('client' + seq);
-      // 1111e: never reuse an existing client id
+      // 1111f: never reuse an existing client id
       var base = id, k2 = 2; while (clients.some(function (x) { return x.id === id; })) { id = base + '-' + k2++; }
       var tp = SR.TEMPLATES[proj];
       var math = proj === 'seo' ? {} : proj === 'aeo' ? { vis: parseFloat(draft.vis) || 0, by: draft.by, prompts: parseFloat(draft.prompts) || 0, articles: parseFloat(draft.articles) || 0 }
@@ -480,9 +487,9 @@
     var onbNext = function () { if (step < 4) setStep(step + 1); else createClient(); };
     var onbBack = function () { if (step > 0) setStep(step - 1); };
     var onbReset = function () { setStep(0); setProj('gads'); setDraft(BLANK_DRAFT()); setDoneClient(null); };
-    // 1111e: onboarding is a pop-up over the current page
+    // 1111f: onboarding is a pop-up over the current page
     var obS = useState(false), onbOpen = obS[0], setOnbOpen = obS[1];
-    var startOnboard = function () { onbReset(); setOnbOpen(true); };
+    var startOnboard = function () { if (!SR.can(me, 'editClients')) { toast("Your role can't do that"); return; } onbReset(); setOnbOpen(true); };
     useEffect(function () { if (screen === 'onboard') { setScreen('clients'); setOnbOpen(true); } }, [screen]);
     var finishOnboard = function () { var c = createClient(); setOnbOpen(false); if (c && SR._obFront) { var of = Object.assign({}, SR.uiprefs.goalGroupOf || {}); of[c.id] = SR._obFront; SR.uiprefs.goalGroupOf = of; } SR._obFront = null; if (c) { openClient(c.id); toast(c.name + ' onboarded. Tasks are on their page.'); } };
 
@@ -525,7 +532,7 @@
         { label: 'No date', fn: function () { patch(t.id, { date: '' }); } },
         { sep: true },
         { label: 'Save as a template', fn: function () { saveTpl(t); } },
-        { label: 'Delete task', danger: true, fn: function () { removeTask(t.id); } }
+        { label: 'Delete task', danger: true, fn: function () { if (!SR.can(me, 'delTasks')) { toast("Your role can't delete tasks"); return; } removeTask(t.id); } }
       ]).filter(Boolean));
     };
     var deleteProject = function (id, type) {
@@ -574,7 +581,7 @@
         return n; }); });
       setEditId(null); toast('Client saved');
     };
-    SR.act = { edit: function (id) { setEditId(id); }, delProject: function (id, type) { var T = SR.TEMPLATES[type]; ask('Delete the ' + T.label + ' project?', 'Its tasks and logged results are removed. The client and the other projects stay.', 'Delete project', function () { deleteProject(id, type); }); }, resetProject: function (id, type) { var T = SR.TEMPLATES[type]; ask('Reset ' + T.label + ' to the defaults?', 'All its tasks, ticks and deadlines go back to the default list. Logged results stay.', 'Reset tasks', function () { resetProject(id, type); }); }, canDelProject: function (id) { var c = SR.clientById(clients, id); return (c.projects || [c.type]).length > 1; } };
+    SR.act = { edit: function (id) { if (!SR.can(me, 'editClients')) { toast("Your role can't do that"); return; } setEditId(id); }, delProject: function (id, type) { var T = SR.TEMPLATES[type]; ask('Delete the ' + T.label + ' project?', 'Its tasks and logged results are removed. The client and the other projects stay.', 'Delete project', function () { deleteProject(id, type); }); }, resetProject: function (id, type) { var T = SR.TEMPLATES[type]; ask('Reset ' + T.label + ' to the defaults?', 'All its tasks, ticks and deadlines go back to the default list. Logged results stay.', 'Reset tasks', function () { resetProject(id, type); }); }, canDelProject: function (id) { var c = SR.clientById(clients, id); return (c.projects || [c.type]).length > 1; } };
     var moveClient = function (dragId, targetId, after) {
       if (dragId === targetId) return;
       undoable('Clients reordered', function () { setClients(function (cs) { var d = null; cs.forEach(function (c) { if (c.id === dragId) d = c; }); if (!d) return cs; var rest = cs.filter(function (c) { return c.id !== dragId; }); var i = -1; rest.forEach(function (c, k) { if (c.id === targetId) i = k; }); if (i < 0) return cs; rest.splice(after ? i + 1 : i, 0, d); return rest; }); });
@@ -600,21 +607,22 @@
     };
     var delTemplate = function (tid) { var tp = SR.templates[tid]; if (!tp) return; delete SR.templates[tid]; setClk(function (x) { return x + 1; }); toast('Template removed: ' + tp.name); };
     SR.act.saveTemplate = saveTemplate; SR.act.applyTemplate = applyTemplate; SR.act.delTemplate = delTemplate;
-    /* 1111e: client lifecycle actions */
+    /* 1111f: client lifecycle actions */
     var endS = useState(null), endId = endS[0], setEndId = endS[1];
     var setLife = function (id, o) { setClients(function (cs) { return cs.map(function (x) { return x.id === id ? Object.assign({}, x, o) : x; }); }); };
     SR.act.life = function (id, o) { setLife(id, o); if (o.life && o.life.stage === 'talks') toast('Renewal talk started'); };
-    SR.act.endClient = function (id) { setEndId(id); };
+    var noPerm = function () { toast("Your role can't do that"); };
+    SR.act.endClient = function (id) { if (!SR.can(me, 'endClients')) return noPerm(); setEndId(id); };
     SR.act.renew = function (id) {
       var c = SR.clientById(clients, id); if (!c) return;
       var A = SR.acct && SR.acct[id], term = parseInt((A && A.term) || c.term) || 3, end = SR.contractEnd(c) || SR.TODAY, nw = SR.addMonths(end, term);
       undoable(c.name + ' renewed until ' + SR.fmtDay(nw), function () { if (A) A.renewal = nw; setLife(id, { renewTo: nw, life: null }); });
     };
-    /* 1111e: Goals table adds battlefronts into a front without leaving the page */
+    /* 1111f: Goals table adds battlefronts into a front without leaving the page */
     SR.act.addFront = function (name) { name = String(name || '').trim(); if (!name) return null; SR.uiprefs.fronts = SR.uiprefs.fronts || {}; var id = 'f_' + Date.now().toString(36), n = Object.keys(SR.uiprefs.fronts).length; SR.uiprefs.fronts[id] = { id: id, name: name, color: FCOL[n % FCOL.length], kind: 'custom' }; setClk(function (c) { return c + 1; }); return id; };
-    SR.act.onboard = function (front) { SR._obFront = front || null; setOnbOpen(true); };
-    /* 1111e: a Closed Won deal in Sales becomes a client here (once). Project is a blank custom one until you pick the real project */
-    /* 1111e: a won deal carries its terms (deal type, set-up, monthly fee, term, start, promise, phone, website).
+    SR.act.onboard = function (front) { if (!SR.can(me, 'editClients')) return noPerm(); SR._obFront = front || null; setOnbOpen(true); };
+    /* 1111f: a Closed Won deal in Sales becomes a client here (once). Project is a blank custom one until you pick the real project */
+    /* 1111f: a won deal carries its terms (deal type, set-up, monthly fee, term, start, promise, phone, website).
        The project starts empty ('cp_sale', "Choose project"); the client page asks which project it is (SR.act.pickProject). */
     SR.act.addFromSale = function (o) {
       var nm = String((o && o.name) || '').trim(); if (!nm) return null;
@@ -649,7 +657,7 @@
       toast(nm + ' added to Clients. Open it to pick the project');
       return id;
     };
-    /* 1111e: the sale's empty project becomes a real one (template or own name). Fees move along, nothing is deleted. */
+    /* 1111f: the sale's empty project becomes a real one (template or own name). Fees move along, nothing is deleted. */
     SR.act.pickProject = function (id, type, label) {
       var c = SR.clientById(clients, id); if (!c) return;
       if (!type) { var nm = String(label || '').trim(); if (!nm) return; var cp = (SR.uiprefs.customProj = SR.uiprefs.customProj || {}); type = 'cp_' + Date.now().toString(36); cp[type] = { label: nm, color: ['#2383E2', '#0F7B6C', '#D9730D', '#9065B0', '#E03E3E', '#64473A'][Object.keys(cp).length % 6] }; if (SR.uiBump) SR.uiBump(); }
@@ -856,7 +864,7 @@
     var sidebar = html`<nav aria-label="Main" ref=${navRef} class="sr-nav" style=${'flex:0 0 ' + (compact ? 56 : navW) + 'px;width:' + (compact ? 56 : navW) + 'px;max-width:' + (compact ? 56 : navW) + 'px;padding:14px ' + (compact ? 6 : 10) + 'px;background:var(--nav);color:#E8ECF2;box-sizing:border-box;display:flex;flex-direction:column;gap:14px;overflow:hidden'}>
       <div class="sr-brand" style=${compact ? 'justify-content:center;flex-direction:column;gap:8px' : ''}><span class="sr-bmark">${SR.Logo(compact ? 26 : 22)}</span>${compact ? null : html`<b>Eclipse</b><span>Sarac Ramsay</span>`}${toggleBtn}</div>
       ${(function () {
-        var ord = navOrder();
+        var ord = navOrder().filter(navOK);
         var G = [['Workspace', ['home', 'overview', 'habits']], ['Growth', ['sales', 'clients']], ['Operations', ['finance', 'drive']]];
         return html`<div class="sr-ngrps">${G.map(function (g) {
           var keys = g[1].filter(function (k) { return ord.indexOf(k) > -1; }).sort(function (a, b) { return ord.indexOf(a) - ord.indexOf(b); });
@@ -945,12 +953,12 @@
             ${navItem('habits', 'habits', 'Habits', screen === 'habits', go('habits'))}
           </div>
           ${navGroup('Workspace', [
-            navItem('sales', 'sales', 'Sales', screen === 'sales', go('sales'), salesBadge),
-            navItem('clients', 'clients', 'Clients', screen === 'clients' || screen === 'onboard', go('clients')),
-            navItem('finance', 'finance', 'Finance', screen === 'finance', go('finance')),
-            navItem('drive', 'drive', 'Drive', screen === 'drive', go('drive'))
+            navOK('sales') ? navItem('sales', 'sales', 'Sales', screen === 'sales', go('sales'), salesBadge) : null,
+            navOK('clients') ? navItem('clients', 'clients', 'Clients', screen === 'clients' || screen === 'onboard', go('clients')) : null,
+            navOK('finance') ? navItem('finance', 'finance', 'Finance', screen === 'finance', go('finance')) : null,
+            navOK('drive') ? navItem('drive', 'drive', 'Drive', screen === 'drive', go('drive')) : null
           ])}
-          ${wide ? navGroup('Clients', [html`<div key="cl" class="rl-cl">${subClients()}</div>`]) : null}
+          ${wide && navOK('clients') ? navGroup('Clients', [html`<div key="cl" class="rl-cl">${subClients()}</div>`]) : null}
         </div>
         <div class="rl-bot">
           ${navItem('theme', theme === 'light' ? 'moon' : 'sun', theme === 'light' ? 'Dark mode' : 'Light mode', false, function () { setTheme(theme === 'light' ? 'dark' : 'light'); })}
@@ -969,7 +977,7 @@
       <button type="button" class=${'tb-ppl' + (ppOpen ? ' on' : '')} aria-label="People" aria-pressed=${ppOpen ? 'true' : 'false'} title="People" onClick=${function () { setPpOpen(!ppOpen); }}>${SR.NavIcon('clients', 16)}</button>
       <button type="button" class="tb-search" onClick=${function () { setPalOpen(true); }} aria-label="Search and quick actions" title="Search and quick actions">${SR.NavIcon('search', 15)}<span>Search</span><kbd>${/Mac|iPhone|iPad/.test(navigator.platform || '') ? '⌘' : 'Ctrl'} K</kbd></button>
       ${bellOpen ? html`<div class="tb-bell"><div class="tb-bell-bg" onMouseDown=${function () { setBellOpen(false); }}></div><${SR.Bell} notifs=${notifs} me=${me} setMe=${setMe} open=${true} setOpen=${setBellOpen} onOpenTask=${function (id, n) { if (n && n.habit) { setBellOpen(false); SR._habFocus = n.habit; if (SR._habOpen) SR._habOpen(n.habit); setScreen('habits'); setOpenId(null); return; } if (id != null) { setBellOpen(false); setOpenId(id); } }} setNotifs=${setNotifs} onAuto=${function () { setBellOpen(false); setAutoOpen(true); }} /></div>` : null}
-      <button type="button" class=${'tb-av' + (notifs.some(function (n) { return (!n.to || n.to === me) && !n.read; }) ? ' has-n' : '')} aria-label="Your account and settings" title=${me} onClick=${function (e) { var r = e.currentTarget.getBoundingClientRect(); var un = notifs.filter(function (n) { return (!n.to || n.to === me) && !n.read; }).length; var it = [{ head: me + (SR.statusLine && SR.statusLine(me) ? ' · ' + SR.statusLine(me) : '') }, { label: 'Notifications' + (un ? ' (' + un + ')' : ''), fn: function () { setBellOpen(true); } }, { label: 'Settings', fn: function () { setSettingsOpen(true); } }, { label: 'Edit profile', fn: function () { setProfOpen(true); } }].concat(window.matchMedia && window.matchMedia('(max-width:860px)').matches ? [] : [{ label: 'Keyboard shortcuts', fn: function () { setHelpOpen(true); } }]); if (SR.store.mode === 'cloud') it.push({ sep: true }, { label: 'Sign out', danger: true, fn: function () { SR.store.signOut(); } }); SR.openMenuAt(r.right - 200, r.bottom + 6, it); }}>${SR.Avatar(me, 28)}</button>
+      <button type="button" class=${'tb-av' + (notifs.some(function (n) { return (!n.to || n.to === me) && !n.read; }) ? ' has-n' : '')} aria-label="Your account and settings" title=${me} onClick=${function (e) { var r = e.currentTarget.getBoundingClientRect(); var un = notifs.filter(function (n) { return (!n.to || n.to === me) && !n.read; }).length; var it = [{ head: me + (SR.statusLine && SR.statusLine(me) ? ' · ' + SR.statusLine(me) : '') }, { label: 'Notifications' + (un ? ' (' + un + ')' : ''), fn: function () { setBellOpen(true); } }, { label: 'Settings', fn: function () { setSettingsOpen(true); } }, { label: 'Edit profile', fn: function () { setSettingsOpen(true); } }].concat(window.matchMedia && window.matchMedia('(max-width:860px)').matches ? [] : [{ label: 'Keyboard shortcuts', fn: function () { setHelpOpen(true); } }]); if (SR.store.mode === 'cloud') it.push({ sep: true }, { label: 'Sign out', danger: true, fn: function () { SR.store.signOut(); } }); SR.openMenuAt(r.right - 200, r.bottom + 6, it); }}>${SR.Avatar(me, 28)}</button>
       </div>
     </div>`;
 
@@ -978,7 +986,7 @@
 
     var body;
     var homeTasks = liveC.length === clients.length ? tasks : tasks.filter(function (t) { var c = SR.clientById(clients, t.clientId); return !(c && c.ended) || t.winback; });
-    /* 1111e: paused routine (per client project) leaves Home and the Mission Report; open ones only, ticks stay */
+    /* 1111f: paused routine (per client project) leaves Home and the Mission Report; open ones only, ticks stay */
     if (Object.keys(SR.routPause()).length) homeTasks = homeTasks.filter(function (t) { return t.done || !SR.routPaused(t, clients); });
     if (screen === 'home') body = html`<${SR.Home} ...${taskProps} tasks=${homeTasks} who=${who} setWho=${setWho} openClient=${openClient} me=${me} />`;
     else if (screen === 'overview') body = html`<${SR.GoalsHub} tasks=${tasks} clients=${clients} me=${me} openTarget=${function (id) { openClient(id); setClientTab('missions'); }} openFront=${function (id) { setActiveFront(id); setScreen('front'); setOpenId(null); try { localStorage.setItem('sr_fronttab', 'missions'); } catch (e) {} }} />`;
@@ -991,7 +999,7 @@
     else if (screen === 'mytasks') body = html`<${SR.Home} ...${taskProps} who=${who} setWho=${setWho} openClient=${openClient} me=${me} />`;
     else if (screen === 'clients') body = html`<${SR.Clients} tasks=${tasks} clients=${clients} openClient=${openClient} go=${startOnboard} />`;
     else if (screen === 'onboard') body = html`<${SR.Onboarding} draft=${draft} step=${step} proj=${proj} setProj=${setProj} setField=${setField} next=${onbNext} back=${onbBack} reset=${onbReset} doneClient=${doneClient} openClient=${openClient} />`;
-    else if (screen === 'sales') body = html`<iframe class="sales-frame" title="Sales dashboard" src=${'./sales/index.html?v=' + (SR.BUILD || '1111e')}></iframe>`;
+    else if (screen === 'sales') body = html`<iframe class="sales-frame" title="Sales dashboard" src=${'./sales/index.html?v=' + (SR.BUILD || '1111f')}></iframe>`;
     else if (screen === 'habits') body = html`<${SR.HabitsPage} me=${me} clients=${liveC} />`;
     else if (screen === 'finance') body = html`<${SR.Finance} clients=${clients} openAccount=${function (id) { openClient(id); setClientTab('account'); }} />`;
     else if (screen === 'drive') body = html`<${SR.Drive} />`;
@@ -1016,18 +1024,18 @@
         ${topbar}
         <div key=${screen} class="pg-in">${body}</div>
         ${openTask ? html`<${SR.TaskDrawer} showHow=${showHow} task=${openTask} clients=${clients} where=${where} subDraft=${subDraft} onSubDraft=${setSubDraft}
-          onClose=${function () { setOpenId(null); }} onPatch=${patch} onDelete=${function (id) { removeTask(id); }} onOpenClient=${screen === 'client' ? null : function (cid) { setOpenId(null); openClient(cid); }} onToggle=${toggle} onToggleSub=${toggleSub} onAddSub=${addSub} onComment=${addComment} me=${me} allTasks=${tasks} onLog=${logTime} onTimer=${function (id, on) { if (on) startTimer(id); else stopTimer(id); }} onSchedule=${scheduleTasks} />` : null}
+          onClose=${function () { setOpenId(null); }} onPatch=${function (id, o) { if (o && o.owner && o.owner !== me && !SR.can(me, 'assign')) { toast("Your role can't assign tasks to others"); return; } patch(id, o); }} noDelete=${!SR.can(me, 'delTasks')} onDelete=${function (id) { if (!SR.can(me, 'delTasks')) return; removeTask(id); }} onOpenClient=${screen === 'client' ? null : function (cid) { setOpenId(null); openClient(cid); }} onToggle=${toggle} onToggleSub=${toggleSub} onAddSub=${addSub} onComment=${addComment} me=${me} allTasks=${tasks} onLog=${logTime} onTimer=${function (id, on) { if (on) startTimer(id); else stopTimer(id); }} onSchedule=${scheduleTasks} />` : null}
       </main>
-      <${SR.BulkBar} clients=${clients} onDelete=${function () { var ids = Object.keys(selected).filter(function (k) { return selected[k]; }).map(Number); SR.quietList(); undoable(ids.length === 1 ? 'Task deleted' : ids.length + ' tasks deleted', function () { setTasks(function (ts) { return ts.filter(function (t) { return ids.indexOf(t.id) < 0; }); }); clearSel(); }); }} dock=${!!openTask} count=${selCount} onBulk=${bulk} onComplete=${bulkComplete} onClearSel=${clearSel} />
+      <${SR.BulkBar} clients=${clients} onDelete=${function () { if (!SR.can(me, 'delTasks')) { toast("Your role can't delete tasks"); return; } var ids = Object.keys(selected).filter(function (k) { return selected[k]; }).map(Number); SR.quietList(); undoable(ids.length === 1 ? 'Task deleted' : ids.length + ' tasks deleted', function () { setTasks(function (ts) { return ts.filter(function (t) { return ids.indexOf(t.id) < 0; }); }); clearSel(); }); }} dock=${!!openTask} count=${selCount} onBulk=${bulk} onComplete=${bulkComplete} onClearSel=${clearSel} />
       ${ctxMenu ? html`<${SR.CtxMenu} menu=${ctxMenu} onClose=${function () { setCtxMenu(null); }} />` : null}
       ${endId && SR.clientById(clients, endId) ? html`<${SR.EndClientModal} key=${endId} client=${SR.clientById(clients, endId)} onClose=${function () { setEndId(null); }} onSave=${saveEnd} />` : null}
       ${cf ? html`<${SR.Confirm} cf=${cf} onClose=${function () { setCf(null); }} />` : null}
       ${editId ? html`<${SR.EditClient} key=${editId} client=${SR.clientById(clients, editId)} onClose=${function () { setEditId(null); }} onSave=${saveClient} />` : null}
       ${autoOpen ? html`<${SR.AutoModal} rules=${rules} setRules=${setRules} onClose=${function () { setAutoOpen(false); }} tasks=${tasks} events=${events} clients=${clients} />` : null}
       ${onbOpen ? html`<${SR.OnboardModal} draft=${draft} setField=${setField} proj=${proj} setProj=${setProj} onCreate=${finishOnboard} onClose=${function () { SR._obFront = null; setOnbOpen(false); }} />` : null}
-      ${settingsOpen ? html`<${SR.SettingsModal} me=${me} theme=${theme} setTheme=${setTheme} soundOn=${soundOn} setSound=${function (v) { SR.setSound(v); setSoundOn(v); }} setTz=${function (z) { SR.setTz(z); setClk(function (c) { return c + 1; }); }} gacc=${gacc} glist=${glist} gmsg=${gmsg} syncNow=${syncNow} gPrimary=${function (a) { SR.store.gPrimary(a).then(function () { toast('Primary account changed'); }, function (e) { toast(e.message); }); }} gDisconnect=${function (a) { SR.store.gDisconnect(a).then(function () { toast('Google account disconnected'); }, function (e) { toast(e.message); }); }} onProfile=${function () { setSettingsOpen(false); setProfOpen(true); }} onClose=${function () { setSettingsOpen(false); }} />` : null}
+      ${settingsOpen ? html`<${SR.SettingsModal} me=${me} theme=${theme} setTheme=${setTheme} soundOn=${soundOn} setSound=${function (v) { SR.setSound(v); setSoundOn(v); }} setTz=${function (z) { SR.setTz(z); setClk(function (c) { return c + 1; }); }} gacc=${gacc} glist=${glist} gmsg=${gmsg} syncNow=${syncNow} gPrimary=${function (a) { SR.store.gPrimary(a).then(function () { toast('Primary account changed'); }, function (e) { toast(e.message); }); }} gDisconnect=${function (a) { SR.store.gDisconnect(a).then(function () { toast('Google account disconnected'); }, function (e) { toast(e.message); }); }} onSaveProfile=${saveProfile} onRoles=${function () { setClk(function (c) { return c + 1; }); }} onProfile=${function () { setSettingsOpen(false); setProfOpen(true); }} onClose=${function () { setSettingsOpen(false); }} />` : null}
       ${ppOpen && me ? html`<${SR.PeoplePanel} me=${me} onClose=${function () { setPpOpen(false); }} />` : null}
-      ${profOpen ? html`<${SR.ProfileModal} profile=${SR.ME} onClose=${function () { setProfOpen(false); }} onSave=${function (p) { var old = SR.ME && SR.ME.username; return SR.store.saveProfile(p).then(function (row) { SR.ME = row; if (old && old !== row.username) renameOwner(old, row.username); SR.applyProfiles(Object.keys(SR.PROFILES).map(function (k) { return SR.PROFILES[k]; }).filter(function (x) { return x.user_id !== row.user_id; }).concat([row])); setMeS(row.username); setProfOpen(false); toast('Profile saved'); }); }} />` : null}
+      ${profOpen ? html`<${SR.ProfileModal} profile=${SR.ME} onClose=${function () { setProfOpen(false); }} onSave=${saveProfile} />` : null}
       ${navMenu ? html`<div class="qas-bg" style="background:transparent;padding:0" onMouseDown=${function () { setNavMenu(null); }} onContextMenu=${function (e) { e.preventDefault(); setNavMenu(null); }}><div class="sr-navmenu" style=${'left:' + Math.min(navMenu.x, window.innerWidth - 220) + 'px;top:' + Math.min(navMenu.y, window.innerHeight - (navMenu.pick ? 260 : 190)) + 'px'} onMouseDown=${function (e) { e.stopPropagation(); }}>
         ${navMenu.pick ? html`<div style="font-size:12px;color:var(--muted);padding:4px 8px">Pick an icon</div><div class="sr-emo">${['🏠','🧭','📈','💼','💰','🕒','⭐','🎯','📌','🔥','🚀','📊','✅','📅','👥','🧠','💡','🛠️','🌍','☀️','🌙','⚡','🧾','📣'].map(function (em) { return html`<button type="button" key=${em} onClick=${function () { SR.uiprefs.icons[navMenu.k] = em; setNavMenu(null); }}>${em}</button>`; })}</div><button type="button" onClick=${function () { delete SR.uiprefs.icons[navMenu.k]; setNavMenu(null); }}>Use the default icon</button>`
         : html`<button type="button" onClick=${function () { var k = navMenu.k; setNavMenu(null); setRenK(k); }}>Rename</button><button type="button" onClick=${function () { setNavMenu(Object.assign({}, navMenu, { pick: true })); }}>Change icon</button><button type="button" onClick=${function () { var k = navMenu.k; setNavMenu(null); navMove(k, navOrder().indexOf(k) - 1); }}>Move up</button><button type="button" onClick=${function () { var k = navMenu.k; setNavMenu(null); navMove(k, navOrder().indexOf(k) + 1); }}>Move down</button><button type="button" onClick=${function () { delete SR.uiprefs.labels[navMenu.k]; delete SR.uiprefs.icons[navMenu.k]; setNavMenu(null); }}>Reset name and icon</button>`}
@@ -1081,7 +1089,7 @@
       SR.store.onRecovery(function () { setErr(''); setPhase('newpw'); });
       SR.store.init().then(function (r) { if (r === 'login') setPhase('login'); else enter(); }, function (e) { setErr(String(e && e.message || e)); setPhase('error'); });
     }, []);
-    useEffect(function () { if (phase !== 'boot' && window.__srSplashOut) { if (phase === 'ready') requestAnimationFrame(function () { requestAnimationFrame(window.__srSplashOut); }); else window.__srSplashOut(); } }, [phase]); // 1111e: splash fades out once the app (or sign in) is drawn
+    useEffect(function () { if (phase !== 'boot' && window.__srSplashOut) { if (phase === 'ready') requestAnimationFrame(function () { requestAnimationFrame(window.__srSplashOut); }); else window.__srSplashOut(); } }, [phase]); // 1111f: splash fades out once the app (or sign in) is drawn
     if (phase === 'ready') return React.createElement(App);
     var box = function (c, wide) { return html`<div class=${'sr-boot nt' + (SR.getTheme() === 'dark' ? ' ntd' : '')}><div class="sr-bootc" style=${wide ? 'width:min(400px,92vw)' : ''}><div class="sr-bootbrand">${SR.Logo(40)}<div><b>Eclipse</b><span>Sarac Ramsay</span></div></div>${c}</div></div>`; };
     var say = function (m) { setErr(m); setBusy(false); };

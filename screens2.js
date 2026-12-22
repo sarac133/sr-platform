@@ -1368,7 +1368,7 @@ window.SR = window.SR || {};
       setName(''); setBulk(''); if (mode === 'one') { var el = document.getElementById('ac-name'); if (el) el.focus(); } else setOpen(false);
     };
     if (!open) return html`<button type="button" class="ac-open" onClick=${function () { setOpen(true); }}>+ Add your own task</button>`;
-    return html`<div class="ac-box">
+    return html`<div class=${'ac-box' + (SR.can && !SR.can(SR._me, 'billing') ? ' ac-ro' : '')} title=${SR.can && !SR.can(SR._me, 'billing') ? 'Your role cannot edit billing' : null}>
       <div class="ac-top"><div class="sr-seg-row" role="group" aria-label="How to add">
         <button type="button" class=${'ac-m' + (mode === 'one' ? ' on' : '')} onClick=${function () { setMode('one'); }}>One task</button>
         <button type="button" class=${'ac-m' + (mode === 'bulk' ? ' on' : '')} onClick=${function () { setMode('bulk'); }}>Paste a list</button></div>
@@ -3943,6 +3943,7 @@ window.SR = window.SR || {};
   };
   H.progTxt = function (h, n) { if (H.isCheck(h)) return ''; return H.val(n, h, SR.TODAY) + ' of ' + H.goalOf(h) + (h.unit || (H.isAuto(h) && H.AUTO[h.src].unit) ? ' ' + (h.unit || H.AUTO[h.src].unit) : '') + ' done'; };
   H.nudge = function (me, h, to) {
+    if (SR.can && !SR.can(me, 'nudge')) return false;
     var T = SR.TODAY, k = nkey(h, to, T), all = Object.assign({}, H.nudges());
     if (all[k]) return false;
     var lim = A(T, -14); Object.keys(all).forEach(function (x) { if (x.split('|')[2] < lim) delete all[x]; });
