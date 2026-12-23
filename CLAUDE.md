@@ -38,7 +38,7 @@ Below, a bare name like ui.js means the file in `public/js/`, `sales/` means `pu
 | public/js/drive.js | Drive screen |
 | public/js/app.js | App shell: login phase, navigation, routing, shortcuts, undo, permissions |
 | public/css/styles.css | All main app styles |
-| public/images/ | App icons, logo, background. Phone icon = Glass disc: `apple-touch-icon.png` and `icon-maskable-512.png` fill the whole square (the phone rounds them), `icon-192/512.png` are rounded for computers. The logo in the app and the browser tab is the older crescent |
+| public/images/ | App icons, logo, background. Phone icon = Glass disc: `apple-touch-icon.png` and `icon-maskable-512.png` fill the whole square (the phone rounds them), `icon-192/512.png` are rounded for computers. The same mark is drawn in `favicon.svg`, `LOGO_SVG` (ui.js), the splash (index.html) and the tab icon of `sales/index.html`: change all together |
 | public/sales/index.html | Sales dashboard, its own app shown in an iframe (see Sales) |
 | public/sales/sales.css | Sales styles |
 | public/sales/support.js | Generated DC runtime for Sales. Its source (`dc-runtime`) is not in this repo: do not edit it |

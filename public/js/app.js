@@ -1103,7 +1103,7 @@
     }, []);
     useEffect(function () { if (phase !== 'boot' && window.__srSplashOut) { if (phase === 'ready') requestAnimationFrame(function () { requestAnimationFrame(window.__srSplashOut); }); else window.__srSplashOut(); } }, [phase]); // 1111h: splash fades out once the app (or sign in) is drawn
     if (phase === 'ready') return React.createElement(App);
-    var box = function (c, wide) { return html`<div class=${'sr-boot nt' + (SR.getTheme() === 'dark' ? ' ntd' : '')}><div class="sr-bootc" style=${wide ? 'width:min(400px,92vw)' : ''}><div class="sr-bootbrand">${SR.Logo(40)}<div><b>Eclipse</b><span>Sarac Ramsay</span></div></div>${c}</div></div>`; };
+    var box = function (c, wide) { return html`<div class=${'sr-boot nsb nt' + (SR.getTheme() === 'dark' ? ' nsbd ntd' : '')}><div class="sr-bootc" style=${wide ? 'width:min(400px,92vw)' : ''}><div class="sr-bootbrand">${SR.Logo(40)}<div><b>Eclipse</b><span>Sarac Ramsay</span></div></div>${c}</div></div>`; };
     var say = function (m) { setErr(m); setBusy(false); };
     if (phase === 'boot') return box(html`<p>Loading…</p><div class="sr-skel"><i></i><i></i><i></i></div>`);
     if (phase === 'error') return box(html`<p>Could not load your data.</p><p class="cal-note">${err}</p><button type="button" class="mdl-b pri" onClick=${function () { location.reload(); }}>Try again</button>`);

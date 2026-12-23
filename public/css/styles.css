@@ -3606,6 +3606,7 @@ button.hb-c.full i{animation:hbPop .45s var(--spring,cubic-bezier(.3,1.6,.5,1))}
 .pf4-sin{all:unset;flex:1;min-width:0;font-size:13px;padding:0 6px;height:32px;color:var(--text)}.pf4-sin::placeholder{color:var(--muted)}
 .pf4 .pf2-em{background:transparent}.pf4 .pf2-em:hover{background:rgba(127,127,127,.12)}
 .pf4 .pf2-ft{justify-content:flex-end}
+.pf4-cl .cal-note{margin:0 0 8px 6px}.pf4-cl .sp-sel{display:block}.pf4-cl .sp-btn{width:100%;height:38px}.pf4-cl .sp-v{flex:1;text-align:left}
 .stx-side{display:flex;flex-direction:column}.stx-out{order:9;margin-top:auto;color:#E07A6B!important;opacity:.9}
 .stx-gh{display:inline-flex;align-items:center;gap:6px}.stx-gh i{width:8px;height:8px;border-radius:50%}
 .stx-col{padding:12px 14px}.stx-col>b{display:block;font-size:13px}.stx-col>span{display:block;font-size:11.5px;color:var(--muted);margin-top:2px}
