@@ -324,11 +324,18 @@ async function load(name) {
 }
 
 /* ===== DRAWING ===== */
-const two = (light, dark) => Color.dynamic(new Color(light), new Color(dark));
+/* always dark glass, day and night. Red only means late or behind, green only means a habit is done */
 const C = {
-  bg: two('#FFFFFF', '#1C1C1E'), text: two('#000000', '#FFFFFF'), soft: two('#6C6C70', '#A1A1A8'), line: two('#E5E5EA', '#3A3A3C'), red: two('#D70015', '#FF6961'),
-  blue: two('#007AFF', '#0A84FF'), green: two('#248A3D', '#30D158'), fill: two('#34C759', '#30D158'), orange: two('#FF9500', '#FF9F0A'), white: new Color('#FFFFFF')
+  text: new Color('#F0F0EE'), soft: new Color('#B9B9BE'), line: new Color('#57575D'), fill: new Color('#E6E6E4'), red: new Color('#FF8079'), green: new Color('#5DB98B'), white: new Color('#FFFFFF')
 };
+/* the grey sheen: a bright top left corner that gets darker towards the bottom */
+function glass() {
+  const g = new LinearGradient();
+  g.colors = ['#5C5C62', '#48484D', '#2C2C30', '#202023'].map((x) => new Color(x));
+  g.locations = [0, 0.06, 0.48, 1];
+  g.startPoint = new Point(0.2, 0); g.endPoint = new Point(0.8, 1);
+  return g;
+}
 const F = { s: (n) => Font.systemFont(n), b: (n) => Font.semiboldSystemFont(n), n: (n) => Font.boldSystemFont(n) };
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -353,15 +360,16 @@ function text(box, value, font, color) {
 function big(box, value, size) { const t = text(box, value, F.n(size || 27)); t.minimumScaleFactor = 0.5; return t; }
 function row(box, gap) { const s = box.addStack(); s.centerAlignContent(); if (gap) s.spacing = gap; return s; }
 function col(box, w, h) { const s = box.addStack(); s.layoutVertically(); if (w) s.size = new Size(w, h || 0); return s; }
-/* a coloured block. Blocks, not pictures, so they follow light and dark by themselves */
+/* a coloured block */
 function block(box, w, h, color, r) { const s = box.addStack(); s.size = new Size(w, h); s.backgroundColor = color; s.cornerRadius = r; s.addSpacer(); return s; }
-/* parts = [[share 0 to 1, colour]] */
-function bar(box, w, parts) {
-  const t = box.addStack(); t.size = new Size(w, 6); t.backgroundColor = C.line; t.cornerRadius = 3; t.spacing = 2;
-  parts.filter((p) => p[0] > 0).forEach((p) => block(t, Math.max(3, Math.min(w, Math.round(w * p[0]) - (parts.length > 1 ? 1 : 0))), 6, p[1], 3));
+function bar(box, w, share, color) {
+  const t = box.addStack(); t.size = new Size(w, 6); t.backgroundColor = C.line; t.cornerRadius = 3;
+  if (share > 0) block(t, Math.max(6, Math.round(w * Math.min(1, share))), 6, color || C.fill, 3);
   t.addSpacer();
 }
 function icon(box, name, size, color) { const i = box.addImage(SFSymbol.named(name).image); i.imageSize = new Size(size, size); i.tintColor = color; return i; }
+/* a quiet label with 1 big number under it */
+function stat(w, label, value, old) { text(w, old ? label + ', offline' : label, F.s(12), C.soft).minimumScaleFactor = 0.8; w.addSpacer(3); big(w, value); }
 function head(w, title, color, side, old, soft) {
   const h = row(w);
   text(h, title, F.b(15), color);
@@ -378,46 +386,45 @@ function line(box, left, right, rightColor, icn, icnColor) {
   return r;
 }
 function empty(w, title, sub) { w.addSpacer(); text(w, title, F.b(17)).minimumScaleFactor = 0.7; if (sub) text(w, sub, F.s(13), C.soft).minimumScaleFactor = 0.8; w.addSpacer(); }
-const rows = (family, n) => (family === 'large' ? n : 4);
-const dueText = (t) => { if (!t.late) return cut(t.client || '', 18); const y = new Date(NOW); y.setDate(y.getDate() - 1); return t.date === iso(y) ? 'Yesterday' : shortDay(t.date); };
-function taskRows(w, list, n, small) { list.slice(0, n).forEach((t, i) => { w.addSpacer(i ? 8 : 7); line(w, t.name || 'Task', small ? '' : dueText(t), t.late ? C.red : C.soft, 'circle', small && t.late ? C.red : C.soft); }); }
-const habitLine = (box, h) => line(box, h.name, h.done ? '' : h.side, C.soft, h.done ? 'checkmark.circle.fill' : 'circle', h.done ? C.fill : C.soft);
-const change = (a, b, m) => { if (!b) return ['', C.soft]; const p = Math.round((a - b) / Math.abs(b) * 100); return [(p > 0 ? '+' : '') + p + '% vs ' + m, p < 0 ? C.red : p ? C.green : C.soft]; };
+const lateDay = (d) => { const y = new Date(NOW); y.setDate(y.getDate() - 1); return d === iso(y) ? 'Yesterday' : shortDay(d); };
+function taskRows(w, list, n, small) { list.slice(0, n).forEach((t) => { w.addSpacer(small || n > 4 ? 11 : 12); line(w, t.name || 'Task', t.late && !small ? lateDay(t.date) : '', C.red, 'circle', t.late ? C.red : C.soft); }); }
+const habitLine = (box, h) => line(box, h.name, h.done ? '' : h.side, C.soft, h.done ? 'checkmark.circle.fill' : 'circle', h.done ? C.green : C.soft);
 const mName = (m) => MON[+m.slice(5, 7) - 1];
 
 const DRAW = {
   tasks(w, d, f, W, old) {
-    head(w, 'Today', C.blue, d.open, old);
+    head(w, 'Today', C.text, d.open, old);
     if (!d.list.length) return empty(w, d.done ? 'All done' : 'Nothing due', d.done ? d.done + ' done today' : 'Your day is clear');
-    taskRows(w, d.list, rows(f, 11), f === 'small'); w.addSpacer();
+    taskRows(w, d.list, f === 'large' ? 10 : 3, f === 'small'); w.addSpacer();
   },
   habits(w, d, f, W, old) {
     if (f === 'small') {
-      head(w, 'Habits', C.green, old ? '' : d.done + '/' + d.due, old);
-      if (!d.due) return empty(w, 'None today');
-      d.today.slice(0, 4).forEach((h, i) => { w.addSpacer(i ? 8 : 7); habitLine(w, h); });
-      return w.addSpacer();
+      stat(w, 'Habits', d.due ? d.done + ' of ' + d.due : 'None', old); w.addSpacer();
+      if (d.due > 5) bar(w, W, d.done / d.due, C.green);
+      else if (d.due) { const r = row(w); for (let i = 0; i < d.due; i++) { if (i) r.addSpacer(W >= 124 ? 6 : 4); block(r, 20, 20, i < d.done ? C.green : C.line, 10); } r.addSpacer(); }
+      else text(w, 'Nothing today', F.s(12), C.soft);
+      return;
     }
     const cell = 18, gap = 8, name = W - 7 * (cell + gap), top = row(w), L = d.week.slice(0, f === 'large' ? 11 : 4);
-    const n = row(top); n.size = new Size(name, 18); text(n, old ? 'Offline' : 'Habits', F.b(15), old ? C.soft : C.green); n.addSpacer();
+    const n = row(top); n.size = new Size(name, 18); text(n, old ? 'Offline' : 'Habits', F.b(15), old ? C.soft : C.text); n.addSpacer();
     ['M', 'T', 'W', 'T', 'F', 'S', 'S'].forEach((x, i) => { top.addSpacer(gap); const c = row(top); c.size = new Size(cell, 18); c.addSpacer(); text(c, x, i === d.dow ? F.b(11) : F.s(11), i === d.dow ? C.text : C.soft); c.addSpacer(); });
     if (!L.length) return empty(w, 'No habits yet', 'Add one in Eclipse');
     L.forEach((h) => {
       w.addSpacer(8);
       const r = row(w), a = row(r); a.size = new Size(name, 18); text(a, h.name, F.s(13)); a.addSpacer();
-      h.week.forEach((x) => { r.addSpacer(gap); const c = row(r); c.size = new Size(cell, 18); c.addSpacer(); if (x) { block(c, 16, 16, x === 'y' ? C.fill : C.line, 8); c.addSpacer(); } });
+      h.week.forEach((x) => { r.addSpacer(gap); const c = row(r); c.size = new Size(cell, 18); c.addSpacer(); if (x) { block(c, 16, 16, x === 'y' ? C.green : C.line, 8); c.addSpacer(); } });
     });
     w.addSpacer();
   },
   meeting(w, d, f, W, old) {
     const L = d.list, when = (e) => (e.start ? e.start + (e.end ? ' to ' + e.end : '') : 'All day');
-    const date = (b) => { text(b, WEEK[NOW.getDay()], F.b(12), C.red); text(b, NOW.getDate(), F.s(34)); };
-    const event = (b, e) => { const r = row(b, 8); block(r, 3, 32, C.blue, 1.5); const c = col(r); text(c, e.name, F.b(13)); text(c, when(e), F.s(12), C.soft); r.addSpacer(); };
+    const date = (b) => { text(b, WEEK[NOW.getDay()], F.s(12), C.soft); text(b, NOW.getDate(), F.s(34)); };
+    const event = (b, e) => { const r = row(b, 9); block(r, 3, 32, C.fill, 1.5); const c = col(r); text(c, e.name, F.b(13)); text(c, when(e), F.s(12), C.soft); r.addSpacer(); };
     const none = d.had ? 'No more today' : 'No events today';
     if (f === 'small') {
       date(w); w.addSpacer();
       if (L.length) event(w, L[0]); else text(w, none, F.s(13), C.soft);
-      if (L.length > 1 || old) { w.addSpacer(7); text(w, old ? 'Offline, may be old' : L.length - 1 + ' more today', F.s(12), C.soft); }
+      if (old) { w.addSpacer(6); text(w, 'Offline, may be old', F.s(12), C.soft); }
       return;
     }
     const r = w.addStack(), a = col(r, 96); date(a); a.addSpacer(); if (old) text(a, 'Offline', F.s(12), C.soft);
@@ -428,96 +435,72 @@ const DRAW = {
   },
   pipeline(w, d, f, W, old) {
     const g = d.g;
-    if (f === 'small') {
-      text(w, old ? 'Pipeline, offline' : 'Pipeline value', F.s(12), C.soft); w.addSpacer(3);
-      big(w, money(d.value)); text(w, many(d.deals, 'deal'), F.s(12), C.soft); w.addSpacer();
-      const rest = d.value - g.neg[1];
-      bar(w, W, d.value ? [[rest / d.value, C.blue], [g.neg[1] / d.value, C.orange]] : []); w.addSpacer(6);
-      return text(w, g.neg[0] + ' in negotiation', F.s(12), C.soft);
-    }
+    if (f === 'small') { stat(w, 'Pipeline', money(d.value), old); w.addSpacer(); return text(w, many(d.deals, 'deal'), F.s(12), C.soft); }
     head(w, 'Pipeline', C.text, money(d.value), old);
-    const all = [['Intro call booked', g.intro, C.soft], ['No-show or cancelled', g.lost, C.soft], ['Booking proposal call', g.booking, C.soft], ['Proposal call booked', g.prop, C.blue], ['In negotiation', g.neg, C.orange]];
-    (f === 'large' ? all : [all[0], all[3], all[4]]).forEach((s) => {
-      w.addSpacer(); line(w, s[0], many(s[1][0], 'deal') + (s[1][1] ? ', ' + money(s[1][1]) : '')); w.addSpacer(3);
-      bar(w, W, [[d.deals ? s[1][0] / d.deals : 0, s[2]]]);
-    });
+    const all = [['Intro call booked', g.intro], ['No-show or cancelled', g.lost], ['Booking proposal call', g.booking], ['Proposal call booked', g.prop], ['In negotiation', g.neg]];
+    (f === 'large' ? all : [all[0], all[3], all[4]]).forEach((s) => { w.addSpacer(); line(w, s[0], num(s[1][0]), C.text); w.addSpacer(3); bar(w, W, d.deals ? s[1][0] / d.deals : 0); });
     if (f === 'large') w.addSpacer();
   },
   sales(w, d, f, W, old) {
-    const Q = [['Dials', d.dials], ['Booked', d.booked], ['Proposals', d.prop], ['Won', d.won]], small = f === 'small';
-    head(w, small ? 'Sales, ' + mName(d.month) : 'Sales this month', C.text, small ? '' : MONTHS[+d.month.slice(5, 7) - 1], old && !small, true);
-    const four = (list, cw) => { const r = w.addStack(); list.forEach((q) => { const c = col(r, cw, 44); const t = text(c, num(q[1]), F.n(22), q[0] === 'Won' && q[1] ? C.green : C.text); t.minimumScaleFactor = 0.6; text(c, q[0], F.s(12), C.soft); c.addSpacer(); }); r.addSpacer(); };
-    if (small) { w.addSpacer(); four(Q.slice(0, 2), W / 2); w.addSpacer(6); four(Q.slice(2), W / 2); return; }
-    w.addSpacer(10); four(Q, W / 4); w.addSpacer(f === 'large' ? 14 : null);
-    if (d.next) line(w, 'Next: ' + d.next.name, (d.next.date === today ? '' : shortDay(d.next.date) + (d.next.time ? ', ' : '')) + (d.next.time || (d.next.date === today ? 'Today' : '')), C.soft, 'phone.fill', C.fill);
+    const Q = [['Dials', d.dials], ['Booked', d.booked], ['Proposals', d.prop], ['Won', d.won]];
+    const four = (list, cw) => { const r = w.addStack(); list.forEach((q) => { const c = col(r, cw, 44); text(c, num(q[1]), F.n(22)).minimumScaleFactor = 0.6; text(c, q[0], F.s(12), C.soft); c.addSpacer(); }); r.addSpacer(); };
+    if (f === 'small') { four(Q.slice(0, 2), W / 2); w.addSpacer(); if (old) { text(w, 'Offline', F.s(12), C.soft); w.addSpacer(); } four(Q.slice(2), W / 2); return; }
+    head(w, 'Sales', C.text, MONTHS[+d.month.slice(5, 7) - 1], old, true);
+    w.addSpacer(12); four(Q, W / 4); w.addSpacer(f === 'large' ? 14 : null);
+    if (d.next) line(w, 'Next: ' + d.next.name, (d.next.date === today ? '' : shortDay(d.next.date) + (d.next.time ? ', ' : '')) + (d.next.time || (d.next.date === today ? 'Today' : '')));
     else text(w, 'No calls coming up', F.s(13), C.soft);
     if (f === 'large') w.addSpacer();
   },
   calls(w, d, f, W, old) {
-    const h = row(w); text(h, 'Calls today', F.b(15)); h.addSpacer(); icon(h, 'phone.fill', 16, C.fill); w.addSpacer(6);
-    const r = w.addStack(); r.bottomAlignContent(); big(r, num(d.made)); if (d.goal) { r.addSpacer(4); text(r, 'of ' + num(d.goal), F.s(15), C.soft); }
-    w.addSpacer(7); if (d.goal) bar(w, W, [[Math.min(1, d.made / d.goal), C.fill]]); w.addSpacer();
-    text(w, old ? 'Offline, may be old' : d.due ? many(d.due, 'follow-up') + ' due' : 'No follow-ups due', F.s(12), C.soft);
+    stat(w, 'Calls today', num(d.made), old);
+    if (d.goal) text(w, 'of ' + num(d.goal), F.s(12), C.soft);
+    w.addSpacer(); if (f !== 'small' && d.due) { text(w, many(d.due, 'follow-up') + ' due', F.s(12), C.soft); w.addSpacer(8); }
+    if (d.goal) bar(w, W, d.made / d.goal);
   },
   revenue(w, d, f, W, old) {
-    const M = d.months, a = M[5], b = M[4], ch = change(a.cur, b.cur, mName(b.m));
-    if (f === 'small') {
-      text(w, 'Revenue, ' + mName(a.m), F.s(12), C.soft); w.addSpacer(3); big(w, money(a.cur));
-      if (old || ch[0]) text(w, old ? 'Offline, may be old' : ch[0], old ? F.s(12) : F.b(12), old ? C.soft : ch[1]);
-      w.addSpacer(); const i = w.addImage(spark(M.map((x) => x.cur), W, 44)); i.imageSize = new Size(W, 44); return;
-    }
-    const h = row(w); text(h, 'Revenue in ' + MONTHS[+a.m.slice(5, 7) - 1], F.s(12), C.soft); h.addSpacer(); text(h, old ? 'Offline' : ch[0], F.b(12), old ? C.soft : ch[1]);
-    big(w, money(a.cur)); w.addSpacer();
-    const tall = f === 'large' ? 210 : 52, top = Math.max.apply(null, M.map((x) => Math.max(x.cur, x.prev)).concat(1)), r = w.addStack(), px = (v) => Math.max(2, Math.round(Math.max(0, v) / top * tall));
+    const M = d.months, a = M[5];
+    if (f === 'small') { stat(w, 'Revenue, ' + mName(a.m), money(a.cur), old); w.addSpacer(); const i = w.addImage(spark(M.map((x) => x.cur), W, 40)); i.imageSize = new Size(W, 40); return; }
+    stat(w, 'Revenue in ' + MONTHS[+a.m.slice(5, 7) - 1], money(a.cur), old); w.addSpacer();
+    const tall = f === 'large' ? 210 : 44, top = Math.max.apply(null, M.map((x) => x.cur).concat(1)), cw = (W - 5 * 12) / 6, r = w.addStack();
     M.forEach((x, i) => {
-      if (i) r.addSpacer();
-      const c = col(r, 31, tall + 18), p = c.addStack(); p.size = new Size(31, tall); p.bottomAlignContent();
-      p.addSpacer(); block(p, 12, px(x.prev), C.line, 3); p.addSpacer(3); block(p, 12, px(x.cur), C.fill, 3); p.addSpacer();
-      c.addSpacer(3); const l = row(c); l.addSpacer(); text(l, mName(x.m), F.s(11), C.soft); l.addSpacer();
+      if (i) r.addSpacer(12);
+      const c = col(r, cw, tall + 17); c.addSpacer(); block(c, cw, Math.max(3, Math.round(Math.max(0, x.cur) / top * tall)), i === 5 ? C.fill : C.line, 5);
+      c.addSpacer(3); const l = row(c); l.size = new Size(cw, 14); l.addSpacer(); text(l, mName(x.m), F.s(11), i === 5 ? C.text : C.soft); l.addSpacer();
     });
   },
   invoices(w, d, f, W, old) {
-    if (f === 'small') {
-      text(w, 'To come, 30 days', F.s(12), C.soft); w.addSpacer(3); big(w, money(d.soon)); w.addSpacer();
-      if (d.list[0]) { text(w, d.list[0].name, F.b(13)); text(w, d.list[0].late ? many(d.list[0].late, 'day') + ' late' : shortDay(d.list[0].date), F.s(12), d.list[0].late ? C.red : C.soft); } else text(w, 'Nothing unpaid', F.s(12), C.soft);
-      return;
-    }
-    head(w, 'Invoices', C.text, d.list.length ? money(d.soon) + ' in 30 days' : '', old, true);
+    if (f === 'small') { stat(w, 'To come', money(d.soon), old); w.addSpacer(); return text(w, d.late ? d.late + ' late' : d.list.length ? 'Next 30 days' : 'Nothing unpaid', F.s(12), d.late ? C.red : C.soft); }
+    head(w, 'Invoices', C.text, d.list.length ? money(d.soon) : '', old);
     if (!d.list.length) return empty(w, 'Nothing unpaid');
-    d.list.slice(0, f === 'large' ? 10 : 3).forEach((x, i) => { w.addSpacer(i ? 11 : 10); const r = line(w, cut(x.name, 22), x.late ? many(x.late, 'day') + ' late' : shortDay(x.date), x.late ? C.red : C.soft); r.addSpacer(8); text(r, money(x.amt), F.b(13)); });
+    d.list.slice(0, f === 'large' ? 9 : 3).forEach((x) => { w.addSpacer(12); const r = line(w, cut(x.name, 22), x.late ? many(x.late, 'day') + ' late' : shortDay(x.date), x.late ? C.red : C.soft); r.addSpacer(10); text(r, money(x.amt), F.s(13)); });
     w.addSpacer();
   },
-  mrr(w, d, f, W, old) {
-    const p = d.goal ? d.now / d.goal : 0;
-    text(w, old ? 'Recurring, offline' : 'Monthly recurring', F.s(12), C.soft); w.addSpacer(3); big(w, money(d.now)); w.addSpacer();
-    bar(w, W, [[Math.min(1, p), C.fill]]); w.addSpacer(6);
-    const r = row(w); text(r, Math.round(p * 100) + '%', F.s(12), C.soft); r.addSpacer(); text(r, 'Goal ' + money(d.goal), F.s(12), C.soft).minimumScaleFactor = 0.7;
-  },
+  mrr(w, d, f, W, old) { stat(w, 'Monthly recurring', money(d.now), old); text(w, 'of ' + money(d.goal), F.s(12), C.soft); w.addSpacer(); bar(w, W, d.goal ? d.now / d.goal : 0); },
   clients(w, d, f, W, old) {
-    head(w, 'Clients', C.text, '', old);
+    head(w, 'Clients', C.text, d.list.length || '', old && f !== 'small');
     if (!d.list.length) return empty(w, 'All on track', many(d.ok, 'client'));
-    const small = f === 'small', n = small ? 2 : f === 'large' ? 10 : 3;
-    d.list.slice(0, n).forEach((c) => { w.addSpacer(f === 'large' ? 12 : null); if (small) { text(w, c.name, F.b(13)); text(w, c.why, F.s(12), c.risk ? C.red : C.soft); } else line(w, c.name, c.why, c.risk ? C.red : C.soft); });
-    w.addSpacer(); text(w, (d.list.length > n ? d.list.length - n + ' more, ' : '') + d.ok + ' on track', F.s(12), C.soft);
+    const small = f === 'small';
+    d.list.slice(0, small ? 2 : f === 'large' ? 10 : 3).forEach((c) => { w.addSpacer(small ? null : 12); if (small) { text(w, c.name, F.s(13)); text(w, c.why, F.s(12), / late$/.test(c.why) ? C.red : C.soft); } else line(w, c.name, c.why, / late$/.test(c.why) ? C.red : C.soft); });
+    if (!small) w.addSpacer();
   },
   fronts(w, d, f, W, old) {
     head(w, 'Battlefronts', C.text, '', old && f !== 'small');
     if (!d.list.length) return empty(w, 'No targets yet', 'Add one in Eclipse');
-    d.list.slice(0, f === 'large' ? 8 : 3).forEach((x) => { w.addSpacer(f === 'large' ? 13 : null); line(w, x.name, x.pc == null ? 'Open app' : x.pc + '%', x.st === 'bad' ? C.red : C.soft); w.addSpacer(3); bar(w, W, [[(x.pc || 0) / 100, x.st === 'bad' ? C.red : x.st === 'warn' ? C.orange : x.pc >= 100 ? C.fill : C.blue]]); });
+    d.list.slice(0, f === 'large' ? 8 : 3).forEach((x) => { w.addSpacer(f === 'large' ? 13 : null); line(w, x.name, x.pc == null ? 'Open app' : x.pc + '%', x.st === 'bad' ? C.red : C.soft); w.addSpacer(3); bar(w, W, (x.pc || 0) / 100); });
     if (f === 'large') w.addSpacer();
   },
   day(w, d, f, W, old) {
-    const N = []; if (d.rev != null) N.push(['Revenue', money(d.rev)]); if (d.pipe != null) N.push(['Pipeline', money(d.pipe)]); if (d.calls) N.push(['Calls', d.calls.made + (d.calls.goal ? '/' + d.calls.goal : '')]);
-    const left = d.tasks.open ? many(d.tasks.open, 'task') + ' left' : 'No tasks left';
-    if (f === 'small') { text(w, WEEK[NOW.getDay()] + ' ' + NOW.getDate(), F.b(15)); w.addSpacer(2); text(w, old ? 'Offline, may be old' : left, F.s(12), C.soft); N.concat([['Habits', d.habits.done + '/' + d.habits.due]]).slice(-4).forEach((q) => { w.addSpacer(); const r = row(w); text(r, q[0], F.s(12), C.soft); r.addSpacer(); text(r, q[1], F.b(13)); }); return; }
-    head(w, WEEK[NOW.getDay()] + ' ' + NOW.getDate() + ' ' + MON[NOW.getMonth()], C.text, old ? 'Offline' : left, false, true);
+    const N = []; if (d.rev != null) N.push(['Revenue', money(d.rev)]); if (d.pipe != null) N.push(['Pipeline', money(d.pipe)]); if (d.calls) N.push(['Calls', num(d.calls.made)]);
+    if (f === 'small') { text(w, old ? 'Offline' : WEEK[NOW.getDay()] + ' ' + NOW.getDate(), F.b(15)); w.addSpacer(); [['Tasks', d.tasks.open], ['Habits', d.habits.done + ' of ' + d.habits.due]].concat(N.slice(-1)).forEach((q, i) => { w.addSpacer(i ? 10 : 0); const r = row(w); text(r, q[0], F.s(13), C.soft); r.addSpacer(); text(r, q[1], F.b(13)); }); return; }
+    head(w, WEEK[NOW.getDay()] + ' ' + NOW.getDate() + ' ' + MON[NOW.getMonth()], C.text, '', old);
     if (N.length) { w.addSpacer(10); const r = w.addStack(); N.forEach((q) => { const c = col(r, W / 3, 40); text(c, q[1], F.n(19)).minimumScaleFactor = 0.6; text(c, q[0], F.s(12), C.soft); c.addSpacer(); }); r.addSpacer(); }
-    if (f !== 'large') { taskRows(w, d.tasks.list, N.length ? 2 : 4); return w.addSpacer(); }
-    w.addSpacer(12); text(w, 'Tasks', F.b(13), C.blue);
-    if (d.tasks.list.length) taskRows(w, d.tasks.list, N.length ? 4 : 5); else { w.addSpacer(7); text(w, d.tasks.done ? 'All done' : 'Nothing due', F.s(13), C.soft); }
-    w.addSpacer(12); text(w, d.habits.due ? 'Habits, ' + d.habits.done + ' of ' + d.habits.due : 'No habits today', F.b(13), C.green);
-    const H = d.habits.today.slice(0, 6);
-    for (let i = 0; i < H.length; i += 2) { w.addSpacer(8); const r = w.addStack(); [H[i], H[i + 1]].forEach((h, j) => { if (j) r.addSpacer(12); const c = row(r); c.size = new Size((W - 12) / 2, 17); if (h) habitLine(c, h); else c.addSpacer(); }); }
+    if (f !== 'large') { if (d.tasks.list.length) taskRows(w, d.tasks.list, N.length ? 2 : 3, true); else { w.addSpacer(12); text(w, d.tasks.done ? 'All tasks done' : 'No tasks today', F.s(13), C.soft); } return w.addSpacer(); }
+    const title = (t, side) => { w.addSpacer(16); const r = row(w); text(r, t, F.b(13)); r.addSpacer(); text(r, side, F.s(12), C.soft); };
+    title('Tasks', d.tasks.open ? d.tasks.open + ' left' : d.tasks.done ? 'All done' : 'Nothing due');
+    taskRows(w, d.tasks.list, 3);
+    title('Habits', d.habits.due ? d.habits.done + ' of ' + d.habits.due : 'None today');
+    const H = d.habits.today.slice(0, 4);
+    for (let i = 0; i < H.length; i += 2) { w.addSpacer(10); const r = w.addStack(); [H[i], H[i + 1]].forEach((h, j) => { if (j) r.addSpacer(12); const c = row(r); c.size = new Size((W - 12) / 2, 17); if (h) habitLine(c, h); else c.addSpacer(); }); }
     w.addSpacer();
   }
 };
@@ -526,10 +509,10 @@ const DRAW = {
 function spark(v, W, H) {
   const c = new DrawContext(), top = Math.max.apply(null, v), low = Math.min.apply(null, v), at = (x, i) => new Point(4 + i * (W - 8) / (v.length - 1), top === low ? H / 2 : 5 + (top - x) / (top - low) * (H - 10));
   c.size = new Size(W, H); c.opaque = false; c.respectScreenScale = true;
-  const p = new Path(), e = at(v[v.length - 1], v.length - 1), green = new Color('#34C759');
+  const p = new Path(), e = at(v[v.length - 1], v.length - 1), ink = C.fill;
   v.forEach((x, i) => (i ? p.addLine(at(x, i)) : p.move(at(x, i))));
-  c.addPath(p); c.setStrokeColor(green); c.setLineWidth(2.5); c.strokePath();
-  c.setFillColor(green); c.fillEllipse(new Rect(e.x - 3.5, e.y - 3.5, 7, 7));
+  c.addPath(p); c.setStrokeColor(ink); c.setLineWidth(2.5); c.strokePath();
+  c.setFillColor(ink); c.fillEllipse(new Rect(e.x - 3.5, e.y - 3.5, 7, 7));
   return c.getImage();
 }
 
@@ -564,7 +547,7 @@ async function build(name, family) {
   midnight.setHours(24, 0, 30, 0);
   w.refreshAfterDate = next < midnight ? next : midnight; // the iPhone decides the real moment
   w.url = APP + (PAGE[name] === 'sales' ? '?screen=sales' : '');
-  if (!onLock) { w.backgroundColor = C.bg; w.setPadding(PADDING, PADDING, PADDING, PADDING); }
+  if (!onLock) { w.backgroundGradient = glass(); w.setPadding(PADDING, PADDING, PADDING, PADDING); }
   const say = (t) => { if (family === 'accessoryCircular' || family === 'accessoryInline') { text(w, 'Eclipse', F.s(11), C.white).minimumScaleFactor = 0.6; return w; } text(w, 'Eclipse', F.b(onLock ? 13 : 15), onLock ? C.white : C.text); if (!onLock) w.addSpacer(6); text(w, t, F.s(12), onLock ? C.white : C.soft).lineLimit = onLock ? 2 : 6; if (!onLock) w.addSpacer(); return w; };
   if (!NEEDS[name]) return say('No widget called "' + cut(name, 20) + '". Use: ' + Object.keys(NEEDS).join(', '));
   if (onLock && LOCK.indexOf(name) < 0) return say('Lock Screen: ' + LOCK.join(', '));
