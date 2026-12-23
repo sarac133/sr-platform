@@ -192,8 +192,8 @@ create policy team_all on backups for all to authenticated using (is_allowed()) 
 select email from allowed_users order by email;
 
 -- ============================================================================
--- iPhone widget (safe to run again). Nothing here changes or deletes app data.
--- The widget sends a secret key and gets back 1 person's tasks for today, read only.
+-- iPhone widgets (safe to run again). Nothing here changes or deletes app data.
+-- The phone sends a secret key and can only read, never write.
 -- Only a fingerprint (hash) of each key is stored, never the key itself.
 -- ============================================================================
 create table if not exists widget_keys (
@@ -203,11 +203,17 @@ create table if not exists widget_keys (
   created_at timestamptz not null default now());
 alter table widget_keys enable row level security;   -- no policies: nobody can read it from the app
 
--- Same rules as the Mission Report on Home (myToday in screens.js, homeTasks in app.js):
--- change them there and here together.
-create or replace function widget_today(k text, today text default null) returns jsonb
+-- Gives the widget script only the parts it asks for (want), cut down to the fields it needs.
+-- The numbers themselves are worked out in widgets/eclipse-widgets.js with the same rules as the app.
+-- Pages a role cannot see (Sales, Finance, Clients) are left out here too.
+drop function if exists widget_today(text, text);   -- the first version, replaced by this one
+create or replace function widget_data(k text, want text[]) returns jsonb
 language plpgsql stable security definer set search_path = public, pg_temp as $$
-declare who text; d text; cl jsonb; ui jsonb; ord jsonb; res jsonb;
+declare
+  who text; ui jsonb; res jsonb; mine jsonb; sees_sales boolean; sees_fin boolean; sees_cl boolean; old text;
+  lead_keys text[] := array['id','name','person','pipelineStage','dealStage','value','pipelineDate','pipelineTime','pipelineMonth','discDate','discMonth','discBookedOn',
+    'salesBookedOn','closedWonDate','closedLostDate','callOutcome','outcomeStage','lostStage','attendance','noShowCount','rescheduleCount',
+    'cancelledDates','recycledFrom','nextStepDate','nextContactDate','notFit','calloutClosed'];
 begin
   select p.username into who
     from widget_keys w
@@ -217,62 +223,123 @@ begin
    where w.hash = encode(sha256(convert_to(coalesce(k, ''), 'UTF8')), 'hex');
   if who is null then return null; end if;
 
-  -- the phone sends its own date; anything else than yesterday, today or tomorrow is ignored
-  d := to_char(now() at time zone 'Europe/Oslo', 'YYYY-MM-DD');
-  if today in (to_char((now() at time zone 'UTC') - interval '1 day', 'YYYY-MM-DD'),
-               to_char(now() at time zone 'UTC', 'YYYY-MM-DD'),
-               to_char((now() at time zone 'UTC') + interval '1 day', 'YYYY-MM-DD')) then d := today; end if;
+  select value into ui from kv where key = 'uiprefs';
+  if jsonb_typeof(ui) is distinct from 'object' then ui := '{}'; end if;
 
-  select value into cl  from kv where key = 'clients';
-  select value into ui  from kv where key = 'uiprefs';
-  select value into ord from kv where key = 'order';
-  if jsonb_typeof(cl)  is distinct from 'array'  then cl  := '[]'; end if;
-  if jsonb_typeof(ui)  is distinct from 'object' then ui  := '{}'; end if;
-  if jsonb_typeof(ord) is distinct from 'array'  then ord := '[]'; end if;
+  -- same as SR.can: no roles means everything is allowed
+  select coalesce(jsonb_agg(r), '[]') into mine
+    from jsonb_array_elements(case when jsonb_typeof(ui->'roles') = 'array' then ui->'roles' else '[]' end) r
+   where coalesce(ui->'pinfo'->who->'roles', '[]') ? (r->>'id');
+  select bool_or(coalesce(r->>'all', '') = 'true' or coalesce(r->'perms'->>'sales', 'true') = 'true'),
+         bool_or(coalesce(r->>'all', '') = 'true' or coalesce(r->'perms'->>'finance', 'false') = 'true'),
+         bool_or(coalesce(r->>'all', '') = 'true' or coalesce(r->'perms'->>'clients', 'true') = 'true')
+    into sees_sales, sees_fin, sees_cl from jsonb_array_elements(mine) r;
+  sees_sales := coalesce(sees_sales, true); sees_fin := coalesce(sees_fin, true); sees_cl := coalesce(sees_cl, true);
+  old := to_char(now() - interval '2 days', 'YYYY-MM-DD');
 
-  with c as (
-    select distinct on (x->>'id') x->>'id' as id, x->>'name' as name, x->>'type' as type,
-           coalesce(x->>'ended', '') not in ('', 'false', '0') as ended
-      from jsonb_array_elements(cl) x order by x->>'id'
-  ), o as (
-    select x as id, min(n) as n from jsonb_array_elements_text(ord) with ordinality y(x, n) group by x
-  ), t as (
-    select id, data->>'name' as name, coalesce(data->>'clientId', '') as cid, coalesce(data->>'proj', '') as proj,
-           coalesce(data->>'done', '') not in ('', 'false', '0') as done,
-           coalesce(data->>'doneDay', '') as done_day, coalesce(data->>'date', '') as date, coalesce(data->>'next', '') as next,
-           coalesce(data->>'winback', '') not in ('', 'false', '0') as winback,
-           coalesce(data->>'repeat', '') not in ('', 'Does not repeat')
-             and coalesce(data->>'milestone', '') in ('', 'false', '0') as rec
-      from tasks where not deleted and data->>'owner' = who
-  ), r as (   -- a repeating task that was ticked comes back on its next day
-    select id, name, cid, proj, winback, rec, done_day,
-           done and not (next <> '' and next <= d) as done,
-           case when done and next <> '' and next <= d then next else date end as date
-      from t
-  ), m as (
-    select r.id, r.name, r.done, r.date, (not r.done and not r.rec and r.date < d) as late, o.n,
-           coalesce(c.name, nullif(ui->'frontEdits'->r.cid->>'name', ''),
-             case r.cid when 'agency' then 'Agency / Admin' when 'sales' then 'Sales' when 'marketing' then 'Marketing' end,
-             ui->'fronts'->r.cid->>'name', '') as client
-      from r left join c on c.id = r.cid left join o on o.id = r.id
-     where r.date <> '' and r.date <= d
-       and (not r.done or r.done_day = d)
-       and (not coalesce(c.ended, false) or r.winback)
-       and (r.done or not r.rec or c.id is null
-            or coalesce(ui->'routPause'->>(case when r.proj = '' or r.proj = coalesce(c.type, '') then c.id else c.id || ':' || r.proj end), '') = '')
-  )
-  select jsonb_build_object(
-    'day', d,
-    'open', count(*) filter (where not done),
-    'done', count(*) filter (where done),
-    'late', count(*) filter (where late),
-    'tasks', coalesce((select jsonb_agg(jsonb_build_object('name', q.name, 'client', q.client, 'late', q.late, 'date', q.date) order by q.late desc, case when q.late then q.date end, q.n nulls last, q.id)
-                         from (select * from m where not done order by late desc, case when late then date end, n nulls last, id limit 4) q), '[]'::jsonb))
-    into res from m;
+  res := jsonb_build_object('me', who, 'can', jsonb_build_object('sales', sees_sales, 'finance', sees_fin, 'clients', sees_cl),
+    'team', (select coalesce(jsonb_agg(username order by lower(username)), '[]') from profiles),
+    'ui', jsonb_build_object('frontEdits', ui->'frontEdits', 'fronts', ui->'fronts', 'frontsHidden', ui->'frontsHidden', 'routPause', ui->'routPause'));
+
+  -- my tasks: open, ticked in the last days, or repeating ones that may be back today
+  if 'mine' = any(want) then
+    res := res || jsonb_build_object(
+      'order', coalesce((select value from kv where key = 'order'), '[]'),
+      'mine', (select coalesce(jsonb_agg(jsonb_build_object('id', data->'id', 'name', data->'name', 'clientId', data->'clientId', 'proj', data->'proj', 'owner', data->'owner',
+          'date', data->'date', 'deadline', data->'deadline', 'done', data->'done', 'doneDay', data->'doneDay', 'next', data->'next', 'repeat', data->'repeat', 'milestone', data->'milestone', 'winback', data->'winback')), '[]')
+        from tasks where not deleted and data->>'owner' = who
+          and (coalesce(data->>'done', '') in ('', 'false', '0') or coalesce(data->>'doneDay', '') >= old or coalesce(data->>'next', '') <> '')));
+  end if;
+  -- every task without its name, for client health and battlefront targets
+  if 'tasks' = any(want) then
+    res := res || jsonb_build_object('tasks', (select coalesce(jsonb_agg(jsonb_build_object('id', data->'id', 'owner', data->'owner', 'clientId', data->'clientId', 'date', data->'date', 'deadline', data->'deadline', 'rolled', data->'rolled',
+        'done', data->'done', 'doneDay', data->'doneDay', 'next', data->'next', 'repeat', data->'repeat', 'milestone', data->'milestone')), '[]') from tasks where not deleted));
+  end if;
+  if 'habits' = any(want) then
+    res := res || jsonb_build_object('habits', coalesce(ui->'habits', '[]'), 'habitOff', coalesce(ui->'habitOff', '{}'), 'mreport', coalesce(ui->'mreport', '{}'),
+      'ticks', (select coalesce(jsonb_object_agg(p.username, kv.value), '{}') from kv join profiles p on kv.key = 'gt_' || p.username));
+  end if;
+  if 'events' = any(want) then
+    res := res || jsonb_build_object('events', (select coalesce(jsonb_agg(jsonb_build_object('title', data->'title', 'date', data->'date', 'start', data->'start', 'end', data->'end', 'allDay', data->'allDay', 'tz', data->'tz')), '[]')
+        from events where not deleted and coalesce(data->>'who', '') in ('', who)
+          and data->>'date' between old and to_char(now() + interval '2 days', 'YYYY-MM-DD')));
+  end if;
+  if 'clients' = any(want) then
+    res := res || jsonb_build_object('clients', (select coalesce(jsonb_agg(jsonb_build_object('id', c->'id', 'name', c->'name', 'type', c->'type', 'ended', c->'ended', 'plan', c->'plan', 'start', c->'start', 'term', c->'term',
+        'renewTo', c->'renewTo', 'retainer', c->'retainer', 'life', jsonb_build_object('stage', c->'life'->'stage'), 'seoId', c->'seoId') order by n), '[]')
+      from kv, jsonb_array_elements(case when jsonb_typeof(value) = 'array' then value else '[]' end) with ordinality x(c, n) where key = 'clients'));
+  end if;
+  if 'acct' = any(want) and (sees_fin or sees_cl) then
+    res := res || jsonb_build_object('acct', (select coalesce(jsonb_object_agg(a.key, jsonb_build_object('plan', a.value->'plan', 'start', a.value->'start', 'term', a.value->'term', 'renewal', a.value->'renewal',
+        'retainer', a.value->'retainer', 'setup', a.value->'setup', 'setupPaid', a.value->'setupPaid', 'payments', (select coalesce(jsonb_agg(jsonb_build_object('id', q->'id', 'date', q->'date', 'amount', q->'amount', 'paid', q->'paid', 'setup', q->'setup')), '[]')
+          from jsonb_array_elements(case when jsonb_typeof(a.value->'payments') = 'array' then a.value->'payments' else '[]' end) q))), '{}')
+      from kv, jsonb_each(case when jsonb_typeof(kv.value) = 'object' then kv.value else '{}' end) a where kv.key = 'acct' and jsonb_typeof(a.value) = 'object'));
+  end if;
+  if 'income' = any(want) and sees_fin then
+    res := res || jsonb_build_object('income', (select coalesce(jsonb_agg(jsonb_build_object('date', x->'date', 'client', x->'client', 'amt', x->'amt')), '[]')
+      from kv, jsonb_array_elements(case when jsonb_typeof(value->'income') = 'array' then value->'income' else '[]' end) x where key = 'fin'));
+  end if;
+  if 'goals' = any(want) then
+    res := res || jsonb_build_object('goals', coalesce(ui->'goals', '{}'));
+  end if;
+  if 'results' = any(want) then
+    res := res || jsonb_build_object('periods', coalesce((select value from kv where key = 'periods'), '{}'), 'orgP', coalesce((select value from kv where key = 'orgP'), '{}'));
+  end if;
+  if 'seo' = any(want) then
+    res := res || jsonb_build_object('seo', (select coalesce(jsonb_object_agg(substr(key, 10), value), '{}') from kv where key ~ '^seo:data:[^:]+:(baseline|keywords)$'));
+  end if;
+
+  if sees_sales then
+    -- leads: 1 row each, or a whole region / everything in 1 row when ids were not unique
+    if 'crm' = any(want) then
+      res := res || jsonb_build_object(
+        'regions', (select value->'v' from sales_rows where key = 'crmRegions' and not deleted),
+        'crm', (select coalesce(jsonb_agg(jsonb_build_object('r', r, 'g', g, 'l', (select coalesce(jsonb_object_agg(f.key, f.value), '{}') from jsonb_each(l) f where f.key = any(lead_keys))
+              || jsonb_build_object('pb', coalesce(l->>'phoneBad', '') <> '' and l->>'phoneBad' = coalesce(nullif(l->>'phone', ''), 'none'))) order by r, g, i, l->>'id'), '[]')
+          from (select split_part(s.key, '/', 2) r, s.value->>'g' g, (s.value->>'i')::numeric i, s.value->'v' l
+                  from sales_rows s where s.key ~ '^crmData/[^/]+/[^/~]+$' and not s.deleted
+                   and exists (select 1 from sales_rows m where m.key = 'crmData/' || split_part(s.key, '/', 2) || '/~' and not m.deleted)
+                union all
+                select split_part(s.key, '/', 2), a.key, n, l from sales_rows s, jsonb_each(case when jsonb_typeof(s.value->'v') = 'object' then s.value->'v' else '{}' end) a,
+                       jsonb_array_elements(case when jsonb_typeof(a.value) = 'array' then a.value else '[]' end) with ordinality y(l, n)
+                 where s.key ~ '^crmData/[^/~]+$' and not s.deleted and not exists (select 1 from sales_rows m where m.key = s.key || '/~' and not m.deleted)
+                union all
+                select b.key, a.key, n, l from sales_rows s, jsonb_each(case when jsonb_typeof(s.value->'v') = 'object' then s.value->'v' else '{}' end) b, jsonb_each(b.value) a,
+                       jsonb_array_elements(case when jsonb_typeof(a.value) = 'array' then a.value else '[]' end) with ordinality y(l, n)
+                 where s.key = 'crmData' and not s.deleted and jsonb_typeof(b.value) = 'object' and not exists (select 1 from sales_rows m where m.key = 'crmData/~' and not m.deleted)) z
+         where g in ('pipeline', 'recycle') or (g = 'leads' and coalesce(l->>'nextStepDate', '') <> '')));
+    end if;
+    if 'calls' = any(want) then
+      res := res || jsonb_build_object('calls', (select coalesce(jsonb_agg(jsonb_build_object('w', w, 'v', v)), '[]') from (
+          select split_part(key, '/', 3) w, value->'v' v from sales_rows where key ~ '^callingByCampaign/[^/]+/[^/~]+$' and not deleted
+          union all
+          select a.key, a.value from sales_rows s, jsonb_each(case when jsonb_typeof(s.value->'v') = 'object' then s.value->'v' else '{}' end) a where s.key ~ '^callingByCampaign/[^/~]+$' and not s.deleted and not exists (select 1 from sales_rows m where m.key = s.key || '/~' and not m.deleted)
+          union all
+          select a.key, a.value from sales_rows s, jsonb_each(case when jsonb_typeof(s.value->'v') = 'object' then s.value->'v' else '{}' end) b, jsonb_each(case when jsonb_typeof(b.value) = 'object' then b.value else '{}' end) a
+           where s.key = 'callingByCampaign' and not s.deleted and not exists (select 1 from sales_rows m where m.key = 'callingByCampaign/~' and not m.deleted)) z));
+    end if;
+    if 'cb' = any(want) then
+      res := res || jsonb_build_object('cb', (select coalesce(jsonb_agg(jsonb_build_object('person', v->'person', 'date', v->'date')), '[]') from (
+          select value->'v' v from sales_rows where key ~ '^cbDone/' and key <> 'cbDone/~' and not deleted
+          union all
+          select x from sales_rows s, jsonb_array_elements(case when jsonb_typeof(s.value->'v') = 'array' then s.value->'v' else '[]' end) x where s.key = 'cbDone' and not s.deleted and not exists (select 1 from sales_rows m where m.key = 'cbDone/~' and not m.deleted)) z));
+    end if;
+    if 'plan' = any(want) then
+      res := res || jsonb_build_object('plan', coalesce((select value->'v' from sales_rows where key = 'kpiPlan' and not deleted), '{}')
+        || (select coalesce(jsonb_object_agg(split_part(key, '/', 2), value->'v'), '{}') from sales_rows where key ~ '^kpiPlan/[^/~]+$' and not deleted));
+    end if;
+    if 'rev' = any(want) then
+      res := res || jsonb_build_object('rev', (select jsonb_build_object('goal', value->'v'->'goal', 'snaps', value->'v'->'snaps') from sales_rows where key = 'revPlan' and not deleted));
+    end if;
+    if 'proposals' = any(want) then
+      res := res || jsonb_build_object('proposals', (select coalesce(jsonb_agg(x->>'date'), '[]') from sales_rows s, jsonb_array_elements(case when jsonb_typeof(s.value->'v') = 'array' then s.value->'v' else '[]' end) x
+        where s.key = 'callLog' and not s.deleted and x->>'callType' = 'Proposal Call'));
+    end if;
+  end if;
   return res;
 end $$;
-revoke all on function widget_today(text, text) from public;
-grant execute on function widget_today(text, text) to anon, authenticated;
+revoke all on function widget_data(text, text[]) from public;
+grant execute on function widget_data(text, text[]) to anon, authenticated;
 
 -- Make a key for 1 phone (run it on its own, copy the key it prints, it is shown only once):
 --   with n as (select replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', '') as key),
