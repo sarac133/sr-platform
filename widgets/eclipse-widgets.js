@@ -362,11 +362,6 @@ function row(box, gap) { const s = box.addStack(); s.centerAlignContent(); if (g
 function col(box, w, h) { const s = box.addStack(); s.layoutVertically(); if (w) s.size = new Size(w, h || 0); return s; }
 /* a coloured block */
 function block(box, w, h, color, r) { const s = box.addStack(); s.size = new Size(w, h); s.backgroundColor = color; s.cornerRadius = r; s.addSpacer(); return s; }
-function bar(box, w, share, color) {
-  const t = box.addStack(); t.size = new Size(w, 6); t.backgroundColor = C.line; t.cornerRadius = 3;
-  if (share > 0) block(t, Math.max(6, Math.round(w * Math.min(1, share))), 6, color || C.fill, 3);
-  t.addSpacer();
-}
 function icon(box, name, size, color) { const i = box.addImage(SFSymbol.named(name).image); i.imageSize = new Size(size, size); i.tintColor = color; return i; }
 /* a quiet label with 1 big number under it */
 function stat(w, label, value, old) { text(w, old ? label + ', offline' : label, F.s(12), C.soft).minimumScaleFactor = 0.8; w.addSpacer(3); big(w, value); }
@@ -386,115 +381,236 @@ function line(box, left, right, rightColor, icn, icnColor) {
   return r;
 }
 function empty(w, title, sub) { w.addSpacer(); text(w, title, F.b(17)).minimumScaleFactor = 0.7; if (sub) text(w, sub, F.s(13), C.soft).minimumScaleFactor = 0.8; w.addSpacer(); }
+/* ===== OBJECTS: small 3D things, drawn from the numbers ===== */
+function canvas(w, h) { const c = new DrawContext(); c.size = new Size(w, h); c.opaque = false; c.respectScreenScale = true; return c; }
+function mix(a, b, t) { const n = (h, i) => parseInt(h.slice(i, i + 2), 16); return '#' + [1, 3, 5].map((i) => Math.round(n(a, i) + (n(b, i) - n(a, i)) * t).toString(16).padStart(2, '0')).join(''); }
+function put(box, img, w, h, r) { const i = box.addImage(img); i.imageSize = new Size(w, h); if (r) i.cornerRadius = r; return i; }
+function rounded(c, x, y, w, h, r, color, edge) {
+  const p = new Path(); p.addRoundedRect(new Rect(x, y, w, h), r, r); c.addPath(p);
+  if (edge) { c.setStrokeColor(color); c.setLineWidth(edge); c.strokePath(); } else { c.setFillColor(color); c.fillPath(); }
+}
+/* a raised plate, lighter at the top. Scriptable cannot draw a gradient, so it is made of 1 point lines */
+function slab(c, x, y, w, h, r, top, low, edge) {
+  rounded(c, x, y, w, h, r, new Color(mix(top, low, 0.5)));
+  for (let i = 0; i < h - 1; i++) {
+    const k = Math.min(i, h - 1 - i), d = k < r ? r - Math.sqrt(r * r - (r - k) * (r - k)) + 0.6 : 0.4;
+    if (w > 2 * d) { c.setFillColor(new Color(mix(top, low, i / h))); c.fillRect(new Rect(x + d, y + i, w - 2 * d, Math.min(1.5, h - 1 - i))); }
+  }
+  if (edge) rounded(c, x + 0.5, y + 0.5, w - 1, h - 1, r, new Color('#FFFFFF', edge), 1);
+}
+/* a stack with a plate behind it, and up to 2 more plates showing at the top */
+function plate(box, w, h, behind, pad) {
+  const c = canvas(w, h), up = 9 * behind, p = pad || 14, s = box.addStack();
+  if (behind > 1) slab(c, 18, 0, w - 36, 40, 12, '#46464B', '#333337', 0.1);
+  if (behind) slab(c, 9, up - 9, w - 18, 40, 13, '#58585E', '#3C3C41', 0.13);
+  slab(c, 0, up, w, h - up, 14, '#6A6A71', '#3A3A3E', 0.18);
+  s.layoutVertically(); s.size = new Size(w, h); s.backgroundImage = c.getImage(); s.setPadding(up + (pad || 11), p, pad || 11, p);
+  return s;
+}
+/* a plate with a value and its label */
+function key(box, w, h, label, value) {
+  const s = plate(box, w, h, 0, 7); s.setPadding(7, 3, 7, 3); s.addSpacer();
+  let r = row(s); r.addSpacer(); text(r, value, F.n(h > 60 ? 24 : 19)).minimumScaleFactor = 0.5; r.addSpacer();
+  r = row(s); r.addSpacer(); text(r, label, F.s(11), C.soft).minimumScaleFactor = 0.7; r.addSpacer(); s.addSpacer();
+}
+const BEAD = { green: ['#D2F6E3', '#5DB98B', '#28684A'], grey: ['#A0A0A8', '#606067', '#38383C'], red: ['#FFD6D2', '#F0746B', '#8A322C'] };
+function bead(size, kind, shadow) {
+  const c = canvas(size, size + (shadow ? 6 : 0)), R = size / 2 - 0.5, K = BEAD[kind];
+  if (shadow) { c.setFillColor(new Color('#000000', 0.32)); c.fillEllipse(new Rect(size * 0.1, size - 1, size * 0.8, 6)); }
+  for (let i = 0; i < 16; i++) {
+    const t = i / 15, r = R * (1 - 0.92 * t), x = size / 2 - R * 0.3 * t, y = size / 2 - R * 0.4 * t;
+    c.setFillColor(new Color(t < 0.5 ? mix(K[2], K[1], t * 2) : mix(K[1], K[0], t * 2 - 1))); c.fillEllipse(new Rect(x - r, y - r, 2 * r, 2 * r));
+  }
+  c.setFillColor(new Color('#FFFFFF', kind === 'grey' ? 0.25 : 0.7)); c.fillEllipse(new Rect(size * 0.24, size * 0.13, size * 0.32, size * 0.19));
+  return c.getImage();
+}
+/* a glossy bar in a dark track */
+function tube(box, w, h, share, green) {
+  const c = canvas(w, h), p = Math.min(1, Math.max(0, share || 0)), g = h > 20 ? 4 : 2, r = h > 20 ? 11 : h / 2, len = Math.max(h - 2 * g, (w - 2 * g) * p);
+  slab(c, 0, 0, w, h, r, '#161618', '#232326', 0.12);
+  if (p > 0) { slab(c, g, g, len, h - 2 * g, r - g, green ? '#8FDDB6' : '#FFFFFF', green ? '#3C8A64' : '#B9B9BF'); if (h > 20) rounded(c, g + 4, g + 2.5, len - 8, 6, 3, new Color('#FFFFFF', 0.6)); }
+  put(box, c.getImage(), w, h);
+}
+/* number wheels: the digit in the middle, the ones before and after at the edges */
+function wheels(box, value, w, h) {
+  const S = String(value).split(''), gap = 7, t = Math.min(56, Math.floor((w - gap * (S.length - 1)) / S.length)), f = Math.min(h * 0.55, t * 0.85), r = row(box, gap);
+  S.forEach((d) => {
+    const c = canvas(t, h), n = +d, small = f * 0.66;
+    slab(c, 0, 0, t, h / 2 + 1, 0.1, '#1F1F22', '#505056'); slab(c, 0, h / 2, t, h / 2, 0.1, '#505056', '#1F1F22');
+    c.setTextAlignedCenter(); c.setFont(F.n(small)); c.setTextColor(new Color('#FFFFFF', 0.2));
+    c.drawTextInRect(String((n + 9) % 10), new Rect(0, -small * 0.72, t, small * 1.3)); c.drawTextInRect(String((n + 1) % 10), new Rect(0, h - small * 0.52, t, small * 1.3));
+    c.setFont(F.n(f)); c.setTextColor(C.text); c.drawTextInRect(d, new Rect(0, h / 2 - f * 0.6, t, f * 1.25));
+    put(r, c.getImage(), t, h, 13);
+  });
+}
+/* the pipeline as see-through layers, on = the white one */
+function layers(box, w, n, on, gap) {
+  const a = w / 2 - 1, b = a * 0.48, H = 2 * b + (n - 1) * gap + 8, c = canvas(w, H);
+  const shape = (pts, color, line) => { const p = new Path(); pts.forEach((q, i) => (i ? p.addLine(new Point(q[0], q[1])) : p.move(new Point(q[0], q[1])))); p.closeSubpath(); c.addPath(p); if (line) { c.setStrokeColor(color); c.setLineWidth(1); c.strokePath(); } else { c.setFillColor(color); c.fillPath(); } };
+  for (let i = n - 1; i >= 0; i--) {
+    const x = w / 2, y = b + 1 + i * gap, me = i === on, top = [[x, y - b], [x + a, y], [x, y + b], [x - a, y]];
+    shape([[x - a, y], [x, y + b], [x + a, y], [x + a, y + 5], [x, y + b + 5], [x - a, y + 5]], me ? new Color('#A9A9AE') : new Color('#7C7C83', 0.55));
+    shape(top, me ? new Color('#F4F4F2') : new Color('#66666D', 0.42)); shape(top, new Color('#FFFFFF', me ? 0.9 : 0.35), true);
+  }
+  put(box, c.getImage(), w, H);
+}
+/* months as panels turned to the side, this month in front, with a reflection */
+function panels(box, v, w, h, labels) {
+  const c = canvas(w, h), foot = labels ? 20 : 0, low = Math.round((h - foot) * 0.84), top = Math.max.apply(null, v.concat(1)), gap = w > 200 ? 8 : 4, u = (w - gap * 5) / 7.1, REF = ['#4C4C52', '#56565C', '#626268', '#6F6F76', '#7E7E85'];
+  let x = 0;
+  v.forEach((m, i) => {
+    const last = i === 5, bw = u * (last ? 1.6 : 0.9 + i * 0.1), bh = Math.max(4, Math.max(0, m) / top * (low - 2)), y = low - bh;
+    if (last) {
+      slab(c, x, y, bw, bh, Math.min(5, bh / 2), '#FFFFFF', '#C6C6CC');
+      for (let k = 0; k < h - foot - low - 3; k++) { c.setFillColor(new Color('#FFFFFF', 0.26 * (1 - k / (h - foot - low - 3)))); c.fillRect(new Rect(x, low + 3 + k, bw, 1)); }
+    } else {
+      const quad = (a, b, d, e, color, line) => { const p = new Path(); p.move(new Point(x, a)); p.addLine(new Point(x + bw, b)); p.addLine(new Point(x + bw, d)); p.addLine(new Point(x, e)); p.closeSubpath(); c.addPath(p); if (line) { c.setStrokeColor(color); c.setLineWidth(0.8); c.strokePath(); } else { c.setFillColor(color); c.fillPath(); } };
+      quad(y + bh * 0.12, y, low - 1, low - 3, new Color(REF[i])); quad(y + bh * 0.12, y, low - 1, low - 3, new Color('#FFFFFF', 0.2), true);
+      quad(low, low + 2, Math.min(h - foot, low + 2 + bh * 0.16), Math.min(h - foot, low + bh * 0.13), new Color(REF[i], 0.3));
+    }
+    if (labels) { c.setTextAlignedCenter(); c.setFont(F.s(12)); c.setTextColor(last ? C.text : C.soft); c.drawTextInRect(labels[i], new Rect(x - 6, h - 16, bw + 12, 16)); }
+    x += bw + gap;
+  });
+  put(box, c.getImage(), w, h);
+}
+/* a page from a desk calendar */
+function page(box, w) {
+  const h = Math.round(w * 1.08), c = canvas(w, h), t = Math.round(h * 0.29);
+  slab(c, 4, 6, w - 8, h - 6, 12, '#8A8A91', '#6A6A70'); slab(c, 0, 3, w, 40, 12, '#4A4A50', '#3A3A3F');
+  slab(c, 0, t + 3, w, h - 7 - t, 12, '#FFFFFF', '#CDCDD2'); c.setFillColor(C.white); c.fillRect(new Rect(0, t + 3, w, 12));
+  [0.28, 0.72].forEach((k) => rounded(c, w * k - 2, 0, 4, 9, 2, new Color('#D8D8DC')));
+  c.setTextAlignedCenter(); c.setFont(F.b(11)); c.setTextColor(C.text); c.drawTextInRect(WEEK[NOW.getDay()].slice(0, 3), new Rect(0, t - 13, w, 14));
+  c.setFont(F.n(w * 0.46)); c.setTextColor(new Color('#1C1C1E')); c.drawTextInRect(String(NOW.getDate()), new Rect(0, t + (h - 4 - t) / 2 - w * 0.27, w, w * 0.58));
+  put(box, c.getImage(), w, h);
+}
+
 const lateDay = (d) => { const y = new Date(NOW); y.setDate(y.getDate() - 1); return d === iso(y) ? 'Yesterday' : shortDay(d); };
-function taskRows(w, list, n, small) { list.slice(0, n).forEach((t) => { w.addSpacer(small || n > 4 ? 11 : 12); line(w, t.name || 'Task', t.late && !small ? lateDay(t.date) : '', C.red, 'circle', t.late ? C.red : C.soft); }); }
-const habitLine = (box, h) => line(box, h.name, h.done ? '' : h.side, C.soft, h.done ? 'checkmark.circle.fill' : 'circle', h.done ? C.green : C.soft);
+function taskRows(w, list, n, small) { list.slice(0, n).forEach((t) => { w.addSpacer(small || n > 4 ? 10 : 12); line(w, t.name || 'Task', t.late && !small ? lateDay(t.date) : '', C.red, 'circle', t.late ? C.red : C.soft); }); }
+function taskCard(box, L, cw, h, small, alone) {
+  const t = L[0], s = plate(box, cw, h, Math.min(2, L.length - 1)); if (small) s.setPadding(9 * Math.min(2, L.length - 1) + 8, 12, 8, 12);
+  text(s, t.late ? lateDay(t.date) : 'First', F.s(12), t.late ? C.red : C.soft); s.addSpacer(2);
+  const n = text(s, t.name || 'Task', F.b(small ? 14 : 16)); n.lineLimit = 2; n.minimumScaleFactor = 0.85;
+  s.addSpacer(); if (!small && !alone && L[1]) text(s, 'Next: ' + (L[1].name || 'Task'), F.s(12), C.soft);
+}
+const habitLine = (box, h) => { const r = row(box); put(r, bead(15, h.done ? 'green' : 'grey'), 15, 15); r.addSpacer(8); text(r, h.name, F.s(13)); r.addSpacer(); if (!h.done && h.side) { r.addSpacer(8); text(r, h.side, F.s(12), C.soft); } };
 const mName = (m) => MON[+m.slice(5, 7) - 1];
 
 const DRAW = {
   tasks(w, d, f, W, old) {
-    head(w, 'Today', C.text, d.open, old);
-    if (!d.list.length) return empty(w, d.done ? 'All done' : 'Nothing due', d.done ? d.done + ' done today' : 'Your day is clear');
-    taskRows(w, d.list, f === 'large' ? 10 : 3, f === 'small'); w.addSpacer();
+    const L = d.list, H = room('small');
+    if (!L.length || f !== 'medium') head(w, 'Today', C.text, d.open, old);
+    if (!L.length) return empty(w, d.done ? 'All done' : 'Nothing due', d.done ? d.done + ' done today' : 'Your day is clear');
+    if (f === 'small') { w.addSpacer(); return taskCard(w, L, W, H - 27, true); }
+    if (f === 'large') { w.addSpacer(12); taskCard(w, L, W, 104, false, true); w.addSpacer(4); taskRows(w, L.slice(1), 6); return w.addSpacer(); }
+    const r = w.addStack(), a = col(r, 96, H); text(a, old ? 'Offline' : 'Today', F.s(12), C.soft); big(a, d.open, 42); a.addSpacer(); text(a, d.open === 1 ? 'task left' : 'tasks left', F.s(12), C.soft);
+    r.addSpacer(); taskCard(r, L, W - 100, H);
   },
   habits(w, d, f, W, old) {
     if (f === 'small') {
       stat(w, 'Habits', d.due ? d.done + ' of ' + d.due : 'None', old); w.addSpacer();
-      if (d.due > 5) bar(w, W, d.done / d.due, C.green);
-      else if (d.due) { const r = row(w); for (let i = 0; i < d.due; i++) { if (i) r.addSpacer(W >= 124 ? 6 : 4); block(r, 20, 20, i < d.done ? C.green : C.line, 10); } r.addSpacer(); }
+      if (d.due > 5) tube(w, W, 34, d.done / d.due, true);
+      else if (d.due) { const g = 4, s = Math.min(30, Math.floor((W - g * (d.due - 1)) / d.due)), r = row(w), on = bead(s, 'green', true), off = bead(s, 'grey', true); for (let i = 0; i < d.due; i++) { if (i) r.addSpacer(g); put(r, i < d.done ? on : off, s, s + 6); } r.addSpacer(); }
       else text(w, 'Nothing today', F.s(12), C.soft);
       return;
     }
-    const cell = 18, gap = 8, name = W - 7 * (cell + gap), top = row(w), L = d.week.slice(0, f === 'large' ? 11 : 4);
+    const cell = 18, gap = 8, name = W - 7 * (cell + gap), top = row(w), L = d.week.slice(0, f === 'large' ? 11 : 4), on = bead(cell, 'green'), off = bead(cell, 'grey');
     const n = row(top); n.size = new Size(name, 18); text(n, old ? 'Offline' : 'Habits', F.b(15), old ? C.soft : C.text); n.addSpacer();
     ['M', 'T', 'W', 'T', 'F', 'S', 'S'].forEach((x, i) => { top.addSpacer(gap); const c = row(top); c.size = new Size(cell, 18); c.addSpacer(); text(c, x, i === d.dow ? F.b(11) : F.s(11), i === d.dow ? C.text : C.soft); c.addSpacer(); });
     if (!L.length) return empty(w, 'No habits yet', 'Add one in Eclipse');
     L.forEach((h) => {
-      w.addSpacer(8);
+      w.addSpacer(room('small') < 120 ? 6 : 8);
       const r = row(w), a = row(r); a.size = new Size(name, 18); text(a, h.name, F.s(13)); a.addSpacer();
-      h.week.forEach((x) => { r.addSpacer(gap); const c = row(r); c.size = new Size(cell, 18); c.addSpacer(); if (x) { block(c, 16, 16, x === 'y' ? C.green : C.line, 8); c.addSpacer(); } });
+      h.week.forEach((x) => { r.addSpacer(gap); if (x) put(r, x === 'y' ? on : off, cell, cell); else { const c = row(r); c.size = new Size(cell, 18); c.addSpacer(); } });
     });
     w.addSpacer();
   },
   meeting(w, d, f, W, old) {
     const L = d.list, when = (e) => (e.start ? e.start + (e.end ? ' to ' + e.end : '') : 'All day');
-    const date = (b) => { text(b, WEEK[NOW.getDay()], F.s(12), C.soft); text(b, NOW.getDate(), F.s(34)); };
     const event = (b, e) => { const r = row(b, 9); block(r, 3, 32, C.fill, 1.5); const c = col(r); text(c, e.name, F.b(13)); text(c, when(e), F.s(12), C.soft); r.addSpacer(); };
     const none = d.had ? 'No more today' : 'No events today';
     if (f === 'small') {
-      date(w); w.addSpacer();
+      const r = w.addStack(); page(r, 62); r.addSpacer(); if (old) text(r, 'Offline', F.s(12), C.soft);
+      w.addSpacer();
       if (L.length) event(w, L[0]); else text(w, none, F.s(13), C.soft);
-      if (old) { w.addSpacer(6); text(w, 'Offline, may be old', F.s(12), C.soft); }
       return;
     }
-    const r = w.addStack(), a = col(r, 96); date(a); a.addSpacer(); if (old) text(a, 'Offline', F.s(12), C.soft);
-    r.addSpacer(8);
+    const r = w.addStack(), a = col(r, 84); page(a, 84); a.addSpacer(8); if (old) text(a, 'Offline', F.s(12), C.soft);
+    r.addSpacer(18);
     const b = col(r); if (!L.length) text(b, none, F.s(13), C.soft);
-    L.slice(0, f === 'large' ? 7 : 3).forEach((e, i) => { if (i) b.addSpacer(11); event(b, e); });
+    L.slice(0, f === 'large' ? 7 : 3).forEach((e, i) => { if (i) b.addSpacer(room('small') < 120 ? 8 : 11); event(b, e); });
     r.addSpacer(); w.addSpacer();
   },
   pipeline(w, d, f, W, old) {
-    const g = d.g;
-    if (f === 'small') { stat(w, 'Pipeline', money(d.value), old); w.addSpacer(); return text(w, many(d.deals, 'deal'), F.s(12), C.soft); }
-    head(w, 'Pipeline', C.text, money(d.value), old);
-    const all = [['Intro call booked', g.intro], ['No-show or cancelled', g.lost], ['Booking proposal call', g.booking], ['Proposal call booked', g.prop], ['In negotiation', g.neg]];
-    (f === 'large' ? all : [all[0], all[3], all[4]]).forEach((s) => { w.addSpacer(); line(w, s[0], num(s[1][0]), C.text); w.addSpacer(3); bar(w, W, d.deals ? s[1][0] / d.deals : 0); });
-    if (f === 'large') w.addSpacer();
-  },
-  sales(w, d, f, W, old) {
-    const Q = [['Dials', d.dials], ['Booked', d.booked], ['Proposals', d.prop], ['Won', d.won]];
-    const four = (list, cw) => { const r = w.addStack(); list.forEach((q) => { const c = col(r, cw, 44); text(c, num(q[1]), F.n(22)).minimumScaleFactor = 0.6; text(c, q[0], F.s(12), C.soft); c.addSpacer(); }); r.addSpacer(); };
-    if (f === 'small') { four(Q.slice(0, 2), W / 2); w.addSpacer(); if (old) { text(w, 'Offline', F.s(12), C.soft); w.addSpacer(); } four(Q.slice(2), W / 2); return; }
-    head(w, 'Sales', C.text, MONTHS[+d.month.slice(5, 7) - 1], old, true);
-    w.addSpacer(12); four(Q, W / 4); w.addSpacer(f === 'large' ? 14 : null);
-    if (d.next) line(w, 'Next: ' + d.next.name, (d.next.date === today ? '' : shortDay(d.next.date) + (d.next.time ? ', ' : '')) + (d.next.time || (d.next.date === today ? 'Today' : '')));
-    else text(w, 'No calls coming up', F.s(13), C.soft);
-    if (f === 'large') w.addSpacer();
-  },
-  calls(w, d, f, W, old) {
-    stat(w, 'Calls today', num(d.made), old);
-    if (d.goal) text(w, 'of ' + num(d.goal), F.s(12), C.soft);
-    w.addSpacer(); if (f !== 'small' && d.due) { text(w, many(d.due, 'follow-up') + ' due', F.s(12), C.soft); w.addSpacer(8); }
-    if (d.goal) bar(w, W, d.made / d.goal);
-  },
-  revenue(w, d, f, W, old) {
-    const M = d.months, a = M[5];
-    if (f === 'small') { stat(w, 'Revenue, ' + mName(a.m), money(a.cur), old); w.addSpacer(); const i = w.addImage(spark(M.map((x) => x.cur), W, 40)); i.imageSize = new Size(W, 40); return; }
-    stat(w, 'Revenue in ' + MONTHS[+a.m.slice(5, 7) - 1], money(a.cur), old); w.addSpacer();
-    const tall = f === 'large' ? 210 : 44, top = Math.max.apply(null, M.map((x) => x.cur).concat(1)), cw = (W - 5 * 12) / 6, r = w.addStack();
-    M.forEach((x, i) => {
-      if (i) r.addSpacer(12);
-      const c = col(r, cw, tall + 17); c.addSpacer(); block(c, cw, Math.max(3, Math.round(Math.max(0, x.cur) / top * tall)), i === 5 ? C.fill : C.line, 5);
-      c.addSpacer(3); const l = row(c); l.size = new Size(cw, 14); l.addSpacer(); text(l, mName(x.m), F.s(11), i === 5 ? C.text : C.soft); l.addSpacer();
-    });
-  },
-  invoices(w, d, f, W, old) {
-    if (f === 'small') { stat(w, 'To come', money(d.soon), old); w.addSpacer(); return text(w, d.late ? d.late + ' late' : d.list.length ? 'Next 30 days' : 'Nothing unpaid', F.s(12), d.late ? C.red : C.soft); }
-    head(w, 'Invoices', C.text, d.list.length ? money(d.soon) : '', old);
-    if (!d.list.length) return empty(w, 'Nothing unpaid');
-    d.list.slice(0, f === 'large' ? 9 : 3).forEach((x) => { w.addSpacer(12); const r = line(w, cut(x.name, 22), x.late ? many(x.late, 'day') + ' late' : shortDay(x.date), x.late ? C.red : C.soft); r.addSpacer(10); text(r, money(x.amt), F.s(13)); });
+    const g = d.g, all = [['Intro call booked', g.intro, 'intro'], ['No-show or cancelled', g.lost, ''], ['Booking proposal call', g.booking, ''], ['Proposal call booked', g.prop, 'proposal'], ['In negotiation', g.neg, 'negotiation']];
+    const L = f === 'large' ? all : [all[0], all[3], all[4]], top = Math.max.apply(null, L.map((s) => s[1][0])), on = top ? L.findIndex((s) => s[1][0] === top) : -1;
+    if (f === 'small') {
+      stat(w, 'Pipeline', money(d.value), old); w.addSpacer();
+      const r = w.addStack(); r.bottomAlignContent(); const a = col(r); text(a, on < 0 ? many(d.deals, 'deal') : top + ' in', F.s(12), C.soft); if (on >= 0) text(a, L[on][2], F.s(12), C.soft).minimumScaleFactor = 0.8;
+      r.addSpacer(); return layers(r, Math.min(72, W * 0.56), 3, on, 14);
+    }
+    head(w, 'Pipeline', C.text, money(d.value), old); w.addSpacer();
+    const r = row(w), n = L.length, big5 = f === 'large', lw = big5 ? 136 : 96; layers(r, lw, n, on, big5 ? 34 : 19); r.addSpacer(18);
+    const b = r.addStack(); b.layoutVertically(); b.size = new Size(W - lw - 18, 0); L.forEach((s, i) => { if (i) b.addSpacer(f === 'large' ? 20 : 11); const q = row(b); text(q, s[0], i === on ? F.b(13) : F.s(13), i === on ? C.text : C.soft).minimumScaleFactor = 0.8; q.addSpacer(); q.addSpacer(6); text(q, num(s[1][0]), F.b(13), i === on ? C.text : C.soft); });
     w.addSpacer();
   },
-  mrr(w, d, f, W, old) { stat(w, 'Monthly recurring', money(d.now), old); text(w, 'of ' + money(d.goal), F.s(12), C.soft); w.addSpacer(); bar(w, W, d.goal ? d.now / d.goal : 0); },
+  sales(w, d, f, W, old) {
+    const Q = [['Dials', d.dials], ['Booked', d.booked], ['Proposals', d.prop], ['Won', d.won]], H = room('small');
+    const keys = (list, h) => { const r = w.addStack(), cw = Math.floor((W - 8 * (list.length - 1)) / list.length); list.forEach((q, i) => { if (i) r.addSpacer(8); key(r, cw, h, q[0], num(q[1])); }); };
+    const when = d.next && ((d.next.date === today ? '' : shortDay(d.next.date) + (d.next.time ? ', ' : '')) + (d.next.time || (d.next.date === today ? 'Today' : '')));
+    if (f === 'small') { const h = Math.floor((H - 8 - (old ? 20 : 0)) / 2); keys(Q.slice(0, 2), h); w.addSpacer(8); keys(Q.slice(2), h); if (old) { w.addSpacer(); text(w, 'Offline', F.s(12), C.soft); } return; }
+    head(w, 'Sales', C.text, MONTHS[+d.month.slice(5, 7) - 1], old, true);
+    if (f === 'medium') { w.addSpacer(); keys(Q, 56); w.addSpacer(); if (d.next) line(w, 'Next: ' + d.next.name, when); else text(w, 'No calls coming up', F.s(13), C.soft); return; }
+    w.addSpacer(12); keys(Q.slice(0, 2), 76); w.addSpacer(8); keys(Q.slice(2), 76); w.addSpacer();
+    const s = plate(w, W, 78, 0); text(s, d.next ? 'Next call' : 'Calls', F.s(12), C.soft); s.addSpacer(); text(s, d.next ? d.next.name : 'No calls coming up', F.b(16)); if (d.next) text(s, when, F.s(12), C.soft);
+  },
+  calls(w, d, f, W, old) {
+    const label = 'Calls today' + (old ? ', offline' : ''), goal = d.goal ? 'of ' + num(d.goal) : '', due = d.due ? many(d.due, 'follow-up') + ' due' : 'No follow-ups due', H = room('small');
+    if (f === 'small') { text(w, label, F.s(12), C.soft).minimumScaleFactor = 0.8; w.addSpacer(); const r = row(w); r.addSpacer(); wheels(r, Math.round(d.made), W, H - 46); r.addSpacer(); w.addSpacer(); if (goal) text(w, goal, F.s(12), C.soft); return; }
+    if (f === 'large') { head(w, label, C.text, goal, false, true); w.addSpacer(); const r = row(w); r.addSpacer(); wheels(r, Math.round(d.made), W, 130); r.addSpacer(); w.addSpacer(); text(w, due, F.s(12), C.soft); if (d.goal) { w.addSpacer(8); tube(w, W, 40, d.made / d.goal); } return; }
+    const r = w.addStack(); r.centerAlignContent(); wheels(r, Math.round(d.made), W * 0.45, 92); r.addSpacer(18);
+    const b = col(r); text(b, label, F.s(12), C.soft); b.addSpacer(3); text(b, goal || num(d.made) + ' made', F.b(17)); b.addSpacer(3); text(b, due, F.s(12), C.soft); r.addSpacer();
+    if (d.goal) { w.addSpacer(); tube(w, W, 14, d.made / d.goal); }
+  },
+  revenue(w, d, f, W, old) {
+    const M = d.months, a = M[5], v = M.map((x) => x.cur), H = room('small'), month = MONTHS[+a.m.slice(5, 7) - 1];
+    if (f === 'small') { stat(w, 'Revenue, ' + mName(a.m), money(a.cur), old); w.addSpacer(); return panels(w, v, W, H - 56); }
+    if (f === 'large') { stat(w, 'Revenue in ' + month, money(a.cur), old); w.addSpacer(); return panels(w, v, W, 226, M.map((x) => mName(x.m))); }
+    const r = w.addStack(), b = col(r, Math.floor(W * 0.44), H); stat(b, 'Revenue', money(a.cur), old); b.addSpacer(); text(b, month, F.s(12), C.soft); r.addSpacer(); panels(r, v, Math.floor(W * 0.53), H);
+  },
+  invoices(w, d, f, W, old) {
+    const L = d.list, x = L[0], H = room('small'), side = x && (x.late ? many(x.late, 'day') + ' late' : shortDay(x.date)), tone = x && x.late ? C.red : C.soft;
+    if (f === 'small') { stat(w, 'To come', money(d.soon), old); w.addSpacer(); if (!x) return text(w, 'Nothing unpaid', F.s(12), C.soft); const s = plate(w, W, H - 58, Math.min(1, L.length - 1), 10); s.addSpacer(); text(s, x.name, F.b(13)); text(s, side, F.s(12), tone); s.addSpacer(); return; }
+    if (f === 'large' || !x) head(w, 'Invoices', C.text, x ? money(d.soon) : '', old);
+    if (!x) return empty(w, 'Nothing unpaid');
+    const card = (box, cw, h) => { const s = plate(box, cw, h, Math.min(2, L.length - 1)); text(s, side, F.s(12), tone); s.addSpacer(2); text(s, x.name, F.b(16)); s.addSpacer(); text(s, money(x.amt), F.b(16)); };
+    if (f === 'medium') { const r = w.addStack(), a = col(r, 116, H); stat(a, 'To come', money(d.soon), old); a.addSpacer(); text(a, d.late ? d.late + ' late' : many(L.length, 'invoice'), F.s(12), d.late ? C.red : C.soft); r.addSpacer(); return card(r, W - 126, H); }
+    w.addSpacer(12); card(w, W, 116); w.addSpacer(4);
+    L.slice(1, H < 120 ? 6 : 7).forEach((q) => { w.addSpacer(12); const r = line(w, cut(q.name, 22), q.late ? many(q.late, 'day') + ' late' : shortDay(q.date), q.late ? C.red : C.soft); r.addSpacer(10); text(r, money(q.amt), F.s(13)); });
+    w.addSpacer();
+  },
+  mrr(w, d, f, W, old) { stat(w, 'Monthly recurring', money(d.now), old); text(w, 'of ' + money(d.goal), F.s(12), C.soft); w.addSpacer(); tube(w, W, f === 'small' ? 40 : 46, d.goal ? d.now / d.goal : 0); },
   clients(w, d, f, W, old) {
-    head(w, 'Clients', C.text, d.list.length || '', old && f !== 'small');
+    const small = f === 'small', late = (c) => / late$/.test(c.why);
+    head(w, 'Clients', C.text, d.list.length || '', old && !small);
     if (!d.list.length) return empty(w, 'All on track', many(d.ok, 'client'));
-    const small = f === 'small';
-    d.list.slice(0, small ? 2 : f === 'large' ? 10 : 3).forEach((c) => { w.addSpacer(small ? null : 12); if (small) { text(w, c.name, F.s(13)); text(w, c.why, F.s(12), / late$/.test(c.why) ? C.red : C.soft); } else line(w, c.name, c.why, / late$/.test(c.why) ? C.red : C.soft); });
+    d.list.slice(0, small ? 2 : f === 'large' ? 9 : 3).forEach((c) => {
+      w.addSpacer(small ? null : 12); const r = row(w), s = small ? 22 : 18; put(r, bead(s, late(c) ? 'red' : 'grey'), s, s); r.addSpacer(9);
+      if (small) { const b = col(r); text(b, c.name, F.s(13)); text(b, c.why, F.s(12), late(c) ? C.red : C.soft); r.addSpacer(); } else { text(r, c.name, F.s(13)); r.addSpacer(); r.addSpacer(8); text(r, c.why, F.s(12), late(c) ? C.red : C.soft); }
+    });
     if (!small) w.addSpacer();
   },
   fronts(w, d, f, W, old) {
     head(w, 'Battlefronts', C.text, '', old && f !== 'small');
     if (!d.list.length) return empty(w, 'No targets yet', 'Add one in Eclipse');
-    d.list.slice(0, f === 'large' ? 8 : 3).forEach((x) => { w.addSpacer(f === 'large' ? 13 : null); line(w, x.name, x.pc == null ? 'Open app' : x.pc + '%', x.st === 'bad' ? C.red : C.soft); w.addSpacer(3); bar(w, W, (x.pc || 0) / 100); });
+    d.list.slice(0, f === 'large' ? 6 : 3).forEach((x) => { w.addSpacer(f === 'large' ? 13 : null); line(w, x.name, x.pc == null ? 'Open app' : x.pc + '%', x.st === 'bad' ? C.red : C.soft); w.addSpacer(3); tube(w, W, f === 'large' ? 14 : 11, (x.pc || 0) / 100); });
     if (f === 'large') w.addSpacer();
   },
   day(w, d, f, W, old) {
-    const N = []; if (d.rev != null) N.push(['Revenue', money(d.rev)]); if (d.pipe != null) N.push(['Pipeline', money(d.pipe)]); if (d.calls) N.push(['Calls', num(d.calls.made)]);
-    if (f === 'small') { text(w, old ? 'Offline' : WEEK[NOW.getDay()] + ' ' + NOW.getDate(), F.b(15)); w.addSpacer(); [['Tasks', d.tasks.open], ['Habits', d.habits.done + ' of ' + d.habits.due]].concat(N.slice(-1)).forEach((q, i) => { w.addSpacer(i ? 10 : 0); const r = row(w); text(r, q[0], F.s(13), C.soft); r.addSpacer(); text(r, q[1], F.b(13)); }); return; }
+    const N = [], tight = room('small') < 120; if (d.rev != null) N.push(['Revenue', money(d.rev)]); if (d.pipe != null) N.push(['Pipeline', money(d.pipe)]); if (d.calls) N.push(['Calls', num(d.calls.made)]);
+    if (f === 'small') { text(w, old ? 'Offline' : WEEK[NOW.getDay()] + ' ' + NOW.getDate(), F.b(15)); w.addSpacer(); [['Tasks', d.tasks.open], ['Habits', d.habits.done + ' of ' + d.habits.due]].concat(N.slice(-1)).forEach((q, i) => { if (i) w.addSpacer(5); const s = plate(w, W, tight ? 27 : 30, 0, 5); s.setPadding(0, 10, 0, 10); s.addSpacer(); const r = row(s); text(r, q[0], F.s(13), C.soft); r.addSpacer(); text(r, q[1], F.b(13)); s.addSpacer(); }); return; }
     head(w, WEEK[NOW.getDay()] + ' ' + NOW.getDate() + ' ' + MON[NOW.getMonth()], C.text, '', old);
-    if (N.length) { w.addSpacer(10); const r = w.addStack(); N.forEach((q) => { const c = col(r, W / 3, 40); text(c, q[1], F.n(19)).minimumScaleFactor = 0.6; text(c, q[0], F.s(12), C.soft); c.addSpacer(); }); r.addSpacer(); }
-    if (f !== 'large') { if (d.tasks.list.length) taskRows(w, d.tasks.list, N.length ? 2 : 3, true); else { w.addSpacer(12); text(w, d.tasks.done ? 'All tasks done' : 'No tasks today', F.s(13), C.soft); } return w.addSpacer(); }
+    if (N.length) { w.addSpacer(9); const r = w.addStack(), cw = Math.floor((W - 8 * (N.length - 1)) / N.length); N.forEach((q, i) => { if (i) r.addSpacer(8); key(r, cw, f === 'large' ? 58 : 46, q[0], q[1]); }); }
+    if (f !== 'large') { if (d.tasks.list.length) taskRows(w, d.tasks.list, N.length ? (tight ? 1 : 2) : 3, true); else { w.addSpacer(12); text(w, d.tasks.done ? 'All tasks done' : 'No tasks today', F.s(13), C.soft); } return w.addSpacer(); }
     const title = (t, side) => { w.addSpacer(16); const r = row(w); text(r, t, F.b(13)); r.addSpacer(); text(r, side, F.s(12), C.soft); };
     title('Tasks', d.tasks.open ? d.tasks.open + ' left' : d.tasks.done ? 'All done' : 'Nothing due');
     taskRows(w, d.tasks.list, 3);
@@ -504,17 +620,6 @@ const DRAW = {
     w.addSpacer();
   }
 };
-
-/* the small revenue line */
-function spark(v, W, H) {
-  const c = new DrawContext(), top = Math.max.apply(null, v), low = Math.min.apply(null, v), at = (x, i) => new Point(4 + i * (W - 8) / (v.length - 1), top === low ? H / 2 : 5 + (top - x) / (top - low) * (H - 10));
-  c.size = new Size(W, H); c.opaque = false; c.respectScreenScale = true;
-  const p = new Path(), e = at(v[v.length - 1], v.length - 1), ink = C.fill;
-  v.forEach((x, i) => (i ? p.addLine(at(x, i)) : p.move(at(x, i))));
-  c.addPath(p); c.setStrokeColor(ink); c.setLineWidth(2.5); c.strokePath();
-  c.setFillColor(ink); c.fillEllipse(new Rect(e.x - 3.5, e.y - 3.5, 7, 7));
-  return c.getImage();
-}
 
 /* Lock Screen: 1 colour, the iPhone tints it */
 function ring(p, value, label) {

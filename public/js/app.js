@@ -12,7 +12,7 @@
     var u = useState(false), up = u[0], setUp = u[1], g = useState(false), gone = g[0], setGone = g[1];
     useEffect(function () { var h = setTimeout(function () { setUp(true); }, 4000); SR.salesUp = function () { setUp(true); }; return function () { clearTimeout(h); SR.salesUp = null; }; }, []);
     return html`<div class=${'sf-w' + (up ? ' up' : '')}>${gone ? null : html`<div class="sf-sk" role="status" aria-label="Loading Sales" onTransitionEnd=${function (e) { if (e.target === e.currentTarget) setGone(true); }}>${SR.skel(1, 'sf-t', ['100%'])}${SR.skel(4, 'sf-c', ['45%', '70%', '30%'])}</div>`}
-      <iframe class="sales-frame" title="Sales dashboard" src=${'./sales/index.html?v=' + (SR.BUILD || '1111v')}></iframe></div>`;
+      <iframe class="sales-frame" title="Sales dashboard" src=${'./sales/index.html?v=' + (SR.BUILD || '1111w')}></iframe></div>`;
   }
   function App() {
     var s = useState(SR.getTheme()); var theme = s[0], setTheme = function (t) { if (t !== theme) SR.themeWipe(function () { ReactDOM.flushSync(function () { s[1](t); }); SR.applyTheme(t); }); };

@@ -194,7 +194,8 @@ If saving fails again, ask Matt for the chip text and the browser console error 
 - 1111t: client Billing card as a month strip, about half as tall, Contract value removed from it
 - 1111u: client Billing card as a short list instead of the month strip (still to pay, paid, fees)
 - 1111v: folder tidy: everything that goes online moved to `public/` (js, css, images, sales), so notes and SQL are no longer public. Older lines here use the old paths
-- After 1111v (no new build, nothing in `public/` changed): iPhone widgets in `widgets/eclipse-widgets.js` (12 names, small to large, always dark glass, 4 on the Lock Screen), `widget_keys` table and read-only `widget_data()` in schema.sql (replaces the first `widget_today()`)
+- After 1111v (no new build, nothing in `public/` changed): iPhone widgets in `widgets/eclipse-widgets.js` (12 names, small to large, always dark glass with a small 3D object in each, 4 on the Lock Screen), `widget_keys` table and read-only `widget_data()` in schema.sql (replaces the first `widget_today()`)
+- 1111w: new phone icon (Glass disc): fills the whole square, the old one had its own frame and a white edge inside the rounded iPhone corners
 - Folders `sales-dashboard` and `seo-platform` were removed and merged here. `seo-platform` can be restored with `git clone https://github.com/sarac133/seo-platform.git`. The old standalone sales-dashboard was never in git; this repo's `sales/` is the newer version.
 
 ## Ideas not built yet

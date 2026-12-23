@@ -10,7 +10,7 @@ Build history and the reasons behind past decisions: `docs/HISTORY.md` (read onl
 - Never lose data. No change may risk deleting or overwriting saved data.
 - Edit existing files. Do not create new files, zips or copies unless asked.
 - Matt pushes to GitHub himself. Commit locally, then tell him the push command: `git push origin main`.
-- Bump the build label on every delivery (1111v, then 1111w...). It is the `?v=` on every file in `public/index.html`, the `?v=` on `sales.css` in `public/sales/index.html`, and the fallback in `public/js/app.js` (`SR.BUILD || '1111v'`). Update all with sed.
+- Bump the build label on every delivery (1111w, then 1111x...). It is the `?v=` on every file in `public/index.html`, the `?v=` on `sales.css` in `public/sales/index.html`, and the fallback in `public/js/app.js` (`SR.BUILD || '1111w'`). Update all with sed.
 - After each delivery add 1 line to the History list in `docs/HISTORY.md`. Do not add history to this file.
 - This file describes the app as it is now. When something changes, edit its line here; never append a dated note.
 - Writing style with Matt: short, simple language, no em dashes, numerals not words, short paragraphs then bullets, tables for comparisons, answers in chat not documents.
@@ -38,12 +38,12 @@ Below, a bare name like ui.js means the file in `public/js/`, `sales/` means `pu
 | public/js/drive.js | Drive screen |
 | public/js/app.js | App shell: login phase, navigation, routing, shortcuts, undo, permissions |
 | public/css/styles.css | All main app styles |
-| public/images/ | App icons, logo, background |
+| public/images/ | App icons, logo, background. Phone icon = Glass disc: `apple-touch-icon.png` and `icon-maskable-512.png` fill the whole square (the phone rounds them), `icon-192/512.png` are rounded for computers. The logo in the app and the browser tab is the older crescent |
 | public/sales/index.html | Sales dashboard, its own app shown in an iframe (see Sales) |
 | public/sales/sales.css | Sales styles |
 | public/sales/support.js | Generated DC runtime for Sales. Its source (`dc-runtime`) is not in this repo: do not edit it |
 | supabase/schema.sql | Tables and row level security. Matt runs new SQL blocks himself before the push |
-| widgets/eclipse-widgets.js | All iPhone widgets in 1 script for the Scriptable app (tasks, habits, meeting, pipeline, sales, calls, revenue, invoices, mrr, clients, fronts, day; the widget's Parameter picks one). Always dark glass (`glass()`), red only means late or behind, green only a habit that is done. Not published: it is copied to the phone by hand. `widget_data()` in schema.sql gives it the trimmed data, read only and per role. The numbers are worked out in the script (between MODEL START and MODEL END) with copies of the app's rules for tasks, habits, Sales, Finance, client health and battlefronts: when a rule changes in the app, change it there too |
+| widgets/eclipse-widgets.js | All iPhone widgets in 1 script for the Scriptable app (tasks, habits, meeting, pipeline, sales, calls, revenue, invoices, mrr, clients, fronts, day; the widget's Parameter picks one). Always dark glass (`glass()`) with a small 3D object in each one, drawn from the real numbers (functions under OBJECTS: card stack, beads, wheels, layers, panels, tubes, calendar page). Red only means late or behind, green only a habit that is done. Not published: it is copied to the phone by hand. `widget_data()` in schema.sql gives it the trimmed data, read only and per role. The numbers are worked out in the script (between MODEL START and MODEL END) with copies of the app's rules for tasks, habits, Sales, Finance, client health and battlefronts: when a rule changes in the app, change it there too |
 | netlify/functions/, netlify/lib/ | Server functions and the code they share |
 | docs/gads-task-list.md | Google Ads task template written out (the app's copy is in data.js) |
 
