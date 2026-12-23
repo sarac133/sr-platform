@@ -10,7 +10,7 @@ Build history and the reasons behind past decisions: `docs/HISTORY.md` (read onl
 - Never lose data. No change may risk deleting or overwriting saved data.
 - Edit existing files. Do not create new files, zips or copies unless asked.
 - Matt pushes to GitHub himself. Commit locally, then tell him the push command: `git push origin main`.
-- Bump the build label on every delivery (1111u, then 1111v...). It is the `?v=` on every file in `index.html`, the `?v=` on `sales/sales.css` in `sales/index.html`, and the fallback in `app.js` (`SR.BUILD || '1111u'`). Update all with sed.
+- Bump the build label on every delivery (1111v, then 1111w...). It is the `?v=` on every file in `public/index.html`, the `?v=` on `sales.css` in `public/sales/index.html`, and the fallback in `public/js/app.js` (`SR.BUILD || '1111v'`). Update all with sed.
 - After each delivery add 1 line to the History list in `docs/HISTORY.md`. Do not add history to this file.
 - This file describes the app as it is now. When something changes, edit its line here; never append a dated note.
 - Writing style with Matt: short, simple language, no em dashes, numerals not words, short paragraphs then bullets, tables for comparisons, answers in chat not documents.
@@ -20,27 +20,31 @@ Build history and the reasons behind past decisions: `docs/HISTORY.md` (read onl
 ## Stack
 - No build step. React 18 + htm from unpkg, global `window.SR`. Each .js file is wrapped in `(function (SR) {...})`.
 - `index.html` lets htm templates use `style="a:b;c:d"` strings (they are split on `;`), so data URLs in styles must be style objects.
-- Run locally: `python3 -m http.server 8765` in this folder, open http://localhost:8765
+- Run locally: `python3 -m http.server 8765 --directory public` in this folder, open http://localhost:8765
 - Storage: Supabase when signed in (`SR.store` in data.js), otherwise localStorage (`sr_state_v1`). Supabase config is `window.SR_CONFIG` in index.html (the anon key is public by design; safety is the row level security in `supabase/schema.sql`).
-- Hosting: Netlify, publishes this folder. Functions in `netlify/functions/`: `apollo.js` (Apollo contacts, signed-in team only) and `gcal-*.js` (Google Calendar connect, sync, callbacks).
+- Hosting: Netlify, publishes only `public/`. Everything in `public/` can be opened by anyone, so notes, SQL and docs stay outside it. Functions in `netlify/functions/`: `apollo.js` (Apollo contacts, signed-in team only) and `gcal-*.js` (Google Calendar connect, sync, callbacks).
 
 ## Files
+Below, a bare name like ui.js means the file in `public/js/`, `sales/` means `public/sales/`.
+
 | File | What it holds |
 |---|---|
-| index.html | Entry page: theme colour first, splash, fonts, React, Supabase, then the 7 scripts in order |
-| data.js | Fixed data (team, templates, time zones), `SR.store` (Supabase / local), backups, Google Calendar calls, `SR.salesStore` |
-| ui.js | Shared pieces: icons, task list and drawer, menus, command palette, Settings, profile, People panel, backups pane, themes |
-| screens.js | Home and My tasks, Calendar, Clients, client onboarding, Workload |
-| grid.js | Spreadsheet behaviour that runs inside the SEO workspace iframe (only uses what exists there) |
-| screens2.js | Battlefronts, Goals and the Overview hub, Habits, client page, Finance, Results, Google Ads results, SEO workspace, shared pickers (`SR.Select`, `SR.Sheet`, `SR.DateField`, `SR.NumField`, `SR.Pop`) |
-| drive.js | Drive screen |
-| app.js | App shell: login phase, navigation, routing, shortcuts, undo, permissions |
-| styles.css | All main app styles |
-| sales/index.html | Sales dashboard, its own app shown in an iframe (see Sales) |
-| sales/sales.css | Sales styles |
-| sales/support.js | Generated DC runtime for Sales. Its source (`dc-runtime`) is not in this repo: do not edit it |
+| public/index.html | Entry page (with public/manifest.webmanifest for the phone app): theme colour first, splash, fonts, React, Supabase, then the 7 scripts in order |
+| public/js/data.js | Fixed data (team, templates, time zones), `SR.store` (Supabase / local), backups, Google Calendar calls, `SR.salesStore` |
+| public/js/ui.js | Shared pieces: icons, task list and drawer, menus, command palette, Settings, profile, People panel, backups pane, themes |
+| public/js/screens.js | Home and My tasks, Calendar, Clients, client onboarding, Workload |
+| public/js/grid.js | Spreadsheet behaviour that runs inside the SEO workspace iframe (only uses what exists there) |
+| public/js/screens2.js | Battlefronts, Goals and the Overview hub, Habits, client page, Finance, Results, Google Ads results, SEO workspace, shared pickers (`SR.Select`, `SR.Sheet`, `SR.DateField`, `SR.NumField`, `SR.Pop`) |
+| public/js/drive.js | Drive screen |
+| public/js/app.js | App shell: login phase, navigation, routing, shortcuts, undo, permissions |
+| public/css/styles.css | All main app styles |
+| public/images/ | App icons, logo, background |
+| public/sales/index.html | Sales dashboard, its own app shown in an iframe (see Sales) |
+| public/sales/sales.css | Sales styles |
+| public/sales/support.js | Generated DC runtime for Sales. Its source (`dc-runtime`) is not in this repo: do not edit it |
 | supabase/schema.sql | Tables and row level security. Matt runs new SQL blocks himself before the push |
-| gads-task-list.md | Google Ads task template written out (the app's copy is in data.js) |
+| netlify/functions/, netlify/lib/ | Server functions and the code they share |
+| docs/gads-task-list.md | Google Ads task template written out (the app's copy is in data.js) |
 
 ## Screens and navigation
 - Menu: Home (and My tasks), Battlefronts (Overview hub, each battlefront page), Habits, Sales, Clients (client page, onboarding pop-up), Finance, Drive. Calendar, Results and the SEO workspace open from inside these.
@@ -76,7 +80,7 @@ Build history and the reasons behind past decisions: `docs/HISTORY.md` (read onl
 ## Testing
 - Never test against the real database. Use local mode (no `SR_CONFIG`) or the fake hooks: `window.__SR_SALES_SB`, `window.__SR_SALES_FIREBASE`, `window.__SR_BK_SB`.
 - In local mode the first screen asks for a name: type "Matt" and take over Matt's tasks.
-- Test Sales with `sales/index.html?standalone=1` or through the Sales tab. Check JS with `node --check file.js` before delivering.
+- Test Sales with `sales/index.html?standalone=1` or through the Sales tab. Check JS with `node --check public/js/file.js` before delivering.
 - After a CSS change, compare every screen before and after (desktop, phone, dark).
 
 ## graphify
@@ -87,5 +91,5 @@ Rules:
 - When graphify-out/graph.json exists, run `graphify query "<question>"` before your first grep, search or source-file read for a codebase question, and put this rule in every subagent prompt that explores code. Read raw files only for lines the graph or an earlier read already located. Use `graphify path "<A>" "<B>"` for relationships and `graphify explain "<concept>"` for focused concepts. When the answer is under a Markdown heading, `graphify section "<heading>"` prints that section's text, so the .md need not be opened. These return a scoped subgraph, usually much smaller than GRAPH_REPORT.md or raw grep output.
 - If graphify-out/wiki/index.md exists, use it for broad navigation instead of raw source browsing.
 - Read graphify-out/GRAPH_REPORT.md only for broad architecture review or when query/path/explain do not surface enough context.
-- After modifying code, run `graphify update .` to keep the graph current (AST-only, no API cost). Then run `$(cat graphify-out/.graphify_python) .claude/graphify_sr.py && graphify cluster-only . --no-label`: graphify cannot see functions inside the `(function (SR) {...})` wrappers in the root .js files, so this add-on adds them. The local git hooks run both after each commit. `.graphifyignore` keeps `.claude/` out of the graph.
+- After modifying code, run `graphify update .` to keep the graph current (AST-only, no API cost). Then run `$(cat graphify-out/.graphify_python) .claude/graphify_sr.py && graphify cluster-only . --no-label`: graphify cannot see functions inside the `(function (SR) {...})` wrappers in the `public/js/` files, so this add-on adds them. The local git hooks run both after each commit. `.graphifyignore` keeps `.claude/` out of the graph.
 - graphify-out/ is git-ignored (local only). Old dated snapshot folders in it can be deleted.

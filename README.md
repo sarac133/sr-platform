@@ -1,33 +1,28 @@
-# Sarac Ramsay — Client Dashboard
+# Sarac Ramsay Eclipse
 
-An internal client dashboard: Home task list, a Clients hub, a step-by-step
-new-client onboarding flow, a per-client page (tasks, roadmap, account) and a
-Results tracker. It is a **static site** — no build step — so it hosts on
-GitHub Pages as-is.
+Internal dashboard for the Sarac Ramsay agency: tasks, battlefronts, habits, clients, finance, drive and sales.
+Plain HTML, CSS and JavaScript with no build step. Hosted on Netlify, data in Supabase.
+
+## Folders
+
+| Path | What it holds |
+|---|---|
+| `public/` | The website. This is the only folder that goes online |
+| `public/index.html` | Entry page, loads everything in order |
+| `public/js/`, `public/css/`, `public/images/` | App scripts, styles, icons and background |
+| `public/sales/` | The Sales dashboard, its own app shown inside Eclipse |
+| `netlify/` | Server functions (Google Calendar, Apollo) |
+| `supabase/schema.sql` | Database tables and security rules |
+| `docs/` | Build history and the Google Ads task list |
+| `CLAUDE.md` | Working rules and a detailed map of the code |
 
 ## Run it locally
 
-Because it loads several script files, open it through a tiny local server
-(opening `index.html` directly with `file://` can block the scripts):
-
 ```bash
-# any one of these, from this folder:
-python3 -m http.server 8000      # then open http://localhost:8000
-npx serve .
+python3 -m http.server 8765 --directory public
 ```
 
-## Host it on GitHub Pages
-
-1. Create a new GitHub repository and push these files to it (keep the folder
-   structure — `index.html` must be at the repo root, or set Pages to the
-   folder it lives in).
-2. In the repo: **Settings → Pages → Build and deployment → Source: Deploy
-   from a branch**, pick your branch and `/ (root)`, save.
-3. Wait a minute; your site is live at `https://<you>.github.io/<repo>/`.
-
-React, ReactDOM and htm load from a CDN (unpkg), so an internet connection is
-needed. To remove that dependency later, download those three files into the
-folder and point the `<script src>` tags at the local copies.
+Then open http://localhost:8765. The Google Calendar and Apollo functions only work on Netlify.
 
 ## Saving data, login and live Google Calendar (Supabase + Netlify)
 
@@ -45,9 +40,9 @@ pieces below once. Nothing needs a build step.
 3. **Authentication, Providers, Email**: leave email sign in on. You can keep "Confirm email" on
    (people click a link after creating the account) or turn it off for a faster start.
 4. **Authentication, URL configuration**: set Site URL to your Netlify address
-   (and add `http://localhost:8000` to Redirect URLs for local testing).
+   (and add `http://localhost:8765` to Redirect URLs for local testing).
 5. **Project settings, API**: copy the Project URL and the `anon` key into
-   `index.html`, in the `SR_CONFIG` block. The anon key is safe to commit,
+   `public/index.html`, in the `SR_CONFIG` block. The anon key is safe to commit,
    the row level security rules protect the data.
 
 How people get in: open the site, **Create account** with a work email and password,
@@ -65,15 +60,14 @@ this browser only.
 
 ### 2. Netlify (hosting + the Google Calendar functions)
 
-GitHub Pages cannot run the sync functions, so host on Netlify (it deploys
-straight from the GitHub repo, `netlify.toml` is already set up).
+Netlify deploys straight from the GitHub repo (`netlify.toml` is already set up).
 
 Site settings, Environment variables (see `.env.example`):
 
 | Variable | Where it comes from |
 |---|---|
 | `SUPABASE_URL` | Supabase, Project settings, API |
-| `SUPABASE_SERVICE_ROLE_KEY` | Same page, `service_role` (secret, never put it in index.html) |
+| `SUPABASE_SERVICE_ROLE_KEY` | Same page, `service_role` (secret, never put it in `public/`) |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Step 3 |
 | `SITE_URL` | Your Netlify address, no trailing slash |
 
@@ -111,42 +105,12 @@ tasks are removed from Google. Logic lives in `netlify/lib/gcal.js`.
 ## Go live checklist
 
 1. Push this folder to GitHub.
-2. Supabase: new project, run `supabase/schema.sql`, add your emails or domain, copy URL and anon key into `index.html`.
+2. Supabase: new project, run `supabase/schema.sql`, add your emails or domain, copy URL and anon key into `public/index.html`.
 3. Supabase, Authentication, URL configuration: Site URL = your Netlify address.
-4. Netlify: Add new site, Import from Git, pick the repo (no build command, publish directory `.`).
+4. Netlify: Add new site, Import from Git, pick the repo (no build command, publish directory `public`).
 5. Netlify, Environment variables: the 5 in step 2, then redeploy.
 6. Google Cloud: enable Calendar API, OAuth client with the `gcal-callback` redirect URI.
 7. Open the site, create your account, then Settings, Integrations, Connect.
 8. Optional: add your own domain in Netlify, Domain management, and use it as `SITE_URL` and in Supabase.
 
 Settings (avatar, top right): theme, sound, time zone (automatic by default), Google Calendar, sign out.
-
-## Where things live
-
-| File          | What it holds |
-|---------------|---------------|
-| `index.html`  | Page shell, loads the libraries and scripts in order |
-| `styles.css`  | Reset + base; colours are CSS variables set from JS |
-| `data.js`     | **Edit this first** — clients, project templates, project-math, seed tasks |
-| `ui.js`       | Theme, task row, task drawer, the shared task list |
-| `screens.js`  | Home, Clients cards, Onboarding (stepper) |
-| `screens2.js` | Client page (tasks / roadmap / account) and Results tracker |
-| `app.js`      | App state, routing and the sidebar |
-
-Nothing is saved between refreshes yet — it all lives in memory. Adding
-`localStorage` is a small change in `app.js` when you want it to stick.
-
-## Editing tips
-
-- Change clients, retainers and promises in `SEED_CLIENTS` (data.js).
-- The Google Ads / Meta / AEO checklists are `TEMPLATES` in data.js: each
-  phase has steps, each step lists the tasks it creates.
-- `projectMath()` in data.js turns the promise into clicks-a-day and budget.
-- Colours for light and dark mode are `THEMES` in ui.js.
-
-## Sales dashboard (one folder)
-
-The Sales dashboard lives in `sales/`. The switch in each sidebar or header links the two.
-- Clients: `/` (index.html)
-- Sales: `/sales/`
-- Apollo calls use `netlify/functions/apollo.js`, so Sales data from Apollo only works on Netlify. The rest works on any static host.
