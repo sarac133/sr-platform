@@ -190,3 +190,94 @@ drop policy if exists team_all on backups;
 create policy team_all on backups for all to authenticated using (is_allowed()) with check (is_allowed());
 
 select email from allowed_users order by email;
+
+-- ============================================================================
+-- iPhone widget (safe to run again). Nothing here changes or deletes app data.
+-- The widget sends a secret key and gets back 1 person's tasks for today, read only.
+-- Only a fingerprint (hash) of each key is stored, never the key itself.
+-- ============================================================================
+create table if not exists widget_keys (
+  hash text primary key,
+  user_id uuid not null references auth.users on delete cascade,
+  label text not null default '',
+  created_at timestamptz not null default now());
+alter table widget_keys enable row level security;   -- no policies: nobody can read it from the app
+
+-- Same rules as the Mission Report on Home (myToday in screens.js, homeTasks in app.js):
+-- change them there and here together.
+create or replace function widget_today(k text, today text default null) returns jsonb
+language plpgsql stable security definer set search_path = public, pg_temp as $$
+declare who text; d text; cl jsonb; ui jsonb; ord jsonb; res jsonb;
+begin
+  select p.username into who
+    from widget_keys w
+    join profiles p on p.user_id = w.user_id
+    join auth.users u on u.id = w.user_id
+    join allowed_users a on lower(a.email) = lower(u.email)
+   where w.hash = encode(sha256(convert_to(coalesce(k, ''), 'UTF8')), 'hex');
+  if who is null then return null; end if;
+
+  -- the phone sends its own date; anything else than yesterday, today or tomorrow is ignored
+  d := to_char(now() at time zone 'Europe/Oslo', 'YYYY-MM-DD');
+  if today in (to_char((now() at time zone 'UTC') - interval '1 day', 'YYYY-MM-DD'),
+               to_char(now() at time zone 'UTC', 'YYYY-MM-DD'),
+               to_char((now() at time zone 'UTC') + interval '1 day', 'YYYY-MM-DD')) then d := today; end if;
+
+  select value into cl  from kv where key = 'clients';
+  select value into ui  from kv where key = 'uiprefs';
+  select value into ord from kv where key = 'order';
+  if jsonb_typeof(cl)  is distinct from 'array'  then cl  := '[]'; end if;
+  if jsonb_typeof(ui)  is distinct from 'object' then ui  := '{}'; end if;
+  if jsonb_typeof(ord) is distinct from 'array'  then ord := '[]'; end if;
+
+  with c as (
+    select distinct on (x->>'id') x->>'id' as id, x->>'name' as name, x->>'type' as type,
+           coalesce(x->>'ended', '') not in ('', 'false', '0') as ended
+      from jsonb_array_elements(cl) x order by x->>'id'
+  ), o as (
+    select x as id, min(n) as n from jsonb_array_elements_text(ord) with ordinality y(x, n) group by x
+  ), t as (
+    select id, data->>'name' as name, coalesce(data->>'clientId', '') as cid, coalesce(data->>'proj', '') as proj,
+           coalesce(data->>'done', '') not in ('', 'false', '0') as done,
+           coalesce(data->>'doneDay', '') as done_day, coalesce(data->>'date', '') as date, coalesce(data->>'next', '') as next,
+           coalesce(data->>'winback', '') not in ('', 'false', '0') as winback,
+           coalesce(data->>'repeat', '') not in ('', 'Does not repeat')
+             and coalesce(data->>'milestone', '') in ('', 'false', '0') as rec
+      from tasks where not deleted and data->>'owner' = who
+  ), r as (   -- a repeating task that was ticked comes back on its next day
+    select id, name, cid, proj, winback, rec, done_day,
+           done and not (next <> '' and next <= d) as done,
+           case when done and next <> '' and next <= d then next else date end as date
+      from t
+  ), m as (
+    select r.id, r.name, r.done, r.date, (not r.done and not r.rec and r.date < d) as late, o.n,
+           coalesce(c.name, nullif(ui->'frontEdits'->r.cid->>'name', ''),
+             case r.cid when 'agency' then 'Agency / Admin' when 'sales' then 'Sales' when 'marketing' then 'Marketing' end,
+             ui->'fronts'->r.cid->>'name', '') as client
+      from r left join c on c.id = r.cid left join o on o.id = r.id
+     where r.date <> '' and r.date <= d
+       and (not r.done or r.done_day = d)
+       and (not coalesce(c.ended, false) or r.winback)
+       and (r.done or not r.rec or c.id is null
+            or coalesce(ui->'routPause'->>(case when r.proj = '' or r.proj = coalesce(c.type, '') then c.id else c.id || ':' || r.proj end), '') = '')
+  )
+  select jsonb_build_object(
+    'day', d,
+    'open', count(*) filter (where not done),
+    'done', count(*) filter (where done),
+    'late', count(*) filter (where late),
+    'tasks', coalesce((select jsonb_agg(jsonb_build_object('name', q.name, 'client', q.client, 'late', q.late, 'date', q.date) order by q.late desc, case when q.late then q.date end, q.n nulls last, q.id)
+                         from (select * from m where not done order by late desc, case when late then date end, n nulls last, id limit 4) q), '[]'::jsonb))
+    into res from m;
+  return res;
+end $$;
+revoke all on function widget_today(text, text) from public;
+grant execute on function widget_today(text, text) to anon, authenticated;
+
+-- Make a key for 1 phone (run it on its own, copy the key it prints, it is shown only once):
+--   with n as (select replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', '') as key),
+--        i as (insert into widget_keys (hash, user_id, label)
+--              select encode(sha256(convert_to(key, 'UTF8')), 'hex'),
+--                     (select id from auth.users where lower(email) = lower('name@domain')), 'iPhone' from n)
+--   select key from n;
+-- Switch a phone off:  delete from widget_keys where label = 'iPhone';

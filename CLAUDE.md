@@ -43,6 +43,7 @@ Below, a bare name like ui.js means the file in `public/js/`, `sales/` means `pu
 | public/sales/sales.css | Sales styles |
 | public/sales/support.js | Generated DC runtime for Sales. Its source (`dc-runtime`) is not in this repo: do not edit it |
 | supabase/schema.sql | Tables and row level security. Matt runs new SQL blocks himself before the push |
+| widgets/eclipse-today.js | iPhone widget for the Scriptable app (small = eclipse, medium = list). Not published: it is copied to the phone by hand. Reads `widget_today()` in schema.sql, which repeats the Mission Report rules (`myToday` in screens.js, `homeTasks` in app.js): change them together |
 | netlify/functions/, netlify/lib/ | Server functions and the code they share |
 | docs/gads-task-list.md | Google Ads task template written out (the app's copy is in data.js) |
 
@@ -66,7 +67,7 @@ Below, a bare name like ui.js means the file in `public/js/`, `sales/` means `pu
 ## Data rules
 - `SR.uiprefs` is synced (Supabase when signed in, else localStorage). View state (open panels, filters, folds) is never saved unless stated.
 - Ids are never reused (clients, Sales regions). Deleted defaults never come back. Locked values are hidden, never deleted.
-- Supabase tables: tasks, events, notifs, kv, profiles, sales_rows, sales_snapshots, backups, allowed_users, allowed_domains, google_accounts, google_tokens, gcal_links, gcal_channels.
+- Supabase tables: tasks, events, notifs, kv, profiles, sales_rows, sales_snapshots, backups, allowed_users, allowed_domains, google_accounts, google_tokens, gcal_links, gcal_channels, widget_keys (hash of each phone's widget key, 1 row per phone).
 - Login: only people in `allowed_users` (checked by `is_allowed()`).
 - Backups: the first device each day makes backup `YYYY-MM-DD` (newest 30). Restore first makes a "Before restore" backup and only upserts, never deletes. Settings > Backups.
 - Old Firebase (`sales-dashboard-90e7f`) is no longer read or written, except the one-time migration. Keep it as a backup and never test against it.
