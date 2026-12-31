@@ -10,7 +10,7 @@ Build history and the reasons behind past decisions: `docs/HISTORY.md` (read onl
 - Never lose data. No change may risk deleting or overwriting saved data.
 - Edit existing files. Do not create new files, zips or copies unless asked.
 - Matt pushes to GitHub himself. Commit locally, then tell him the push command: `git push origin main`.
-- Bump the build label on every delivery (1111x, then 1111y...). It is the `?v=` on every file in `public/index.html`, the `?v=` on `sales.css` in `public/sales/index.html`, and the fallback in `public/js/app.js` (`SR.BUILD || '1111x'`). Update all with sed.
+- Bump the build label on every delivery (1111y, then 1111z...). It is the `?v=` on every file in `public/index.html`, the `?v=` on `sales.css` in `public/sales/index.html`, and the fallback in `public/js/app.js` (`SR.BUILD || '1111y'`). Update all with sed.
 - After each delivery add 1 line to the History list in `docs/HISTORY.md`. Do not add history to this file.
 - This file describes the app as it is now. When something changes, edit its line here; never append a dated note.
 - Writing style with Matt: short, simple language, no em dashes, numerals not words, short paragraphs then bullets, tables for comparisons, answers in chat not documents.
@@ -76,7 +76,7 @@ Below, a bare name like ui.js means the file in `public/js/`, `sales/` means `pu
 - `sales/index.html` runs on the DC runtime (`support.js`): the `<x-dc>` template and one `<script type="text/x-dc">` with `class Component extends DCLogic` hold the whole app, read from the page itself. Styles are in `sales/sales.css`.
 - Data lives in Supabase `sales_rows` through `window.parent.SR.salesStore`, cut into rows by path (`SPEC` in data.js; one row per lead, Apollo contact, call week, cbDone entry...). Keys ending `/~` mark containers. Each device sends only the rows it changed, and live updates merge row by row.
 - KPIs follow a 1-call sale: 3 outreach KPIs, `ins` (show-up rate) and `cl1` (clients closed out of calls held). Until `cl1` is typed in, it is worked out from the old proposal KPIs `i2p`, `pns` and `pclose`, which stay saved and only drive the forecast of deals already in the proposal stages.
-- Email tab: Sync loads the campaigns, then the replies (Full sync is under Filters). Which reply is open is never saved.
+- Email tab: Sync loads the campaigns, then the replies (Full sync is under Filters). Every sync message or error goes in the status chip of the top bar (`emSt`), never inside a card. Which reply is open is never saved.
 - View settings (`VIEW` in data.js) are per device in localStorage `sr_sales_view`, never shared. Snapshots: `sales_snapshots`, newest 40. localStorage: cache `sr_dashboard_v2`, unsaved rows `sr_pending_rows`.
 - Status text `#sr-savestat` at the right of the Sales tabs shows Saved / Saving / NOT SAVED (red, stays until a retry worked). If saving fails, ask Matt for the chip text and the console error before changing code.
 

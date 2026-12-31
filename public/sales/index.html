@@ -7,7 +7,7 @@
 /* Opened on its own, go through the dashboard login first. Add ?standalone=1 to open it on its own anyway. */
 (function () { if (window.top === window && !/[?&]standalone=1/.test(location.search)) { location.replace('../?screen=sales'); return; } if (window.top !== window) document.documentElement.className += ' embed'; })();
 </script>
-<link rel="stylesheet" href="sales.css?v=1111x">
+<link rel="stylesheet" href="sales.css?v=1111y">
 <script>
 (function(){function t(){var v=null;try{v=localStorage.getItem('sr_theme')}catch(e){}if(v!=='dark'&&v!=='light')v=(window.matchMedia&&matchMedia('(prefers-color-scheme: light)').matches)?'light':'dark';document.documentElement.setAttribute('data-theme',v)}t();window.addEventListener('storage',t);if(window.matchMedia)matchMedia('(prefers-color-scheme: dark)').addEventListener('change',t)})();
 </script>
@@ -339,31 +339,30 @@ try { if (window.top !== window && parent.SR && parent.SR.popFrom) { parent.SR.p
       <h2>Email</h2>
       <div class="pc-sep" style="height: 24px;"></div>
       <div class="kg-mini" title="Calls booked from email in the dates you picked"><span>Calls booked <b>{{ emBooked }}</b></span></div>
+      <sc-if value="{{ emSt.on }}" hint-placeholder-val="{{ false }}"><div class="em-st {{ emSt.cls }}" role="status" title="{{ emSt.tip }}"><i></i><span>{{ emSt.text }}</span></div></sc-if>
       <div style="flex: 1;"></div>
       <div class="em-fw">
         <button class="kg-tb" aria-expanded="{{ sqPop }}" onClick="{{ toggleSqPop }}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M7 12h10M10 17h4"></path></svg>Filters<sc-if value="{{ sqFilterCount }}" hint-placeholder-val="{{ false }}"> · {{ sqFilterCount }}</sc-if></button>
         <sc-if value="{{ sqPop }}" hint-placeholder-val="{{ false }}">
           <div class="sq-pop">
-            <div><div class="sq-lb">Apollo API key</div>
-              <input type="password" value="{{ apolloApiKey }}" onChange="{{ onApolloApiKeyChange }}" placeholder="API key…" style="width: 100%; box-sizing: border-box; background: var(--s-card3); border: 1px solid var(--s-border); color: var(--s-text); padding: 9px 12px; border-radius: 9px; font-family: inherit; font-size: 13px;"></div>
-            <div><div class="sq-lb">Campaign name contains</div>
-              <input type="text" value="{{ apolloSearchFilter }}" onChange="{{ onApolloSearchChange }}" placeholder="Filter campaigns…" style="width: 100%; box-sizing: border-box; background: var(--s-card3); border: 1px solid var(--s-border); color: var(--s-text); padding: 9px 12px; border-radius: 9px; font-family: inherit; font-size: 13px;"></div>
-            <div><div class="sq-lb">Status</div><div class="xdd"><button class="xddb" onClick="{{ sqStatusDd.toggle }}">{{ sqStatusDd.btn }}<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button><sc-if value="{{ sqStatusDd.open }}" hint-placeholder-val="{{ false }}"><div class="xddbg" onClick="{{ sqStatusDd.close }}"></div><div class="xddp"><sc-for list="{{ sqStatusDd.items }}" as="it" hint-placeholder-count="4"><button class="{{ it.cls }}" onClick="{{ it.pick }}">{{ it.label }}<span class="ct">{{ it.count }}</span></button></sc-for></div></sc-if></div></div>
-            <div><div class="sq-lb">Ran</div><div class="xdd"><button class="xddb" onClick="{{ sqPeriodDd.toggle }}">{{ sqPeriodDd.btn }}<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button><sc-if value="{{ sqPeriodDd.open }}" hint-placeholder-val="{{ false }}"><div class="xddbg" onClick="{{ sqPeriodDd.close }}"></div><div class="xddp"><sc-for list="{{ sqPeriodDd.items }}" as="it" hint-placeholder-count="4"><button class="{{ it.cls }}" onClick="{{ it.pick }}">{{ it.label }}<span class="ct">{{ it.count }}</span></button></sc-for></div></sc-if></div><sc-if value="{{ sqIsCustom }}" hint-placeholder-val="{{ false }}"><div class="sq-ran">
+            <div class="sq-r"><label for="sq-name">Name contains</label><input id="sq-name" type="text" value="{{ apolloSearchFilter }}" onChange="{{ onApolloSearchChange }}" placeholder="Any name"></div>
+            <div class="sq-r"><span>Status</span><div class="xdd"><button class="xddb" onClick="{{ sqStatusDd.toggle }}">{{ sqStatusDd.btn }}<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button><sc-if value="{{ sqStatusDd.open }}" hint-placeholder-val="{{ false }}"><div class="xddbg" onClick="{{ sqStatusDd.close }}"></div><div class="xddp"><sc-for list="{{ sqStatusDd.items }}" as="it" hint-placeholder-count="4"><button class="{{ it.cls }}" onClick="{{ it.pick }}">{{ it.label }}<span class="ct">{{ it.count }}</span></button></sc-for></div></sc-if></div></div>
+            <div class="sq-r"><span>Ran</span><div class="xdd"><button class="xddb" onClick="{{ sqPeriodDd.toggle }}">{{ sqPeriodDd.btn }}<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button><sc-if value="{{ sqPeriodDd.open }}" hint-placeholder-val="{{ false }}"><div class="xddbg" onClick="{{ sqPeriodDd.close }}"></div><div class="xddp"><sc-for list="{{ sqPeriodDd.items }}" as="it" hint-placeholder-count="4"><button class="{{ it.cls }}" onClick="{{ it.pick }}">{{ it.label }}<span class="ct">{{ it.count }}</span></button></sc-for></div></sc-if></div><sc-if value="{{ sqIsCustom }}" hint-placeholder-val="{{ false }}"><div class="sq-ran">
                 <input type="date" value="{{ sqFrom }}" onChange="{{ onSqFrom }}" style="background: var(--s-card3); border: 1px solid var(--s-border); color: var(--s-text); padding: 5px 8px; border-radius: 7px; font-family: inherit; font-size: 12px; color-scheme: dark;">
                 <span style="font-size: 11px; color: var(--s-faint);">to</span>
                 <input type="date" value="{{ sqTo }}" onChange="{{ onSqTo }}" style="background: var(--s-card3); border: 1px solid var(--s-border); color: var(--s-text); padding: 5px 8px; border-radius: 7px; font-family: inherit; font-size: 12px; color-scheme: dark;">
             </div></sc-if></div>
-            <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; border-top: 1px solid var(--s-card2); padding-top: 14px;">
-              <button onClick="{{ toggleApolloActiveOnly }}" style="padding: 7px 12px; border-radius: 8px; font-size: 12px; font-weight: 600; cursor: pointer; font-family: inherit; border: 1px solid var(--s-border); background: {{ apolloActiveOnlyBg }}; color: {{ apolloActiveOnlyColor }};">{{ apolloActiveOnlyLabel }}</button>
-              <sc-if value="{{ sqHasHidden }}" hint-placeholder-val="{{ false }}"><button onClick="{{ toggleSqShowHidden }}" style="padding: 7px 12px; border-radius: 8px; font-size: 12px; font-weight: 600; cursor: pointer; font-family: inherit; background: transparent; color: var(--s-muted); border: 1px dashed var(--s-border);">{{ sqHiddenLabel }}</button></sc-if>
-              <button onClick="{{ syncApolloContactsFull }}" title="Load the replies of every campaign again, even the ones that have not changed" style="padding: 7px 12px; border-radius: 8px; font-size: 12px; font-weight: 600; cursor: pointer; font-family: inherit; background: transparent; color: var(--s-text2); border: 1px solid var(--s-border);">Full sync</button>
-              <button onClick="{{ resetSq }}" style="padding: 7px 12px; background: transparent; border: none; color: var(--s-blue); font-size: 12px; font-weight: 600; cursor: pointer; font-family: inherit;">Reset</button>
-            </div>
+            <hr>
+            <sc-if value="{{ sqHasHidden }}" hint-placeholder-val="{{ false }}"><div class="sq-r"><span>Show hidden campaigns<small>{{ sqHiddenLabel }}</small></span><button class="sq-sw" role="switch" aria-checked="{{ sqShowHid }}" aria-label="Show hidden campaigns" onClick="{{ toggleSqShowHidden }}"></button></div></sc-if>
+            <div class="sq-r"><span>Count only active in KPIs<small>Used when Status is All</small></span><button class="sq-sw" role="switch" aria-checked="{{ apolloActiveOnly }}" aria-label="Count only active campaigns in the KPIs" onClick="{{ toggleApolloActiveOnly }}"></button></div>
+            <hr>
+            <sc-if value="{{ sqKeySaved }}" hint-placeholder-val="{{ true }}"><div class="sq-r"><span>Apollo key<small>Saved</small></span><button class="xddb" onClick="{{ sqKeyEdit }}">Change</button></div></sc-if>
+            <sc-if value="{{ sqKeyOpen }}" hint-placeholder-val="{{ false }}"><div class="sq-r"><label for="sq-key">Apollo key</label><input id="sq-key" type="password" autocomplete="off" value="{{ apolloApiKey }}" onChange="{{ onApolloApiKeyChange }}" placeholder="Paste the key"><button class="xddb" onClick="{{ sqKeyDone }}">Done</button></div></sc-if>
+            <div class="sq-ft"><button class="xddb" onClick="{{ resetSq }}">Reset filters</button><button class="xddb" onClick="{{ syncApolloContactsFull }}" title="Load the replies of every campaign again, even the ones that have not changed">Full sync</button></div>
           </div>
         </sc-if>
       </div>
-      <button class="kg-tb {{ goEm }}" onClick="{{ syncEmail }}" title="Campaigns and replies · last sync {{ apolloLastSync }}"><span class="go-l"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 0 0-14.3-4L4 9M4 4v5h5M4 13a8 8 0 0 0 14.3 4l1.7-2M20 20v-5h-5"></path></svg>Sync</span><span class="go-i" aria-hidden="true"><i></i><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></span></button>
+      <button class="kg-tb {{ goEm }}" onClick="{{ syncEmail }}" title="Campaigns and replies · last sync {{ apolloLastSync }}"><span class="go-l"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 0 0-14.3-4L4 9M4 4v5h5M4 13a8 8 0 0 0 14.3 4l1.7-2M20 20v-5h-5"></path></svg>{{ emSyncLabel }}</span><span class="go-i" aria-hidden="true"><i></i><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></span></button>
       <div class="pc-sep" style="height: 24px;"></div>
       <div class="xdd mp-wrap"><button class="pc-add mp-btn" aria-expanded="{{ emRangeDd.open }}" onClick="{{ emRangeDd.toggle }}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="3"></rect><path d="M3.5 10h17M8 3v4M16 3v4"></path></svg>{{ emRangeDd.btn }}<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button><sc-if value="{{ emRangeDd.open }}" hint-placeholder-val="{{ false }}"><div class="xddp"><sc-for list="{{ emRangeDd.items }}" as="it" hint-placeholder-count="4"><button class="{{ it.cls }}" onClick="{{ it.pick }}">{{ it.label }}</button></sc-for></div></sc-if></div>
     </div>
@@ -374,7 +373,6 @@ try { if (window.top !== window && parent.SR && parent.SR.popFrom) { parent.SR.p
       <sc-if value="{{ apolloFirst }}" hint-placeholder-val="{{ false }}">
         <sc-for list="{{ skRows }}" as="k" hint-placeholder-count="4"><div class="sk em-seq" style="--i: {{ k.i }};"><i style="width: 62%;"></i><i></i><i></i><i></i><i></i></div></sc-for>
       </sc-if>
-      <sc-if value="{{ hasApolloError }}" hint-placeholder-val="{{ false }}"><div class="em-note bad">{{ apolloError }}</div></sc-if>
       <sc-if value="{{ hasApolloSequences }}" hint-placeholder-val="{{ false }}">
         <div class="em-seq em-th"><span>Campaign</span><span>Sent</span><span>Replies</span><span>Reply</span><span>Bounce</span></div>
         <sc-for list="{{ filteredApolloSequences }}" as="seq" hint-placeholder-count="3">
@@ -384,20 +382,18 @@ try { if (window.top !== window && parent.SR && parent.SR.popFrom) { parent.SR.p
             <b>{{ seq.replies }}</b>
             <b style="color: {{ seq.replyColor }};">{{ seq.replyRate }}%</b>
             <b style="color: {{ seq.bounceColor }};">{{ seq.bounceRate }}%</b>
-            <button class="em-h" onClick="{{ seq.toggleHide }}" title="Hidden campaigns are left out of the numbers and the sync">{{ seq.hideLabel }}</button>
+            <button class="em-h {{ seq.hidCls }}" onClick="{{ seq.toggleHide }}" title="Hidden campaigns are left out of the numbers and the sync">{{ seq.hideLabel }}</button>
           </div>
         </sc-for>
         <div class="em-seq em-tot"><span>Total</span><b>{{ filteredApolloSent }}</b><b>{{ filteredApolloReplies }}</b><b>{{ filteredApolloReplyRate }}%</b><b>{{ filteredApolloBounceRate }}%</b></div>
       </sc-if>
       <sc-if value="{{ noApolloSequences }}" hint-placeholder-val="{{ true }}">
-        <sc-if value="{{ notApolloLoading }}" hint-placeholder-val="{{ true }}"><div class="em-empty">Add your API key under Filters and press Sync to load your campaigns.</div></sc-if>
+        <sc-if value="{{ notApolloLoading }}" hint-placeholder-val="{{ true }}"><div class="em-empty"><span>{{ emNone.text }}</span><sc-if value="{{ emNone.btn }}" hint-placeholder-val="{{ false }}"><button class="xddb" onClick="{{ emNone.go }}">{{ emNone.btn }}</button></sc-if></div></sc-if>
       </sc-if>
     </div>
 
     <div class="sv-card">
       <div class="em-hd"><h3>Email replies</h3><div class="xdd "><button class="xddb" aria-label="Show replies" aria-expanded="{{ eiDd.open }}" onClick="{{ eiDd.toggle }}">{{ eiDd.btn }}<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button><sc-if value="{{ eiDd.open }}" hint-placeholder-val="{{ false }}"><div class="xddp"><sc-for list="{{ eiDd.items }}" as="it" hint-placeholder-count="5"><button class="{{ it.cls }}" onClick="{{ it.pick }}">{{ it.label }}<span class="ct">{{ it.count }}</span></button></sc-for></div></sc-if></div></div>
-      <sc-if value="{{ apolloContactsProgress }}" hint-placeholder-val="{{ false }}"><div class="em-note"><span class="em-prog">{{ apolloContactsProgress }}</span></div></sc-if>
-      <sc-if value="{{ hasApolloContactsError }}" hint-placeholder-val="{{ false }}"><div class="em-note bad">{{ apolloContactsError }}</div></sc-if>
       <sc-if value="{{ eiHasRows }}" hint-placeholder-val="{{ false }}">
         <sc-for list="{{ eiRows }}" as="r" hint-placeholder-count="3">
           <div class="em-rep">
@@ -7476,11 +7472,10 @@ class Component extends DCLogic {
 
       // Apollo - filtering
       apolloApiKey: s.apolloApiKey || '',
-      onApolloApiKeyChange: (e) => this.setState({ apolloApiKey: e.target.value }),
+      onApolloApiKeyChange: (e) => { this._sqKey = true; this.setState({ apolloApiKey: e.target.value }); },
+      sqKeySaved: !!s.apolloApiKey && !this._sqKey, sqKeyOpen: !s.apolloApiKey || !!this._sqKey,
+      sqKeyEdit: () => { this._sqKey = true; this.forceUpdate(); }, sqKeyDone: () => { this._sqKey = false; this.forceUpdate(); },
       apolloActiveOnly: s.apolloActiveOnly !== false,
-      apolloActiveOnlyLabel: s.apolloActiveOnly !== false ? 'KPI source: active only' : 'KPI source: all campaigns',
-      apolloActiveOnlyBg: s.apolloActiveOnly !== false ? 'rgba(62,207,135,0.12)' : 'transparent',
-      apolloActiveOnlyColor: s.apolloActiveOnly !== false ? 'var(--s-green)' : 'var(--s-muted)',
       toggleApolloActiveOnly: () => this.setState(st => ({ apolloActiveOnly: st.apolloActiveOnly === false })),
       clearAllProspects: () => this.clearProspects(null),
       ...this.buildCsvImport(s),
@@ -7523,7 +7518,7 @@ class Component extends DCLogic {
             statusColor: kind === 'sending' ? 'var(--s-green)' : kind === 'finished' ? 'var(--s-blue)' : 'var(--s-muted)',
             ranText: rng ? (rng.a === rng.b ? fdm(rng.a) : fdm(rng.a) + ' to ' + (kind === 'sending' ? 'now' : fdm(rng.b))) : '—',
             rowOpacity: hid ? 0.45 : 1,
-            hideLabel: hid ? 'Show' : 'Hide',
+            hideLabel: hid ? 'Show' : 'Hide', hidCls: hid ? 'on' : '',
             toggleHide: () => this.setState(st => ({ apolloHidden: { ...(st.apolloHidden || {}), [sq.id]: !(st.apolloHidden || {})[sq.id] } })),
           };
         });
@@ -7545,11 +7540,35 @@ class Component extends DCLogic {
           sqPop: !!s.sqPop, toggleSqPop: () => this.setState(st => ({ sqPop: !st.sqPop })),
           sqFilterCount: (curK !== 'all' ? 1 : 0) + (curP !== 'any' ? 1 : 0) + (s.apolloActiveOnly === false ? 1 : 0) + (((s.apolloSearchFilter || 'Sarac Ramsay') !== 'Sarac Ramsay') ? 1 : 0),
           resetSq: () => this.setState({ sqStatus: 'all', sqPeriod: 'any', sqFrom: '', sqTo: '', apolloActiveOnly: true, apolloSearchFilter: 'Sarac Ramsay' }),
-          sqHasHidden: hidCount > 0, sqHiddenLabel: s.sqShowHidden ? 'Hide the ' + hidCount + ' hidden' : 'Show ' + hidCount + ' hidden',
+          sqHasHidden: hidCount > 0, sqHiddenLabel: hidCount + ' hidden', sqShowHid: !!s.sqShowHidden,
           toggleSqShowHidden: () => this.setState(st => ({ sqShowHidden: !st.sqShowHidden })),
         } });
+        // 1 status chip in the top bar for everything Sync has to say, so the 2 cards never move
+        const mine = all.filter(sq => !(sq.name || '').toLowerCase().includes('atrium')), key = !!s.apolloApiKey;
+        const byName = mine.filter(sq => (sq.name || '').toLowerCase().includes('sarac ramsay'));
+        const noMatch = mine.length > 0 && !filtered.length;
+        const busy = this._emSync || s.apolloLoading || s.apolloContactsLoading;
+        const err = [s.apolloError, s.apolloContactsError].find(x => x && !/^(No API key|Add your Apollo|No active campaigns|That CSV)/.test(x)) || '';
+        const lastAt = [s.apolloLastSync, s.apolloContactsLastSync].filter(Boolean).sort().pop();
+        const when = lastAt ? new Date(lastAt) : null;
+        const [stCls, stText, stTip] = busy ? ['busy', 'Syncing…', s.apolloContactsProgress || 'Loading the campaigns']
+          : !key ? ['warn', 'No Apollo key', 'Add your Apollo key under Filters']
+          : err ? ['bad', 'Sync failed · ' + err.replace(' — ', ': '), err]
+          : noMatch ? ['warn', 'No campaign matches', 'Your filters leave no campaign to show']
+          : filtered.length && !counted.length ? ['warn', 'All campaigns hidden', 'Hidden campaigns are left out of the numbers and the sync. Press Show on the ones you want back']
+          : mine.length && !this.activeApolloSeqs(s).length ? ['warn', 'No active campaigns', 'Sync skips paused campaigns while Count only active is on under Filters']
+          : when ? ['good', 'Synced ' + (when.toDateString() === new Date().toDateString() ? when.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) : when.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })), s.apolloContactsProgress || 'Last sync'] : ['', '', ''];
+        const showAll = () => this.setState({ sqStatus: 'all', sqPeriod: 'any', sqFrom: '', sqTo: '', apolloSearchFilter: 'Sarac Ramsay', ...(byName.some(sq => !hiddenMap[sq.id]) ? {} : { sqShowHidden: true }) });
+        const emNone = noMatch ? {
+          text: curK !== 'all' ? { sending: 'No campaign is sending now', paused: 'No campaign is paused', finished: 'No campaign is finished' }[curK]
+            : curP !== 'any' ? 'No campaign ran in these dates'
+            : mine.some(sq => hiddenMap[sq.id] && (sq.name || '').toLowerCase().includes(search)) ? 'All these campaigns are hidden' : 'No campaign name contains “' + (s.apolloSearchFilter || 'Sarac Ramsay') + '”',
+          btn: byName.length ? 'Show all campaigns' : '', go: showAll }
+          : !key ? { text: 'Add your Apollo key to load your campaigns', btn: 'Add key', go: () => this.setState({ sqPop: true }) }
+          : { text: 'No campaigns yet. Press Sync to load them', btn: '', go: () => {} };
         return {
           ...this._sqUi,
+          emSt: { on: !!stText, cls: stCls, text: stText, tip: stTip }, emNone, emSyncLabel: err && !busy ? 'Try again' : 'Sync',
           filteredApolloSequences: filtered,
           hasApolloSequences: filtered.length > 0,
           noApolloSequences: filtered.length === 0,
