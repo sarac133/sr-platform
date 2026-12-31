@@ -7,7 +7,7 @@
 /* Opened on its own, go through the dashboard login first. Add ?standalone=1 to open it on its own anyway. */
 (function () { if (window.top === window && !/[?&]standalone=1/.test(location.search)) { location.replace('../?screen=sales'); return; } if (window.top !== window) document.documentElement.className += ' embed'; })();
 </script>
-<link rel="stylesheet" href="sales.css?v=1111w">
+<link rel="stylesheet" href="sales.css?v=1111x">
 <script>
 (function(){function t(){var v=null;try{v=localStorage.getItem('sr_theme')}catch(e){}if(v!=='dark'&&v!=='light')v=(window.matchMedia&&matchMedia('(prefers-color-scheme: light)').matches)?'light':'dark';document.documentElement.setAttribute('data-theme',v)}t();window.addEventListener('storage',t);if(window.matchMedia)matchMedia('(prefers-color-scheme: dark)').addEventListener('change',t)})();
 </script>
@@ -16,7 +16,7 @@
 /* menus and pickers fade out on close, same code as Eclipse. A new kind of menu only needs its class added here */
 try { if (window.top !== window && parent.SR && parent.SR.fadeMenus) parent.SR.fadeMenus(document, '.xddp,.crm-ddp,.mp-pop,.rv-pop,.cb-cal,.sq-pop,.nsel-pop'); } catch (e) {}
 /* cards and buttons grow into their pop-up, card edges light up under the mouse, status texts change softly: the same shared code */
-try { if (window.top !== window && parent.SR && parent.SR.popFrom) { parent.SR.popFrom(document, '.pc-card,.crm-r,.pc-add,.rv-add', '.pc-ov .pc-modal'); parent.SR.edgeLight(document, '.pc-card,.rv-card,.sv-card,.kg-card'); parent.SR.swapText(document, '.em-sub,.em-prog,.pc-chip,.sv-stat'); } } catch (e) {}
+try { if (window.top !== window && parent.SR && parent.SR.popFrom) { parent.SR.popFrom(document, '.pc-card,.crm-r,.pc-add,.rv-add', '.pc-ov .pc-modal'); parent.SR.edgeLight(document, '.pc-card,.rv-card,.sv-card,.kg-card'); parent.SR.swapText(document, '.em-prog,.pc-chip,.sv-stat'); } } catch (e) {}
 </script>
 <script>
 /* 1110m: every native <select> opens the platform's own solid list when clicked with a mouse (touch keeps the phone's own picker).
@@ -263,9 +263,6 @@ try { if (window.top !== window && parent.SR && parent.SR.popFrom) { parent.SR.p
   </div>
   <div class="sv-right">
     <span id="sr-savestat" class="sv-stat" role="status"></span>
-    <sc-if value="{{ isEmails }}" hint-placeholder-val="{{ false }}">
-      <button class="sv-btn em-sync0 {{ goSeq }}" onClick="{{ syncApollo }}" title="Sync Apollo · last sync {{ apolloLastSync }}"><span class="go-l">↻ Sync</span><span class="go-i" aria-hidden="true"><i></i><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></span></button>
-    </sc-if>
   </div>
 </div>
 
@@ -310,7 +307,7 @@ try { if (window.top !== window && parent.SR && parent.SR.popFrom) { parent.SR.p
             <div class="ov-core"><b>{{ lane.centerValue }}</b><span>{{ lane.centerLabel }}</span></div>
           </div>
           <div class="ov-rows">
-            <sc-for list="{{ lane.boxes }}" as="c" hint-placeholder-count="8">
+            <sc-for list="{{ lane.boxes }}" as="c" hint-placeholder-count="6">
               <div class="ov-row">
                 <div class="ov-top">
                   <span class="d" style="background: {{ c.segColor }};"></span>
@@ -335,152 +332,112 @@ try { if (window.top !== window && parent.SR && parent.SR.popFrom) { parent.SR.p
 
 </sc-if>
 
-<!-- ===== EMAIL TRACKING TAB (1106a) ===== -->
+<!-- ===== EMAIL TAB: 1 bar on top, campaigns on the left, replies on the right ===== -->
 <sc-if value="{{ isEmails }}" hint-placeholder-val="{{ false }}">
-  <div class="em-grid" style="animation: fadeIn 0.3s ease;">
-
-    <!-- APOLLO CAMPAIGNS -->
-    <div class="sv-card" style="overflow: visible;">
-      <div class="em-hd">
-        <h3>Apollo campaigns</h3>
-        <span class="em-sub em-cnt" title="{{ sqSummary }}">{{ filteredApolloCounted }} in the numbers</span>
-        <button class="sv-ghost em-sync1 {{ goSeq }}" style="margin-left: auto;" onClick="{{ syncApollo }}" title="Sync Apollo · last sync {{ apolloLastSync }}"><span class="go-l">↻ Sync</span><span class="go-i" aria-hidden="true"><i></i><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></span></button>
-        <button class="sv-ghost em-filt" style="margin-left: auto;" onClick="{{ toggleSqPop }}">☰ Filters<sc-if value="{{ sqFilterCount }}" hint-placeholder-val="{{ false }}"> · {{ sqFilterCount }}</sc-if></button>
-      </div>
-      <sc-if value="{{ sqPop }}" hint-placeholder-val="{{ false }}">
-        <div onClick="{{ toggleSqPop }}" style="position: fixed; inset: 0; z-index: 40;"></div>
-        <div style="position: relative; height: 0;">
-          <div class="sq-pop" style="position: absolute; right: 22px; top: -6px; z-index: 41; width: 480px; max-width: calc(100% - 44px); background: var(--s-card); border: 1px solid var(--s-border); border-radius: 14px; box-shadow: 0 18px 50px rgba(0,0,0,0.5); padding: 20px; display: flex; flex-direction: column; gap: 18px;">
-            <div><div style="font-size: 10px; font-weight: 700; letter-spacing: 0.9px; text-transform: uppercase; color: var(--s-faint); margin-bottom: 8px;">Apollo API key</div>
+  <div style="animation: fadeIn 0.3s ease;">
+    <div class="pc-bar kg-top em-top">
+      <h2>Email</h2>
+      <div class="pc-sep" style="height: 24px;"></div>
+      <div class="kg-mini" title="Calls booked from email in the dates you picked"><span>Calls booked <b>{{ emBooked }}</b></span></div>
+      <div style="flex: 1;"></div>
+      <div class="em-fw">
+        <button class="kg-tb" aria-expanded="{{ sqPop }}" onClick="{{ toggleSqPop }}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M7 12h10M10 17h4"></path></svg>Filters<sc-if value="{{ sqFilterCount }}" hint-placeholder-val="{{ false }}"> · {{ sqFilterCount }}</sc-if></button>
+        <sc-if value="{{ sqPop }}" hint-placeholder-val="{{ false }}">
+          <div class="sq-pop">
+            <div><div class="sq-lb">Apollo API key</div>
               <input type="password" value="{{ apolloApiKey }}" onChange="{{ onApolloApiKeyChange }}" placeholder="API key…" style="width: 100%; box-sizing: border-box; background: var(--s-card3); border: 1px solid var(--s-border); color: var(--s-text); padding: 9px 12px; border-radius: 9px; font-family: inherit; font-size: 13px;"></div>
-            <div><div style="font-size: 10px; font-weight: 700; letter-spacing: 0.9px; text-transform: uppercase; color: var(--s-faint); margin-bottom: 8px;">Campaign name contains</div>
+            <div><div class="sq-lb">Campaign name contains</div>
               <input type="text" value="{{ apolloSearchFilter }}" onChange="{{ onApolloSearchChange }}" placeholder="Filter campaigns…" style="width: 100%; box-sizing: border-box; background: var(--s-card3); border: 1px solid var(--s-border); color: var(--s-text); padding: 9px 12px; border-radius: 9px; font-family: inherit; font-size: 13px;"></div>
-            <div><div style="font-size: 10px; font-weight: 700; letter-spacing: 0.9px; text-transform: uppercase; color: var(--s-faint); margin-bottom: 8px;" class="sq-lb">Status</div><div class="xdd ph"><button class="xddb" onClick="{{ sqStatusDd.toggle }}">{{ sqStatusDd.btn }}<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button><sc-if value="{{ sqStatusDd.open }}" hint-placeholder-val="{{ false }}"><div class="xddbg" onClick="{{ sqStatusDd.close }}"></div><div class="xddp"><sc-for list="{{ sqStatusDd.items }}" as="it" hint-placeholder-count="4"><button class="{{ it.cls }}" onClick="{{ it.pick }}">{{ it.label }}<span class="ct">{{ it.count }}</span></button></sc-for></div></sc-if></div><div class="sq-chips" style="display: flex; gap: 6px; flex-wrap: wrap;">
-          <sc-for list="{{ sqStatusChips }}" as="c" hint-placeholder-count="4">
-            <button onClick="{{ c.pick }}" style="padding: 6px 12px; border-radius: 8px; font-size: 12px; font-weight: 600; cursor: pointer; font-family: inherit; white-space: nowrap; background: {{ c.bg }}; color: {{ c.fg }}; border: 1px solid {{ c.border }};">{{ c.label }}</button>
-          </sc-for>
-            </div></div>
-            <div><div style="font-size: 10px; font-weight: 700; letter-spacing: 0.9px; text-transform: uppercase; color: var(--s-faint); margin-bottom: 8px;" class="sq-lb">Ran</div><div class="xdd ph"><button class="xddb" onClick="{{ sqPeriodDd.toggle }}">{{ sqPeriodDd.btn }}<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button><sc-if value="{{ sqPeriodDd.open }}" hint-placeholder-val="{{ false }}"><div class="xddbg" onClick="{{ sqPeriodDd.close }}"></div><div class="xddp"><sc-for list="{{ sqPeriodDd.items }}" as="it" hint-placeholder-count="4"><button class="{{ it.cls }}" onClick="{{ it.pick }}">{{ it.label }}<span class="ct">{{ it.count }}</span></button></sc-for></div></sc-if></div><div class="sq-chips sq-ran" style="display: flex; gap: 6px; flex-wrap: wrap; align-items: center;">
-          <sc-for list="{{ sqPeriodChips }}" as="c" hint-placeholder-count="4">
-            <button onClick="{{ c.pick }}" style="padding: 6px 12px; border-radius: 8px; font-size: 12px; font-weight: 600; cursor: pointer; font-family: inherit; white-space: nowrap; background: {{ c.bg }}; color: {{ c.fg }}; border: 1px solid {{ c.border }};">{{ c.label }}</button>
-          </sc-for>
-              <sc-if value="{{ sqIsCustom }}" hint-placeholder-val="{{ false }}">
+            <div><div class="sq-lb">Status</div><div class="xdd"><button class="xddb" onClick="{{ sqStatusDd.toggle }}">{{ sqStatusDd.btn }}<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button><sc-if value="{{ sqStatusDd.open }}" hint-placeholder-val="{{ false }}"><div class="xddbg" onClick="{{ sqStatusDd.close }}"></div><div class="xddp"><sc-for list="{{ sqStatusDd.items }}" as="it" hint-placeholder-count="4"><button class="{{ it.cls }}" onClick="{{ it.pick }}">{{ it.label }}<span class="ct">{{ it.count }}</span></button></sc-for></div></sc-if></div></div>
+            <div><div class="sq-lb">Ran</div><div class="xdd"><button class="xddb" onClick="{{ sqPeriodDd.toggle }}">{{ sqPeriodDd.btn }}<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button><sc-if value="{{ sqPeriodDd.open }}" hint-placeholder-val="{{ false }}"><div class="xddbg" onClick="{{ sqPeriodDd.close }}"></div><div class="xddp"><sc-for list="{{ sqPeriodDd.items }}" as="it" hint-placeholder-count="4"><button class="{{ it.cls }}" onClick="{{ it.pick }}">{{ it.label }}<span class="ct">{{ it.count }}</span></button></sc-for></div></sc-if></div><sc-if value="{{ sqIsCustom }}" hint-placeholder-val="{{ false }}"><div class="sq-ran">
                 <input type="date" value="{{ sqFrom }}" onChange="{{ onSqFrom }}" style="background: var(--s-card3); border: 1px solid var(--s-border); color: var(--s-text); padding: 5px 8px; border-radius: 7px; font-family: inherit; font-size: 12px; color-scheme: dark;">
                 <span style="font-size: 11px; color: var(--s-faint);">to</span>
                 <input type="date" value="{{ sqTo }}" onChange="{{ onSqTo }}" style="background: var(--s-card3); border: 1px solid var(--s-border); color: var(--s-text); padding: 5px 8px; border-radius: 7px; font-family: inherit; font-size: 12px; color-scheme: dark;">
-              </sc-if>
-            </div></div>
+            </div></sc-if></div>
             <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; border-top: 1px solid var(--s-card2); padding-top: 14px;">
               <button onClick="{{ toggleApolloActiveOnly }}" style="padding: 7px 12px; border-radius: 8px; font-size: 12px; font-weight: 600; cursor: pointer; font-family: inherit; border: 1px solid var(--s-border); background: {{ apolloActiveOnlyBg }}; color: {{ apolloActiveOnlyColor }};">{{ apolloActiveOnlyLabel }}</button>
               <sc-if value="{{ sqHasHidden }}" hint-placeholder-val="{{ false }}"><button onClick="{{ toggleSqShowHidden }}" style="padding: 7px 12px; border-radius: 8px; font-size: 12px; font-weight: 600; cursor: pointer; font-family: inherit; background: transparent; color: var(--s-muted); border: 1px dashed var(--s-border);">{{ sqHiddenLabel }}</button></sc-if>
+              <button onClick="{{ syncApolloContactsFull }}" title="Load the replies of every campaign again, even the ones that have not changed" style="padding: 7px 12px; border-radius: 8px; font-size: 12px; font-weight: 600; cursor: pointer; font-family: inherit; background: transparent; color: var(--s-text2); border: 1px solid var(--s-border);">Full sync</button>
               <button onClick="{{ resetSq }}" style="padding: 7px 12px; background: transparent; border: none; color: var(--s-blue); font-size: 12px; font-weight: 600; cursor: pointer; font-family: inherit;">Reset</button>
             </div>
           </div>
-        </div>
-      </sc-if>
+        </sc-if>
+      </div>
+      <button class="kg-tb {{ goEm }}" onClick="{{ syncEmail }}" title="Campaigns and replies · last sync {{ apolloLastSync }}"><span class="go-l"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 0 0-14.3-4L4 9M4 4v5h5M4 13a8 8 0 0 0 14.3 4l1.7-2M20 20v-5h-5"></path></svg>Sync</span><span class="go-i" aria-hidden="true"><i></i><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></span></button>
+      <div class="pc-sep" style="height: 24px;"></div>
+      <div class="xdd mp-wrap"><button class="pc-add mp-btn" aria-expanded="{{ emRangeDd.open }}" onClick="{{ emRangeDd.toggle }}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="3"></rect><path d="M3.5 10h17M8 3v4M16 3v4"></path></svg>{{ emRangeDd.btn }}<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button><sc-if value="{{ emRangeDd.open }}" hint-placeholder-val="{{ false }}"><div class="xddp"><sc-for list="{{ emRangeDd.items }}" as="it" hint-placeholder-count="4"><button class="{{ it.cls }}" onClick="{{ it.pick }}">{{ it.label }}</button></sc-for></div></sc-if></div>
+    </div>
+
+    <div class="em-grid">
+    <div class="sv-card">
+      <div class="em-hd"><h3>Campaigns</h3></div>
       <sc-if value="{{ apolloFirst }}" hint-placeholder-val="{{ false }}">
-        <sc-for list="{{ skRows }}" as="k" hint-placeholder-count="4"><div class="sk em-seq" style="--i: {{ k.i }};"><i style="width: 62%;"></i><i style="width: 70%;"></i><i style="width: 70%;"></i><i style="width: 70%;"></i><i style="width: 70%;"></i></div></sc-for>
+        <sc-for list="{{ skRows }}" as="k" hint-placeholder-count="4"><div class="sk em-seq" style="--i: {{ k.i }};"><i style="width: 62%;"></i><i></i><i></i><i></i><i></i></div></sc-for>
       </sc-if>
-      <sc-if value="{{ hasApolloError }}" hint-placeholder-val="{{ false }}">
-        <div style="padding: 14px 20px; color: var(--s-red); font-size: 12px; border-top: 1px solid var(--pc-line2);">{{ apolloError }}</div>
-      </sc-if>
+      <sc-if value="{{ hasApolloError }}" hint-placeholder-val="{{ false }}"><div class="em-note bad">{{ apolloError }}</div></sc-if>
       <sc-if value="{{ hasApolloSequences }}" hint-placeholder-val="{{ false }}">
+        <div class="em-seq em-th"><span>Campaign</span><span>Sent</span><span>Replies</span><span>Reply</span><span>Bounce</span></div>
         <sc-for list="{{ filteredApolloSequences }}" as="seq" hint-placeholder-count="3">
           <div class="em-seq" style="opacity: {{ seq.rowOpacity }};">
-            <div class="em-sn"><span class="nm" title="{{ seq.name }}">{{ seq.name }}</span><span class="ran"><span class="em-dot" style="background: {{ seq.statusColor }};" title="{{ seq.kindLabel }}"></span>{{ seq.kindLabel }} · {{ seq.ranText }}</span></div>
-            <div class="em-c"><b>{{ seq.emailsSent }}</b><span>sent</span></div>
-            <div class="em-c"><b>{{ seq.replies }}</b><span>replies</span></div>
-            <div class="em-c"><b style="color: {{ seq.replyColor }};">{{ seq.replyRate }}%</b><span>reply</span></div>
-            <div class="em-c"><b style="color: {{ seq.bounceColor }};">{{ seq.bounceRate }}%</b><span>{{ seq.bounces }} bounced</span></div>
+            <div class="em-sn" title="{{ seq.name }} · {{ seq.kindLabel }} · {{ seq.ranText }}"><i style="background: {{ seq.statusColor }};"></i><span>{{ seq.name }}</span></div>
+            <b>{{ seq.sentText }}</b>
+            <b>{{ seq.replies }}</b>
+            <b style="color: {{ seq.replyColor }};">{{ seq.replyRate }}%</b>
+            <b style="color: {{ seq.bounceColor }};">{{ seq.bounceRate }}%</b>
             <button class="em-h" onClick="{{ seq.toggleHide }}" title="Hidden campaigns are left out of the numbers and the sync">{{ seq.hideLabel }}</button>
-            <div class="em-pbar" title="Reply rate, full bar is 12.5%"><i style="width: {{ seq.replyBar }};"></i></div>
           </div>
         </sc-for>
-        <div class="em-tot"><span>Total</span><span style="margin-left: auto;"><b>{{ filteredApolloSent }}</b> sent</span><span><b>{{ filteredApolloReplies }}</b> replies</span><span><b>{{ filteredApolloBounces }}</b> bounces</span></div>
+        <div class="em-seq em-tot"><span>Total</span><b>{{ filteredApolloSent }}</b><b>{{ filteredApolloReplies }}</b><b>{{ filteredApolloReplyRate }}%</b><b>{{ filteredApolloBounceRate }}%</b></div>
       </sc-if>
       <sc-if value="{{ noApolloSequences }}" hint-placeholder-val="{{ true }}">
-        <sc-if value="{{ notApolloLoading }}" hint-placeholder-val="{{ true }}">
-          <div style="padding: 40px; text-align: center; color: var(--s-faint); font-size: 13px; border-top: 1px solid var(--pc-line2);">Add your API key under Filters and press Sync Apollo to pull live campaign data.</div>
-        </sc-if>
+        <sc-if value="{{ notApolloLoading }}" hint-placeholder-val="{{ true }}"><div class="em-empty">Add your API key under Filters and press Sync to load your campaigns.</div></sc-if>
       </sc-if>
     </div>
 
-    <div style="display: flex; flex-direction: column; gap: 18px; min-width: 0;">
-      <!-- PERIOD NUMBERS -->
-      <div class="sv-card">
-        <div class="em-hd"><h3 class="em-pt">{{ emTitle }}</h3>
-          <div class="xdd ph"><button class="xddb" onClick="{{ emRangeDd.toggle }}">{{ emRangeDd.btn }}<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button><sc-if value="{{ emRangeDd.open }}" hint-placeholder-val="{{ false }}"><div class="xddbg" onClick="{{ emRangeDd.close }}"></div><div class="xddp"><sc-for list="{{ emRangeDd.items }}" as="it" hint-placeholder-count="4"><button class="{{ it.cls }}" onClick="{{ it.pick }}">{{ it.label }}<span class="ct">{{ it.count }}</span></button></sc-for></div></sc-if></div>
-          <div class="em-tabs em-rt" style="margin: 0 0 0 auto;"><sc-for list="{{ emRangeTabs }}" as="t" hint-placeholder-count="4"><button class="em-tab" onClick="{{ t.pick }}" style="background: {{ t.bg }}; color: {{ t.fg }};">{{ t.label }}</button></sc-for></div>
-        </div>
-        <div class="em-kv"><span>Total sent</span><b>{{ emSent }}</b></div>
-        <div class="em-kv"><span>Replies</span><b style="color: var(--s-green);">{{ emReplies }}</b></div>
-        <div class="em-kv"><span>Reply rate</span><b style="color: var(--s-green);">{{ emReplyRate }}</b></div>
-        <div class="em-kv"><span>Positive replies</span><span><small>PRR {{ emPRR }}</small><b>{{ emPositive }}</b></span></div>
-        <div class="em-kv"><span>Calls booked</span><span><small>PRtBR {{ emPRtBR }} · show up {{ emShowUp }}</small><b>{{ emBooked }}</b></span></div>
-        <div style="padding: 10px 20px 14px; border-top: 1px solid var(--pc-line2); font-size: 11px; color: var(--s-faint);">{{ emSourceNote }}</div>
-      </div>
-
-      <!-- EMAIL REPLIES INBOX -->
-      <div class="sv-card" style="overflow: hidden;">
-        <div class="em-hd">
-          <h3>Email replies</h3>
-          <span class="em-sub" style="margin-left: auto;">Synced {{ apolloContactsLastSync }}</span>
-          <button class="sv-btn {{ goCon }}" onClick="{{ syncApolloContacts }}"><span class="go-l">Sync replies</span><span class="go-i" aria-hidden="true"><i></i><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></span></button>
-          <button class="sv-ghost em-full" onClick="{{ syncApolloContactsFull }}" title="Re-pull every campaign, even the ones that have not changed">Full</button>
-        </div>
-        <sc-if value="{{ apolloContactsProgress }}" hint-placeholder-val="{{ false }}"><div style="padding: 0 20px 10px; font-size: 11px; color: var(--s-blue);"><span class="em-prog">{{ apolloContactsProgress }}</span></div></sc-if>
-        <div class="em-eidd"><div class="xdd ph"><button class="xddb" onClick="{{ eiDd.toggle }}">{{ eiDd.btn }}<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button><sc-if value="{{ eiDd.open }}" hint-placeholder-val="{{ false }}"><div class="xddbg" onClick="{{ eiDd.close }}"></div><div class="xddp"><sc-for list="{{ eiDd.items }}" as="it" hint-placeholder-count="4"><button class="{{ it.cls }}" onClick="{{ it.pick }}">{{ it.label }}<span class="ct">{{ it.count }}</span></button></sc-for></div></sc-if></div></div>
-        <div class="em-tabs em-ei">
-          <sc-for list="{{ eiTabs }}" as="t" hint-placeholder-count="5">
-            <button onClick="{{ t.pick }}" onDragOver="{{ t.over }}" onDrop="{{ t.drop }}" class="em-tab" style="background: {{ t.bg }}; color: {{ t.fg }};">{{ t.label }} <span>{{ t.count }}</span></button>
-          </sc-for>
-        </div>
-        <sc-if value="{{ eiHasRows }}" hint-placeholder-val="{{ false }}">
-          <sc-for list="{{ eiRows }}" as="r" hint-placeholder-count="3">
-            <div class="em-rep" draggable="true" onDragStart="{{ r.dragStart }}" title="Drag onto a tab above to move">
-              <span class="em-av">{{ r.ini }}</span>
-              <div style="min-width: 0; flex: 1;">
-                <div class="em-rn">{{ r.name }}</div>
-                <div class="em-rs">{{ r.sub }}</div>
-                <div class="em-rt">{{ r.reply }}</div>
-                <div class="em-rs" style="display: flex; gap: 6px; align-items: center; flex-wrap: wrap;"><span>{{ r.campaign }}</span><sc-if value="{{ r.hasStage }}" hint-placeholder-val="{{ false }}"><span style="font-size: 10px; font-weight: 700; padding: 0 7px; line-height: 16px; border-radius: 10px; color: {{ r.stageColor }}; background: color-mix(in srgb, {{ r.stageColor }} 14%, transparent);">{{ r.stageLabel }}</span></sc-if><span>· {{ r.when }}</span></div>
-                <div class="em-acts">
-                  <sc-if value="{{ r.booking }}" hint-placeholder-val="{{ false }}">
-                    <span style="font-size: 11px; color: var(--s-muted);">Call date + time</span>
-                    <input type="date" value="{{ r.bookDate }}" onChange="{{ r.onBookDate }}" style="background: var(--s-card3); border: 1px solid var(--s-border); color: var(--s-text); padding: 5px 8px; border-radius: 6px; font-family: inherit; font-size: 12px; color-scheme: dark;">
-                    <input type="time" value="{{ r.bookTime }}" onChange="{{ r.onBookTime }}" style="background: var(--s-card3); border: 1px solid var(--s-border); color: var(--s-text); padding: 5px 8px; border-radius: 6px; font-family: inherit; font-size: 12px; color-scheme: dark;">
-                    <button onClick="{{ r.confirmBook }}" style="padding: 6px 12px; background: var(--s-green); border: none; color: var(--s-bg); border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer; font-family: inherit; opacity: {{ r.confirmOpacity }};">Book</button>
-                    <button onClick="{{ r.cancelBook }}" style="padding: 6px 8px; background: transparent; border: none; color: var(--s-faint); font-size: 11px; cursor: pointer; font-family: inherit;">Cancel</button>
-                  </sc-if>
-                  <sc-if value="{{ r.notBooking }}" hint-placeholder-val="{{ true }}">
-                    <sc-if value="{{ r.isNew }}" hint-placeholder-val="{{ true }}">
-                      <button onClick="{{ r.startBook }}" class="em-b g">Booked → Pipeline</button>
-                      <button onClick="{{ r.follow }}" class="em-b p">Follow up → Call Out</button>
-                      <button onClick="{{ r.notInt }}" class="em-b r">Not interested</button>
-                      <button onClick="{{ r.trash }}" title="Remove from the list. Kept in Trash, you can restore it." class="em-b r">Trash</button>
-                    </sc-if>
-                    <sc-if value="{{ r.isCrm }}" hint-placeholder-val="{{ false }}">
-                      <sc-if value="{{ r.canBook }}" hint-placeholder-val="{{ true }}"><button onClick="{{ r.startBook }}" class="em-b g">Booked → Pipeline</button></sc-if>
-                      <sc-if value="{{ r.canFollow }}" hint-placeholder-val="{{ true }}"><button onClick="{{ r.toFollow }}" class="em-b p">→ Call Out Box</button></sc-if>
-                      <sc-if value="{{ r.canNotInt }}" hint-placeholder-val="{{ true }}"><button onClick="{{ r.toNotInt }}" title="Moves to Recycle, back in 2 months" class="em-b r">→ Not interested</button></sc-if>
-                      <button onClick="{{ r.open }}" class="em-b">Open</button>
-                      <button onClick="{{ r.trash }}" title="Remove from the list. Kept in Trash, you can restore it." class="em-b r">Trash</button>
-                    </sc-if>
-                    <sc-if value="{{ r.isTrash }}" hint-placeholder-val="{{ false }}">
-                      <button onClick="{{ r.restore }}" class="em-b g">Restore</button>
-                    </sc-if>
-                  </sc-if>
-                </div>
-              </div>
-            </div>
-          </sc-for>
-        </sc-if>
-        <sc-if value="{{ eiEmpty }}" hint-placeholder-val="{{ true }}">
-          <div style="padding: 28px 20px; text-align: center; color: var(--s-faint); font-size: 12px; border-top: 1px solid var(--pc-line2);">{{ eiEmptyText }}</div>
-        </sc-if>
-      </div>
+    <div class="sv-card">
+      <div class="em-hd"><h3>Email replies</h3><div class="xdd "><button class="xddb" aria-label="Show replies" aria-expanded="{{ eiDd.open }}" onClick="{{ eiDd.toggle }}">{{ eiDd.btn }}<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button><sc-if value="{{ eiDd.open }}" hint-placeholder-val="{{ false }}"><div class="xddp"><sc-for list="{{ eiDd.items }}" as="it" hint-placeholder-count="5"><button class="{{ it.cls }}" onClick="{{ it.pick }}">{{ it.label }}<span class="ct">{{ it.count }}</span></button></sc-for></div></sc-if></div></div>
+      <sc-if value="{{ apolloContactsProgress }}" hint-placeholder-val="{{ false }}"><div class="em-note"><span class="em-prog">{{ apolloContactsProgress }}</span></div></sc-if>
+      <sc-if value="{{ hasApolloContactsError }}" hint-placeholder-val="{{ false }}"><div class="em-note bad">{{ apolloContactsError }}</div></sc-if>
+      <sc-if value="{{ eiHasRows }}" hint-placeholder-val="{{ false }}">
+        <sc-for list="{{ eiRows }}" as="r" hint-placeholder-count="3">
+          <div class="em-rep">
+            <button class="em-line {{ r.openCls }}" aria-expanded="{{ r.isOpen }}" onClick="{{ r.toggle }}"><b>{{ r.name }}</b><span class="tx">{{ r.line }}</span><span class="wh">{{ r.when }}</span><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>
+            <sc-if value="{{ r.isOpen }}" hint-placeholder-val="{{ false }}">
+              <div class="em-open"><div class="in">
+                <p>{{ r.reply }}</p>
+                <div class="mt"><span>{{ r.campaign }}</span><sc-if value="{{ r.hasStage }}" hint-placeholder-val="{{ false }}"><span style="color: {{ r.stageColor }};">{{ r.stageLabel }}</span></sc-if></div>
+                <sc-if value="{{ r.notBooking }}" hint-placeholder-val="{{ true }}">
+                  <div class="em-acts">
+                    <sc-if value="{{ r.isTrash }}" hint-placeholder-val="{{ false }}"><button class="xddb" onClick="{{ r.restore }}">Restore</button></sc-if>
+                    <sc-if value="{{ r.canMove }}" hint-placeholder-val="{{ true }}"><div class="xdd em-mv"><button class="xddb" aria-label="Move this reply to" aria-expanded="{{ r.move.open }}" onClick="{{ r.move.toggle }}">{{ r.move.btn }}<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button><sc-if value="{{ r.move.open }}" hint-placeholder-val="{{ false }}"><div class="xddp"><sc-for list="{{ r.move.items }}" as="it" hint-placeholder-count="4"><button class="{{ it.cls }}" onClick="{{ it.pick }}">{{ it.label }}<span class="ct">{{ it.count }}</span></button></sc-for></div></sc-if></div></sc-if>
+                    <sc-if value="{{ r.isCrm }}" hint-placeholder-val="{{ false }}"><button class="xddb" onClick="{{ r.open }}">Open card</button></sc-if>
+                  </div>
+                </sc-if>
+                <sc-if value="{{ r.booking }}" hint-placeholder-val="{{ false }}">
+                  <div class="em-acts em-bk">
+                    <span>Call on</span>
+                    <div class="xdd"><button class="xddb" aria-expanded="{{ r.cal.open }}" onClick="{{ r.cal.toggle }}">{{ r.cal.btn }}<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>
+                      <sc-if value="{{ r.cal.open }}" hint-placeholder-val="{{ false }}">
+                        <div class="cb-cal">
+                          <div class="cb-calh"><button onClick="{{ r.cal.prev }}" title="Previous month"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button><b>{{ r.cal.month }}</b><button onClick="{{ r.cal.next }}" title="Next month"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg></button></div>
+                          <div class="cb-calg"><i>M</i><i>T</i><i>W</i><i>T</i><i>F</i><i>S</i><i>S</i><sc-for list="{{ r.cal.days }}" as="d" hint-placeholder-count="35"><button class="{{ d.cls }}" onClick="{{ d.pick }}">{{ d.n }}</button></sc-for></div>
+                        </div>
+                      </sc-if></div>
+                    <span>at</span>
+                    <div class="xdd em-tm"><button class="xddb" aria-label="Call time" aria-expanded="{{ r.time.open }}" onClick="{{ r.time.toggle }}">{{ r.time.btn }}<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button><sc-if value="{{ r.time.open }}" hint-placeholder-val="{{ false }}"><div class="xddp"><sc-for list="{{ r.time.items }}" as="it" hint-placeholder-count="8"><button class="{{ it.cls }}" onClick="{{ it.pick }}">{{ it.label }}<span class="ct">{{ it.count }}</span></button></sc-for></div></sc-if></div>
+                    <div style="flex: 1;"></div>
+                    <button class="em-x" onClick="{{ r.cancelBook }}">Cancel</button>
+                    <button class="em-ok" onClick="{{ r.confirmBook }}" style="opacity: {{ r.confirmOpacity }};">Book</button>
+                  </div>
+                </sc-if>
+              </div></div>
+            </sc-if>
+          </div>
+        </sc-for>
+      </sc-if>
+      <sc-if value="{{ eiEmpty }}" hint-placeholder-val="{{ true }}"><div class="em-empty">{{ eiEmptyText }}</div></sc-if>
     </div>
-
+    </div>
   </div>
 </sc-if>
 
@@ -582,7 +539,7 @@ try { if (window.top !== window && parent.SR && parent.SR.popFrom) { parent.SR.p
           <h2>Call Out Box</h2>
         </div>
         <div class="cb-bar">
-          <div class="xdd ph cb-vdd"><button class="xddb" onClick="{{ cbViewDd.toggle }}">{{ cbViewDd.btn }}<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button><sc-if value="{{ cbViewDd.open }}" hint-placeholder-val="{{ false }}"><div class="xddbg" onClick="{{ cbViewDd.close }}"></div><div class="xddp"><sc-for list="{{ cbViewDd.items }}" as="it" hint-placeholder-count="4"><button class="{{ it.cls }}" onClick="{{ it.pick }}">{{ it.label }}<span class="ct">{{ it.count }}</span></button></sc-for></div></sc-if></div>
+          <div class="xdd cb-vdd"><button class="xddb" onClick="{{ cbViewDd.toggle }}">{{ cbViewDd.btn }}<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button><sc-if value="{{ cbViewDd.open }}" hint-placeholder-val="{{ false }}"><div class="xddbg" onClick="{{ cbViewDd.close }}"></div><div class="xddp"><sc-for list="{{ cbViewDd.items }}" as="it" hint-placeholder-count="4"><button class="{{ it.cls }}" onClick="{{ it.pick }}">{{ it.label }}<span class="ct">{{ it.count }}</span></button></sc-for></div></sc-if></div>
           <div class="cb-seg cb-vtabs">
             <sc-for list="{{ cbViewTabs }}" as="t" hint-placeholder-count="4"><button class="{{ t.cls }}" onClick="{{ t.pick }}">{{ t.label }} <small>{{ t.count }}</small></button></sc-for>
           </div>
@@ -1843,7 +1800,7 @@ try { if (window.top !== window && parent.SR && parent.SR.popFrom) { parent.SR.p
 
 <!-- ===== GOALS & KPIs TAB ===== -->
 <sc-if value="{{ isGoals }}" hint-placeholder-val="{{ false }}">
-  <div style="animation: fadeIn 0.3s ease; width: 100%; display: flex; flex-direction: column; gap: 18px;">
+  <div style="animation: fadeIn 0.3s ease; width: 100%; display: flex; flex-direction: column;">
 
     <!-- KPIs (1105o design) -->
     <div class="pc-bar kg-top">
@@ -1876,13 +1833,12 @@ try { if (window.top !== window && parent.SR && parent.SR.popFrom) { parent.SR.p
             <span class="kg-lbl">Plan</span>
             <input class="kg-vol" type="number" min="0" value="{{ ch.volVal }}" onChange="{{ ch.onVol }}">
             <span class="kg-lbl">{{ ch.unit }} per</span>
-            <div class="pc-seg kg-per"><sc-for list="{{ ch.pers }}" as="o" hint-placeholder-count="2"><button onClick="{{ o.pick }}" style="background: {{ o.bg }}; color: {{ o.color }};">{{ o.label }}</button></sc-for></div>
+            <div class="xdd kg-per"><button class="xddb" aria-expanded="{{ ch.per.open }}" onClick="{{ ch.per.toggle }}">{{ ch.per.btn }}<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button><sc-if value="{{ ch.per.open }}" hint-placeholder-val="{{ false }}"><div class="xddp"><sc-for list="{{ ch.per.items }}" as="it" hint-placeholder-count="2"><button class="{{ it.cls }}" onClick="{{ it.pick }}">{{ it.label }}</button></sc-for></div></sc-if></div>
             </sc-if>
           </div>
           <sc-if value="{{ ch.open }}" hint-placeholder-val="{{ true }}">
           <div class="kg-row kg-th"><span>Metric</span><span>Progress to KPI</span><span style="text-align: right;">Result</span><span style="text-align: center;">KPI</span><span></span></div>
-          <sc-for list="{{ ch.rows }}" as="r" hint-placeholder-count="7">
-            <sc-if value="{{ r.hasStage }}" hint-placeholder-val="{{ false }}"><div class="kg-stage">{{ r.stage }}</div></sc-if>
+          <sc-for list="{{ ch.rows }}" as="r" hint-placeholder-count="5">
             <div class="kg-row" title="{{ r.tip }}">
               <div style="min-width: 0;"><div class="kg-t">{{ r.label }}<sc-if value="{{ r.hasList }}" hint-placeholder-val="{{ false }}"><button class="kg-eye" onClick="{{ r.openList }}" title="See every call"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button></sc-if></div></div>
               <div class="kg-track"><i style="width: {{ r.barW }}; background: {{ r.barColor }};"></i><sc-if value="{{ r.hasTick }}" hint-placeholder-val="{{ true }}"><b style="left: {{ r.tickL }};"></b></sc-if></div>
@@ -1917,7 +1873,7 @@ try { if (window.top !== window && parent.SR && parent.SR.popFrom) { parent.SR.p
         </div>
       </div>
     </sc-if>
-    <!-- 1108w: who got to the proposal call / who closed (View on those KPI rows), same look as the no-show list -->
+    <!-- 1108w: who showed up / who closed (the eye on those KPI rows), same look as the no-show list -->
     <sc-if value="{{ kfOpen }}" hint-placeholder-val="{{ false }}">
       <div class="pc-ov" onClick="{{ kfClose }}" style="z-index: 2950;">
         <div class="pc-modal pc-compact ls-modal kll-modal kf-modal" onClick="{{ stopPropagation }}">
@@ -2842,7 +2798,8 @@ class Component extends DCLogic {
   // 1110k: small solid dropdown for a list of {label, count, on, pick} (phone Email tab). UI state on this._xddU, never saved
   _xdd(id, list) {
     const U = this._xddU || (this._xddU = {});
-    if (!this._xddDoc) { this._xddDoc = 1; document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && this._xddU && this._xddU.open) { this._xddU.open = null; this.forceUpdate(); } }); }
+    if (!this._xddDoc) { this._xddDoc = 1; document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && this._xddU && this._xddU.open) { this._xddU.open = null; this.forceUpdate(); } });
+      document.addEventListener('mousedown', (e) => { const c = (q) => e.target.closest && e.target.closest(q); if (this._xddU.open && !c('.xdd')) { this._xddU.open = null; this.forceUpdate(); } if (this.state.sqPop && !c('.em-fw')) this.setState({ sqPop: false }); }); }
     const cur = list.find((x) => x.on) || list[0] || {};
     return { open: U.open === id, btn: cur.label + (cur.count != null && cur.count !== '' ? ' · ' + cur.count : ''),
       toggle: () => { U.open = U.open === id ? null : id; this.forceUpdate(); }, close: () => { U.open = null; this.forceUpdate(); },
@@ -2886,20 +2843,17 @@ class Component extends DCLogic {
     const ov = { ...(ovAll['since:' + mk + '-01'] || {}), ...(ovAll[ovKey] || {}) };
     const wd = this._workDays(key), wks = wd / 5;
     const tail = [
-      ['ins', 'Intro show-up rate', 'of booked intro calls', 'introNoShow', 'introDue', true],
-      ['i2p', 'Intro to proposal call', 'of intro calls held', 'propBooked', 'introHeld', false],
-      ['pns', 'Proposal show-up rate', 'of booked proposal calls', 'propNoShow', 'propDue', true],
-      ['pclose', 'Clients closed', 'of proposal calls held', 'won', 'propHeld', false],
+      ['ins', 'Show-up rate', 'of booked calls', 'introNoShow', 'introDue', true],
+      ['cl1', 'Clients closed', 'of calls held', 'won', 'introHeld', false],
     ];
     const DEF = {
-      cold: { name: 'Cold calls', dot: 'var(--s-gold)', unit: 'dials', rows: [['pickup', 'Answered calls', 'of dials made', 'pickups', 'vol', false], ['owner', 'Reached the owner', 'of answered calls', 'owners', 'pickups', false], ['book', 'Intro calls booked', 'of owners reached', 'booked', 'owners', false], ...tail] },
-      email: { name: 'Email', dot: 'var(--s-blue)', unit: 'emails', rows: [['reply', 'Replies', 'of emails sent', 'replies', 'vol', false], ['prr', 'Positive replies', 'of replies', 'positive', 'replies', false], ['prtbr', 'Intro calls booked', 'of positive replies', 'booked', 'positive', false], ...tail] },
+      cold: { name: 'Cold calls', dot: 'var(--s-gold)', unit: 'dials', rows: [['pickup', 'Answered calls', 'of dials made', 'pickups', 'vol', false], ['owner', 'Reached the owner', 'of answered calls', 'owners', 'pickups', false], ['book', 'Calls booked', 'of owners reached', 'booked', 'owners', false], ...tail] },
+      email: { name: 'Email', dot: 'var(--s-blue)', unit: 'emails', rows: [['reply', 'Replies', 'of emails sent', 'replies', 'vol', false], ['prr', 'Positive replies', 'of replies', 'positive', 'replies', false], ['prtbr', 'Calls booked', 'of positive replies', 'booked', 'positive', false], ...tail] },
     };
     const kpiOf = (p, k) => this._kpiOf(p, k);
     const fold = s.kgFold || {};
     const isOpen = (k, def) => fold[k] === undefined ? def : !!fold[k];
     const toggleFold = (k, def) => () => this.setState(st => { const f = { ...(st.kgFold || {}) }; f[k] = !(f[k] === undefined ? def : f[k]); return { kgFold: f }; });
-    const STAGES = { 0: '1 · Outreach', 3: '2 · Intro call', 5: '3 · Proposal and close' };
     let bring = 0;
     const channels = ['cold', 'email'].map(ch => {
       const D = DEF[ch], p = plan[ch], F = this._funnel(s, start, end, ch);
@@ -2909,14 +2863,13 @@ class Component extends DCLogic {
       bring += chBring;
       let onTarget = 0, measured = 0;
       const open = true;
-      const segOn = (on) => ({ bg: on ? 'var(--s-card3)' : 'transparent', color: on ? 'var(--s-text)' : 'var(--s-muted)' });
       const out = {
         name: D.name, dot: D.dot, unit: D.unit, volVal: p.vol,
         open, closed: !open, toggle: toggleFold(ch, true), chevT: open ? 'rotate(90deg)' : 'none',
 
         onVol: (e) => this._setPlan(key, ch + '.vol', Number(e.target.value) || 0),
-        pers: [['day', 'day'], ['week', 'week']].map(([v, label]) => ({ label, ...segOn(p.per === v), pick: () => this._setPlan(key, ch + '.per', v) })),
-        rows: D.rows.map(([k, label, sub, num, den, inv], ri) => {
+        per: this._xdd('per-' + ch, ['day', 'week'].map(v => ({ label: v, on: p.per === v, pick: () => this._setPlan(key, ch + '.per', v) }))),
+        rows: D.rows.map(([k, label, sub, num, den, inv]) => {
           // 1108t: no-show rows show the show-up rate (100 - saved no-show value); saved values are unchanged
           const id = ch + '.' + k, sk = kpiOf(p, k), kpi = inv ? Math.round((100 - sk) * 10) / 10 : sk;
           const nRaw = F[num] || 0, d = F[den] || 0, n = inv ? Math.max(0, d - nRaw) : nRaw;
@@ -2931,11 +2884,10 @@ class Component extends DCLogic {
           const step = kpi < 10 ? 0.5 : 1;
           const setK = (v) => { const c = Math.max(0, Math.min(100, Math.round(v * 10) / 10)); this._setPlan(key, id, inv ? Math.round((100 - c) * 10) / 10 : c); };
           const editing = s.kgEdit === id;
-          const extra = k === 'ins' && F.introUpcoming ? ' · ' + F.introUpcoming + ' upcoming' : k === 'pns' && F.propUpcoming ? ' · ' + F.propUpcoming + ' upcoming' : '';
+          const extra = k === 'ins' && F.introUpcoming ? ' · ' + F.introUpcoming + ' upcoming' : '';
           return {
-            stage: STAGES[ri] || '', hasStage: !!STAGES[ri],
-            hasList: k === 'ins' || k === 'pns' || k === 'i2p' || k === 'pclose',
-            openList: () => k === 'i2p' || k === 'pclose' || k === 'pns' || k === 'ins' ? this.setState({ kfList: { ch, k } }) : this.setState({ nsReview: { ch }, nsWeek: 'all', nsAsk: null }),
+            hasList: k === 'ins' || k === 'cl1',
+            openList: () => this.setState({ kfList: { ch, k } }),
             label, sub: sub + ' · ' + (d > 0 ? n + ' of ' + d : 'no data yet') + extra,
             tip: label + ': ' + n + ' of ' + d + (has ? ' (typed over, auto ' + this._fmtP(auto) + ')' : ''),
             result: blank ? '—' : this._fmtP(res) + (has ? ' ✎' : ''),
@@ -2978,19 +2930,17 @@ class Component extends DCLogic {
         return { klListOpen: true, klList: list, klListTitle: k, klListColor: Component.LOST_COLORS[k] || 'var(--s-muted)', klListN: list.length + (list.length === 1 ? ' lead' : ' leads'), klListClose: () => this.setState({ kgLost: null }) };
       })(),
       ...(() => {
-        // 1108w: View on Intro to proposal call and Clients closed: who got there
+        // The eye on Show-up rate and Clients closed: every call behind the number
         const Q = s.kfList; if (!Q) return { kfOpen: false, kfRows: [] };
-        const F = this._funnel(s, start, end, Q.ch), i2p = Q.k === 'i2p', pns = Q.k === 'pns', ins = Q.k === 'ins';
+        const F = this._funnel(s, start, end, Q.ch), ins = Q.k === 'ins';
         const fd = (d) => d ? new Date(String(d).slice(0, 10) + 'T12:00:00').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }) : '—';
         const STC = { 'Disc Call Booked': 'var(--s-gold)', 'Cancelled / Re-book': 'var(--s-orange)', 'Sales Call Being Booked': 'var(--s-muted)', 'Sales Call Booked': '#5A93C9', 'In Negotiation': '#7FB0E0', 'Closed Lost': 'var(--s-red)', 'Closed Won': 'var(--s-green)' , 'Recycle': '#4FC1B0', 'Not a fit': '#B48CF2'};
-        // 1109t: Proposal show-up rate lists every proposal call booked from the period's intro calls, with its result
-        const pDate = (x) => { const l = x.l; if (l.proposalDate) return l.proposalDate; const ev = this._leadAttendance(l).filter(e => e.stage === 'sales' && e.date).pop(); if (ev) return String(ev.date).slice(0, 10); const d = (l.pipelineDate || '').slice(0, 10); return d && d > x.introD ? d : ''; };
-        // 1109v: Intro show-up rate in the same pop-up: every intro call of the period; click the result to fix it
+        // Show-up rate: every call of the period; click the result to fix it
         const INS = { held: ['Showed', 'var(--s-green)'], ns: ['No-show', 'var(--s-red)'], cx: ['Cancelled', 'var(--s-orange)'], up: ['Upcoming', '#8CBBE8'], pend: ['Needs a result', 'var(--s-gold)'] };
         const insV = (x) => x.r === 'upcoming' ? 'up' : x.r === 'noShow' ? 'ns' : x.r === 'held' ? 'held' : x.l.callOutcome === 'cancelled' || (x.l.pipelineStage === 'Cancelled / Re-book' && !x.l.callOutcome) ? 'cx' : 'pend';
         const insNext = { pend: 'held', held: 'ns', ns: 'held', cx: 'held' };
         const src = ins ? F.intros : F.list;
-        const list = src.filter(x => ins || i2p || (pns ? x.pBooked : x.pHeld)).map(x => {
+        const list = src.map(x => {
           if (ins) {
             const st = x.g === 'recycle' ? (x.l.notFit ? 'Not a fit' : 'Recycle') : (x.l.pipelineStage || x.l.dealStage || ''), v = insV(x), nv = insNext[v];
             return { sort: x.introD || '', name: x.l.name || '(no name)', company: x.l.company || '', date: fd(x.introD), res: INS[v][0], resColor: INS[v][1], pns: v === 'held' ? 1 : v === 'ns' ? 0 : -1,
@@ -3000,23 +2950,16 @@ class Component extends DCLogic {
               open: () => this.setState({ kfList: null, crmLeadDetail: { regionId: x.rid, group: x.g, leadIdx: x.idx }, crmNewNote: '' }) };
           }
           const st = x.g === 'recycle' ? (x.l.notFit ? 'Not a fit' : 'Recycle') : (x.l.pipelineStage || x.l.dealStage || '');
-          if (pns) {
-            const pd = pDate(x), [res, rc] = x.pHeld ? ['Showed', 'var(--s-green)'] : x.pNoShow ? ['No-show', 'var(--s-red)'] : st === 'Sales Call Booked' && (!pd || pd >= this._todayIso()) ? ['Upcoming', '#8CBBE8'] : ['Needs a result', 'var(--s-gold)'];
-            return { sort: pd || x.introD || '', name: x.l.name || '(no name)', company: x.l.company || '', date: fd(pd), res, resColor: rc, pns: x.pHeld ? 1 : x.pNoShow ? 0 : -1,
-              stage: Component.stageName(st) || st || '—', stageColor: STC[st] || 'var(--s-muted)',
-              open: () => this.setState({ kfList: null, crmLeadDetail: { regionId: x.rid, group: x.g, leadIdx: x.idx }, crmNewNote: '' }) };
-          }
-          const [res, rc] = i2p ? (x.pBooked ? ['Proposal call booked', 'var(--s-green)'] : ['No proposal call', 'var(--s-muted)'])
-            : (x.won ? ['Closed Won', 'var(--s-green)'] : st === 'Closed Lost' || x.g === 'recycle' ? ['Not closed', 'var(--s-red)'] : ['Still deciding', 'var(--s-gold)']);
-          return { sort: (i2p ? x.introD : (x.l.proposalDate || x.introD)) || '', name: x.l.name || '(no name)', company: x.l.company || '', date: fd(i2p ? x.introD : x.l.proposalDate), res, resColor: rc,
+          const [res, rc] = (x.won ? ['Closed Won', 'var(--s-green)'] : st === 'Closed Lost' || x.g === 'recycle' ? ['Not closed', 'var(--s-red)'] : ['Still deciding', 'var(--s-gold)']);
+          return { sort: x.introD || '', name: x.l.name || '(no name)', company: x.l.company || '', date: fd(x.introD), res, resColor: rc,
             stage: Component.stageName(st) || st || '—', stageColor: STC[st] || 'var(--s-muted)',
             open: () => this.setState({ kfList: null, crmLeadDetail: { regionId: x.rid, group: x.g, leadIdx: x.idx }, crmNewNote: '' }) };
         }).map(r => ({ resCls: '', resTip: '', cycle: () => {}, ...r })).sort((a, b) => a.sort.localeCompare(b.sort));
         const hit = list.filter(r => r.resColor === 'var(--s-green)').length, due = list.filter(r => r.pns === 1 || r.pns === 0).length;
         const pRate = (due ? Math.round(hit / due * 100) + '% showed · ' + hit + ' of ' + due : 'None held yet') + (list.length > due ? ' · ' + (list.length - due) + ' to come' : '');
-        return { kfOpen: true, kfRows: list, kfEmpty: !list.length, kfTitle: i2p ? 'Intro to proposal call' : pns ? 'Proposal show-up rate' : ins ? 'Intro show-up rate' : 'Clients closed',
+        return { kfOpen: true, kfRows: list, kfEmpty: !list.length, kfTitle: ins ? 'Show-up rate' : 'Clients closed',
           kfPeriod: (Q.ch === 'email' ? 'Email' : 'Cold calls') + ' · ' + new Date(mk + '-01T12:00:00').toLocaleDateString('en-GB', { month: 'long', year: 'numeric' }),
-          kfRate: pns || ins ? pRate : hit + ' / ' + list.length + (i2p ? ' booked a proposal call' : ' closed'), kfDateH: i2p || ins ? 'Intro call' : 'Proposal call', kfEmptyTx: ins ? 'No intro calls in this month yet.' : pns ? 'No proposal calls booked from this month yet.' : 'No intro calls held in this month yet.',
+          kfRate: ins ? pRate : hit + ' / ' + list.length + ' closed', kfDateH: 'Call', kfEmptyTx: ins ? 'No calls in this month yet.' : 'No calls held in this month yet.',
           kfClose: () => this.setState({ kfList: null }) };
       })(),
       klAny: (Number(lostB.klTotal) || 0) > 0, kgPopCycle: kgPop === 'cycle', kgPopLost: kgPop === 'lost',
@@ -3099,7 +3042,7 @@ class Component extends DCLogic {
     act.email.positive = nv('emailPositive', act.email.positive);
     act.email.clients = nv('emailClients', act.email.clients);
 
-    // 1105p: the same 7 steps as the Goals & KPIs page. Intro and proposal steps follow the
+    // The same 5 steps as the Goals & KPIs page. The steps after the booking follow the
     // people whose intro call fell in the period (see _funnel), so each step is a share of the one before.
     const pStart = rng ? rng.start : key + '-01';
     const pEnd = rng ? rng.end : (() => { const [y, m] = key.split('-').map(Number); return key + '-' + String(new Date(y, m, 0).getDate()).padStart(2, '0'); })();
@@ -3108,7 +3051,9 @@ class Component extends DCLogic {
       Object.assign(act[ch], { introHeld: F.introHeld, introNoShow: F.introNoShow, introDue: F.introDue, propBooked: F.propBooked, propHeld: F.propHeld, propNoShow: F.propNoShow, propDue: F.propDue, won: F.won, upcoming: F.introUpcoming, held: F.introHeld });
     });
     const legacyPct = { 'cold.pickup': 'callPickUpsPct', 'cold.owner': 'callOwnersPct', 'cold.book': 'callBookedPct', 'email.reply': 'emailRepliesPct', 'email.prr': 'emailPositivePct', 'email.prtbr': 'emailBookedPct' };
-    const tail = [['ins', 'Intro no-show', 'introNoShow', 'introDue', 1], ['i2p', 'Intro to proposal', 'propBooked', 'introHeld'], ['pns', 'Proposal no-show', 'propNoShow', 'propDue', 1], ['pclose', 'Close rate', 'won', 'propHeld']];
+    const tail = [['ins', 'No-show', 'introNoShow', 'introDue', 1], ['cl1', 'Close rate', 'won', 'introHeld']];
+    // Proposal steps are off the KPI page; the forecast still needs their odds for deals already in those pipeline stages
+    const later = [['i2p', 'Intro to proposal', 'propBooked', 'introHeld'], ['pns', 'Proposal no-show', 'propNoShow', 'propDue', 1], ['pclose', 'Close after proposal', 'won', 'propHeld']];
     const defs = {
       cold: [['pickup', 'Pick-up rate', 'pickups', 'vol'], ['owner', 'Owner rate', 'owners', 'pickups'], ['book', 'Book rate', 'booked', 'owners'], ...tail],
       email: [['reply', 'Reply rate', 'replies', 'vol'], ['prr', 'PRR', 'positive', 'replies'], ['prtbr', 'PRtBR', 'booked', 'positive'], ...tail],
@@ -3120,7 +3065,7 @@ class Component extends DCLogic {
       const passK = (k, inv) => { const v = this._kpiOf(p, k); return inv ? 100 - v : v; };
       const proj = [monthVol];
       defs[ch].forEach(([k, , , , inv]) => proj.push(proj[proj.length - 1] * passK(k, inv) / 100));
-      const rates = defs[ch].map(([k, label, num, den, inv]) => {
+      const rateRow = ([k, label, num, den, inv]) => {
         const id = ch + '.' + k;
         const cnt = ov[id + '.n'], hasCnt = cnt !== undefined && cnt !== null;
         const numV = hasCnt ? Number(cnt) : (a[num] || 0);
@@ -3134,16 +3079,18 @@ class Component extends DCLogic {
         return { k, label, inv: !!inv, num: numV, den: denV, kpi, auto, actual, overridden: has, hasCnt, cntNoun: num,
           good: actual === null ? null : inv ? actual <= kpi : actual >= kpi,
           pass: inv ? 100 - kpi : kpi, passActual: actual === null ? null : inv ? 100 - actual : actual,
-          passLabel: inv ? label.replace('no-show', 'show-up') : label };
-      });
+          passLabel: inv ? label.replace('no-show', 'show-up').replace('No-show', 'Show-up') : label };
+      };
+      const rates = defs[ch].map(rateRow);
       const yieldPct = defs[ch].reduce((y, [k, , , , inv]) => y * passK(k, inv) / 100, 1);
-      out[ch] = { plan: p, act: a, monthVol, proj, rates, yieldPct };
+      out[ch] = { plan: p, act: a, monthVol, proj, rates, later: later.map(rateRow), yieldPct };
     });
     return { plan, wd, wks, out };
   }
 
   // KPI % for one step. Intro no-show falls back to 100 - the old show-up KPI.
-  _kpiOf(p, k) { return k === 'ins' ? Number(p.ins ?? Math.max(0, 100 - (Number(p.show) || 80))) : (Number(p[k]) || 0); }
+  // cl1 = clients closed out of calls held (1-call sale). Until it is set it equals the 3 older proposal KPIs multiplied.
+  _kpiOf(p, k) { if (k === 'cl1') return Number(p.cl1 ?? Math.round((Number(p.i2p) || 0) * (100 - (Number(p.pns) || 0)) * (Number(p.pclose) || 0) / 1000) / 10); return k === 'ins' ? Number(p.ins ?? Math.max(0, 100 - (Number(p.show) || 80))) : (Number(p[k]) || 0); }
 
   _fmtN(n) {
     if (n === null || n === undefined || isNaN(n)) return '—';
@@ -3171,7 +3118,7 @@ class Component extends DCLogic {
     if (short > 0.05) {
       const dials = M.out.cold.yieldPct > 0 ? short / M.out.cold.yieldPct / Math.max(1, M.wd) : null;
       const emails = M.out.email.yieldPct > 0 ? short / M.out.email.yieldPct / Math.max(0.2, M.wks) : null;
-      const heldProj = M.out.cold.proj[6] + M.out.email.proj[6];
+      const heldProj = M.out.cold.proj[4] + M.out.email.proj[4];
       const close = heldProj > 0 ? goal / heldProj * 100 : null;
       const opts = [];
       if (dials) opts.push('+' + Math.ceil(dials) + ' dials/day');
@@ -3222,20 +3169,14 @@ class Component extends DCLogic {
         const callIn = rng || mDate ? inP(mDate) : this._discMonth(l) === ovKey;
         if (B.k === 'booked' ? !booked : !callIn) return;
         const r = this._callResult(l, today);
-        if ((B.k === 'held' || B.k === 'pheld') && r !== 'held') return;
+        if (B.k === 'held' && r !== 'held') return;
         const v = r === 'upcoming' ? 'up' : r === 'noShow' ? 'ns' : r === 'held' ? 'held' : (l.callOutcome === 'cancelled' || (l.pipelineStage === 'Cancelled / Re-book' && !l.callOutcome)) ? 'cx' : 'pend';
-        let t = VT[v];
-        if (B.k === 'pheld') {
-          const stp = l.pipelineStage || l.dealStage || '', lost = l.lostStage || '', att = this._leadAttendance(l);
-          const pHeld = stp === 'In Negotiation' || stp === 'Closed Won' || lost === 'In Negotiation' || att.some(e => e.stage === 'sales' && e.outcome === 'held') || (l.callOutcome === 'held' && l.outcomeStage === 'Sales Call Booked');
-          if (!pHeld) return;
-          t = ['Proposal held', 'var(--s-green)'];
-        }
-        const locked = v === 'up' || B.k === 'pheld';
+        const t = VT[v];
+        const locked = v === 'up';
         const st = g === 'recycle' ? (l.pipelineStage || 'Closed Lost') : (l.pipelineStage || l.dealStage || '');
         const nv = NEXT[v];
         rows.push({ sort: mDate, name: l.name || '(no name)', company: l.company || '', bookedOn: bOn ? fdt(bOn) : '—', call: fdt(mDate), result: t[0], resColor: t[1], stage: Component.stageName(st), stageColor: STC[st] || 'var(--s-muted)',
-          cursor: locked ? 'default' : 'pointer', tip: B.k === 'pheld' ? 'Open the card to change the proposal call' : v === 'up' ? 'This call has not happened yet' : 'Click to change to ' + VT[nv][0],
+          cursor: locked ? 'default' : 'pointer', tip: v === 'up' ? 'This call has not happened yet' : 'Click to change to ' + VT[nv][0],
           cycle: () => { if (locked) return; this._nsSet(rid, g, l.id, nv); this.setState({ nsAsk: nv === 'cx' ? l.id : null, nsAskDate: '', nsAskTime: '' }); },
           asking: s.nsAsk === l.id, askDate: s.nsAskDate || '', askTime: s.nsAskTime || '',
           onAskDate: (e) => this.setState({ nsAskDate: e.target.value }), onAskTime: (e) => this.setState({ nsAskTime: e.target.value }),
@@ -3247,9 +3188,9 @@ class Component extends DCLogic {
       const per = ovWeek ? fd(wStart) + ' – ' + fd(wEnd) : new Date(ovKey + '-01T12:00:00').toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
       const cnt = (x) => rows.filter(r => r.result === x).length;
       return {
-        bkOpen: true, bkTitle: B.k === 'booked' ? 'Booked' : B.k === 'pheld' ? 'Proposal held' : 'Intro held',
-        bkPeriod: (B.ch === 'email' ? 'Email' : 'Cold calls') + ' · ' + per, bkCount: String(rows.length), bkCallLabel: 'Intro call',
-        bkFoot: B.k === 'pheld' ? 'Click a name to open the card.' : 'Click a result to change it. It saves to the person\'s card. Click a name to open the card.',
+        bkOpen: true, bkTitle: B.k === 'booked' ? 'Booked' : 'Calls held',
+        bkPeriod: (B.ch === 'email' ? 'Email' : 'Cold calls') + ' · ' + per, bkCount: String(rows.length), bkCallLabel: 'Call',
+        bkFoot: 'Click a result to change it. It saves to the person\'s card. Click a name to open the card.',
         bkSummary: cnt('Showed') + ' showed · ' + cnt('No-show') + ' no-show · ' + cnt('Upcoming') + ' upcoming',
         bkRows: rows, bkEmpty: rows.length === 0,
         bkClose: () => this.setState({ bkList: null }),
@@ -3265,8 +3206,8 @@ class Component extends DCLogic {
       ovWeekNext: () => this._ovSync(st => ({ ovWeekOffset: Math.min(0, (st.ovWeekOffset || 0) + 1) })),
     };
     const laneDefs = {
-      cold: { name: 'Cold calls', color: 'var(--s-gold)', bar: '#BDA262', labels: ['Dials', 'Pick-ups', 'Owners', 'Booked', 'Intro held', 'Proposal booked', 'Proposal held', 'Clients'], keys: ['vol', 'pickups', 'owners', 'booked', 'introHeld', 'propBooked', 'propHeld', 'clients'], arrows: ['pick-up', 'owner', 'book', 'no-show', 'to proposal', 'no-show', 'close'] },
-      email: { name: 'Email', color: 'var(--s-blue)', bar: '#2C6396', labels: ['Sent', 'Replies', 'Positive', 'Booked', 'Intro held', 'Proposal booked', 'Proposal held', 'Clients'], keys: ['vol', 'replies', 'positive', 'booked', 'introHeld', 'propBooked', 'propHeld', 'clients'], arrows: ['reply', 'PRR', 'PRtBR', 'no-show', 'to proposal', 'no-show', 'close'] },
+      cold: { name: 'Cold calls', color: 'var(--s-gold)', bar: '#BDA262', labels: ['Dials', 'Pick-ups', 'Owners', 'Booked', 'Calls held', 'Clients'], keys: ['vol', 'pickups', 'owners', 'booked', 'introHeld', 'clients'], arrows: ['pick-up', 'owner', 'book', 'no-show', 'close'] },
+      email: { name: 'Email', color: 'var(--s-blue)', bar: '#2C6396', labels: ['Sent', 'Replies', 'Positive', 'Booked', 'Calls held', 'Clients'], keys: ['vol', 'replies', 'positive', 'booked', 'introHeld', 'clients'], arrows: ['reply', 'PRR', 'PRtBR', 'no-show', 'close'] },
     };
     const ovLanes = ['cold', 'email'].map(ch => {
       const d = laneDefs[ch], o = O.out[ch];
@@ -3280,7 +3221,7 @@ class Component extends DCLogic {
           pct: Math.min(100, target > 0 ? val / target * 100 : 0).toFixed(0) + '%',
           barColor: frac === 0 ? 'var(--s-border)' : val >= exp - 0.01 ? 'var(--s-green)' : d.color,
           glow: d.color, hasRate: !!r,
-          icon: ({ vol: ch === 'cold' ? '☎' : '✉', pickups: '↗', owners: '◎', replies: '↩', positive: '✚', booked: '◷', introHeld: '✓', propBooked: '◷', propHeld: '✓', clients: '★' })[k] || '•',
+          icon: ({ vol: ch === 'cold' ? '☎' : '✉', pickups: '↗', owners: '◎', replies: '↩', positive: '✚', booked: '◷', introHeld: '✓', clients: '★' })[k] || '•',
           paceLeft: (Math.min(1, frac) * 100).toFixed(0) + '%', showPace: frac > 0 && frac < 1,
           ofLine: this._fmtN(val) + ' of ' + this._fmtN(target),
           status: frac === 0 ? 'Not started' : target <= 0 ? 'No target set' : val >= target ? 'Target hit' : val >= exp - 0.01 ? 'On track' : Math.ceil(exp - val) + ' behind pace',
@@ -3288,7 +3229,7 @@ class Component extends DCLogic {
           statusDot: frac === 0 || target <= 0 ? 'var(--s-border)' : val >= exp - 0.01 ? 'var(--s-green)' : 'var(--s-red)',
           targetColor: frac === 0 ? 'var(--s-faint)' : val >= exp - 0.01 ? 'var(--s-green)' : 'var(--s-red)',
           note: k === 'introHeld' && o.act.upcoming ? '+' + o.act.upcoming + ' upcoming' : '',
-          hasList: k === 'booked' || k === 'introHeld' || k === 'propHeld', openList: () => this.setState({ bkList: { ch, k: k === 'introHeld' ? 'held' : k === 'propHeld' ? 'pheld' : k }, nsAsk: null }),
+          hasList: k === 'booked' || k === 'introHeld', openList: () => this.setState({ bkList: { ch, k: k === 'introHeld' ? 'held' : k }, nsAsk: null }),
           border: i >= 3 ? 'rgba(62,207,135,0.35)' : 'var(--s-border)',
           rateLine: r ? this._fmtP(r.actual) + ' ' + d.arrows[i - 1] + (r.overridden ? ' ✎' : '') : '',
           rateColor: !r || r.good === null ? 'var(--s-faint)' : r.good ? 'var(--s-green)' : 'var(--s-red)',
@@ -3378,6 +3319,24 @@ class Component extends DCLogic {
     return { res, n: list.length };
   }
 
+  // Day (calendar) and time pickers for booking a call from a reply
+  _eiPick(B, setB) {
+    const U = this._xddU || (this._xddU = {}), C = this._eiCal || (this._eiCal = {}), p2 = (n) => String(n).padStart(2, '0'), today = this._todayIso();
+    const mk = C.m || (B.date || today).slice(0, 7), [y, m] = mk.split('-').map(Number), first = new Date(y, m - 1, 1, 12), days = [];
+    for (let i = (first.getDay() + 6) % 7; i > 0; i--) days.push({ n: '', cls: 'e', pick: () => {} });
+    for (let n = 1, N = new Date(y, m, 0).getDate(); n <= N; n++) {
+      const iso = mk + '-' + p2(n), wd = new Date(y, m - 1, n, 12).getDay();
+      days.push({ n, cls: [iso === B.date ? 'on' : '', iso === today ? 'td' : '', iso < today ? 'past' : '', wd % 6 === 0 ? 'we' : ''].filter(Boolean).join(' '), pick: () => { U.open = null; C.m = null; setB({ date: iso }); } });
+    }
+    const shift = (k) => { const d = new Date(y, m - 1 + k, 1, 12); C.m = d.getFullYear() + '-' + p2(d.getMonth() + 1); this.forceUpdate(); };
+    const times = []; for (let t = 8 * 60; t < 20 * 60; t += 15) times.push(p2(Math.floor(t / 60)) + ':' + p2(t % 60));
+    return {
+      cal: { open: U.open === 'ei-day', toggle: () => { U.open = U.open === 'ei-day' ? null : 'ei-day'; C.m = null; this.forceUpdate(); }, days, prev: () => shift(-1), next: () => shift(1),
+        btn: B.date ? new Date(B.date + 'T12:00:00').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }) : 'Pick a day', month: first.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' }) },
+      time: { ...this._xdd('ei-time', times.map(t => ({ label: t, on: t === B.time, pick: () => setB({ time: t }) }))), btn: B.time || 'Pick a time' },
+    };
+  }
+
   buildEmailInbox(s) {
     const inCrm = this._crmEmailSet(s);
     const tab = s.eiTab || 'new';
@@ -3415,8 +3374,7 @@ class Component extends DCLogic {
     const bookUi = (key, onConfirm) => {
       const booking = !!(B && B.key === key);
       return {
-        booking, notBooking: !booking, bookDate: booking ? (B.date || '') : '', bookTime: booking ? (B.time || '') : '',
-        onBookDate: (e) => setB({ date: e.target.value }), onBookTime: (e) => setB({ time: e.target.value }),
+        booking, notBooking: !booking, ...(booking ? this._eiPick(B, setB) : {}),
         startBook: () => this.setState({ eiBook: { key, date: '', time: '' } }),
         cancelBook: () => this.setState({ eiBook: null }),
         confirmBook: () => { if (B && B.key === key && B.date && B.time) onConfirm(B.date, B.time); },
@@ -3431,11 +3389,12 @@ class Component extends DCLogic {
         const [lead] = rd.trash.splice(i, 1); const g = lead.trashedFrom || 'leads'; delete lead.trashedFrom; delete lead.trashedDate;
         rd[g] = [...(rd[g] || []), lead]; return { crmData: data };
       });
-      rows = trashAp.map(c => ({ name: c.name || '(no name)', sub: c.company || c.email || '', campaign: (c.sequenceName || '').split(', ')[0] || '—', when: 'Trashed ' + fmt(c.trashedDate), reply: c.replyText || '', isNew: false, isCrm: false, isTrash: true, booking: false, notBooking: true, restore: () => this.setState(st => ({ apolloContactsData: { ...st.apolloContactsData, [c.id]: { ...st.apolloContactsData[c.id], trashed: false, replyDismissed: false } } })) }))
-        .concat(trashCrm.map(x => ({ name: x.l.name || '(no name)', sub: x.l.company || x.l.email || '', campaign: (x.l.campaign || '').split(', ')[0] || '—', when: 'Trashed ' + fmt(x.l.trashedDate) + (x.l.trashedFrom ? ' from ' + x.l.trashedFrom : ''), reply: x.l.replyText || x.l.notes || '', isNew: false, isCrm: false, isTrash: true, booking: false, notBooking: true, restore: () => restoreRow(x) })));
+      rows = trashAp.map(c => ({ key: 'c:' + c.id, name: c.name || '(no name)', sub: c.company || c.email || '', campaign: (c.sequenceName || '').split(', ')[0] || '—', when: 'Trashed ' + fmt(c.trashedDate), reply: c.replyText || '', isNew: false, isCrm: false, isTrash: true, booking: false, notBooking: true, restore: () => this.setState(st => ({ apolloContactsData: { ...st.apolloContactsData, [c.id]: { ...st.apolloContactsData[c.id], trashed: false, replyDismissed: false } } })) }))
+        .concat(trashCrm.map(x => ({ key: 'l:' + x.l.id, name: x.l.name || '(no name)', sub: x.l.company || x.l.email || '', campaign: (x.l.campaign || '').split(', ')[0] || '—', when: 'Trashed ' + fmt(x.l.trashedDate) + (x.l.trashedFrom ? ' from ' + x.l.trashedFrom : ''), reply: x.l.replyText || x.l.notes || '', isNew: false, isCrm: false, isTrash: true, booking: false, notBooking: true, restore: () => restoreRow(x) })));
     } else if (tab === 'new') {
       rows = newOnes.map(c => ({
-        name: c.name || '(no name)', sub: c.company || c.email || '', campaign: (c.sequenceName || '').split(', ')[0] || '—',
+        key: 'c:' + c.id,
+        name: c.name || '(no name)', sub: c.company || c.email || '', campaign: (c.sequenceName || '').split(', ')[0],
         when: c.replyDate ? fmt(c.replyDate) : 'Replied',
         reply: c.replyText || (c.positive ? 'Marked interested in Apollo' : 'Replied to the sequence'),
         isNew: true, isFollow: false, isCrm: false,
@@ -3450,7 +3409,7 @@ class Component extends DCLogic {
           : (l.recycleReason || 'Not interested') + (l.nextContactDate ? ' · back ' + fmt(l.nextContactDate) : '');
         const last = (l.activity || [])[0];
         return {
-          name: l.name || '(no name)', sub: l.company || l.email || '', campaign: (l.campaign || '').split(', ')[0] || '—', when,
+          key: 'l:' + l.id, name: l.name || '(no name)', sub: l.company || l.email || '', campaign: (l.campaign || '').split(', ')[0], when,
           reply: l.replyText || (last ? last.text : '') || l.notes || '',
           isNew: false, isFollow: false, isCrm: true,
           hasStage: tab === 'booked', stageLabel: Component.stageName(x.group === 'recycle' ? (l.pipelineStage || 'Closed Lost') : (l.pipelineStage || l.dealStage || 'Disc Call Booked')),
@@ -3462,17 +3421,22 @@ class Component extends DCLogic {
         };
       });
     }
-    const dragTo = (r, k) => { if (k === tab) return; if (k === 'booked') return r.startBook(); if (k === 'follow') return tab === 'new' ? r.follow() : r.toFollow(); if (k === 'trash') return r.trash ? r.trash() : null; if (k === 'notint') return tab === 'new' ? r.notInt() : r.toNotInt(); };
-    rows = rows.map(r => ({ ...r, ini: String(r.name || '?').split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase(), dragStart: (e) => { window.__eiDrag = (k) => dragTo(r, k); try { e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', 'ei'); } catch (x) {} } }));
-    const counts = { new: newOnes.length, follow: crm.follow.length, booked: crm.booked.length, notint: crm.notint.length, trash: trashAp.length + trashCrm.length };
-    const eiTabs = [['new', 'New'], ['follow', 'In Call Out Box'], ['booked', 'Booked'], ['notint', 'Not interested'], ['trash', 'Trash']].map(([k, l]) => ({
-      label: l, count: counts[k], on: tab === k, bg: tab === k ? 'var(--s-fill)' : 'transparent', fg: tab === k ? 'var(--s-filltx)' : 'var(--s-text2)', border: tab === k ? 'var(--s-fill)' : 'var(--s-border)',
-      pick: () => this.setState({ eiTab: k, eiBook: null }),
-      over: (e) => { if (window.__eiDrag && k !== tab) e.preventDefault(); },
-      drop: (e) => { e.preventDefault(); const f = window.__eiDrag; window.__eiDrag = null; if (f) f(k); },
-    }));
-    const empty = { new: 'No new replies. Press ↻ Sync replies to pull the latest from Apollo.', follow: 'Nobody from email is in the Call Out Box.', booked: 'No calls booked from email yet.', notint: 'Nothing here.', trash: 'Trash is empty. Use Trash on a reply that is not a good fit or should not be here.' }[tab];
-    return { eiTabs, eiDd: this._xdd('ei', eiTabs), eiRows: rows, eiHasRows: rows.length > 0, eiEmpty: rows.length === 0, eiEmptyText: empty, eiNewCount: counts.new };
+    // Only 1 reply is open at a time; which one is never saved
+    const U = this._eiU || (this._eiU = {});
+    rows = rows.map(r => {
+      const isOpen = U.open === r.key || r.booking;
+      const mv = [];
+      if (r.isNew || r.canBook) mv.push({ label: 'Booked', count: 'Pipeline', pick: r.startBook });
+      if (r.isNew || r.canFollow) mv.push({ label: 'Follow up', count: 'Call Out Box', pick: r.isNew ? r.follow : r.toFollow });
+      if (r.isNew || r.canNotInt) mv.push({ label: 'Not interested', count: 'Recycle', pick: r.isNew ? r.notInt : r.toNotInt });
+      if (r.trash) mv.push({ label: 'Trash', pick: r.trash });
+      return { ...r, isOpen, openCls: isOpen ? 'on' : '', line: isOpen ? r.sub : r.reply, canMove: mv.length > 0,
+        move: { ...this._xdd('ei-mv', mv.map(x => ({ ...x, pick: () => { if (x.label !== 'Booked') U.open = null; x.pick(); } }))), btn: 'Move to' },
+        toggle: (e) => this._foldAnim(e, () => document.querySelector('.em-open'), isOpen, () => { U.open = isOpen ? null : r.key; if (s.eiBook) this.setState({ eiBook: null }); else this.forceUpdate(); }) };
+    });
+    const eiTabs = [['new', 'Inbox'], ['follow', 'In Call Out Box'], ['booked', 'Booked'], ['notint', 'Not interested'], ['trash', 'Trash']].map(([k, l]) => ({ label: l, on: tab === k, pick: () => { U.open = null; this.setState({ eiTab: k, eiBook: null }); } }));
+    const empty = { new: 'No new replies. Press Sync to load the latest from Apollo.', follow: 'Nobody from email is in the Call Out Box.', booked: 'No calls booked from email yet.', notint: 'Nothing here.', trash: 'Trash is empty. Replies you move to Trash are kept here.' }[tab];
+    return { eiDd: this._xdd('ei', eiTabs), eiRows: rows, eiHasRows: rows.length > 0, eiEmpty: rows.length === 0, eiEmptyText: empty, eiNewCount: newOnes.length };
   }
 
   // ✉ cards with a call date in [start, end]; positive = booked + email leads that replied in range
@@ -4152,15 +4116,15 @@ class Component extends DCLogic {
     // Actual rates: average of the last 3 months that have data; any stage without data uses its KPI
     const hist = [0, -1, -2].map(o => this._chanModel(s, ymAdd(todayM, o)));
     const rateOf = (ch, kk) => {
-      const kpi = ((Mdl.out[ch].rates.find(x => x.k === kk) || {}).pass || 0) / 100;
+      const kpi = (([...Mdl.out[ch].rates, ...Mdl.out[ch].later].find(x => x.k === kk) || {}).pass || 0) / 100;
       if (!useAct) return kpi;
       let num = 0, den = 0;
-      hist.forEach(h => { const r = h.out[ch].rates.find(x => x.k === kk); if (r && r.passActual !== null && r.passActual !== undefined && !isNaN(r.passActual) && r.den > 0) { num += Math.min(100, Math.max(0, r.passActual)) / 100 * r.den; den += r.den; } });
+      hist.forEach(h => { const r = [...h.out[ch].rates, ...h.out[ch].later].find(x => x.k === kk); if (r && r.passActual !== null && r.passActual !== undefined && !isNaN(r.passActual) && r.den > 0) { num += Math.min(100, Math.max(0, r.passActual)) / 100 * r.den; den += r.den; } });
       return den >= 5 ? num / den : kpi;
     };
     const yieldOf = (ch) => Mdl.out[ch].rates.reduce((y, r) => y * rateOf(ch, r.k), 1);
     const eRate = yieldOf('email'), cRate = yieldOf('cold');
-    const tailOf = (ch) => ['ins', 'i2p', 'pns', 'pclose'].reduce((y, kk) => y * rateOf(ch, kk), 1);
+    const tailOf = (ch) => ['ins', 'cl1'].reduce((y, kk) => y * rateOf(ch, kk), 1);
     const showClose = (tailOf('email') + tailOf('cold')) / 2 || 0.14;
     const snaps = (S.snaps || []).slice().sort((a, b) => a.m.localeCompare(b.m));
     const last = snaps.filter(x => x.m <= todayM).slice(-1)[0] || snaps[snaps.length - 1] || { m: todayM, ret: 0, comm: 0, clients: 0 };
@@ -4195,7 +4159,7 @@ class Component extends DCLogic {
     const PIPE = [];
     allL.forEach(l => {
       const st = l.pipelineStage || l.dealStage || '', ch = this._chanOf(l), r = (kk) => rateOf(ch, kk), ahead = (d) => { const x = d ? dd(todayIso, String(d).slice(0, 10)) : 0; return Math.max(1, x); };
-      if (st === 'Disc Call Booked') PIPE.push({ d: addWd(ahead(l.discDate), i2c), p: r('ins') * r('i2p') * r('pns') * r('pclose') });
+      if (st === 'Disc Call Booked') PIPE.push({ d: addWd(ahead(l.discDate), i2c), p: r('ins') * r('cl1') });
       else if (st === 'Sales Call Being Booked') PIPE.push({ d: addWd(0, Math.max(1, i2c)), p: r('i2p') * r('pns') * r('pclose') });
       else if (st === 'Sales Call Booked') PIPE.push({ d: addWd(ahead(l.nextStepDate), 0), p: r('pns') * r('pclose') });
       else if (st === 'In Negotiation') PIPE.push({ d: addWd(0, 3), p: r('pclose') });
@@ -4440,7 +4404,7 @@ class Component extends DCLogic {
           ...(() => {
             /* 1107q: work back from new clients a month through every Goals & KPIs step, per channel */
             const sh = eRate && cRate ? shareE : eRate ? 1 : 0;
-            const ST = { email: ['reply', 'prr', 'prtbr', 'ins', 'i2p', 'pns', 'pclose'], cold: ['pickup', 'owner', 'book', 'ins', 'i2p', 'pns', 'pclose'] };
+            const ST = { email: ['reply', 'prr', 'prtbr', 'ins', 'cl1'], cold: ['pickup', 'owner', 'book', 'ins', 'cl1'] };
             const fun = (ch, cl) => { const r = ST[ch].map(kk => rateOf(ch, kk)), y = r.reduce((a, x) => a * x, 1); const v = [y ? cl / y : 0]; r.forEach(x => v.push(v[v.length - 1] * x)); return { v, r }; };
             /* 1107t: counted from today's date. Deadline within 45 days: totals needed by the deadline; later: a month pace */
             const gapC = Math.ceil(Math.max(0, GOAL - now) / (P.ret || 1) - 1e-6), pipeBy = PIPE.reduce((a, x) => a + (x.d <= DLd ? x.p : 0), 0);
@@ -4450,18 +4414,18 @@ class Component extends DCLogic {
             const E = fun('email', cnt * sh), C = fun('cold', cnt * (1 - sh));
             const n = (x) => x >= 100 ? Math.round(x).toLocaleString() : x >= 10 ? String(Math.round(x)) : (Math.round(x * 10) / 10).toString();
             const pc = (x) => Math.round(x * 1000) / 10 + '%';
-            const rows = [['Outreach', 'emails', 'dials'], ['Replies', 'Pick-ups'], ['Positive replies', 'Owners reached'], ['Intro booked'], ['Intro held'], ['Proposal booked'], ['Proposal held'], ['New clients']];
-            const iB = E.v[3] + C.v[3], pB = E.v[5] + C.v[5];
+            const rows = [['Outreach', 'emails', 'dials'], ['Replies', 'Pick-ups'], ['Positive replies', 'Owners reached'], ['Calls booked'], ['Calls held'], ['New clients']];
+            const iB = E.v[3] + C.v[3];
             const outTx = (() => { const div = short ? 1 : 4.33, r10 = (x) => Math.round(x / div / 10) * 10, w = [sh ? r10(E.v[0]) : 0, sh < 1 ? r10(C.v[0]) : 0]; const o = [w[0] ? w[0].toLocaleString() + ' emails' : '', w[1] ? w[1].toLocaleString() + ' dials' : ''].filter(Boolean).join(' + '); return o ? ' · ' + o + (short ? ' in ' + sellD + ' work days' : ' a week') : ''; })();
             const pTx = Math.round(pipeBy * 10) / 10; let wdLeft = 0; for (let x = 1; x <= DLd; x++) wdLeft += isWd[x];
             return {
               t5PlanText: now >= GOAL ? '' : tooSoon ? LAG + ' work day cycle, ' + wdLeft + ' work days left · pipeline brings ' + pTx
-                : n(cnt) + ' new client' + (cnt === 1 ? '' : 's') + ' ' + unit + ' · ' + Math.ceil(iB - 1e-6) + ' intro + ' + Math.ceil(pB - 1e-6) + ' proposal calls' + (short ? '' : ' a month') + outTx,
+                : n(cnt) + ' new client' + (cnt === 1 ? '' : 's') + ' ' + unit + ' · ' + Math.ceil(iB - 1e-6) + (Math.ceil(iB - 1e-6) === 1 ? ' call' : ' calls') + ' booked' + (short ? '' : ' a month') + outTx,
               t5Fun: rows.map((rw, i) => ({
                 label: i === 0 ? 'Outreach' : rw.length > 1 ? (window.innerWidth <= 700 ? (i === 1 ? 'Replies' : 'Positive') : rw[0] + ' · ' + rw[1]) : rw[0], // 1110k: short on phones
                 e: sh ? n(E.v[i]) : '–', er: i && sh ? pc(E.r[i - 1]) : '',
                 c: sh < 1 ? n(C.v[i]) : '–', cr: i && sh < 1 ? pc(C.r[i - 1]) : '',
-                t: i >= 3 ? n(E.v[i] + C.v[i]) : '', cls: i === 0 ? 'rv-fr top' : i === 7 ? 'rv-fr end' : i === 3 || i === 5 ? 'rv-fr key' : 'rv-fr',
+                t: i >= 3 ? n(E.v[i] + C.v[i]) : '', cls: i === 0 ? 'rv-fr top' : i === 5 ? 'rv-fr end' : i === 3 ? 'rv-fr key' : 'rv-fr',
               })),
               t5FunUnit: short ? 'Needed ' + unit : 'A month',
               t5FunHead: 'Today ' + dS(new Date(todayIso + 'T12:00:00')) + ', deadline ' + dS(dlDate) + ': ' + DLd + ' days, ' + wdLeft + ' work days. ' + fm(Math.max(0, GOAL - now)) + ' to go ÷ ' + fm(P.ret) + ' retainer = ' + gapC + ' client' + (gapC === 1 ? '' : 's') + (pipeBy >= 0.05 ? ', open pipeline brings about ' + pTx : '') + '. A call takes ' + b2i + ' work days to the intro + ' + i2c + ' to the proposal, where the yes counts, so outreach has ' + sellD + ' work days' + (short ? '.' : ': ' + perMo + ' new clients a month.') + ' Steps use your ' + (useAct ? 'actual rates' : 'Goals & KPIs') + ', ' + Math.round(sh * 100) + '% email, ' + (100 - Math.round(sh * 100)) + '% cold calls.',
@@ -4837,15 +4801,9 @@ class Component extends DCLogic {
       emailMonthLabel: d.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' }),
       prevEmailMonth: () => this.setState(st => ({ emailMonthOffset: (st.emailMonthOffset || 0) - 1 })),
       nextEmailMonth: () => this.setState(st => ({ emailMonthOffset: (st.emailMonthOffset || 0) + 1 })),
-      emRangeTabs: this._emRT = [['week', 'This week'], ['month', 'This month'], ['lastmonth', 'Last month'], ['all', 'All time']].map(([k, l]) => ({ label: l, on: range === k, bg: range === k ? 'var(--s-fill)' : 'transparent', fg: range === k ? 'var(--s-filltx)' : 'var(--s-muted)', pick: () => this.setState({ emRange: k }) })),
-      emRangeDd: this._xdd('emr', this._emRT),
-      emSourceNote: (range === 'all' ? 'Apollo campaign totals' : range === 'week' ? (hasDaily ? 'Mon–Sun this week' : 'Press ↻ Sync replies to load day-by-day numbers') : (m.hasMonthly ? new Date(key + '-01T12:00:00').toLocaleDateString('en-GB', { month: 'long', year: 'numeric' }) : 'Press ↻ Sync replies to load month-by-month numbers'))
-        + (tabSeqs.length && tabSeqs.length < (s.apolloSequences || []).length ? ` · ${tabSeqs.length} campaign${tabSeqs.length === 1 ? '' : 's'} in filter` : '')
-        + (ovList.length ? ` · ${ovList.join(', ')} from Goals & KPIs` : ''),
-      emTitle: ({ week: 'This week', month: 'This month', lastmonth: 'Last month', all: 'All time' })[range] || 'This month',
-      emSent: m.sent.toLocaleString(), emReplies: m.replies, emReplyRate: pc(m.replies, m.sent),
-      emPositive: m.positive, emPRR: pc(m.positive, m.replies),
-      emBooked: m.booked, emPRtBR: pc(m.booked, m.positive), emShowUp: pc(m.held, decided),
+      emRangeDd: { ...this._xdd('emr', [['week', 'This week'], ['month', 'This month'], ['lastmonth', 'Last month'], ['all', 'All time']].map(([k, l]) => ({ label: l, on: range === k, pick: () => this.setState({ emRange: k }) }))),
+        btn: range === 'all' ? 'All time' : range === 'week' ? 'This week' : new Date(key + '-01T12:00:00').toLocaleDateString('en-GB', { month: 'long' }) },
+      emBooked: m.booked,
       emailBookingRows: rows, hasEmailBookings: rows.length > 0, noEmailBookings: rows.length === 0,
       emailCampaignOptions: [...names].sort(),
       addEmailBooking: () => {
@@ -5844,7 +5802,6 @@ class Component extends DCLogic {
       const last = hist[hist.length - 1];
       if (!last || last.total !== snapTotal) hist.push({ t: Date.now(), total: snapTotal });
       while (hist.length > 60) hist.shift();
-      this._goDone('seq');
       this.setState({ apolloSequences: sequences, apolloSentHistory: hist, apolloLoading: false, apolloLastSync: new Date().toISOString(), apolloError: null });
     } else {
       this.setState({ apolloLoading: false, apolloError: result?.error || this._lastApolloError || 'Failed to load sequences' });
@@ -7559,11 +7516,10 @@ class Component extends DCLogic {
             emailsSent: sent, replies: rep, bounces: bnc, hidden: hid,
             replyRate: sent > 0 ? (rep / sent * 100).toFixed(1) : '0.0',
             bounceRate: sent > 0 ? (bnc / sent * 100).toFixed(1) : '0.0',
-            replyBar: Math.min(100, sent > 0 ? rep / sent * 100 / 12.5 * 100 : 0).toFixed(0) + '%',
+            sentText: (+sent || 0).toLocaleString('en-US'),
             replyColor: sent > 0 && rep / sent >= 0.05 ? 'var(--s-green)' : 'var(--s-text)',
             bounceColor: sent > 0 && bnc / sent >= 0.02 ? 'var(--s-red)' : 'var(--s-muted)',
             kindLabel: { sending: 'Sending', paused: 'Paused', finished: 'Finished' }[kind],
-            statusBg: kind === 'sending' ? 'rgba(63,185,80,0.13)' : kind === 'finished' ? 'rgba(140,187,232,0.13)' : 'rgba(139,148,158,0.13)',
             statusColor: kind === 'sending' ? 'var(--s-green)' : kind === 'finished' ? 'var(--s-blue)' : 'var(--s-muted)',
             ranText: rng ? (rng.a === rng.b ? fdm(rng.a) : fdm(rng.a) + ' to ' + (kind === 'sending' ? 'now' : fdm(rng.b))) : '—',
             rowOpacity: hid ? 0.45 : 1,
@@ -7591,17 +7547,16 @@ class Component extends DCLogic {
           resetSq: () => this.setState({ sqStatus: 'all', sqPeriod: 'any', sqFrom: '', sqTo: '', apolloActiveOnly: true, apolloSearchFilter: 'Sarac Ramsay' }),
           sqHasHidden: hidCount > 0, sqHiddenLabel: s.sqShowHidden ? 'Hide the ' + hidCount + ' hidden' : 'Show ' + hidCount + ' hidden',
           toggleSqShowHidden: () => this.setState(st => ({ sqShowHidden: !st.sqShowHidden })),
-          sqSummary: counted.length + ' campaign' + (counted.length === 1 ? '' : 's') + ' counted in the numbers and the reply sync' + ((curK !== 'all' || curP !== 'any') ? ' · filters on' : '') + (curK !== 'all' && s.apolloActiveOnly !== false ? ' · status filter overrides "active only"' : ''),
         } });
         return {
           ...this._sqUi,
           filteredApolloSequences: filtered,
           hasApolloSequences: filtered.length > 0,
           noApolloSequences: filtered.length === 0,
-          filteredApolloSent: fSent, filteredApolloCounted: counted.length,
+          filteredApolloSent: fSent.toLocaleString('en-US'),
           filteredApolloOpens: fOpens,
           filteredApolloReplies: fReplies,
-          filteredApolloBounces: fBounces,
+          filteredApolloBounceRate: fSent > 0 ? ((fBounces / fSent) * 100).toFixed(1) : '0.0',
           filteredApolloReplyRate: fSent > 0 ? ((fReplies / fSent) * 100).toFixed(1) : '0.0',
           filteredApolloOpenRate: fSent > 0 ? ((fOpens / fSent) * 100).toFixed(1) : '0.0',
         };
@@ -7611,7 +7566,11 @@ class Component extends DCLogic {
       apolloError: s.apolloError || '',
       hasApolloError: !!(s.apolloError),
       apolloLastSync: s.apolloLastSync ? new Date(s.apolloLastSync).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : 'Never',
-      syncApollo: () => { this.loadApolloSequences(); },
+      // 1 Sync button: the campaigns first, then the replies of the campaigns that changed
+      syncEmail: async () => {
+        if (this._emSync) return; this._emSync = true;
+        try { await this.loadApolloSequences(); await new Promise(r => setTimeout(r, 0)); if (!this.state.apolloError) await this.loadApolloContacts(); } finally { this._emSync = false; this.forceUpdate(); }
+      },
       syncApolloContacts: () => this.loadApolloContacts(),
       syncApolloContactsFull: () => this.loadApolloContacts(true),
       // Pull → CRM
@@ -7629,7 +7588,7 @@ class Component extends DCLogic {
       hasApolloContactsProgress: !!(s.apolloContactsProgress),
       apolloContactsError: s.apolloContactsError || '',
       hasApolloContactsError: !!(s.apolloContactsError),
-      goCon: 'go' + (s.apolloContactsLoading ? ' busy' : this._goOk === 'con' ? ' ok' : ''), goSeq: 'go' + (s.apolloLoading ? ' busy' : this._goOk === 'seq' ? ' ok' : ''),
+      goCon: 'go' + (s.apolloContactsLoading ? ' busy' : this._goOk === 'con' ? ' ok' : ''), goEm: 'go' + (this._emSync || s.apolloLoading || s.apolloContactsLoading ? ' busy' : this._goOk === 'con' ? ' ok' : ''),
       // Filters
       clSearch: s.clSearch || '',
       onClSearchChange: (ev) => this.setState({ clSearch: ev.target.value, apolloContactsVisible: 100 }),
@@ -10960,7 +10919,6 @@ class Component extends DCLogic {
     apply();
   }
 )(document);
-document.addEventListener('dragend', function () { window.__eiDrag = null; }, true);
 </script>
 </body>
 </html>
