@@ -1234,6 +1234,7 @@ window.SR = window.SR || {};
       for (var i = 0; i < tm; i++) { var dd = addM(A.start, i); A.payments.push({ id: i + 1, date: dd, amount: (+A.retainer) + (i === 0 ? (+A.setup) : 0), note: i === 0 ? (+A.setup ? 'Set-up + month 1' : 'Month 1') : 'Month ' + (i + 1), paid: c.fromSale ? false : dd <= SR.TODAY }); }
       SR.acct[c.id] = A;
     }
+    SR.billNext([c]);
     var projs = c.projects || [c.type];
     A.pf = A.pf || {};
     projs.forEach(function (t, i) { if (!A.pf[t]) A.pf[t] = i === 0 ? { fee: +A.retainer || 0, setup: +A.setup || 0, mode: 'Main service' } : { fee: 0, setup: 0, mode: 'Upsell add-on' }; });
@@ -1296,7 +1297,7 @@ window.SR = window.SR || {};
         <${SR.NumField} cls="sm" pre="$" value=${v.amount} label="Amount" onChange=${function (n) { put('amount', n); }} />
         <${SR.Select} value=${v.paid ? 'paid' : 'unpaid'} w=${150} label="Status" options=${[{ v: 'paid', l: 'Paid' }, { v: 'unpaid', l: 'Not paid yet' }]} onChange=${function (x) { put('paid', x === 'paid'); }} />
         <span class="ac-pa">${isNew ? html`<button type="button" class="ac-btn" onClick=${function () { A.payments.push(Object.assign({ id: Date.now(), date: form.date, amount: +form.amount || 0, note: form.note || (isSetup ? 'Set-up' : 'Payment'), paid: form.paid }, isSetup ? { setup: true } : {})); SR.grow('.ac-pr', function () { setForm(Object.assign({}, form, { note: '' })); setPayEd(null); force(); }); }}>Add</button><button type="button" class="ac-link" onClick=${function () { setPayEd(null); }}>Cancel</button>`
-          : html`<button type="button" class="ac-btn" onClick=${function () { setPayEd(null); }}>Done</button><button type="button" class="ac-link r" onClick=${function () { SR.undoable('Payment deleted', function () { A.payments = A.payments.filter(function (z) { return z.id !== q.id; }); setPayEd(null); force(); }); }}>Delete</button>`}</span></div>`;
+          : html`<button type="button" class="ac-btn" onClick=${function () { setPayEd(null); }}>Done</button><button type="button" class="ac-link r" onClick=${function () { SR.undoable('Payment deleted', function () { if (!q.setup && q.date && /^\s*Month \d+/i.test(q.note || '') && q.date > (A.billSkip || '')) A.billSkip = q.date; A.payments = A.payments.filter(function (z) { return z.id !== q.id; }); setPayEd(null); force(); }); }}>Delete</button>`}</span></div>`;
     };
     var opts = function (a) { return a.map(function (x) { return { v: x, l: x }; }); };
     var crow = function (label, k, o) {
@@ -1324,7 +1325,7 @@ window.SR = window.SR || {};
     /* [big text, line under it, colour, button] */
     var hero = isSetup && !parts.length ? [money(A.setup), 'One-off set-up · ' + (A.setupPaid ? 'Paid' : 'Not paid yet'), A.setupPaid ? 'g' : 'y', [A.setupPaid ? 'Mark as not paid' : 'Mark as paid', function () { A.setupPaid = !A.setupPaid; force(); if (SR.toast) SR.toast(A.setupPaid ? 'Set-up marked as paid' : 'Set-up marked as not paid'); }]]
       : next ? [money(next.amount), nx[0] + (next.date ? ' · ' + fmtLong(next.date) : ''), nx[1], ['Mark as paid', paidNow]]
-      : pays.length ? ['All paid', lastPaid && lastPaid.date ? 'Last payment ' + fmtLong(lastPaid.date) : '', '', null] : ['No payments yet', 'Log the first one with + Log payment', '', null];
+      : pays.length ? ['All paid', lastPaid && lastPaid.date ? 'Last payment ' + fmtLong(lastPaid.date) : '', '', null] : ['No payments yet', SR.canPay(c) ? 'Log the first one with + Log payment' : '', '', null];
     return html`<div class=${'acx' + (showAll || editC ? ' all' : '')}>
       <div class="ac-top">
         ${isSetup ? html`<div class="ac-s"><span>Set-up fee</span><b><${SR.CountUp} value=${+A.setup} fmt=${money} /><small>one-off</small></b></div>
@@ -1337,7 +1338,7 @@ window.SR = window.SR || {};
       </div>
       <div class="ac-two">
         <section class="ac-card">
-          <div class="ac-ch">${SR.Icon('coin', 16)}<b>Billing</b><span style="flex:1"></span>${payAll ? html`<button type="button" class="ac-link" onClick=${function () { setPayAll(false); }}>Show fewer</button>` : null}${isSetup && !parts.length ? html`<button type="button" class="ac-link" onClick=${function () { setForm(Object.assign({}, form, { amount: A.setup, note: 'Set-up' })); setPayEd('new'); }}>Split into parts</button>` : html`<button type="button" class="ac-link" onClick=${function () { setPayEd(payEd === 'new' ? null : 'new'); }}>+ Log payment</button>`}</div>
+          <div class="ac-ch">${SR.Icon('coin', 16)}<b>Billing</b><span style="flex:1"></span>${payAll ? html`<button type="button" class="ac-link" onClick=${function () { setPayAll(false); }}>Show fewer</button>` : null}${!SR.canPay(c) ? null : isSetup && !parts.length ? html`<button type="button" class="ac-link" onClick=${function () { setForm(Object.assign({}, form, { amount: A.setup, note: 'Set-up' })); setPayEd('new'); }}>Split into parts</button>` : html`<button type="button" class="ac-link" onClick=${function () { setPayEd(payEd === 'new' ? null : 'new'); }}>+ Log payment</button>`}</div>
           <div class="ac-hero"><div><b class="ac-amt">${hero[0]}</b><span class=${'ac-sub ' + hero[2]}>${hero[1]}</span>${next ? html`<span class="ac-sub">${next.note}<button type="button" class="ac-link" aria-label="Edit the next invoice" onClick=${function () { setPayEd(payEd === next.id ? null : next.id); }}>Edit</button></span>` : null}</div>${hero[3] ? html`<button type="button" class=${'ac-btn' + (hero[3][0] === 'Mark as not paid' ? '' : ' w')} onClick=${hero[3][1]}>${hero[3][0]}</button>` : null}</div>
           ${next && payEd === next.id ? payEdit(next) : null}
           ${payEd === 'new' ? payEdit(null, true) : null}
@@ -2403,7 +2404,7 @@ window.SR = window.SR || {};
         var wid = ci.id >= 0 ? String(r[ci.id] || '').trim() : '';
         var payer = ci.payer >= 0 ? r[ci.payer] || '' : '', desc = ci.desc >= 0 ? r[ci.desc] || '' : '', ref = ci.ref >= 0 ? r[ci.ref] || '' : '';
         var hay = (payer + ' ' + desc + ' ' + ref).toLowerCase(), cid = '';
-        clients.forEach(function (c) { if (cid) return; var nm = String(c.name || '').toLowerCase(); var w = nm.split(/\s+/)[0]; if (nm && (hay.indexOf(nm) >= 0 || (w.length >= 4 && hay.indexOf(w) >= 0))) cid = c.id; });
+        clients.forEach(function (c) { if (cid || (c.ended ? d > (c.ended.date || '') : !SR.canPay(c))) return; var nm = String(c.name || '').toLowerCase(); var w = nm.split(/\s+/)[0]; if (nm && (hay.indexOf(nm) >= 0 || (w.length >= 4 && hay.indexOf(w) >= 0))) cid = c.id; });
         out.push({ wid: wid || ('csv:' + d + ':' + amt + ':' + (payer || desc).slice(0, 20)), date: d, amt: amt, cur: ci.cur >= 0 ? String(r[ci.cur] || '').trim() : '', client: cid, note: (payer || desc || ref).slice(0, 80), dup: !!have[wid || ('csv:' + d + ':' + amt + ':' + (payer || desc).slice(0, 20))] });
       });
       return { rows: out, err: out.length ? '' : 'No incoming payments found in this file.' };
@@ -2431,14 +2432,14 @@ window.SR = window.SR || {};
           fy=${function (v) { return '$' + (v >= 1000 ? Math.round(v / 100) / 10 + 'k' : Math.round(v)); }} onPick=${p.onPick && function (i) { p.onPick(D[i].m); }} />
       </div>`;
     };
-    /* client billing with an amount and a date: { c, q, d } */
+    /* client billing with an amount and a date: { c, q, d }. Unpaid months after a client left do not count */
     var billing = function (clients) {
       var out = [];
       clients.forEach(function (c) {
         var A = SR.acct && SR.acct[c.id]; if (!A || !Array.isArray(A.payments)) return;
         var su = A.plan === 'setup', list = A.payments.filter(function (q) { return su ? q.setup : !q.setup; });
         if (su && !list.length && +A.setup > 0 && A.start) list = [{ id: 'su', date: A.start, amount: +A.setup, note: 'Set-up, one-off', paid: !!A.setupPaid }];
-        list.forEach(function (q) { var d = String(q.date || '').slice(0, 10); if (+q.amount > 0 && d) out.push({ c: c, q: q, d: d }); });
+        list.forEach(function (q) { var d = String(q.date || '').slice(0, 10); if (+q.amount > 0 && d && !(c.ended && !q.paid && d > (c.ended.date || ''))) out.push({ c: c, q: q, d: d }); });
       });
       return out;
     };
@@ -2491,6 +2492,7 @@ window.SR = window.SR || {};
       var mdS = useState(null), md = mdS[0], setMd = mdS[1];
       var close = function () { setMd(null); };
       var cname = function (id) { for (var i = 0; i < clients.length; i++) if (clients[i].id === id) return clients[i].name; return ''; };
+      var payOpts = function (id) { return [{ v: '', l: 'Other' }].concat(clients.filter(function (c) { return c.id === id || SR.canPay(c); }).map(function (c) { return { v: c.id, l: c.name }; })); };
       var nid = function (pre) { F.seq = (F.seq || 1) + 1; return pre + F.seq + Math.random().toString(36).slice(2, 5); };
 
       var inc = F.income.filter(function (x) { return x.date && x.date.slice(0, 7) === mo; });
@@ -2555,7 +2557,7 @@ window.SR = window.SR || {};
         var delIn = function () { var old = F.income; SR.fold('.fn-r[data-fid="i' + CSS.escape(g.id) + '"]', function () { F.income = old.filter(function (x) { return x.id !== g.id; }); close(); bump(); }); SR.toast && SR.toast('Payment deleted', function () { SR.grow('.fn-r[data-fid]', function () { F.income = old; bump(); }); }); };
         modal = Modal(g.id ? 'Edit payment' : 'Add money in', html`<div>
           <div class="fin-g2">${field('Date received', html`<${SR.DateField} cls="fin-sel" required=${true} value=${g.date} onChange=${function (v) { setM('date', v); }} />`)}${field('Amount ($)', html`<input style=${inp} type="number" min="0" step="0.01" value=${g.amt == null ? '' : g.amt} onInput=${function (e) { setM('amt', e.target.value); }} autofocus />`)}</div>
-          ${field('Client', html`<${SR.Select} cls="fin-sel" value=${g.client || ''} options=${[{ v: '', l: 'Other' }].concat(clients.map(function (c) { return { v: c.id, l: c.name }; }))} onChange=${function (v) { setM('client', v); }} />`)}
+          ${field('Client', html`<${SR.Select} cls="fin-sel" value=${g.client || ''} options=${payOpts((F.income.filter(function (x) { return x.id === g.id; })[0] || {}).client)} onChange=${function (v) { setM('client', v); }} />`)}
           ${field('Note (optional)', html`<input style=${inp} placeholder="Invoice number or what it was for" value=${g.note || ''} onInput=${function (e) { setM('note', e.target.value); }} />`)}
         </div>`, html`${g.id ? delBtn('payment', delIn) : null}${btn('Cancel', close)}${btn('Save', saveIn, true)}`);
       } else if (md && md.t === 'pot') {
@@ -2590,7 +2592,7 @@ window.SR = window.SR || {};
           <input type="file" accept=".csv,text/csv" onChange=${onFile} style="margin-bottom:10px;font-size:13px" />
           <textarea placeholder="Or paste the CSV here" style=${inp + ';min-height:70px;padding:8px 10px;font-family:monospace;font-size:12px'} value=${md.text || ''} onInput=${onPaste}></textarea>
           ${parsed.err && md.text ? html`<div style="color:var(--red);font-size:13px;margin-top:8px">${parsed.err}</div>` : null}
-          ${rows.length ? html`<div class="fin-imp"><div class="fin-impr h"><span>Date</span><span>From</span><span>Client</span><span style="text-align:right">Amount</span></div>${rows.map(function (r, i) { return html`<div key=${i} class="fin-impr" style=${r.dup ? 'opacity:.45' : ''}><span>${dlabel(r.date)}</span><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title=${r.note}>${r.note || 'Payment'}${r.dup ? ' (already in)' : ''}</span>${r.dup ? html`<span style="font-size:12px;color:var(--muted)">${cname(r.client) || 'Other'}</span>` : html`<${SR.Select} cls="fin-sel sm" w=${220} value=${r.client || ''} options=${[{ v: '', l: 'Other' }].concat(clients.map(function (c) { return { v: c.id, l: c.name }; }))} onChange=${function (v) { pick(i, v); }} />`}<span style="text-align:right;font-weight:600">${fm(r.amt)}${r.cur && r.cur !== 'USD' ? ' ' + r.cur : ''}</span></div>`; })}</div>` : null}
+          ${rows.length ? html`<div class="fin-imp"><div class="fin-impr h"><span>Date</span><span>From</span><span>Client</span><span style="text-align:right">Amount</span></div>${rows.map(function (r, i) { return html`<div key=${i} class="fin-impr" style=${r.dup ? 'opacity:.45' : ''}><span>${dlabel(r.date)}</span><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title=${r.note}>${r.note || 'Payment'}${r.dup ? ' (already in)' : ''}</span>${r.dup ? html`<span style="font-size:12px;color:var(--muted)">${cname(r.client) || 'Other'}</span>` : html`<${SR.Select} cls="fin-sel sm" w=${220} value=${r.client || ''} options=${payOpts(r.client)} onChange=${function (v) { pick(i, v); }} />`}<span style="text-align:right;font-weight:600">${fm(r.amt)}${r.cur && r.cur !== 'USD' ? ' ' + r.cur : ''}</span></div>`; })}</div>` : null}
         </div>`, html`${btn('Cancel', close)}${fresh.length ? btn('Import ' + fresh.length + ' payment' + (fresh.length === 1 ? '' : 's'), doImp, true) : null}`);
       }
 

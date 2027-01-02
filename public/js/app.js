@@ -12,7 +12,7 @@
     var u = useState(false), up = u[0], setUp = u[1], g = useState(false), gone = g[0], setGone = g[1];
     useEffect(function () { var h = setTimeout(function () { setUp(true); }, 4000); SR.salesUp = function () { setUp(true); }; return function () { clearTimeout(h); SR.salesUp = null; }; }, []);
     return html`<div class=${'sf-w' + (up ? ' up' : '')}>${gone ? null : html`<div class="sf-sk" role="status" aria-label="Loading Sales" onTransitionEnd=${function (e) { if (e.target === e.currentTarget) setGone(true); }}>${SR.skel(1, 'sf-t', ['100%'])}${SR.skel(4, 'sf-c', ['45%', '70%', '30%'])}</div>`}
-      <iframe class="sales-frame" title="Sales dashboard" src=${'./sales/index.html?v=' + (SR.BUILD || '1112a')}></iframe></div>`;
+      <iframe class="sales-frame" title="Sales dashboard" src=${'./sales/index.html?v=' + (SR.BUILD || '1112b')}></iframe></div>`;
   }
   function App() {
     var s = useState(SR.getTheme()); var theme = s[0], setTheme = function (t) { if (t !== theme) SR.themeWipe(function () { ReactDOM.flushSync(function () { s[1](t); }); SR.applyTheme(t); }); };
@@ -68,6 +68,7 @@
     var INIT = SR.INIT || {};
     var cls = useState(INIT.clients || SR.SEED_CLIENTS.slice()); var clients = cls[0], setClients = cls[1];
     var liveC = clients.filter(function (c) { return !c.ended; }); /* 1111h: ended clients leave the menu and Home, stay on Clients > Lifecycle */
+    SR.billNext(clients);
     SR._clients = clients; /* 1111h: Sales Revenue reads MRR from here */
     useEffect(function () { var f = document.querySelector('iframe.sales-frame'); if (f && f.contentWindow) { try { f.contentWindow.postMessage({ sr: 'cl' }, '*'); } catch (x) {} } }, [clients, screen]);
     var tks = useState(INIT.tasks || SR.SEED_TASKS.slice()); var tasks = tks[0], setTasks = tks[1];
@@ -693,7 +694,7 @@
         setProjSel(function (o) { var n = Object.assign({}, o); n[id] = type; return n; });
       });
     };
-    SR.act.reopen = function (id) { var c = SR.clientById(clients, id); if (!c) return; undoable(c.name + ' is active again', function () { setLife(id, { ended: null, life: null }); }); };
+    SR.act.reopen = function (id) { var c = SR.clientById(clients, id); if (!c) return; undoable(c.name + ' is active again', function () { var A = SR.acct && SR.acct[id]; if (A) A.billSkip = SR.addDays(SR.TODAY, -1); /* no invoices for the months away */ setLife(id, { ended: null, life: null }); }); };
     var saveEnd = function (f) {
       var c = SR.clientById(clients, endId); if (!c) return; var id = c.id;
       undoable(c.name + ' moved to Ended', function () {

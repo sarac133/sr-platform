@@ -459,6 +459,36 @@ window.SR = window.SR || {};
   };
   SR.clientFee = function (c) { var A = SR.acct && SR.acct[c.id]; return A ? (+A.retainer || 0) : (+c.retainer || 0); };
   SR.addMonths = function (d, n) { var x = new Date(d + 'T12:00:00Z'); x.setUTCMonth(x.getUTCMonth() + n); return x.toISOString().slice(0, 10); };
+  /* monthly billing keeps itself going: every running client with a monthly fee has a row for each month up to this one, and always 1 unpaid row ahead.
+     Starts from the last "Month" row, stops at the contract end (not for rolling terms or renewal talks). A deleted month stays deleted (A.billSkip).
+     The id comes from the month, so 2 devices make the same row. Only adds rows, never changes one. */
+  SR.billNext = function (clients) {
+    (clients || []).forEach(function (c) {
+      var A = SR.acct && SR.acct[c.id]; if (!A || c.ended || A.plan === 'setup' || !Array.isArray(A.payments) || !(+A.retainer > 0)) return;
+      var isM = function (q) { return !q.setup && q.date && /^\s*(Month \d+|Set-up \+ month 1)/i.test(q.note || ''); };
+      var L = A.payments.filter(isM).sort(function (x, y) { return x.date < y.date ? -1 : 1; }), last = L[L.length - 1];
+      var now = SR.TODAY.slice(0, 7), st = String(A.start || c.start || SR.TODAY).slice(0, 10), from = last ? last.date : st, day = +from.slice(8, 10);
+      var len = function (m) { return new Date(Date.UTC(+m.slice(0, 4), +m.slice(5, 7), 0)).getUTCDate(); };
+      if (last && day === len(from.slice(0, 7))) day = Math.max(day, +st.slice(8, 10) || 0);
+      var m = last ? SR.addMonths(from.slice(0, 7) + '-01', 1).slice(0, 7) : st.slice(0, 7) > now ? st.slice(0, 7) : now;
+      var n = L.reduce(function (t, q) { var k = /month (\d+)/i.exec(q.note); return Math.max(t, k ? +k[1] : 0); }, 0), open = L.some(function (q) { return !q.paid; });
+      var end = /rolling/i.test(A.term || '') || (c.life && c.life.stage === 'talks') ? '' : SR.contractEnd(c);
+      for (var i = 0; i < 36 && (m <= now || !open); i++, m = SR.addMonths(m + '-01', 1).slice(0, 7)) {
+        var d = m + '-' + ('0' + Math.min(day, len(m))).slice(-2); if (end && d >= end) break;
+        n++;
+        if (A.billSkip && d <= A.billSkip) continue;
+        if (A.payments.some(function (q) { return !q.setup && !isM(q) && String(q.date || '').slice(0, 7) === m && +q.amount >= +A.retainer; })) continue; /* logged by hand under another name */
+        A.payments.push({ id: 'm' + m, date: d, amount: +A.retainer, note: 'Month ' + n, paid: false }); open = true;
+      }
+    });
+  };
+  /* who a payment can be logged for: not clients that left, and in talks only when they pay monthly or still owe something */
+  SR.canPay = function (c) {
+    if (!c || c.ended) return false;
+    if (SR.lifeOf(c) !== 'talks') return true;
+    var A = SR.acct && SR.acct[c.id];
+    return SR.clientFee(c) > 0 || !!(A && (A.payments || []).some(function (q) { return !q.paid && +q.amount > 0; }));
+  };
   SR.EndClientModal = function (p) {
     var c = p.client, fs = useState({ reason: 'ended', date: SR.TODAY, note: '', wb: '' }), f = fs[0], setF = fs[1];
     var set = function (k, v) { setF(function (o) { var n = Object.assign({}, o); n[k] = v; return n; }); };

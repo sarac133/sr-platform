@@ -171,7 +171,7 @@ function model(D, T, now, tz) {
   /* ---- money ---- */
   const billing = () => {
     const out = [];
-    clients.forEach((c) => { const A = acct[c.id]; if (!A || !Array.isArray(A.payments)) return; const su = A.plan === 'setup'; let L = A.payments.filter((q) => (su ? q.setup : !q.setup)); if (su && !L.length && +A.setup > 0 && A.start) L = [{ id: 'su', date: A.start, amount: +A.setup, paid: !!A.setupPaid }]; L.forEach((q) => { const d = d10(q.date); if (+q.amount > 0 && d) out.push({ c, q, d }); }); });
+    clients.forEach((c) => { const A = acct[c.id]; if (!A || !Array.isArray(A.payments)) return; const su = A.plan === 'setup'; let L = A.payments.filter((q) => (su ? q.setup : !q.setup)); if (su && !L.length && +A.setup > 0 && A.start) L = [{ id: 'su', date: A.start, amount: +A.setup, paid: !!A.setupPaid }]; L.forEach((q) => { const d = d10(q.date); if (+q.amount > 0 && d && !(c.ended && !q.paid && d > (c.ended.date || ''))) out.push({ c, q, d }); }); });
     return out;
   };
   const paidIn = (m, pays, r) => {
