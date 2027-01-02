@@ -174,10 +174,11 @@ function model(D, T, now, tz) {
     clients.forEach((c) => { const A = acct[c.id]; if (!A || !Array.isArray(A.payments)) return; const su = A.plan === 'setup'; let L = A.payments.filter((q) => (su ? q.setup : !q.setup)); if (su && !L.length && +A.setup > 0 && A.start) L = [{ id: 'su', date: A.start, amount: +A.setup, paid: !!A.setupPaid }]; L.forEach((q) => { const d = d10(q.date); if (+q.amount > 0 && d) out.push({ c, q, d }); }); });
     return out;
   };
-  const paidIn = (m, pays) => {
+  const paidIn = (m, pays, r) => {
+    const ok = (d) => !r || inR(d10(d), r);
     const bill = pays.filter((B) => B.d.slice(0, 7) === m), used = {}; let sum = 0;
-    (D.income || []).forEach((x) => { if (!x.date || x.date.slice(0, 7) !== m) return; sum += +x.amt || 0; for (let i = 0; i < bill.length; i++) { const B = bill[i]; if (!used[i] && B.q.paid && B.c.id === x.client && Math.abs((+B.q.amount || 0) - (+x.amt || 0)) < 1) { used[i] = 1; break; } } });
-    bill.forEach((B, i) => { if (!used[i] && B.q.paid) sum += +B.q.amount || 0; }); return sum;
+    (D.income || []).forEach((x) => { if (!x.date || x.date.slice(0, 7) !== m) return; if (ok(x.date)) sum += +x.amt || 0; for (let i = 0; i < bill.length; i++) { const B = bill[i]; if (!used[i] && B.q.paid && B.c.id === x.client && Math.abs((+B.q.amount || 0) - (+x.amt || 0)) < 1) { used[i] = 1; break; } } });
+    bill.forEach((B, i) => { if (!used[i] && B.q.paid && ok(B.d)) sum += +B.q.amount || 0; }); return sum;
   };
   MM.revenue = () => { const P = billing(), out = []; for (let i = 5; i >= 0; i--) { const m = addM(T.slice(0, 7) + '-01', -i).slice(0, 7), p = addM(m + '-01', -12).slice(0, 7); out.push({ m, cur: paidIn(m, P), prev: paidIn(p, P) }); } return { months: out }; };
   MM.invoices = () => { const L = billing().filter((B) => !B.q.paid).sort((a, b) => (a.d < b.d ? -1 : a.d > b.d ? 1 : 0)).map((B) => ({ name: B.c.name, date: B.d, amt: +B.q.amount || 0, late: B.d < T ? days(B.d, T) : 0 })), soon = L.filter((x) => x.date <= add(T, 30)); return { list: L.slice(0, 10), soon: soon.reduce((a, x) => a + x.amt, 0), late: L.filter((x) => x.late).length }; };
@@ -226,7 +227,7 @@ function model(D, T, now, tz) {
     if (k === 'clients') return clients.length;
     if (KINDS[k] === 'acct' && !D.acct) return null;
     if (k === 'mrr') return clients.reduce((a, c) => a + fee(c), 0);
-    if (k === 'revenue') return clients.reduce((a, c) => a + paid(acct[c.id]), 0);
+    if (k === 'revenue') { const P = billing(); let s = 0, d = r[0].slice(0, 7) + '-01'; for (let i = 0; d <= r[1] && i < 120; i++) { s += paidIn(d.slice(0, 7), P, r); d = addM(d, 1); } return s; }
     if (k === 'cpaid') return paid(acct[F.id]);
     if (k === 'cfee') return fee(F);
     if (k === 'tasksdone') return mineT().filter((x) => x.done && inR(x.doneDay, r)).length;
@@ -267,7 +268,7 @@ const PAGE = { pipeline: 'sales', sales: 'sales', calls: 'sales', mrr: 'sales', 
 function more(name, D, kinds) {
   const out = {};
   if (name === 'habits' || name === 'day') (D.habits || []).forEach((h) => { if (h.kind === 'auto') ({ dials: ['calls'], pickups: ['calls'], owners: ['calls'], booked: ['calls'], cblog: ['cb'], cbclear: ['cb', 'crm'], tasks: [h.who === 'team' ? 'tasks' : 'mine'] }[h.src] || []).forEach((x) => { out[x] = 1; }); });
-  if (name === 'fronts') kinds.forEach((k) => { const x = KINDS[k]; if (x && x !== 'none') out[x] = 1; });
+  if (name === 'fronts') kinds.forEach((k) => { const x = KINDS[k]; if (x && x !== 'none') out[x] = 1; if (k === 'revenue') out.income = 1; });
   return Object.keys(out).filter((x) => NEEDS[name].indexOf(x) < 0);
 }
 /* what each widget keeps: only finished numbers, never the raw data */

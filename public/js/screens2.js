@@ -2453,6 +2453,12 @@ window.SR = window.SR || {};
       bill.forEach(function (B, i) { if (!used[i]) out.push({ k: 'b' + B.c.id + B.q.id, d: B.d, c: B.c, n: B.c.name, a: +B.q.amount || 0, st: B.q.paid ? 'Paid' : B.d < SR.TODAY ? 'Overdue' : 'Due', sub: B.q.note || '', bill: true }); });
       return out;
     };
+    /* money that came in from one day to another, by the same rule as this page (used by goals) */
+    SR.paidIn = function (r, clients) {
+      var pays = billing(clients), sum = 0, m = r[0].slice(0, 7), n = 0; ensure();
+      while (m <= r[1].slice(0, 7) && n++ < 120) { rowsIn(m, clients, pays).forEach(function (x) { if (x.st === 'Paid' && x.d >= r[0] && x.d <= r[1]) sum += x.a; }); var d = new Date(+m.slice(0, 4), +m.slice(5, 7), 1, 12); m = d.getFullYear() + '-' + pad(d.getMonth() + 1); }
+      return sum;
+    };
     var revYear = function (yr, clients, pays) {
       var paid = function (m) { return rowsIn(m, clients, pays).reduce(function (t, r) { return t + (r.st === 'Paid' ? r.a : 0); }, 0); }, out = [];
       for (var i = 1; i <= 12; i++) { var m = yr + '-' + pad(i); out.push({ m: m, cur: m > SR.TODAY.slice(0, 7) ? null : paid(m), prev: paid((yr - 1) + '-' + pad(i)) }); }
@@ -2720,21 +2726,14 @@ window.SR = window.SR || {};
 
 
   /* ---------- Battlefront goals: missions, targets and habits ---------- */
-  var PCOL = ['#5b7fb5', '#b5805b', '#5f9e75', '#a06bb5', '#b56b6b', '#4f9aa8'];
-  SR.pcol = function (n) { return n ? PCOL[(n.charCodeAt(0) + n.length) % 6] : '#888'; };
   var iso = function (d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
   var addD = function (s, n) { var d = new Date(s + 'T12:00:00'); d.setDate(d.getDate() + n); return iso(d); };
   var wkDays = function () { var t = SR.TODAY, d = new Date(t + 'T12:00:00'), off = (d.getDay() + 6) % 7, m = addD(t, -off), o = []; for (var i = 0; i < 7; i++) o.push(addD(m, i)); return o; };
   SR.gt = function (n) { var k = 'gt_' + n; SR[k] = SR[k] || {}; return SR[k]; };
-  var ticked = function (n, hid, day) { var m = SR.gt(n)[hid]; return !!(m && m[day]); };
-  var sched = function (h, day) { var wd = new Date(day + 'T12:00:00').getDay(); return (h.days || [1, 2, 3, 4, 5]).indexOf(wd) > -1; };
-  var who = function (h) { return h.mode === 'owned' && h.owner ? [h.owner] : SR.TEAM.slice(); };
-  SR.streak = function (n, h) { var d = SR.TODAY, c = 0, guard = 0; while (guard++ < 400) { if (sched(h, d)) { if (ticked(n, h.id, d)) c++; else if (d !== SR.TODAY) break; } d = addD(d, -1); } return c; };
-  SR.teamStreak = function (h) { var P = who(h), d = SR.TODAY, c = 0, guard = 0; while (guard++ < 400) { if (sched(h, d)) { var all = P.length && P.every(function (n) { return ticked(n, h.id, d); }); if (all) c++; else if (d !== SR.TODAY) break; } d = addD(d, -1); } return c; };
   /* ---- numbers from other parts of the platform. Sales data is read live from the same database the Sales page uses (SR.salesStore, cached copy as fallback). ---- */
   var arr = function (x) { return Array.isArray(x) ? x : Object.keys(x || {}).map(function (k) { return x[k]; }); };
   /* what each kind needs from the Sales database */
-  var NEED = { dials: ['callingByCampaign'], pickups: ['callingByCampaign'], owners: ['callingByCampaign'], booked: ['callingByCampaign'], won: ['crmData'], wonval: ['crmData'], held: ['crmData'], showrate: ['crmData'], replies: ['apolloSequences', 'apolloDaily', 'apolloHidden', 'apolloSearchFilter', 'crmData'], pos: ['apolloContactsData', 'crmData'], proposals: ['callLog'], cb: ['crmData', 'cbDone'] };
+  var NEED = { kpis: ['kpiPlan'], bookrate: ['callingByCampaign'], dials: ['callingByCampaign'], pickups: ['callingByCampaign'], owners: ['callingByCampaign'], booked: ['callingByCampaign'], won: ['crmData'], wonval: ['crmData'], held: ['crmData'], showrate: ['crmData'], replies: ['apolloSequences', 'apolloDaily', 'apolloHidden', 'apolloSearchFilter', 'crmData'], pos: ['apolloContactsData', 'crmData'], proposals: ['callLog'], cb: ['crmData', 'cbDone'] };
   SR.salesData = function (cb, kinds) {
     var d = SR._sd = SR._sd || { data: null, t: {}, loading: {}, src: '' };
     if (!d.data) { d.data = {}; try { d.data = JSON.parse(localStorage.getItem('sr_dashboard_v2') || '{}') || {}; d.src = 'cache'; } catch (e) { d.data = {}; } }
@@ -2810,15 +2809,18 @@ window.SR = window.SR || {};
   /* what a target can be synced to. "now" ones have no date range. */
   var SYNC = {
     dials: { l: 'Calls made', g: 'Cold calls · Sales tracker' }, pickups: { l: 'Pick-ups', g: 'Cold calls · Sales tracker' }, owners: { l: 'Owners reached', g: 'Cold calls · Sales tracker' }, booked: { l: 'Calls booked', g: 'Cold calls · Sales tracker' },
+    bookrate: { l: 'Booked per owner reached', g: 'Cold calls · Sales tracker', unit: '%' },
     won: { l: 'Deals closed won', g: 'Deals · Sales pipeline' }, wonval: { l: 'Value of deals closed won', g: 'Deals · Sales pipeline' },
     replies: { l: 'Cold email replies', g: 'Cold email · Sales' }, pos: { l: 'Positive email replies', g: 'Cold email · Sales' },
     held: { l: 'Discovery calls held', g: 'Discovery calls · Sales pipeline' }, showrate: { l: 'Show-up rate', g: 'Discovery calls · Sales pipeline', unit: '%' }, proposals: { l: 'Proposal calls logged', g: 'Proposals · Sales call log' },
     clients: { l: 'Active clients', g: 'Platform', now: true }, mrr: { l: 'MRR (monthly retainers)', g: 'Platform', now: true },
+    lost: { l: 'Clients lost', g: 'Platform', lower: true },
     revenue: { l: 'Revenue collected', g: 'Platform · Finance payments' }, tasksdone: { l: 'Tasks completed here', g: 'Platform · this battlefront' },
     /* 1106v: client metrics (only offered on a client). Ads numbers come from the latest logged results period */
     cleads: { l: 'Leads (latest results)', g: 'This client · Results', now: true, cl: 1 }, cspend: { l: 'Ad spend (latest results)', g: 'This client · Results', now: true, cl: 1 },
     ccpl: { l: 'Cost per lead', g: 'This client · Results', now: true, cl: 1, lower: true }, cclicks: { l: 'Clicks (latest results)', g: 'This client · Results', now: true, cl: 1 },
     croas: { l: 'Return on ad spend', g: 'This client · Results', now: true, cl: 1, unit: 'x' }, cai: { l: 'AI visibility (SEO / AEO)', g: 'This client · Results', now: true, cl: 1, unit: '%' },
+    crev: { l: 'Revenue for this client (all results)', g: 'This client · Results', now: true, cl: 1 },
     cpaid: { l: 'Paid by this client', g: 'This client · Account', cl: 1 }, cfee: { l: 'Monthly fee', g: 'This client · Account', now: true, cl: 1 },
     copen: { l: 'Open tasks', g: 'This client · Work', now: true, cl: 1, lower: true }, coverdue: { l: 'Overdue tasks', g: 'This client · Work', now: true, cl: 1, lower: true },
     /* 1106w: SEO numbers (from the SEO workspace, only on an SEO / AEO project) */
@@ -2826,7 +2828,6 @@ window.SR = window.SR || {};
     sgmb: { l: 'Avg GMB rank', g: 'This client · SEO numbers', now: true, cl: 1, seo: 1, lower: true, n: 'gmb' }, srev: { l: 'New reviews (last 30 days)', g: 'This client · SEO numbers', now: true, cl: 1, seo: 1, n: 'reviews' },
     sleads: { l: 'Website leads', g: 'This client · SEO numbers', now: true, cl: 1, seo: 1, n: 'leads' }, skw: { l: 'Keywords in top 3', g: 'This client · SEO numbers', now: true, cl: 1, seo: 1, n: 'kwTop3' }
   };
-  var RM = [['month', 'This month'], ['week', 'This week'], ['last', 'Last N days'], ['mission', 'Target dates'], ['custom', 'Custom dates']];
   var rangeOf = function (t, M) {
     var T = SR.TODAY, m = t.rm || 'month', d = new Date(T + 'T12:00:00');
     if (m === 'week') { var w = wkDays(); return [w[0], w[6]]; }
@@ -2834,13 +2835,6 @@ window.SR = window.SR || {};
     if (m === 'mission') return [M.start || T, M.due || T];
     if (m === 'custom') return [t.rf || T, t.rt || T];
     var f = new Date(d.getFullYear(), d.getMonth(), 1, 12), l = new Date(d.getFullYear(), d.getMonth() + 1, 0, 12); return [iso(f), iso(l)];
-  };
-  /* a starting goal that fits what was picked. The user can change it. */
-  var GOALS = { dials: 1050, pickups: 260, owners: 105, booked: 10, won: 1, wonval: 1750, replies: 100, pos: 15, held: 8, showrate: 80, proposals: 4, tasksdone: 20, revenue: 6000, manual: 100 };
-  var defGoal = function (k, t, cx) {
-    if (k === 'clients') return tval(t, cx) + 1;
-    if (k === 'mrr') return Math.ceil((tval(t, cx) + 2500) / 500) * 500;
-    return GOALS[k] || 100;
   };
   var short = function (x) { return new Date(x + 'T12:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }); };
   var F0id = function (ctx) { return ctx.F || {}; };
@@ -2862,6 +2856,7 @@ window.SR = window.SR || {};
       leads: lok.length ? lok.reduce(function (a, x) { return a + x.now; }, 0) : null, leadsB: L.some(function (x) { return x.has; }) ? L.reduce(function (a, x) { return a + (x.base || 0); }, 0) : null,
       gmb: maps.length ? maps.reduce(function (a, b) { return a + b; }, 0) / maps.length : null, kwTop3: kr.length ? pos.filter(function (x) { return x !== null && x <= 3; }).length : null, kwTotal: kr.length };
   };
+  var liveOf = function (ctx) { return (ctx.clients || []).filter(function (c) { return !c.ended; }); };
   var tval = function (t, ctx) {
     if (!SYNC[t.kind]) return +t.cur || 0;
     var r = rangeOf(t, ctx.M), k = t.kind;
@@ -2873,9 +2868,11 @@ window.SR = window.SR || {};
     if (k === 'proposals') return arr(ctx.sd.callLog).filter(function (l) { return l && l.callType === 'Proposal Call' && inR(String(l.date || '').slice(0, 10), r); }).length;
     if (k === 'won') return wonSum(ctx.sd, r, false);
     if (k === 'wonval') return wonSum(ctx.sd, r, true);
-    if (k === 'clients') return (ctx.clients || []).length;
-    if (k === 'mrr') return (ctx.clients || []).reduce(function (a, c) { var A = SR.acct && SR.acct[c.id]; return a + (A ? (+A.retainer || 0) : (+c.retainer || 0)); }, 0);
-    if (k === 'revenue') return (ctx.clients || []).reduce(function (a, c) { var A = SR.acct && SR.acct[c.id]; return a + arr(A && A.payments).filter(function (x) { return x.paid && inR(String(x.date || '').slice(0, 10), r); }).reduce(function (b, x) { return b + (+x.amount || 0); }, 0); }, 0);
+    if (k === 'bookrate') { var ow = callSum(ctx.sd, r, 'owners'); return ow ? Math.round(callSum(ctx.sd, r, 'booked') / ow * 100) : 0; }
+    if (k === 'clients') return liveOf(ctx).length;
+    if (k === 'lost') return (ctx.clients || []).filter(function (c) { return c.ended && inR(String(c.ended.date || '').slice(0, 10), r); }).length;
+    if (k === 'mrr') return liveOf(ctx).reduce(function (a, c) { var A = SR.acct && SR.acct[c.id]; return a + (A ? (+A.retainer || 0) : (+c.retainer || 0)); }, 0);
+    if (k === 'revenue') return SR.paidIn(r, ctx.clients || []);
     if (SYNC[k] && SYNC[k].cl) {
       if (SYNC[k].seo) { var N0 = SR.seoNums(F0id(ctx)); var nv = N0 && N0[SYNC[k].n]; return nv == null || isNaN(nv) ? 0 : Math.round(nv * 10) / 10; }
       var F0 = ctx.F || {}, PID = ctx.pid || F0.id, P0 = SR.periods && SR.periods[PID], L0 = P0 && P0.length && SR.adsCalc ? SR.adsCalc(P0[P0.length - 1]) : null, A0 = SR.acct && SR.acct[F0.id];
@@ -2886,6 +2883,7 @@ window.SR = window.SR || {};
       if (k === 'cclicks') return L0 ? Math.round(L0.clicks) : 0;
       if (k === 'croas') return L0 ? r1(L0.roas) : 0;
       if (k === 'cai') { var O1 = SR.orgP && SR.orgP[PID]; return O1 && O1.length ? r1(O1[O1.length - 1].ai) : 0; }
+      if (k === 'crev') return Math.round((P0 || []).reduce(function (a, x) { return a + (+SR.adsCalc(x).rev || 0); }, 0));
       if (k === 'cpaid') return arr(A0 && A0.payments).filter(function (x) { return x.paid && inR(String(x.date || '').slice(0, 10), r); }).reduce(function (b, x) { return b + (+x.amount || 0); }, 0);
       if (k === 'cfee') return A0 ? (+A0.retainer || 0) : (+F0.retainer || 0);
       if (k === 'copen') return (ctx.tasks || []).filter(function (x) { return x.clientId === F0.id && !x.done; }).length;
@@ -2896,20 +2894,6 @@ window.SR = window.SR || {};
     return 0;
   };
   var pct = function (a, b) { return b > 0 ? Math.max(0, Math.min(100, Math.round(a / b * 100))) : 0; };
-  var Ring = function (p) {
-    var z = p.size || 40, r = z / 2 - Math.max(3, z / 14), C = 2 * Math.PI * r, w = Math.max(3, z / 14);
-    return html`<svg width=${z} height=${z} style="flex:none"><circle cx=${z / 2} cy=${z / 2} r=${r} stroke="var(--line)" stroke-width=${w} fill="none" /><circle cx=${z / 2} cy=${z / 2} r=${r} stroke=${p.color} stroke-width=${w} fill="none" stroke-linecap="round" stroke-dasharray=${(C * p.pct / 100) + ' ' + C} transform=${'rotate(-90 ' + z / 2 + ' ' + z / 2 + ')'} style="transition:stroke-dasharray .5s" />${p.label ? html`<text x="50%" y="52%" text-anchor="middle" dominant-baseline="middle" fill="var(--text)" font-size=${z * 0.22} font-weight="700">${p.pct}%</text>` : null}</svg>`;
-  };
-  var Dot = function (p) { /* one day: slices by person */
-    var P = p.people, n = P.length || 1, parts = [], cols = P.map(function (x) { return ticked(x, p.h.id, p.day) ? SR.pcol(x) : 'var(--line)'; });
-    var bg = n === 1 ? cols[0] : 'conic-gradient(' + cols.map(function (c, i) { return c + ' ' + (i * 360 / n) + 'deg ' + ((i + 1) * 360 / n) + 'deg'; }).join(',') + ')';
-    var on = sched(p.h, p.day), any = cols.some(function (c) { return c !== 'var(--line)'; });
-    return html`<span class=${'gl-d' + (on ? '' : ' off') + (p.day === SR.TODAY ? ' today' : '')} title=${p.day} style=${'background:' + (on ? bg : 'transparent') + ';color:' + (any ? '#fff' : 'var(--muted)')}>${'MTWTFSS'[(new Date(p.day + 'T12:00:00').getDay() + 6) % 7]}</span>`;
-  };
-  var Tick = function (p) {
-    var done = ticked(p.n, p.h.id, SR.TODAY), mine = p.n === p.me;
-    return html`<button type="button" class=${'gl-tk' + (done ? ' on' : '')} disabled=${!mine} title=${mine ? (done ? 'Untick today' : 'Tick today') : p.n + ' ticks their own'} onClick=${function () { var g = SR.gt(p.n); g[p.h.id] = Object.assign({}, g[p.h.id] || {}); if (done) delete g[p.h.id][SR.TODAY]; else g[p.h.id][SR.TODAY] = 1; p.re(); }}>${SR.Avatar(p.n, 18)}<span>${done ? '✓' : 'Tick'}</span></button>`;
-  };
 
   /* 1106q: frosted controls. SR.Pop (anchored glass popover), SR.Select (dropdown), SR.DateField (calendar) */
   SR.Pop = function (p) {
@@ -2933,7 +2917,7 @@ window.SR = window.SR || {};
     var cur = (p.options || []).filter(function (x) { return x.v === p.value; })[0], groups = [], seen = {};
     (p.options || []).forEach(function (x) { var g = x.g || ''; if (!seen[g]) { seen[g] = []; groups.push(g); } seen[g].push(x); });
     return html`<span class=${'sp-sel' + (p.cls ? ' ' + p.cls : '')}><button type="button" ref=${bt} class=${'sp-btn' + (open ? ' on' : '') + (cur ? '' : ' ph')} aria-haspopup="listbox" aria-expanded=${open} aria-label=${p.label || null} onClick=${function () { setOpen(!open); }}><span class="sp-v">${cur ? cur.l : (p.ph || 'Pick')}</span>${chev}</button>
-      ${open ? html`<${SR.Pop} anchor=${bt.current} w=${p.w} role="listbox" onClose=${function () { setOpen(false); }}>${groups.map(function (g) { return html`<div key=${'g' + g} class="sp-grp">${g ? html`<div class="sp-gh">${g}</div>` : null}${seen[g].map(function (x) { return html`<button type="button" key=${x.v} role="option" aria-selected=${x.v === p.value} class=${'sp-opt' + (x.v === p.value ? ' on' : '')} onClick=${function () { setOpen(false); if (x.v !== p.value) p.onChange(x.v); }}><span>${x.l}${x.d ? html`<small>${x.d}</small>` : null}</span>${x.v === p.value ? html`<i>✓</i>` : null}</button>`; })}</div>`; })}<//>` : null}</span>`;
+      ${open ? html`<${SR.Pop} anchor=${bt.current} w=${p.w} role="listbox" onClose=${function () { setOpen(false); }}>${groups.map(function (g) { return html`<div key=${'g' + g} class="sp-grp">${g ? html`<div class="sp-gh">${g}</div>` : null}${seen[g].map(function (x) { return html`<button type="button" key=${x.v} role="option" aria-selected=${x.v === p.value} class=${'sp-opt' + (x.v === p.value ? ' on' : '')} onClick=${function () { setOpen(false); if (x.v !== p.value) p.onChange(x.v); }}>${x.c ? html`<em class="sp-c" style=${'background:' + x.c}></em>` : null}<span>${x.l}${x.d ? html`<small>${x.d}</small>` : null}</span>${x.v === p.value ? html`<i>✓</i>` : null}</button>`; })}</div>`; })}<//>` : null}</span>`;
   };
   /* 1110m: white month button (calendar icon + month) that opens a month grid with a year switch and This month; value 'YYYY-MM' */
   SR.MonthPick = function (p) {
@@ -2980,7 +2964,7 @@ window.SR = window.SR || {};
       e.preventDefault(); e.stopPropagation(); go(dAdd(cur.d, st || 0, mo * (e.shiftKey ? 12 : 1)), true);
     };
     var long = function (v) { return new Date(v + 'T12:00:00').toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }); };
-    var nice = p.value ? new Date(p.value + 'T12:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : (p.ph || 'Pick a date');
+    var nice = p.value ? new Date(p.value + 'T12:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : (p.ph || 'Pick a date'); if (p.value && p.txt) nice = p.txt(p.value);
     var sl = cur.dir ? ' dp-sl' : '', dx = '--dx:' + cur.dir * 12 + 'px', ym = y + '-' + m;
     return html`<span class=${'sp-sel' + (p.cls ? ' ' + p.cls : '')}><button type="button" ref=${bt} class=${'sp-btn' + (open ? ' on' : '') + (p.value ? '' : ' ph')} aria-label=${p.label || 'Pick a date'} aria-haspopup="dialog" aria-expanded=${open} onClick=${toggle}><svg class="sp-cal" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="4" y="5.5" width="16" height="14" rx="3"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/></svg><span class="sp-v">${nice}</span></button>
       ${open ? html`<${SR.Pop} anchor=${bt.current} w=${264} h=${350} onClose=${close}><div class="dp" ref=${box}>
@@ -3005,168 +2989,361 @@ window.SR = window.SR || {};
       <div class="ob-foot"><button type="button" class="c" onClick=${p.onClose}>Cancel</button><button type="submit" class="ob-main" disabled=${!!p.disabled}>${p.cta}</button></div></form></div>`, host);
   };
 
-  /* 1106p: battlefront page. 1 Target (big goal) with milestones as checkpoints, KPI cards,
-     missions = the battlefront's tasks, habits as a week checklist.
-     Stored in SR.uiprefs.goals.bf[frontId]. Until the first edit it is built from the old
-     missions (copies only; old missions stay saved and untouched). */
-  var MONEY = { mrr: 1, wonval: 1, revenue: 1, cspend: 1, ccpl: 1, cpaid: 1, cfee: 1 };
-  SR.Goals = function (p) {
-    var F = p.front, me = p.me, rs = useState(0), re = function () { rs[1](rs[0] + 1); rs[0]++; };
-    var kindsRef = React.useRef({ k: [] });
-    React.useEffect(function () { var iv = setInterval(function () { SR.salesData(re, kindsRef.current.k); }, 20000); return function () { clearInterval(iv); }; }, []);
-    var G = SR.uiprefs.goals = SR.uiprefs.goals || { missions: [] };
-    var save = function () { SR.uiprefs.goals = Object.assign({}, G); re(); };
-    var migrate = function () {
-      var ms = (G.missions || []).filter(function (m) { return m.front === F.id; });
-      var main = ms.filter(function (m) { return (m.targets || []).length; })[0] || null, T = null, kpis = [], habits = [];
-      if (main) T = Object.assign({}, main.targets[0], { title: main.name, why: main.why || '', start: main.start || '', due: main.due || '' });
-      ms.forEach(function (m) { (m.targets || []).forEach(function (t, i) { if (m === main && i === 0) return; kpis.push(Object.assign({}, t)); }); (m.habits || []).forEach(function (h) { habits.push(Object.assign({}, h)); }); });
-      return { target: T, kpis: kpis, milestones: [], habits: habits };
-    };
-    /* 1106w: each client project has its own target. The main project keeps the old key (client id), others use client id + ':' + type */
-    var bfKey = p.bfKey || F.id;
-    var B = (G.bf || {})[bfKey] || (bfKey === F.id ? migrate() : { target: null, kpis: [], milestones: [], habits: [] });
-    var saveB = function () { G.bf = Object.assign({}, G.bf || {}); G.bf[bfKey] = B; save(); };
-    var T = B.target, pm = { id: 'bf', start: T ? T.start : '', due: T ? T.due : '', targets: T ? [T] : [], habits: B.habits || [] };
-    var kinds = []; (T ? [T] : []).concat(B.kpis || []).forEach(function (t) { if (SYNC[t.kind]) kinds.push(t.kind); });
-    var sd = SR.salesData(re, kinds); kindsRef.current.k = kinds;
-    var cx = { sd: sd, M: pm, F: F, clients: p.clients, tasks: p.allTasks, pid: bfKey, proj: p.proj || '' };
-    var color = F.color || '#6aa5ff', people = SR.TEAM.slice(), groups = {};
-    Object.keys(SYNC).forEach(function (k) { (groups[SYNC[k].g] = groups[SYNC[k].g] || []).push(k); });
-    /* 1106s: custom targets and KPIs (kind 'manual') carry their own unit: '$', '%', a word like 'leads', or none */
-    var isMon = function (t) { return !!(MONEY[t.kind] || (!SYNC[t.kind] && t.unit === '$')); };
-    var sufOf = function (t) { if (SYNC[t.kind]) return SYNC[t.kind].unit || ''; var u = t.unit || ''; return u === '$' || u === '__other' ? '' : u === '%' || u === 'x' ? u : u ? ' ' + u : ''; };
-    var UNITS = [{ v: '', l: 'Plain number' }, { v: '$', l: 'Money ($)' }, { v: '%', l: 'Percent (%)' }, { v: 'x', l: 'Times (x), like ROAS' }, { v: 'leads', l: 'Leads' }, { v: 'calls', l: 'Calls' }, { v: 'bookings', l: 'Bookings' }, { v: 'sales', l: 'Sales' }, { v: 'clients', l: 'Clients' }, { v: 'deals', l: 'Deals' }, { v: 'reviews', l: 'Reviews' }, { v: 'visitors', l: 'Visitors' }, { v: 'clicks', l: 'Clicks' }, { v: 'keywords', l: 'Keywords' }, { v: 'articles', l: 'Articles' }, { v: 'posts', l: 'Posts' }, { v: 'hours', l: 'Hours' }, { v: 'days', l: 'Days' }, { v: '__other', l: 'Other, type it…' }];
-    var unitOpts = function (u) { return u && u !== '__other' && UNITS.every(function (o) { return o.v !== u; }) ? UNITS.slice(0, -1).concat([{ v: u, l: u }], UNITS.slice(-1)) : UNITS; };
-    var lowerOf = function (t) { return !!((SYNC[t.kind] || {}).lower || (!SYNC[t.kind] && t.lower)); };
-    var prog = function (t, v) { v = +v || 0; var g = +t.goal || 0; if (lowerOf(t)) return v <= 0 ? (g > 0 ? 100 : 0) : pct(g, v); return pct(v, g); };
-    var fmt = function (t, v) { v = +v || 0; if (isMon(t)) return v >= 10000 ? '$' + (Math.round(v / 100) / 10) + 'k' : SR.money(v); return v.toLocaleString() + sufOf(t); };
-    var isCl = !!(F.type && SR.TEMPLATES && SR.TEMPLATES[F.type]), isSeoP = isCl && (p.proj || F.type) === 'seo';
-    var okK = function (k) { return (!SYNC[k].cl || isCl) && (!SYNC[k].seo || isSeoP); };
-    var gk = Object.keys(groups).filter(function (g) { return groups[g].some(okK); });
-    gk.sort(function (a, b) { return (/^This client/.test(b) ? 1 : 0) - (/^This client/.test(a) ? 1 : 0); });
-    var kindOpts = [{ v: 'manual', l: 'Custom', d: 'Your own name, unit and number' }].concat([].concat.apply([], gk.map(function (g) { return groups[g].filter(okK).map(function (k) { return { v: k, l: SYNC[k].l, g: g }; }); })));
-    var kindSel = function (val, onPick, ph) { return html`<${SR.Select} value=${val || ''} options=${kindOpts} w=${280} ph=${ph} label=${ph} onChange=${onPick} />`; };
-    var rmOpts = RM.map(function (o) { return { v: o[0], l: o[1] }; });
-    var newT = function (k) { var nt = { id: 't' + Date.now().toString(36), name: k === 'manual' ? 'New number' : SYNC[k].l, kind: k, cur: 0, rm: 'month', rn: 30 }; nt.goal = defGoal(k, nt, cx); return nt; };
-    var periodCtl = function (x, withRange) {
-      var sy = SYNC[x.kind]; if (!sy || sy.now) return null; var r = rangeOf(x, pm);
-      return html`<span class="sp-row"><${SR.Select} value=${x.rm || 'month'} options=${rmOpts} label="Period" onChange=${function (v) { x.rm = v; saveB(); }} />
-        ${x.rm === 'last' ? html`<${SR.NumField} cls="sm" value=${x.rn || 30} suf="days" label="Days" onChange=${function (v) { x.rn = v || 30; saveB(); }} />` : null}
-        ${x.rm === 'custom' ? html`<${SR.DateField} value=${x.rf || ''} label="From" onChange=${function (v) { x.rf = v; saveB(); }} /><${SR.DateField} value=${x.rt || ''} label="To" onChange=${function (v) { x.rt = v; saveB(); }} />` : null}</span>
-        ${withRange ? html`<span class="kp-rng">${short(r[0])} to ${short(r[1])}</span>` : null}`;
-    };
-    var syncIc = function (x) { var sy = SYNC[x.kind]; return sy ? html`<span class="kp-sy" title=${'Synced from ' + sy.g}><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.3-4.9L4 8"/><path d="M4 4v4h4"/><path d="M4 13a8 8 0 0 0 14.3 4.9L20 16"/><path d="M20 20v-4h-4"/></svg></span>` : null; };
-    var aS = useState(null), addSheet = aS[0], setAddSheet = aS[1];
-    /* ---------- Target hero ---------- */
-    var hero;
-    if (!T) {
-      hero = html`<div class="ms-hero bf-empty"><div class="ms-k">Target</div><h2>Set the big goal for ${F.name}${p.proj && p.proj !== F.type && SR.TEMPLATES[p.proj] ? ' · ' + SR.TEMPLATES[p.proj].label : ''}</h2><div><button type="button" class="bf-set" onClick=${function () { setAddSheet({ t: 'target', kind: '', goal: 0, rm: 'month', name: '', unit: '', due: '' }); }}>Set the target</button></div></div>`;
-    } else {
-      var v = tval(T, cx), pc = prog(T, v), d = T.due ? Math.round((new Date(T.due + 'T12:00:00') - new Date(SR.TODAY + 'T12:00:00')) / 864e5) : null;
-      var el = (T.start && T.due && T.due > T.start) ? Math.max(0, Math.min(100, Math.round((new Date(SR.TODAY + 'T12:00:00') - new Date(T.start + 'T12:00:00')) / (new Date(T.due + 'T12:00:00') - new Date(T.start + 'T12:00:00')) * 100))) : null;
-      var pace = pc >= 100 ? ['Reached', 'ok'] : d != null && d < 0 ? ['Overdue', 'bad'] : el == null ? null : pc + 10 >= el ? ['On track', 'ok'] : pc + 25 >= el ? ['A bit behind', 'warn'] : ['Behind', 'bad'];
-      var togo = Math.max(0, (+T.goal || 0) - (+v || 0));
-      var marks = (B.milestones || []).filter(function (m) { return +m.value > 0 && +m.value < +T.goal; });
-      hero = html`<div class="ms-hero">
-        <div class="ms-hm"><div class="ms-k">Target${pace ? html`<span class=${'ms-pace ' + pace[1]}><i></i>${pace[0]}</span>` : null}</div>
-          <h2 contentEditable="true" suppressContentEditableWarning=${true} spellcheck="false" onBlur=${function (e) { var s = e.currentTarget.textContent.trim(); if (s && s !== T.title) { T.title = s; saveB(); } }} onKeyDown=${function (e) { if (e.key === 'Enter') { e.preventDefault(); e.currentTarget.blur(); } }}>${T.title || T.name}</h2>
-          <input class="ms-why" placeholder="Why does this matter? Click to write" value=${T.why || ''} onChange=${function (e) { T.why = e.target.value; saveB(); }} />
-          <div class="ms-track bf-track"><div class="ms-fill" style=${'width:' + pc + '%'}></div>
-            ${marks.map(function (m) { var at = Math.round(+m.value / +T.goal * 100), ok = m.done || (+v || 0) >= +m.value; return html`<span key=${m.id} class=${'bf-mk' + (ok ? ' ok' : '')} style=${'left:' + at + '%'}><em>${fmt(T, m.value)}${m.due ? html`<small>${short(m.due)}</small>` : null}</em></span>`; })}</div>
-          <div class="ms-ends"><span>${T.start ? short(T.start) : ''}</span><span>${fmt(T, T.goal)}${T.due ? ' · ' + short(T.due) : ''}</span></div></div>
-        <div class="ms-big2"><b>${pc}%</b><small>complete</small></div>
-        <div class="ms-side bf-side">
-          <div><span>Tracks</span>${kindSel(T.kind, function (k) { var nt = newT(k); T.kind = k; T.name = nt.name; T.goal = nt.goal; saveB(); }, 'Pick')}</div>
-          ${SYNC[T.kind] ? null : html`<div><span>Unit</span><${SR.Select} value=${T.unit || ''} options=${unitOpts(T.unit)} label="Unit" onChange=${function (u) { T.unit = u === '__other' ? 'units' : u; saveB(); }} /></div>`}
-          ${!SYNC[T.kind] && T.unit && UNITS.every(function (o) { return o.v !== T.unit; }) ? html`<div><span>Unit name</span><input class="ac-in" value=${T.unit} aria-label="Unit name" onChange=${function (e) { T.unit = e.target.value; saveB(); }} /></div>` : null}
-          ${SYNC[T.kind] ? null : html`<div><span>Better</span><${SR.Select} value=${T.lower ? 'low' : 'high'} options=${[{ v: 'high', l: 'Higher is better' }, { v: 'low', l: 'Lower is better' }]} label="Which way is better" onChange=${function (x) { T.lower = x === 'low'; saveB(); }} /></div>`}
-          <div><span>Goal</span><${SR.NumField} value=${T.goal || 0} pre=${isMon(T) ? '$' : ''} suf=${sufOf(T).trim()} label="Goal" onChange=${function (n) { T.goal = n; saveB(); }} /></div>
-          ${SYNC[T.kind] ? null : html`<div><span>Now</span><${SR.NumField} value=${T.cur || 0} label="Current value" onChange=${function (n) { T.cur = n; saveB(); }} /></div>`}
-          <div><span>Start</span><${SR.DateField} value=${T.start || ''} label="Start date" onChange=${function (s) { T.start = s; saveB(); }} /></div>
-          <div><span>Due</span><${SR.DateField} value=${T.due || ''} label="Due date" ph="No due date" onChange=${function (s) { T.due = s; saveB(); }} /></div>
-          ${SYNC[T.kind] && !SYNC[T.kind].now ? html`<div><span>Period</span>${periodCtl(T)}</div>` : null}</div>
-      </div>`;
-    }
-
-    /* ---------- Milestones ---------- */
-    var mls = (B.milestones || []).slice().sort(function (a, b) { return (+a.value || 0) - (+b.value || 0); });
-    var vNow = T ? (+tval(T, cx) || 0) : 0, nextId = null;
-    mls.forEach(function (m) { if (!nextId && !(m.done || vNow >= +m.value)) nextId = m.id; });
-    var addMs = function () { var last = mls.length ? +mls[mls.length - 1].value : vNow, g = T ? +T.goal || 0 : 0, val = g > last ? Math.round((last + (g - last) / 2) / 100) * 100 : last; setAddSheet({ t: 'ms', value: val, due: '' }); };
-    var mlRow = T ? html`<div class="ms-sec">Milestones</div><div class="bf-ml">${mls.map(function (m) {
-        var ok = m.done || vNow >= +m.value, st = ok ? ['Reached', 'ok'] : m.id === nextId ? ['Next', 'next'] : ['Later', 'later'];
-        return html`<div key=${m.id} class=${'bf-mc ' + st[1]}><div class="bf-mh"><span class="bf-ms">${st[0]}</span><button type="button" class=${'bf-tick' + (m.done ? ' on' : '')} title=${m.done ? 'Untick' : 'Mark reached by hand'} aria-label="Mark reached" onClick=${function () { m.done = !m.done; saveB(); }}>✓</button><button type="button" class="ms-rm" title="Remove milestone" aria-label="Remove milestone" onClick=${function () { SR.undoable('Milestone removed. Ctrl+Z to undo', function () { B.milestones = B.milestones.filter(function (x) { return x !== m; }); saveB(); }); }}>×</button></div>
-          <div class="bf-mv"><${SR.NumField} cls="big" value=${m.value || 0} pre=${isMon(T) ? '$' : ''} label="Milestone value" onChange=${function (n) { m.value = n; saveB(); }} /></div>
-          <div class="bf-md"><${SR.DateField} value=${m.due || ''} ph="Set a due date" label="Milestone due date" onChange=${function (s) { m.due = s; saveB(); }} /></div>
-          ${st[1] === 'next' ? html`<div class="bf-mg">${fmt(T, Math.max(0, +m.value - vNow))} to go</div>` : null}</div>`; })}
-        <button type="button" class="bf-mc bf-add" onClick=${addMs}><span class="mc-plus">+</span><b>Add milestone</b></button></div>` : null;
-
-    /* ---------- KPI cards ---------- */
-    var kcard = function (x) {
-      var kv = tval(x, cx), q = prog(x, kv), u = sufOf(x).trim();
-      return html`<div class="ms-tc kp" key=${x.id} style=${'--tc:' + (q >= 100 ? '#4ade80' : color)}>
-        <div class="ms-tch"><input class="ms-tn" value=${x.name} aria-label="KPI name" onChange=${function (e) { x.name = e.target.value; saveB(); }} />${syncIc(x)}<button type="button" class="ms-rm" title="Remove KPI" aria-label="Remove KPI" onClick=${function () { SR.undoable('KPI removed. Ctrl+Z to undo', function () { B.kpis = B.kpis.filter(function (y) { return y !== x; }); saveB(); }); }}>×</button></div>
-        <div class="kp-v">${SYNC[x.kind] ? html`<b>${fmt(x, kv)}</b>` : html`<input class="kp-in" type="number" value=${x.cur || 0} aria-label="Current value" onChange=${function (e) { x.cur = +e.target.value || 0; saveB(); }} />`}<span class="kp-of">of</span><${SR.NumField} cls="kp-goal" value=${x.goal || 0} pre=${isMon(x) ? '$' : ''} suf=${u} label="Goal" onChange=${function (n) { x.goal = n; saveB(); }} /></div>
-        <div class="ms-bar"><i style=${'width:' + q + '%'}></i></div>
-        <div class="kp-ft">${SYNC[x.kind] ? periodCtl(x, true) : html`<span class="kp-rng">Custom · you update the number</span>`}</div></div>`;
-    };
-    var kpiRow = html`<div class="ms-sec">KPIs</div><div class="ms-tg">${(B.kpis || []).map(kcard)}<button type="button" class="ms-tc ms-add" onClick=${function () { setAddSheet({ t: 'kpi', kind: '', goal: 0, rm: 'month' }); }}><span class="mc-plus">+</span><b>Add KPI</b></button></div>`;
-
-    /* ---------- Add KPI / Add milestone pop-ups ---------- */
-    var sheet = null, S = addSheet, setS = function (o) { setAddSheet(Object.assign({}, S, o)); };
-    if (S && (S.t === 'kpi' || S.t === 'target')) {
-      var sy2 = SYNC[S.kind], isT = S.t === 'target', cus = S.kind === 'manual', sp = { kind: S.kind, unit: S.unit === '__other' ? S.uo : S.unit };
-      var okS = S.kind && (!cus || String(S.name || '').trim());
-      sheet = html`<${SR.Sheet} pill=${isT ? 'Target' : 'New KPI'} title=${isT ? 'Set the target' : 'Add a KPI'} sub=${isT ? 'The 1 big number this battlefront is fighting for.' : 'A number to watch next to the target.'} cta=${isT ? 'Set target' : 'Add KPI'} disabled=${!okS} onClose=${function () { setAddSheet(null); }}
-        onSubmit=${function () { var nt = newT(S.kind); nt.goal = +S.goal || nt.goal; nt.rm = S.rm || 'month'; if (cus) { nt.name = String(S.name).trim(); nt.unit = S.unit === '__other' ? String(S.uo || '').trim() : (S.unit || ''); nt.lower = !!S.lower; }
-          if (isT) { nt.title = cus ? nt.name : nt.name; nt.start = SR.TODAY; nt.due = S.due || ''; B.target = nt; } else B.kpis = (B.kpis || []).concat([nt]);
-          setAddSheet(null); saveB(); }}>
-        <div class="ob-box"><div class="h">What to track</div><div class="sp-tiles">${kindOpts.map(function (o) { return html`<button type="button" key=${o.v} class=${'sp-tile' + (S.kind === o.v ? ' on' : '') + (o.v === 'manual' ? ' cus' : '')} onClick=${function () { var nt = newT(o.v); setS({ kind: o.v, goal: nt.goal }); }}><b>${o.l}</b><small>${o.g || o.d || ''}</small></button>`; })}</div></div>
-        ${cus ? html`<div class="ob-box"><div class="h">Your own number</div><div class="ob-g2"><div class="ob-f"><label>Name</label><input type="text" value=${S.name || ''} placeholder=${isT ? 'e.g. Recurring revenue' : 'e.g. Leads from Google Ads'} onChange=${function (e) { setS({ name: e.target.value }); }} /></div>
-          <div class="ob-f"><label>Counted in</label><${SR.Select} value=${S.unit || ''} options=${UNITS} label="Unit" onChange=${function (u) { setS({ unit: u }); }} /></div>
-          ${S.unit === '__other' ? html`<div class="ob-f"><label>Your unit</label><input type="text" value=${S.uo || ''} placeholder="e.g. quotes, demos, signups" onChange=${function (e) { setS({ uo: e.target.value }); }} /></div>` : null}
-          <div class="ob-f"><label>Better when</label><div class="ob-seg"><button type="button" class=${S.lower ? '' : 'on'} onClick=${function () { setS({ lower: false }); }}>Higher</button><button type="button" class=${S.lower ? 'on' : ''} onClick=${function () { setS({ lower: true }); }}>Lower</button></div></div></div></div>` : null}
-        ${S.kind ? html`<div class="ob-box"><div class="h">Goal</div><div class="ob-g2"><div class="ob-f"><label>Aim for</label><${SR.NumField} value=${S.goal} pre=${isMon(sp) ? '$' : ''} suf=${sufOf(sp).trim()} label="Goal" onChange=${function (n) { setS({ goal: n }); }} /></div>
-          ${isT ? html`<div class="ob-f"><label>By</label><${SR.DateField} value=${S.due || ''} ph="No due date" label="Due date" onChange=${function (d) { setS({ due: d }); }} /></div>` : sy2 && !sy2.now ? html`<div class="ob-f"><label>Counted over</label><${SR.Select} value=${S.rm} options=${rmOpts} label="Period" onChange=${function (v) { setS({ rm: v }); }} /></div>` : null}</div>
-          ${cus ? html`<div class="sp-hint">You type the current number on the card. It does not sync.</div>` : null}</div>` : null}
-      <//>`;
-    } else if (S && S.t === 'ms' && T) {
-      sheet = html`<${SR.Sheet} pill="New milestone" title="Add a milestone" sub=${'A checkpoint on the way to ' + fmt(T, T.goal) + '. It is reached when the number gets there.'} cta="Add milestone" disabled=${!(+S.value > 0)} onClose=${function () { setAddSheet(null); }} onSubmit=${function () { B.milestones = (B.milestones || []).concat([{ id: 'ms' + Date.now().toString(36), value: +S.value, due: S.due || '' }]); setAddSheet(null); saveB(); }}>
-        <div class="ob-box"><div class="ob-g2"><div class="ob-f"><label>Reach</label><${SR.NumField} value=${S.value} pre=${isMon(T) ? '$' : ''} suf=${sufOf(T).trim()} label="Milestone value" onChange=${function (n) { setS({ value: n }); }} /></div>
-          <div class="ob-f"><label>By</label><${SR.DateField} value=${S.due} ph="Pick a date" label="Milestone due date" onChange=${function (s) { setS({ due: s }); }} /></div></div>
-          <div class="sp-hint">Now ${fmt(T, vNow)} · target ${fmt(T, T.goal)}</div></div>
-      <//>`;
-    }
-
-    /* ---------- Missions = this battlefront's tasks ---------- */
-    var all = (p.allTasks || []).filter(function (t) { return t.clientId === F.id && (!p.proj || (t.proj || F.type) === p.proj); });
-    var openT = all.filter(function (t) { return !t.done; }).sort(function (a, b) { return String(a.date || '9999').localeCompare(String(b.date || '9999')); });
-    var doneT = all.filter(function (t) { return t.done && t.doneDay === SR.TODAY; });
-    var missions = html`<div class="ms-pan"><div class="ms-ph"><b>Missions</b><span class="ms-sp"></span><small>${openT.length} open</small>${p.goTasks ? html`<button type="button" class="ms-lk" onClick=${p.goTasks}>See all<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>` : null}</div>
-      ${openT.concat(doneT).map(function (x) { var late = SR.isLate(x, SR.TODAY); return html`<div class="ms-tk" key=${x.id}><button type="button" class=${'gl-cb' + (x.done ? ' d' : '')} aria-label="Tick mission" onClick=${function () { p.onToggle(x.id); setTimeout(re, 50); }}>${x.done ? '✓' : ''}</button><span class=${'ms-tkn' + (x.done ? ' dn' : '')} onClick=${function () { p.onOpen(x.id); }}>${x.name}</span><span class=${'ms-dt2' + (late ? ' late' : '')}>${late ? 'Late' : x.date === SR.TODAY ? 'Today' : x.date ? short(x.date) : ''}</span>${x.owner ? SR.Avatar(x.owner, 20) : null}</div>`; })}</div>`;
-
-    /* ---------- Habits: week checklist ---------- */
-    var habs = B.habits || [], wk = wkDays(), DL = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
-    var todayH = habs.filter(function (h) { return sched(h, SR.TODAY) && who(h).indexOf(me) > -1; }), todayD = todayH.filter(function (h) { return ticked(me, h.id, SR.TODAY); }).length;
-    var tickMe = function (h) { var g = SR.gt(me); g[h.id] = Object.assign({}, g[h.id] || {}); if (g[h.id][SR.TODAY]) delete g[h.id][SR.TODAY]; else g[h.id][SR.TODAY] = 1; re(); };
-    var hcell = function (h, dy) {
-      var P2 = who(h), on = sched(h, dy), isT = dy === SR.TODAY, fut = dy > SR.TODAY, got = P2.filter(function (x) { return ticked(x, h.id, dy); }), n = P2.length || 1;
-      if (!on) return html`<span key=${dy} class="hw-c rest" title=${short(dy) + ' · rest day'}><i></i></span>`;
-      var bg = got.length === 0 ? '' : got.length === n ? '#4ade80' : 'conic-gradient(' + P2.map(function (x, k) { return (ticked(x, h.id, dy) ? '#4ade80' : 'transparent') + ' ' + (k * 360 / n) + 'deg ' + ((k + 1) * 360 / n) + 'deg'; }).join(',') + ')';
-      var tip = short(dy) + ' · ' + P2.map(function (x) { return x + (ticked(x, h.id, dy) ? ' done' : ' not yet'); }).join(', ');
-      var cls = 'hw-c' + (isT ? ' today' : '') + (fut ? ' fut' : '') + (got.length ? ' got' : '') + (got.length === n ? ' full' : '');
-      return isT && P2.indexOf(me) > -1 ? html`<button type="button" key=${dy} class=${cls} title=${tip} aria-label=${'Tick ' + h.name + ' today'} aria-pressed=${ticked(me, h.id, dy)} onClick=${function () { tickMe(h); }}><i style=${bg ? 'background:' + bg : ''}></i></button>`
-        : html`<span key=${dy} class=${cls} title=${tip}><i style=${bg ? 'background:' + bg : ''}></i></span>`;
-    };
-    var addHabit = function (o) { B.habits = (B.habits || []).concat([{ id: 'h' + Date.now().toString(36), name: 'New habit', mode: o ? 'owned' : 'shared', owner: o || '', days: [1, 2, 3, 4, 5] }]); saveB(); setTimeout(function () { var ins = document.querySelectorAll('.hw-n'); if (ins.length) { var i = ins[ins.length - 1]; i.focus(); i.select(); } }, 60); };
-    /* 1110n: habits live on the Habits page; here only the ones linked to this battlefront's target or KPIs */
-    var habitsP = SR.BfHabits ? html`<${SR.BfHabits} me=${me} bfKey=${bfKey} clients=${p.clients} target=${B.target} />` : null;
-
-    return html`<div class="gl gl-one"><div class="gl-right ms bf" style=${'--mcol:' + color}>
-      ${hero}${mlRow}${kpiRow}${sheet}
-      <div class="ms-two">${missions}${habitsP}</div></div></div>`;
+  /* ---------- Battlefront goals ----------
+     1 flat list in SR.uiprefs.goalList: { id, f (battlefront key: front id, 'clients', client id or client id:project), par (parent goal), name, kind, unit, goal, cur,
+     base, start, due, rm/rn/rf/rt (period of live numbers), lower, imp, col, star, q (1 quarter, 2 month, 3 checkpoint), inh (reads the number of its parent) }.
+     kind = a key of SYNC (live), 'manual' (typed in) or 'p:goals' / 'p:habits' / 'p:tasks' (counted from its parts).
+     Until the first edit the list is read from the old data (goals.bf and goals.missions), which stays saved. The first goal of a battlefront is copied
+     back to goals.bf[key].target on every save, because the iPhone widget and the habits read it there. Values over time: SR.uiprefs.goalHist[id][day]. */
+  var MONEY = { mrr: 1, wonval: 1, revenue: 1, cspend: 1, ccpl: 1, cpaid: 1, cfee: 1, crev: 1 };
+  var FINK = { mrr: 1, revenue: 1, cpaid: 1, cfee: 1 };
+  var GL = SR.GL = {};
+  GL.LAB = { mrr: 'Monthly recurring', revenue: 'Money collected', won: 'New clients', dials: 'Dials', showrate: 'Show-up', crev: 'Client revenue' };
+  GL.src = function (k) { return (SYNC[k].g.split(' · ').pop() || '').replace('Finance payments', 'Finance').replace('Platform', 'Clients').replace(/^Sales .*/, 'Sales'); };
+  var gPart = function (g) { return String(g.kind).slice(0, 2) === 'p:'; };
+  var gMon = function (g) { return !!(MONEY[g.kind] || (!SYNC[g.kind] && g.unit === '$')); };
+  var gSuf = function (g) { if (gPart(g)) return '%'; if (SYNC[g.kind]) return SYNC[g.kind].unit || ''; var u = g.unit || ''; return u === '$' || u === '__other' ? '' : u === '%' || u === 'x' ? u : u ? ' ' + u : ''; };
+  var gLow = function (g) { return g.lower != null ? !!g.lower : !!(SYNC[g.kind] || {}).lower; };
+  var gLevel = function (g) { return gPart(g) || !SYNC[g.kind] || !!SYNC[g.kind].now; };
+  var gRate = function (g) { return g.kind === 'showrate' || g.kind === 'bookrate'; };
+  var gGoal = function (g) { return gPart(g) ? 100 : +g.goal || 0; };
+  GL.has = function (g) { return gGoal(g) > 0 || (gLow(g) && g.goal != null && g.goal !== ''); };
+  GL.fmt = function (g, v) {
+    v = +v || 0; var r = function (x, n) { var k = Math.pow(10, n); return Math.round(x * k) / k; };
+    if (gMon(g)) return v >= 1e6 ? '$' + r(v / 1e6, 2) + 'M' : v >= 1e4 ? '$' + r(v / 1e3, 1) + 'k' : v >= 1e3 ? '$' + r(v / 1e3, 2) + 'k' : '$' + Math.round(v);
+    return r(v, v >= 100 ? 0 : 1).toLocaleString('en-US') + gSuf(g);
   };
+  /* the number without its own unit, for '5 of 24 episodes' */
+  GL.num0 = function (g, v) { return gSuf(g).charAt(0) === ' ' ? GL.fmt({ kind: 'manual' }, v) : GL.fmt(g, v); };
+  GL.prog = function (g, v) { var t = gGoal(g); v = +v || 0; if (!GL.has(g)) return 0; if (gLow(g)) return v <= t ? 100 : pct(t, v); return pct(v, t); };
+  /* battlefront value of the pickers (client::project) to the key goals are saved under (the main project uses the client id alone) */
+  GL.key = function (v, clients) { var p = String(v || '').replace('::', ':').split(':'), c = (clients || SR._clients || []).filter(function (x) { return String(x.id) === p[0]; })[0]; return p[1] && !(c && c.type === p[1]) ? p[0] + ':' + p[1] : p[0]; };
+  GL.old = function () {
+    var G = SR.uiprefs.goals || {}, BF = G.bf || {}, ms = G.missions || [], out = [], seen = {};
+    var pick = function (t, x) { var o = { kind: t.kind || 'manual', unit: t.unit || '', goal: +t.goal || 0, cur: +t.cur || 0, rm: t.rm || 'month', rn: t.rn || 30 }; if (t.rf) o.rf = t.rf; if (t.rt) o.rt = t.rt; if (!SYNC[t.kind] && t.lower) o.lower = true; if (t.why) o.why = t.why; return Object.assign(o, x); };
+    var add = function (key, B) {
+      var T = B.target, tid = T ? T.id || 'bt_' + key : null;
+      if (T) out.push(pick(T, { id: tid, f: key, par: null, name: T.title || T.name || 'Target', start: T.start || '', due: T.due || '' }));
+      (B.kpis || []).forEach(function (k, i) { out.push(pick(k, { id: k.id || 'bk_' + key + i, f: key, par: tid, name: k.name || 'KPI', start: T ? T.start || '' : '', due: T ? T.due || '' : '' })); });
+      if (T) (B.milestones || []).filter(function (m) { return +m.value > 0; }).sort(function (a, b) { return a.value - b.value; }).forEach(function (m, i) { var o = pick(T, { id: m.id || 'bm_' + key + i, f: key, par: tid, goal: +m.value, start: T.start || '', due: m.due || '', q: 3, inh: 1 }); o.name = 'Reach ' + GL.fmt(o, o.goal); if (m.done) o.done = true; delete o.why; out.push(o); });
+    };
+    /* a project renamed after a sale left the same goals under 2 keys: the new key wins, the old one stays saved */
+    var dup = function (k) { return /:cp_sale$/.test(k) && BF[k].target && Object.keys(BF).some(function (x) { return x !== k && BF[x] && BF[x].target && BF[x].target.id === BF[k].target.id; }); };
+    Object.keys(BF).forEach(function (k) { if (BF[k]) { seen[k] = 1; if (!dup(k)) add(k, BF[k]); } });
+    ms.forEach(function (m) { if (m.front && !seen[m.front]) { seen[m.front] = 1; add(m.front, GL.fromMissions(m.front)); } });
+    return out;
+  };
+  GL.fromMissions = function (id) {
+    var ms = ((SR.uiprefs.goals || {}).missions || []).filter(function (m) { return m.front === id; }), main = ms.filter(function (m) { return (m.targets || []).length; })[0] || null, kpis = [], habits = [];
+    ms.forEach(function (m) { (m.targets || []).forEach(function (t, i) { if (m !== main || i) kpis.push(Object.assign({}, t)); }); (m.habits || []).forEach(function (h) { habits.push(Object.assign({}, h)); }); });
+    return { target: main ? Object.assign({}, main.targets[0], { title: main.name, why: main.why || '', start: main.start || '', due: main.due || '' }) : null, kpis: kpis, milestones: [], habits: habits };
+  };
+  GL.all = function () { return Array.isArray(SR.uiprefs.goalList) ? SR.uiprefs.goalList : GL.old(); };
+  GL.main = function (list, key) { var l = list.filter(function (g) { return !g.par && g.f === key; }); return l.filter(function (g) { return g.star; })[0] || l[0] || null; };
+  GL.save = function (list) {
+    var G = SR.uiprefs.goals || { missions: [] }, bf = Object.assign({}, G.bf || {}), ch = false, keys = {};
+    if (!SR.uiprefs.goalsOld) SR.uiprefs.goalsOld = JSON.parse(JSON.stringify(G)); /* the version from before this page, kept once and never changed */
+    SR.uiprefs.goalList = list;
+    Object.keys(bf).forEach(function (k) { if (bf[k] && bf[k].target && !/:cp_sale$/.test(k)) keys[k] = 1; }); list.forEach(function (g) { if (g.f !== 'clients') keys[g.f] = 1; });
+    Object.keys(keys).forEach(function (k) {
+      var g = GL.main(list, k), B = bf[k] || GL.fromMissions(k), t = null;
+      if (g) { t = { id: g.id, title: g.name, name: g.name, kind: g.kind, unit: g.unit || '', goal: +g.goal || 0, cur: +g.cur || 0, start: g.start || '', due: g.due || '', rm: g.rm || 'month', rn: g.rn || 30, lower: gLow(g) };
+        ['why', 'rf', 'rt'].forEach(function (x) { if (g[x]) t[x] = g[x]; });
+        if (gPart(g) || { bookrate: 1, lost: 1, crev: 1 }[g.kind]) { t.kind = 'manual'; t.unit = gMon(g) ? '$' : gSuf(g).trim(); t.goal = gGoal(g); t.cur = GL.E ? GL.val(g, GL.E) : 0; } }
+      if (JSON.stringify(t) !== JSON.stringify(B.target || null)) { bf[k] = Object.assign({}, B, { target: t }); ch = true; }
+    });
+    if (ch) SR.uiprefs.goals = Object.assign({}, G, { bf: bf });
+    if (SR._bump) SR._bump();
+  };
+  GL.patch = function (id, o) { GL.save(GL.all().map(function (g) { return g.id === id ? Object.assign({}, g, o) : g; })); };
+  GL.tree = function (list, id) { var out = [id], i = 0; while (i < out.length) { list.forEach(function (g) { if (g.par === out[i] && out.indexOf(g.id) < 0) out.push(g.id); }); i++; } return out; };
+  GL.remove = function (g) { var go = function () { var l = GL.all(), gone = GL.tree(l, g.id); GL.save(l.filter(function (x) { return gone.indexOf(x.id) < 0; })); }; if (SR.undoable) SR.undoable('"' + g.name + '" removed', go); else go(); };
+  /* everything a screen needs: the goals this person may see (money goals only with Finance), live data, battlefronts */
+  GL.env = function (o) {
+    var clients = (o.clients || []).filter(function (c) { return !c.ended; }), cid = {}; (o.clients || []).forEach(function (c) { cid[c.id] = c; });
+    var fr = {}; SR.fronts([]).forEach(function (f) { fr[f.id] = f; }); var CF = { id: 'clients', name: 'Clients', color: '#4FA58B' };
+    var E = { sd: o.sd || {}, tasks: o.tasks || [], clients: o.clients || [], live: clients, fin: SR.can(o.me, 'finance'), me: o.me, all: GL.all(), ids: {}, kids: {} };
+    E.front = function (key) { var id = String(key).split(':')[0]; return id === 'clients' ? CF : fr[id] || cid[id] || null; };
+    E.isCl = function (key) { return !!cid[String(key).split(':')[0]]; };
+    var byId = {}; E.all.forEach(function (g) { byId[g.id] = g; });
+    var ok = function (g, n) { if (!E.front(g.f) || (cid[String(g.f).split(':')[0]] || {}).ended) return false; if (!E.fin && (FINK[g.kind] || (g.kind === 'manual' && g.unit === '$'))) return false; return !g.par || !byId[g.par] || (n < 12 && ok(byId[g.par], n + 1)); };
+    E.list = E.all.filter(function (g) { return ok(g, 0); }); E.byId = byId;
+    E.list.forEach(function (g) { E.ids[g.id] = g; var p = g.par && byId[g.par] ? g.par : ''; (E.kids[p] = E.kids[p] || []).push(g); });
+    Object.keys(E.kids).forEach(function (k) { E.kids[k].sort(function (a, b) { return a.q && b.q ? String(a.due || '9').localeCompare(String(b.due || '9')) || gGoal(a) - gGoal(b) : (a.q ? 1 : 0) - (b.q ? 1 : 0); }); });
+    E.of = function (id) { return E.kids[id] || []; };
+    E.col = function (g) { var x = g, n = 0; while (x && n++ < 12) { if (x.col) return x.col; x = x.par && byId[x.par]; } return (E.front(g.f) || CF).color || '#8F99AA'; };
+    return GL.E = E;
+  };
+  GL.val = function (g, E, rng) {
+    if (g.kind === 'p:goals') { var k = E.of(g.id); return k.length ? Math.round(k.filter(function (x) { return x.done || GL.prog(x, GL.val(x, E)) >= 100; }).length / k.length * 100) : 0; }
+    if (g.kind === 'p:tasks') { var ts = E.tasks.filter(function (t) { return t.goal === g.id; }); return ts.length ? Math.round(ts.filter(function (t) { return t.done; }).length / ts.length * 100) : 0; }
+    if (g.kind === 'p:habits') { var H = SR.habit, a = 0, b = 0; if (!H) return 0; H.list().forEach(function (h) { if (h.tgt !== g.id) return; H.streakers(h).forEach(function (n) { H.stats(h, n).slots.forEach(function (s) { if (s.to < (g.start || '') || ((s.st === 'now' || s.st === 'open'))) return; b++; if (s.st === 'done') a++; }); }); }); return b ? Math.round(a / b * 100) : 0; }
+    if (g.inh && !SYNC[g.kind] && g.par && E.byId[g.par]) return GL.val(E.byId[g.par], E);
+    if (!SYNC[g.kind]) return +g.cur || 0;
+    var F = E.front(g.f) || {}, pr = String(g.f).split(':')[1] || '', t = rng ? { kind: g.kind, rm: 'custom', rf: rng[0], rt: rng[1] } : g;
+    return +tval(t, { sd: E.sd, M: { start: g.start, due: g.due }, F: F, clients: E.clients, tasks: E.tasks, pid: g.f, proj: pr }) || 0;
+  };
+  GL.sub = function (g, E) {
+    var v = GL.val(g, E), L = gLow(g), w = gLevel(g) ? '' : { week: ' this week', month: ' this month', last: ' in ' + (g.rn || 30) + ' days' }[g.rm || 'month'] || '';
+    if (gPart(g)) return 'Counts its ' + { 'p:goals': 'subgoals', 'p:habits': 'habits', 'p:tasks': 'to dos' }[g.kind];
+    if (!GL.has(g)) return 'No goal yet';
+    if (L && !gGoal(g)) return GL.fmt(g, v) + (g.kind === 'lost' ? ' lost' : ' now') + w;
+    if (L) return GL.fmt(g, v) + w + ', stay under ' + GL.fmt(g, g.goal);
+    return gSuf(g) === '%' ? GL.fmt(g, v) + (w || ' now') + ', goal ' + GL.fmt(g, g.goal) : GL.num0(g, v) + ' of ' + GL.fmt(g, g.goal) + w;
+  };
+  /* numbers that are only known for today are written down once a day when they change, so the chart has a past */
+  GL.src0 = function (g, E) { var x = g, n = 0; while (x.q && x.par && E.byId[x.par] && n++ < 6) x = E.byId[x.par]; return x; };
+  GL.hist = function (g, E) { return (SR.uiprefs.goalHist || {})[GL.src0(g, E).id] || {}; };
+  GL.log = function (g, v) { var A = SR.uiprefs.goalHist || {}, h = A[g.id] || {}, ds = Object.keys(h).sort(), last = ds[ds.length - 1]; if (last && h[last] === v) return; var n = Object.assign({}, A); n[g.id] = Object.assign({}, h); n[g.id][SR.TODAY] = v; SR.uiprefs.goalHist = n; };
+  GL.logAll = function (E) { E.list.forEach(function (g) { if (!g.q && gLevel(g) && GL.has(g)) GL.log(g, GL.val(g, E)); }); };
+  GL.kinds = function (E) { var k = { dials: 1, booked: 1, held: 1, won: 1, kpis: 1 }; E.list.forEach(function (g) { if (SYNC[g.kind]) k[g.kind] = 1; }); return Object.keys(k); };
+  /* KPIs of this month from Sales > Goals & KPIs (same defaults and rules as _kpiPlan and _kpiOf there) */
+  GL.plan = function (sd) {
+    var all = sd.kpiPlan || {}, ks = Object.keys(all).sort(), m = SR.TODAY.slice(0, 7), prior = ks.filter(function (k) { return k <= m; }).pop() || ks[0], p = all[m] || all[prior] || {};
+    var c = Object.assign({ pickup: 30, owner: 47, book: 13, show: 80, i2p: 50, pns: 20, pclose: 30 }, p.cold || {}), n = function (x) { return (+x || 0) / 100; };
+    return { goal: p.goal == null ? 4 : +p.goal || 0, call: n(c.pickup) * n(c.owner) * n(c.book), ins: n(c.ins == null ? c.show : c.ins), cl1: c.cl1 == null ? n(c.i2p) * (1 - n(c.pns)) * n(c.pclose) : n(c.cl1) };
+  };
+  var mEnd = function (d) { var x = new Date(+d.slice(0, 4), +d.slice(5, 7), 0, 12); return iso(x); };
+  var dGap = function (a, b) { return Math.round((new Date(b + 'T12:00:00') - new Date(a + 'T12:00:00')) / 864e5); };
+  var perMonth = function (g) { return g.rm === 'week' ? g.goal * 4.33 : g.rm === 'mission' && g.start && g.due ? g.goal / Math.max(1, dGap(g.start, g.due) / 30.4) : +g.goal || 0; };
+  /* rows of "How we get there": what is done and what is needed */
+  GL.steps = function (g, E) {
+    var T = SR.TODAY, w = wkDays(), wk = [w[0], w[6]], mo = [T.slice(0, 8) + '01', mEnd(T)], k = g.kind, out = [];
+    var row = function (l, v, t, x) { var r = Object.assign({ goal: 0 }, g, x || {}); if (t >= 1) out.push({ l: l, v: GL.fmt(r, v), t: GL.fmt(r, Math.ceil(t - 1e-9)), p: pct(v, t) }); };
+    if (gPart(g) || gLow(g) || gRate(g) || gSuf(g) === '%' || !GL.has(g)) return out;
+    if (k === 'won' || k === 'mrr') {
+      var P = GL.plan(E.sd), wg = k === 'won' ? g : E.all.filter(function (x) { return x.kind === 'won' && !x.q && +x.goal > 0; })[0], N = wg ? perMonth(wg) : P.goal, cnt = function (q) { return GL.val({ kind: q, f: 'sales' }, E, mo); };
+      if (!(N > 0) || !(P.cl1 > 0) || !(P.ins > 0) || !(P.call > 0)) return out;
+      [['Dials', 'dials', N / P.cl1 / P.ins / P.call], ['Calls booked', 'booked', N / P.cl1 / P.ins], ['Calls held', 'held', N / P.cl1], ['New clients', 'won', N]].forEach(function (x) { row(x[0], cnt(x[1]), x[2], { kind: x[1] }); });
+      return out;
+    }
+    if (!gLevel(g)) {
+      var M = perMonth(g), W = g.rm === 'week' ? +g.goal : M / 4.33;
+      if (g.rm === 'mission' && g.due) { var left = g.goal - GL.val(g, E), dl = dGap(T, g.due); if (left <= 0 || dl <= 0) return out; M = left / Math.max(1, dl / 30.4); W = left / Math.max(1, dl / 7); }
+      if (!gMon(g) && M / 21 >= 2) row('Today', GL.val(g, E, [T, T]), M / 21);
+      row('This week', GL.val(g, E, wk), W); row('This month', GL.val(g, E, mo), M);
+      return out;
+    }
+    if (g.inh || !g.due || +g.goal < 20 || E.of(g.id).some(function (x) { return !x.q && GL.has(x); })) return out;
+    var v = GL.val(g, E), gap = g.goal - v, d = dGap(T, g.due), h = GL.hist(g, E), at = function (day) { var b = null; Object.keys(h).sort().forEach(function (x) { if (x < day || b == null) b = h[x]; }); return b == null ? v : b; };
+    if (gap <= 0 || d <= 0) return out;
+    row('This week', Math.max(0, v - at(wk[0])), gap / Math.max(1, d / 7)); row('This month', Math.max(0, v - at(mo[0])), gap / Math.max(1, d / 30.4));
+    return out;
+  };
+  /* points of the Progress chart: what happened (solid) and the plan (dashed) */
+  GL.chart = function (g, E) {
+    var T = SR.TODAY, lvl = gLevel(g), sum = !lvl && !gRate(g) && g.rm === 'mission', goal = gGoal(g), st = g.start || T, due = g.due && g.due > st ? g.due : addD(st > T ? st : T, 90);
+    var h = GL.hist(g, E), hd = Object.keys(h).sort(), a = st;
+    if (lvl && hd.length && hd[0] < a) a = hd[0];
+    if (!lvl && !sum) for (var i = 1; i < 4; i++) { var m0 = SR.addDays(T.slice(0, 8) + '01', -1); for (var j = 1; j < i; j++) m0 = addD(m0.slice(0, 8) + '01', -1); if (GL.val(g, E, [m0.slice(0, 8) + '01', m0]) > 0 && m0 < a) a = m0; }
+    var week = dGap(a, due) < 62 && (lvl || sum), pts = [], d;
+    if (week) { for (d = a; d < due; d = addD(d, 7)) pts.push(d); pts.push(due); }
+    else { if (lvl || sum) pts.push(a); for (d = mEnd(a); d < due && pts.length < 40; d = mEnd(addD(d, 1))) if (d > a || !(lvl || sum)) pts.push(d); pts.push(lvl || sum ? due : mEnd(due)); }
+    var open = pts.filter(function (x) { return x < T; }).length, act = pts.map(function (x, i) {
+      if (i > open) return null; var to = x < T ? x : T;
+      if (lvl) { if (to === T) return GL.val(g, E); var b = null; hd.forEach(function (y) { if (y <= to) b = h[y]; }); return b; }
+      if (sum) return GL.val(g, E, [st, to]);
+      var v = GL.val(g, E, [x.slice(0, 8) + '01', x]); return x >= T && i > 0 ? null : v; });
+    if (lvl || sum) { var at = pts.indexOf(T); if (at < 0 && T > pts[0] && T < pts[pts.length - 1]) { act.splice(open, act.length - open); pts.splice(open, 0, T); while (act.length < open) act.push(null); act.push(lvl ? GL.val(g, E) : GL.val(g, E, [st, T])); while (act.length < pts.length) act.push(null); } }
+    var live = 0; act.forEach(function (v, i) { if (v != null) live = i + 1; });
+    var first = act.filter(function (v) { return v != null; })[0], ctl = [[pts[0], sum ? 0 : gLow(g) || first == null ? goal : g.base != null && lvl ? +g.base : first]], run = 0;
+    if (!gLow(g)) { var ks = []; (function w(id) { E.of(id).forEach(function (x) { if (!x.q || !x.due) return; var sub = E.of(x.id).filter(function (y) { return y.q && GL.has(y); }); if (sub.length && !sum) w(x.id); if (GL.has(x)) ks.push(x); }); })(g.id); ks.sort(function (x, y) { return x.due < y.due ? -1 : 1; }).forEach(function (x) { run += +x.goal; if (x.due < due) ctl.push([x.due, sum ? run : +x.goal]); }); }
+    ctl.push([pts[pts.length - 1], goal]);
+    var plan = pts.map(function (x) { for (var i = 1; i < ctl.length; i++) if (x <= ctl[i][0]) { var p = ctl[i - 1], q = ctl[i], s = dGap(p[0], q[0]); return s ? p[1] + (q[1] - p[1]) * dGap(p[0], x) / s : q[1]; } return goal; });
+    return { pts: pts, act: act, plan: plan, live: Math.max(1, live), week: week };
+  };
+  GL.num = function (s) { s = String(s == null ? '' : s).trim(); var n = parseFloat(s.replace(/[^0-9.\-]/g, '')) || 0; return n * (/\d\s*m$/i.test(s) ? 1e6 : /\d\s*k$/i.test(s) ? 1e3 : 1); };
+  GL.raw = function (g, v) { return v == null || v === '' ? '' : (gMon(g) ? '$' : '') + (Math.round((+v || 0) * 100) / 100).toLocaleString('en-US') + (gSuf(g) === '%' ? '%' : ''); };
+  /* next quarter ends (or month ends) up to the deadline, as subgoals without a number yet */
+  GL.split = function (g) {
+    var mon = !!g.q, out = [], d = g.start && g.start > SR.TODAY ? g.start : SR.TODAY, yr = d.slice(0, 4), sum = !gLevel(g) && g.rm === 'mission';
+    for (var i = 0; i < 12 && d <= g.due; i++) {
+      var m = +d.slice(5, 7), e = mon ? mEnd(d) : mEnd(d.slice(0, 5) + String(Math.ceil(m / 3) * 3).padStart(2, '0') + '-01'), y = e.slice(0, 4) === yr ? '' : ' ' + e.slice(0, 4); if (e > g.due) e = g.due;
+      var o = { id: 't' + (Date.now() + i).toString(36), f: g.f, par: g.id, name: (mon ? MN[m - 1] : 'Q' + Math.ceil(m / 3)) + y, kind: gPart(g) ? 'manual' : g.kind, unit: gPart(g) ? '%' : g.unit || '', goal: null, cur: 0, rm: g.rm || 'month', rn: g.rn || 30, start: i ? d : g.start || d, due: e, imp: g.imp || 'High', q: mon ? 2 : 1 };
+      if (!SYNC[o.kind]) o.inh = 1; if (gLow(g)) o.lower = true; out.push(o); if (e === g.due) break; d = addD(e, 1);
+    }
+    GL.save(GL.all().concat(out));
+  };
+
+  var GIC = { grid: 'M6 4.5h3A1.5 1.5 0 0110.5 6v3A1.5 1.5 0 019 10.5H6A1.5 1.5 0 014.5 9V6A1.5 1.5 0 016 4.5zM15 4.5h3A1.5 1.5 0 0119.5 6v3a1.5 1.5 0 01-1.5 1.5h-3A1.5 1.5 0 0113.5 9V6A1.5 1.5 0 0115 4.5zM6 13.5h3a1.5 1.5 0 011.5 1.5v3A1.5 1.5 0 019 19.5H6A1.5 1.5 0 014.5 18v-3A1.5 1.5 0 016 13.5zM15 13.5h3a1.5 1.5 0 011.5 1.5v3a1.5 1.5 0 01-1.5 1.5h-3a1.5 1.5 0 01-1.5-1.5v-3a1.5 1.5 0 011.5-1.5z',
+    bolt: 'M13 3.5L5.5 13.5h6L11 20.5l7.5-10h-6z', cal: 'M7 5.5h10a3 3 0 013 3V17a3 3 0 01-3 3H7a3 3 0 01-3-3V8.5a3 3 0 013-3zM4 10h16M8.5 3.5v4M15.5 3.5v4', flag: 'M6 20V5M6 5.5h11l-2.2 3.7L17 13H6', metric: 'M4 4.2v14A1.8 1.8 0 005.8 20H20M8 15.2l3.2-3.6 2.7 2.5L19.3 8M15.7 8h3.6v3.6',
+    dir: 'M4 8.5h9M18 8.5h2M4 15.5h2M11 15.5h9M13.3 8.5a2.2 2.2 0 104.4 0 2.2 2.2 0 10-4.4 0M6.3 15.5a2.2 2.2 0 104.4 0 2.2 2.2 0 10-4.4 0', arr: 'M5 12h14M13 6l6 6-6 6', goal: 'M3.4 12a8.6 8.6 0 1017.2 0 8.6 8.6 0 10-17.2 0M7.3 12a4.7 4.7 0 109.4 0 4.7 4.7 0 10-9.4 0M12 12h.01', pal: 'M12 4a8 8 0 100 16c1.3 0 1.9-.9 1.6-1.9-.4-1.4.4-2.6 1.9-2.6H17a3 3 0 003-3C20 7.5 16.4 4 12 4zM8 11.5h.01M10.5 8h.01M14.5 8.3h.01',
+    star: 'M12 4l2.3 4.9 5.2.7-3.8 3.7.9 5.3L12 16l-4.6 2.6.9-5.3L4.5 9.6l5.2-.7z', clock: 'M3.7 12a8.3 8.3 0 1016.6 0 8.3 8.3 0 10-16.6 0M12 7.5V12l3 1.8', pen: 'M5 19l.8-3.6L16 5.2a1.7 1.7 0 012.4 0l.4.4a1.7 1.7 0 010 2.4L8.6 18.2z', plus: 'M12 5.5v13M5.5 12h13', left: 'M15 6l-6 6 6 6', chev: 'M9 6l6 6-6 6' };
+  var gi = function (k, z) { return html`<svg viewBox="0 0 24 24" width=${z || 17} height=${z || 17} fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d=${GIC[k]}/></svg>`; };
+  var GCOL = [['#3FA796', 'Green'], ['#4B8BE0', 'Blue'], ['#8B7CF6', 'Purple'], ['#D9A441', 'Yellow'], ['#E0674A', 'Red'], ['#D871A8', 'Pink']];
+  var gDay = function (d) { return new Date(d + 'T12:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }); };
+
+  /* New goal / edit goal pop-up. p.goal = the goal being edited, p.init = start values of a new one */
+  SR.GoalForm = function (p) {
+    var g = p.goal, E = p.E, box = React.useRef(null), fk = function (x) { return x.kind !== 'manual' ? x.kind : x.unit === '$' || x.unit === '%' || x.unit === 'hours' || !x.unit ? 'm:' + (x.unit || '') : 'm:own'; };
+    var fs = useState(function () {
+      var b = { name: '', f: '', par: null, imp: 'High', start: SR.TODAY, due: '', m: '', uo: '', rm: 'month', rn: 30, t: '', c: '', low: false, col: '', star: false };
+      if (!g) return Object.assign(b, p.init || {});
+      return Object.assign(b, { name: g.name, f: g.f, imp: g.imp || 'High', start: g.start || SR.TODAY, due: g.due || '', m: fk(g), uo: g.unit || '', rm: g.rm || 'month', rn: g.rn || 30, t: g.goal == null ? '' : GL.raw(g, g.goal), c: GL.raw(g, g.cur), low: gLow(g), col: g.col || '', star: !!g.star });
+    }), F = fs[0], setF = fs[1], set = function (o) { setF(function (x) { return Object.assign({}, x, o); }); };
+    React.useEffect(function () { var kd = function (e) { if (e.key === 'Escape' && !document.querySelector('.sp-pop:not(.bye)')) p.onClose(); }; document.addEventListener('keydown', kd); return function () { document.removeEventListener('keydown', kd); }; }, []);
+    var man = F.m.slice(0, 2) === 'm:', part = F.m.slice(0, 2) === 'p:', sy = SYNC[F.m], isNum = !part, pr = String(F.f).split(':')[1] || (E.front(F.f) || {}).type, cl = E.isCl(F.f);
+    var fo = [].concat(SR.frontOpts(p.clients).map(function (o) { return { v: GL.key(o.v, p.clients), l: o.l, d: o.d, g: o.g }; })), bi = fo.filter(function (o) { return o.g !== 'Clients'; }).length; fo.splice(bi, 0, { v: 'clients', l: 'Clients', d: 'All clients together', g: 'Business' });
+    var ks = Object.keys(SYNC).filter(function (k) { return (!SYNC[k].cl || cl) && (!SYNC[k].seo || pr === 'seo') && (E.fin || !FINK[k]); }), first = ['mrr', 'revenue', 'won', 'dials', 'showrate', 'clients', 'crev'];
+    ks.sort(function (a, b) { var x = first.indexOf(a), y = first.indexOf(b), c = (SYNC[b].cl ? 1 : 0) - (SYNC[a].cl ? 1 : 0); return c || (x < 0 ? 99 : x) - (y < 0 ? 99 : y); });
+    var mo = [{ v: 'p:goals', l: 'Subgoals', d: '1 of 4 done is 25%', g: 'From its parts' }, { v: 'p:habits', l: 'Habits', d: 'Done 80% of the time', g: 'From its parts' }, { v: 'p:tasks', l: 'To dos', d: '5 of 10 done is 50%', g: 'From its parts' }]
+      .concat(ks.map(function (k) { return { v: k, l: GL.LAB[k] || SYNC[k].l, d: GL.src(k), g: 'Live from Eclipse' }; }))
+      .concat([['m:', 'Number', 'Any number, no unit'], ['m:$', 'Money', '$7k to $20k'], ['m:%', 'Percent', '50% to 80%'], ['m:hours', 'Time', '0 to 100 hours'], ['m:own', 'Your own unit', '40 leads, 12 reviews']].filter(function (x) { return E.fin || x[0] !== 'm:$'; }).map(function (x) { return { v: x[0], l: x[1], d: x[2], g: 'A number you update' }; }));
+    var need = function (n) { var e = box.current && box.current.querySelector(n); if (e) { if (e.tagName === 'INPUT') e.focus(); else e.click(); } };
+    var submit = function (e) {
+      e.preventDefault();
+      if (!F.name.trim()) return need('.gf-name'); if (!F.f) return need('.gf-f button'); if (!F.m) return need('.gf-m button'); if (!F.due) return need('.gf-due button');
+      if (isNum && !String(F.t).trim() && !(g && g.q)) return need('.gf-t input');
+      var unit = man ? (F.m === 'm:own' ? F.uo.trim() : F.m.slice(2)) : ''; if (F.m === 'm:' && /\$/.test(F.t + F.c)) unit = '$'; if (F.m === 'm:' && /%/.test(F.t)) unit = '%';
+      var o = { name: F.name.trim(), f: F.f, kind: man ? 'manual' : F.m, unit: unit, goal: part ? 100 : String(F.t).trim() ? GL.num(F.t) : null, start: F.start || SR.TODAY, due: F.due, rm: F.rm, rn: F.rn, lower: isNum && F.low, imp: F.imp, col: F.col, star: F.star };
+      if (man && !(g && g.inh)) o.cur = GL.num(F.c);
+      var l = GL.all(), id = g ? g.id : 't' + Date.now().toString(36);
+      if (g) { var kin = GL.tree(l, id); l = l.map(function (x) { return x.id === id ? Object.assign({}, x, o) : kin.indexOf(x.id) > -1 && x.f === g.f && x.f !== F.f ? Object.assign({}, x, { f: F.f }) : x; }); }
+      else { o = Object.assign({ id: id, par: F.par || null, cur: 0, base: man ? o.cur : undefined }, o); if (o.base === undefined) delete o.base; l = l.concat([o]); }
+      GL.save(l); if (man && !(g && g.inh)) GL.log({ id: id }, o.cur);
+      p.onClose(id);
+    };
+    var cell = function (ic, c, ctl, x) { return html`<div class=${'gf-c ' + c + (x ? ' w' : '')}><span class="gf-i">${gi(ic)}</span>${ctl}</div>`; };
+    var inp = function (k, ph) { return html`<input type="text" aria-label=${ph} placeholder=${ph} value=${F[k]} onInput=${function (e) { var o = {}; o[k] = e.target.value; set(o); }} />`; };
+    var flow = sy && !sy.now, rmo = [{ v: 'month', l: 'Each month' }, { v: 'week', l: 'Each week' }, { v: 'mission', l: 'Start to deadline' }].concat(F.rm === 'last' ? [{ v: 'last', l: 'Last ' + F.rn + ' days' }] : F.rm === 'custom' ? [{ v: 'custom', l: 'Custom dates' }] : []);
+    var from = man && !(g && g.inh) ? cell('arr', 'gf-n', inp('c', g ? 'Now' : 'From')) : flow ? cell('clock', 'gf-p', html`<${SR.Select} value=${F.rm} options=${rmo} label="Counted over" onChange=${function (v) { set({ rm: v }); }} />`) : null;
+    var title = g ? 'Goal name' : F.par ? 'New subgoal' : 'New goal', host = document.querySelector('.nsb') || document.body, fn = (E.front(F.f) || {}).name;
+    return ReactDOM.createPortal(html`<div class="ob-ov gf-ov" onMouseDown=${function (e) { if (e.target === e.currentTarget) p.onClose(); }}><form ref=${box} class="ob-modal gf" role="dialog" aria-modal="true" aria-label=${title} onSubmit=${submit}>
+      <input class="gf-name" type="text" autoFocus aria-label="Goal name" placeholder=${title} value=${F.name} onInput=${function (e) { set({ name: e.target.value }); }} />
+      <div class="gf-g">
+        ${cell('grid', 'gf-f', html`<${SR.Select} value=${F.f} options=${fo} ph="Battlefront" label="Battlefront" onChange=${function (v) { var c = SYNC[F.m] && SYNC[F.m].cl && !E.isCl(v); set(c ? { f: v, m: '' } : { f: v }); }} />`)}
+        ${cell('bolt', 'gf-im', html`<${SR.Select} value=${F.imp} options=${['High', 'Medium', 'Low'].map(function (x) { return { v: x, l: x + ' impact' }; })} label="Impact" onChange=${function (v) { set({ imp: v }); }} />`)}
+        ${cell('cal', 'gf-st', html`<${SR.DateField} value=${F.start} required=${true} label="Start date" txt=${function (v) { return v === SR.TODAY ? 'From today' : 'From ' + gDay(v); }} onChange=${function (v) { set({ start: v }); }} />`)}
+        ${cell('flag', 'gf-due', html`<${SR.DateField} value=${F.due} ph="Deadline" label="Deadline" txt=${function (v) { return 'By ' + gDay(v); }} onChange=${function (v) { set({ due: v }); }} />`)}
+        ${cell('metric', 'gf-m', html`<${SR.Select} value=${F.m} options=${mo} ph="Success metric" label="Success metric" onChange=${function (v) { set({ m: v, low: !!(SYNC[v] || {}).lower }); }} />`, part)}
+        ${isNum ? cell('dir', 'gf-d', html`<${SR.Select} value=${F.low ? 'low' : 'up'} options=${[{ v: 'up', l: 'Reach a target' }, { v: 'low', l: 'Stay under' }]} label="Direction" onChange=${function (v) { set({ low: v === 'low' }); }} />`) : null}
+        ${F.m === 'm:own' ? cell('pen', 'gf-u', inp('uo', 'Unit, like leads'), true) : null}
+        ${isNum ? from : null}${isNum ? cell('goal', 'gf-t', inp('t', 'Target'), !from) : null}
+        ${cell('pal', 'gf-co', html`<${SR.Select} value=${F.col} options=${[{ v: '', l: 'Same as ' + (fn || 'battlefront'), c: (E.front(F.f) || {}).color }].concat(GCOL.map(function (c) { return { v: c[0], l: c[1], c: c[0] }; }))} label="Colour" onChange=${function (v) { set({ col: v }); }} />`)}
+        ${cell('star', 'gf-s', html`<${SR.Select} value=${F.star ? 'm' : ''} options=${[{ v: '', l: 'Normal goal' }, { v: 'm', l: 'Main goal' }]} label="Mark as" onChange=${function (v) { set({ star: !!v }); }} />`)}
+      </div>
+      <div class="gf-ft">${g ? html`<button type="button" class="gf-rm" onClick=${function () { GL.remove(g); p.onClose('', true); }}>Remove</button>` : null}<span></span><button type="button" class="gf-x" onClick=${function () { p.onClose(); }}>Cancel</button><button type="submit" class="fin-add">${g ? 'Save' : 'Set goal'}</button></div>
+    </form></div>`, host);
+  };
+
+  /* wheel: 1 ring part per battlefront, 1 slice per goal, filled as far as the goal is */
+  var wPol = function (r, a) { var t = (a - 90) * Math.PI / 180; return (350 + r * Math.cos(t)).toFixed(1) + ' ' + (350 + r * Math.sin(t)).toFixed(1); };
+  var wArc = function (r0, r1, a, b) { var l = b - a > 180 ? 1 : 0; return 'M' + wPol(r0, a) + 'L' + wPol(r1, a) + 'A' + r1 + ' ' + r1 + ' 0 ' + l + ' 1 ' + wPol(r1, b) + 'L' + wPol(r0, b) + 'A' + r0 + ' ' + r0 + ' 0 ' + l + ' 0 ' + wPol(r0, a) + 'Z'; };
+  var GoalWheel = function (p) {
+    var E = p.E, GAP = p.groups.length > 1 ? 9 : 0, top = [], more = [];
+    p.groups.forEach(function (G, gi0) { G.goals.forEach(function (g) {
+      var k = E.of(g.id).filter(function (x) { return !x.q && GL.has(x); });
+      if (GL.has(g) && !(k.length && (gPart(g) || g.kind === 'manual'))) top.push([gi0, g, top.length]);
+      k.forEach(function (x) { more.push([gi0, x, 99 + more.length]); }); }); });
+    var use = top.concat(more).slice(0, 14), sl = p.groups.map(function (G, i) { return use.filter(function (x) { return x[0] === i; }).map(function (x) { return x[1]; }); });
+    var n = sl.reduce(function (a, l) { return a + Math.max(1, l.length); }, 0), st = (360 - GAP * sl.length) / n, a = -(Math.max(1, sl[0].length) * st) / 2, labs = [], yr = SR.TODAY.slice(0, 4), left = dGap(SR.TODAY, yr + '-12-31');
+    var svg = p.groups.map(function (G, i) {
+      var l = sl[i].length ? sl[i] : [null], b = a + l.length * st, mid = (a + b) / 2, dim = !p.area || p.area === G.id ? 1 : .22, full = b - a > 359 ? b - .01 : b, c = wPol(99, mid).split(' '), r = wPol(319, mid).split(' '), mm = ((mid % 360) + 360) % 360;
+      labs.push(html`<div key=${'r' + G.id} class="gw-r" style=${'left:' + (r[0] - 8) / 6.84 + '%;top:' + (r[1] - 8) / 6.84 + '%;transform:translate(-50%,-50%) rotate(' + (mm > 90 && mm < 270 ? mid - 180 : mid) + 'deg);opacity:' + dim}>${G.name}</div>`);
+      labs.push(html`<div key=${'i' + G.id} class="gw-i" style=${'left:' + (c[0] - 8) / 6.84 + '%;top:' + (c[1] - 8) / 6.84 + '%;opacity:' + dim}>${SR.Icon(G.icon, 18)}</div>`);
+      var out = html`<g key=${G.id} opacity=${dim}><path d=${wArc(84, 114, a, full)} fill=${G.color}/><path d=${wArc(307, 331, a, full)} fill=${G.color} fill-opacity=".2"/>${l.map(function (g, j) {
+        var p0 = a + j * st + (j ? .7 : 0), p1 = (j < l.length - 1 ? a + (j + 1) * st - .7 : full), v = g ? GL.val(g, E) : 0, pc = g ? GL.prog(g, v) : 0, rr = 119 + 181 * pc / 100, col = g ? E.col(g) : G.color, lr = pc && rr > 196 && rr < 252 ? (rr < 243 ? rr + 33 : rr - 34) : 224, q = wPol(lr, (p0 + p1) / 2).split(' ');
+        var go = function () { if (g) p.onOpen(g.id); else p.onNew(G.id); }, cn = g && E.isCl(g.f) && !g.par ? E.front(g.f).name : g ? g.name : 'No goal yet';
+        labs.push(html`<div key=${g ? g.id : 'n' + G.id} class="gw-l" style=${'left:' + (q[0] - 8) / 6.84 + '%;top:' + (q[1] - 8) / 6.84 + '%;width:' + Math.min(17, st * .5) + '%;opacity:' + dim}><span>${cn}</span>${g ? html`<b>${gLow(g) && !gGoal(g) ? GL.fmt(g, v) : !gMon(g) && gSuf(g) !== '%' && gGoal(g) < 10 ? GL.num0(g, v) + ' of ' + GL.num0(g, g.goal) : pc + '%'}</b>` : null}</div>`);
+        return html`<g key=${g ? g.id : 'n'} class="gw-s" role="button" tabindex="0" aria-label=${g ? 'Open ' + g.name : 'Set a goal for ' + G.name} onClick=${go} onKeyDown=${function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } }}><path d=${wArc(119, 300, p0, p1)} fill=${col} fill-opacity=".17"/>${pc ? html`<path d=${wArc(119, Math.max(121, rr), p0, p1)} fill=${col} fill-opacity=".5"/><path d=${'M' + wPol(rr - 1.7, p0) + 'A' + (rr - 1.7) + ' ' + (rr - 1.7) + ' 0 ' + (p1 - p0 > 180 ? 1 : 0) + ' 1 ' + wPol(rr - 1.7, p1)} fill="none" stroke=${col} stroke-width="3.5"/>` : null}</g>`; })}</g>`;
+      a = b + GAP; return out; });
+    return html`<div class="gw"><svg viewBox="8 8 684 684" role="group" aria-label="Goals by battlefront"><circle cx="350" cy="350" r="338" class="gw-bg"/>${svg}</svg><div class="gw-t">${labs}<div class="gw-c"><b>${yr}</b><span>${left} ${left === 1 ? 'day' : 'days'} left</span></div></div></div>`;
+  };
+
+  /* goals under each other, subgoals and quarters indented. p.sections = [{ id, name, goals, note, onHead, groups: [{ id, name, clients }] }] */
+  var GoalRows = function (p) {
+    var E = p.E, ss = useState({}), shut = ss[0], setShut = ss[1], cIc = SR.clientIcons(p.clients || []);
+    var isShut = function (id, def) { return shut[id] === undefined ? def : shut[id]; }, fold = function (id, def) { var o = Object.assign({}, shut); o[id] = !isShut(id, def); setShut(o); };
+    var out = [];
+    var line = function (o) { /* 1 row; o.d depth, o.ch lines that run through, o.last last of its parents */
+      var base = 12 + (o.d - 1) * 40;
+      return html`<div key=${o.k} class=${'gr-o' + (o.d ? '' : ' top')} onContextMenu=${o.menu || null}>${o.ch.concat(o.d && !o.last ? [base] : []).map(function (x) { return html`<i key=${x} class="gr-v" style=${'left:' + x + 'px'}></i>`; })}${o.d ? html`<i class="gr-e" style=${'left:' + base + 'px'}></i>` : null}
+        <div class="gr-l" style=${'padding-left:' + (o.d ? o.d * 40 - 6 : 0) + 'px'}><button type="button" class=${'gr-f' + (o.open ? ' on' : '')} style=${o.kids ? '' : 'visibility:hidden'} tabindex=${o.kids ? 0 : -1} aria-label=${(o.open ? 'Fold ' : 'Open ') + o.n} aria-expanded=${!!o.open} onClick=${o.fold}>${gi('chev', 15)}</button>
+          <button type="button" class="gr-b" onClick=${o.pick}><span class="gr-n">${o.d ? html`<em style=${'background:' + (o.has ? o.c : 'var(--g-line2)')}></em>` : html`<span class="gr-i" style=${'--c:' + o.c}>${SR.Icon(o.ic, 19)}</span>`}<span><b>${o.n}${o.star ? html`<s aria-label="Main goal">★</s>` : null}</b><small>${o.s}</small></span></span>
+            <span class="gr-p" style=${o.has ? '' : 'visibility:hidden'}><i style=${'width:' + o.p + '%;background:' + o.c}></i></span><span class="gr-pc">${o.has ? o.p + '%' : ''}</span><span class="gr-m">${o.due ? html`${gi('flag', 14)}${o.due}` : null}</span></button></div></div>`; };
+    var walk = function (l, d, chain, ic) { l.forEach(function (g, i) {
+      var k = E.of(g.id), q = k.filter(function (x) { return x.q; }), sb = k.length - q.length, def = !!g.q, open = k.length > 0 && !isShut(g.id, def), last = i === l.length - 1, v = GL.val(g, E), dl = g.due ? dGap(SR.TODAY, g.due) : null;
+      var qn = q.length ? (q[0].q === 2 ? 'month' : q[0].q === 3 ? 'checkpoint' : 'quarter') : '';
+      out.push(line({ k: g.id, n: g.name, star: g.star, d: d, ch: chain, last: last, c: E.col(g), ic: ic, has: GL.has(g), p: g.done ? 100 : GL.prog(g, v), s: GL.sub(g, E) + (sb ? '   ' + sb + (sb > 1 ? ' subgoals' : ' subgoal') : '') + (q.length ? '   ' + q.length + ' ' + qn + (q.length > 1 ? 's' : '') : ''), due: dl == null ? '' : dl < 0 ? 'Ended' : dl < 31 ? dl + 'd' : Math.round(dl / 30.4) + 'm', kids: k.length > 0, open: open, fold: function () { fold(g.id, def); }, pick: function () { if (GL.has(g)) p.onOpen(g.id); else p.onEdit(g); } }));
+      if (open) walk(k, d + 1, !d || last ? chain : chain.concat([12 + (d - 1) * 40]), ic); }); };
+    p.sections.forEach(function (S) {
+      out.push(html`<div key=${'h' + S.id} class="gr-h">${S.onHead ? html`<button type="button" onClick=${S.onHead}>${S.name}</button>` : html`<h2>${S.name}</h2>`}${S.goals.length || (S.groups || []).length ? null : html`<span>No goals yet</span>`}</div>`);
+      walk(S.goals, 0, [], S.icon);
+      (S.groups || []).forEach(function (Q) {
+        var id = 'g:' + Q.id, open = !isShut(id, true), set = Q.clients.filter(function (c) { return c.goals.length; }).length;
+        out.push(line({ k: id, n: Q.name, d: 0, ch: [], c: S.color, ic: 'briefcase', has: false, p: 0, s: Q.clients.length + (Q.clients.length === 1 ? ' client, ' : ' clients, ') + (set ? set + ' with goals' : 'no goals yet'), due: '', kids: true, open: open, fold: function () { fold(id, true); }, pick: function () { fold(id, true); }, menu: Q.menu }));
+        if (open) Q.clients.forEach(function (c, i) { var last = i === Q.clients.length - 1, op = c.goals.length && !isShut('c:' + c.id, true);
+          out.push(line({ k: 'c:' + c.id, n: c.name, d: 1, ch: [], last: last, c: c.color || S.color, has: c.goals.length > 0, p: c.goals.length ? Math.round(c.goals.reduce(function (a, g) { return a + GL.prog(g, GL.val(g, E)); }, 0) / c.goals.length) : 0, s: c.goals.length ? c.goals.length + (c.goals.length > 1 ? ' goals' : ' goal') : 'No goal yet', due: '', kids: c.goals.length > 0, open: op, fold: function () { fold('c:' + c.id, true); }, pick: function () { if (c.goals.length) fold('c:' + c.id, true); else p.onNew(c.id); }, menu: c.menu }));
+          if (op) walk(c.goals, 2, last ? [] : [12], ''); });
+      });
+    });
+    return html`<section class="gr-w">${out}</section>`;
+  };
+
+  /* 1 goal: ring and facts on the left; progress, how we get there, subgoals and to do on the right */
+  var GoalPage = function (p) {
+    var g = p.g, E = p.E, hs = useState(-1), hi = hs[0], setHi = hs[1], vs = useState(''), nv = vs[0], setNv = vs[1], ts = useState(''), td = ts[0], setTd = ts[1];
+    var F = E.front(g.f), c = E.col(g), v = GL.val(g, E), pc = g.done ? 100 : GL.prog(g, v), d = g.due ? dGap(SR.TODAY, g.due) : null, kids = E.of(g.id), par = g.par && E.ids[g.par], C = GL.chart(g, E), st = GL.steps(g, E), imp = g.imp || 'High';
+    var plain = !gPart(g), man = g.kind === 'manual' && !g.inh, per = gLevel(g) ? '' : { week: 'This week', month: 'This month', last: 'Last ' + (g.rn || 30) + ' days', mission: g.start ? 'Since ' + short(g.start) : '', custom: 'Custom dates' }[g.rm || 'month'];
+    var todo = E.tasks.filter(function (t) { return t.goal === g.id && (!t.done || t.doneDay === SR.TODAY); }).sort(function (a, b) { return (a.done ? 1 : 0) - (b.done ? 1 : 0) || String(a.date || '9').localeCompare(String(b.date || '9')); });
+    var mlab = function (x) { return C.week ? short(x) : new Date(x + 'T12:00:00').toLocaleDateString('en-GB', { month: 'short' }); };
+    var addTd = function (e) { e.preventDefault(); var s = td.trim(); if (!s) return; var k = String(g.f).split(':'), o = { clientId: g.f === 'clients' ? 'agency' : k[0], name: s, goal: g.id }; if (k[1]) o.proj = k[1]; SR.act.addTasks([o]); setTd(''); };
+    var addV = function (e) { e.preventDefault(); if (!nv.trim()) return; var n = GL.num(nv); GL.patch(g.id, { cur: n }); GL.log(g, n); setNv(''); };
+    var R = 70, L = 2 * Math.PI * R, bars = { High: [1, 1, 1], Medium: [1, 1, .25], Low: [1, .25, .25] }[imp], fact = function (a, b) { return html`<div class="gg-r"><span>${a}</span><b>${b}</b></div>`; };
+    var habs = SR.habit ? SR.habit.list().filter(function (h) { return h.tgt === g.id; }) : [], canSplit = !kids.length && d != null && plain && GL.has(g) && !gLow(g) && (g.q === 1 ? d > 32 || dGap(g.start || SR.TODAY, g.due) > 60 : !g.q && d > 100);
+    var hv = hi > -1 && hi < C.pts.length ? mlab(C.pts[hi]) + ': ' + (C.act[hi] == null ? '' : GL.fmt(g, C.act[hi]) + ', ') + 'plan ' + GL.fmt(g, C.plan[hi]) : '';
+    return html`<div class="gg">
+      <header class="gg-h"><button type="button" class="gg-back" onClick=${function () { p.onOpen(par ? par.id : null); }}>${gi('left', 15)}${par ? par.name : p.home}</button><div><h1>${g.name}</h1><button type="button" class="gf-x" onClick=${function () { p.onEdit(g); }}>Edit</button></div></header>
+      <div class="gg-g"><aside class="gg-c gg-a"><div class="gg-ring"><svg viewBox="0 0 156 156" width="156" height="156" aria-hidden="true"><circle cx="78" cy="78" r=${R}/><circle cx="78" cy="78" r=${R} style=${'stroke:' + c + ';stroke-dasharray:' + L * pc / 100 + ' ' + L} class=${pc ? 'on' : 'no'}/></svg><div><b>${!plain ? v + '%' : GL.has(g) ? GL.num0(g, v) : GL.fmt(g, v)}</b><span>${!plain ? 'done' : gLow(g) ? (gGoal(g) ? 'under ' + GL.fmt(g, g.goal) : g.kind === 'lost' ? 'lost' : 'now') : GL.has(g) ? 'of ' + GL.fmt(g, g.goal) : 'now'}</span></div></div>
+          ${per ? fact('Counted', per) : null}${g.due ? fact('Deadline', gDay(g.due)) : null}${d != null ? fact(d < 0 ? 'Days over' : 'Days left', Math.abs(d)) : null}${fact('Impact', html`<svg viewBox="0 0 16 14" width="15" height="13" aria-hidden="true">${bars.map(function (o, i) { return html`<rect key=${i} x=${i * 6} y=${[9, 5, 0][i]} width="4" height=${[5, 9, 14][i]} rx="1.2" fill=${c} opacity=${o}/>`; })}</svg>${imp}`)}
+          ${man ? html`<form class="gg-v" onSubmit=${addV}><input type="text" aria-label="Add the number for today" placeholder="Today's number" value=${nv} onInput=${function (e) { setNv(e.target.value); }} /></form>` : null}</aside>
+        <div class="gg-m">
+          <section class="gg-c"><div class="gg-t"><h2>Progress</h2><span>${hv}</span></div><${SR.Lines} n=${C.pts.length} live=${C.pts.length} start=${C.live - 1} ints=${!gMon(g) && gSuf(g) !== '%'} k=${g.id} hi=${hi} setHi=${setHi} label=${g.name + ': ' + GL.sub(g, E) + '. Use the arrow keys to read each point.'}
+            series=${[{ id: 'a', v: C.act, col: c }, { id: 'p', v: C.plan, col: 'var(--muted)', quiet: true }]} marks=${[{ i: C.live - 1, k: 0 }].filter(function (m) { return C.act[m.i] != null; })}
+            xl=${function (W) { var s = Math.max(1, Math.ceil(C.pts.length * (C.week ? 58 : 40) / Math.max(1, W - 50))), pv = ''; return C.pts.map(function (x, i) { return { i: i, l: mlab(x) }; }).filter(function (x) { if (x.i % s || x.l === pv) return false; pv = x.l; return true; }); }} fy=${function (x) { return GL.fmt(Object.assign({}, g, { unit: g.unit === '$' || g.unit === '%' ? g.unit : '' }), x); }} /></section>
+          ${st.length ? html`<section class="gg-c"><div class="gg-t"><h2>How we get there</h2><span>${g.kind === 'won' || g.kind === 'mrr' ? MN[+SR.TODAY.slice(5, 7) - 1] : ''}</span></div><div class="gg-s">${st.map(function (s, i) { var k = 'color-mix(in srgb,' + c + ' ' + [100, 82, 66, 52][i] + '%,var(--bg))'; return html`<div key=${s.l}><div><i style=${'background:' + k}></i><span>${s.l}</span><b>${s.v}</b><small>/ ${s.t}</small></div><p><i style=${'width:' + s.p + '%;background:' + k}></i></p></div>`; })}</div></section>` : null}
+          <section class="gg-c"><div class="gg-t"><h2>Subgoals</h2><button type="button" class="gg-add" onClick=${function () { p.onNew(g.f, g.id, g); }}>${gi('plus', 15)}Add</button></div>
+            ${kids.map(function (k) { var kv = GL.val(k, E), kp = k.done ? 100 : GL.prog(k, kv), h = GL.has(k); return html`<button type="button" key=${k.id} class="gr-b gg-k" onClick=${function () { if (h) p.onOpen(k.id); else p.onEdit(k); }}><span class="gr-n"><span><b>${k.name}</b><small>${GL.sub(k, E)}</small></span></span><span class="gr-p" style=${h ? '' : 'visibility:hidden'}><i style=${'width:' + kp + '%;background:' + E.col(k)}></i></span><span class="gr-pc">${h ? kp + '%' : ''}</span><span class="gr-m">${k.due ? short(k.due) : ''}</span></button>`; })}
+            ${canSplit ? html`<button type="button" class="gg-q" onClick=${function () { GL.split(g); }}>${g.q ? 'Split into months' : 'Split into quarters'}</button>` : kids.length ? null : html`<div class="gg-q no">None yet</div>`}</section>
+          ${habs.length && SR.BfHabits ? html`<${SR.BfHabits} me=${p.me} bfKey=${g.f} tgt=${g.id} clients=${p.clients} />` : null}
+          <section class="gg-c"><div class="gg-t"><h2>To do</h2></div>${todo.map(function (t) { var late = SR.isLate(t, SR.TODAY); return html`<div key=${t.id} class=${'gg-d' + (t.done ? ' dn' : '')}><button type="button" class="gg-ck" aria-label=${(t.done ? 'Untick ' : 'Tick ') + t.name} aria-pressed=${!!t.done} onClick=${function () { p.onToggle(t.id); }}>${t.done ? '✓' : ''}</button><button type="button" class="gg-dn" onClick=${function () { p.onTask(t.id); }}><span>${t.name}</span>${late || (t.date && t.date !== SR.TODAY) ? html`<small class=${late ? 'late' : ''}>${late ? 'Late' : short(t.date)}</small>` : null}</button></div>`; })}
+            <form onSubmit=${addTd}><input class="gg-in" type="text" aria-label="Add a to do" placeholder="Add a to do and press Enter" value=${td} onInput=${function (e) { setTd(e.target.value); }} /></form></section>
+        </div></div></div>`;
+  };
+
+  /* shared by the Battlefronts page (no p.scope), a battlefront page and the Target tab of a client (p.scope = battlefront key) */
+  SR.GoalsView = function (p) {
+    var rs = useState(0), re = function () { rs[1](function (x) { return x + 1; }); }, os = useState(null), openId = os[0], setOpen = os[1], fs = useState(null), form = fs[0], setForm = fs[1], as = useState(''), area = as[0], setArea = as[1], kR = React.useRef([]);
+    var sd = SR.salesData(re, kR.current), E = GL.env({ sd: sd, clients: p.clients, tasks: p.tasks, me: p.me });
+    kR.current = GL.kinds(E);
+    React.useEffect(function () { SR.salesData(re, kR.current); GL.logAll(E); var iv = setInterval(function () { SR.salesData(re, kR.current); GL.logAll(GL.E); }, 20000); if (!p.scope) SR._goalsHome = function () { setOpen(null); }; return function () { clearInterval(iv); if (!p.scope) SR._goalsHome = null; }; }, []);
+    var open = function (id) { setOpen(id); if (!p.scope) window.scrollTo(0, 0); };
+    var edit = function (g) { setForm({ goal: g }); };
+    var add = function (key, par, pg) { setForm({ init: Object.assign({ f: key || '' }, par ? { par: par, due: pg.due || '', start: pg.start && pg.start > SR.TODAY ? pg.start : SR.TODAY } : {}) }); };
+    var sheet = form ? html`<${SR.GoalForm} ...${form} E=${E} clients=${p.clients} onClose=${function (id, gone) { var was = form.goal; setForm(null); if (gone && was && openId) { var x = E.byId[openId]; if (GL.tree(E.all, was.id).indexOf(openId) > -1) setOpen(was.par && E.ids[was.par] ? was.par : null); } }} />` : null;
+    var g = openId && E.ids[openId], roots = E.of('');
+    if (g) return html`<div><${GoalPage} key=${g.id} g=${g} E=${E} me=${p.me} clients=${p.clients} home=${p.scope ? 'Goals' : 'Battlefronts'} onOpen=${open} onEdit=${edit} onNew=${add} onToggle=${p.onToggle} onTask=${p.onOpen} />${sheet}</div>`;
+    var plus = html`<button type="button" class="fin-add" onClick=${function () { add(p.scope || (area === 'clients' ? 'clients' : area)); }}>${gi('plus', 14)}New goal</button>`;
+    if (p.scope) {
+      var mine = roots.filter(function (x) { return x.f === p.scope; }), F = E.front(p.scope) || {};
+      return html`<div class="gh gh-s"><div class="gh-head"><span></span>${plus}</div>${mine.length ? html`<${GoalRows} E=${E} clients=${p.clients} sections=${[{ id: 's', name: 'Goals', icon: E.isCl(p.scope) ? SR.clientIcons(p.clients)[F.id] : SR.frontIcon(F), goals: mine }]} onOpen=${open} onEdit=${edit} onNew=${add} />` : html`<section class="gg-c gh-none">No goals yet</section>`}
+        ${SR.BfHabits ? html`<${SR.BfHabits} me=${p.me} bfKey=${p.scope} clients=${p.clients} />` : null}${sheet}</div>`;
+    }
+    var fronts = SR.fronts([]).filter(function (f) { return !E.isCl(f.id); }), secs = fronts.map(function (f) { return { id: f.id, name: f.name, color: f.color, icon: SR.frontIcon(f), goals: roots.filter(function (x) { return x.f === f.id; }), onHead: function () { p.openFront(f.id); } }; });
+    /* clients sit in the groups he made himself (right-click a client or a group to move or rename) */
+    var GG = (SR.uiprefs.goalGroups || []).length ? SR.uiprefs.goalGroups : [{ id: 'g_business', name: 'Business' }, { id: 'g_clients', name: 'Clients' }], GOF = SR.uiprefs.goalGroupOf || {}, has = {}; GG.forEach(function (x) { has[x.id] = 1; });
+    var grpOf = function (c) { return has[GOF[c.id]] ? GOF[c.id] : has.g_clients ? 'g_clients' : GG[0].id; }, put = function (c, id) { var o = Object.assign({}, GOF); o[c.id] = id; SR.uiprefs.goalGroupOf = o; re(); };
+    var cMenu = function (c) { return function (e) { SR.openMenu(e, [{ label: 'Open client', fn: function () { p.openTarget(c.id); } }, { label: 'New goal', fn: function () { add(c.id); } }, { head: 'Move to group' }].concat(GG.map(function (x) { return { label: (grpOf(c) === x.id ? '✓ ' : '') + x.name, fn: function () { put(c, x.id); } }; }), [{ label: 'New group', fn: function () { var id = 'g_' + Date.now().toString(36), n = window.prompt('Group name'); if (!n || !n.trim()) return; SR.uiprefs.goalGroups = GG.concat([{ id: id, name: n.trim() }]); put(c, id); } }])); }; };
+    var gMenu = function (x) { return function (e) { SR.openMenu(e, [{ label: 'Rename group', fn: function () { var n = window.prompt('Group name', x.name); if (!n || !n.trim()) return; SR.uiprefs.goalGroups = GG.map(function (y) { return y.id === x.id ? Object.assign({}, y, { name: n.trim() }) : y; }); re(); } }]); }; };
+    var groups = GG.map(function (x) { return { id: x.id, name: x.id === 'g_clients' && x.name === 'Clients' ? 'Client battlefronts' : x.name, menu: gMenu(x), clients: E.live.filter(function (c) { return grpOf(c) === x.id; }).map(function (c) { return { id: c.id, name: c.name, color: c.color, menu: cMenu(c), goals: roots.filter(function (y) { return String(y.f).split(':')[0] === String(c.id); }) }; }) }; }).filter(function (x) { return x.clients.length; });
+    var CS = { id: 'clients', name: 'Clients', color: E.front('clients').color, icon: 'users', goals: roots.filter(function (x) { return x.f === 'clients'; }), groups: groups };
+    var wheel = secs.concat([Object.assign({}, CS, { goals: CS.goals.concat(roots.filter(function (x) { return E.isCl(x.f); })) })]), all = secs.concat([CS]);
+    return html`<div class="gh"><div class="gh-head"><h1>Battlefronts</h1><div class="gh-acts"><${SR.Select} value=${area} options=${[{ v: '', l: 'All fronts' }].concat(all.map(function (s) { return { v: s.id, l: s.name }; }))} label="Show battlefront" onChange=${setArea} />${plus}</div></div>
+      <${GoalWheel} E=${E} groups=${wheel} area=${area} onOpen=${open} onNew=${add} />
+      <${GoalRows} E=${E} clients=${p.clients} sections=${all.filter(function (s) { return !area || s.id === area; })} onOpen=${open} onEdit=${edit} onNew=${add} />${sheet}</div>`;
+  };
+  SR.GoalsHub = SR.GoalsView;
+  SR.Goals = function (p) { return html`<${SR.GoalsView} scope=${p.bfKey || p.front.id} clients=${p.clients} tasks=${p.allTasks} me=${p.me} onToggle=${p.onToggle} onOpen=${p.onOpen} />`; };
 
   /* tabs on a battlefront page: Missions, Tasks */
   SR.FrontTabs = function (p) {
@@ -3176,353 +3353,6 @@ window.SR = window.SR || {};
       <div ref=${function (el) { SR.slideRef(el, tab === 'missions' ? 0 : 1); }}>${tab === 'missions' ? html`<${SR.Goals} front=${p.front} me=${p.me} clients=${p.clients} allTasks=${p.allTasks} onToggle=${p.onToggle} onOpen=${p.onOpen} onPatch=${p.onPatch} goTasks=${function () { go('tasks'); }} />` : p.tasksNode}</div></div>`;
   };
 
-  /* ---- Overview hub: every battlefront as a planet around the Eclipse orb ---- */
-  SR.missionProg = function (m, F, ctx) {
-    var G = SR.uiprefs.goals || {}, c = { sd: ctx.sd, M: m, F: F, clients: ctx.clients, tasks: ctx.tasks }, parts = [];
-    (m.targets || []).forEach(function (t) { parts.push(pct(tval(t, c), t.goal)); });
-    var ts = (ctx.tasks || []).filter(function (t) { return t.clientId === F.id && t.mission === m.id; });
-    if (ts.length) parts.push(pct(ts.filter(function (t) { return t.done; }).length, ts.length));
-    return parts.length ? Math.round(parts.reduce(function (a, b) { return a + b; }, 0) / parts.length) : 0;
-  };
-  var hexRgb = function (h) { var m = /^#([0-9a-f]{6})$/i.exec(h || ''); return m ? [parseInt(m[1].slice(0, 2), 16), parseInt(m[1].slice(2, 4), 16), parseInt(m[1].slice(4, 6), 16)] : [154, 163, 181]; };
-  var rgba = function (c, a) { return 'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',' + a + ')'; };
-  var mixc = function (c, t, to) { return c.map(function (v) { return Math.round(v + (to - v) * t); }); };
-  var TILT = 0.6;
-
-  SR.hubEngine = function (cv, box, api) {
-    var ctx = cv.getContext('2d'), W = 0, H = 0, dpr = 1, fit = 1, T = 0, drag = null, hover = null, sel = null, alive = true;
-    var RMo = false; try { RMo = matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
-    var MS = RMo ? 0.15 : 1, FF = 'system-ui,sans-serif', MONO = 'ui-monospace,Menlo,monospace';
-    try { FF = getComputedStyle(box).fontFamily || FF; } catch (e) {}
-    var cam = { x: 0, y: 0, z: 1, tx: 0, ty: 0, tz: 1, follow: null }, st = {}, list = [], all = [];
-    var stars = [], dust = [], i;
-    for (i = 0; i < 240; i++) stars.push({ x: Math.random(), y: Math.random(), l: Math.random() < 0.6 ? 0 : Math.random() < 0.6 ? 1 : 2, s: Math.random() * 1.2 + 0.3, t: Math.random() * 6.28, k: Math.random() * 1.5 + 0.5 });
-    for (i = 0; i < 44; i++) dust.push({ a: Math.random() * 6.28, d: 1.25 + Math.random() * 0.7, s: Math.random() * 1.4 + 0.4, v: (Math.random() * 0.08 + 0.02) * (Math.random() < 0.5 ? -1 : 1) });
-    var pw = function () { return W > 700 ? 350 : 0; };
-    var maxR = function () { var m = 0; list.forEach(function (f) { m = Math.max(m, st[f.id] ? st[f.id].R : 0); }); return Math.max(m, 300); };
-    var resize = function () {
-      var r = box.getBoundingClientRect(); dpr = Math.min(2, window.devicePixelRatio || 1); W = Math.max(300, r.width); H = Math.max(300, r.height);
-      cv.width = W * dpr; cv.height = H * dpr; cv.style.width = W + 'px'; cv.style.height = H + 'px';
-      var f0 = fit; var mg = W < 700 ? 70 : 150; fit = Math.min(W / (2 * (maxR() + mg)), H / (2 * (maxR() * TILT + 150)));
-      if (!f0 || !sel) { cam.tz = fit; if (!f0) cam.z = fit; }
-    };
-    var sync = function () {
-      list = api.data(); all = [];
-      list.forEach(function (f, i) {
-        var s = st[f.id];
-        if (!s) { var sv = (SR.uiprefs.hub || {})[f.id]; s = st[f.id] = { R: sv ? sv.R : 255 + i * 92, a: sv ? sv.a : -0.7 + i * 2.4, sp: 0.05 / (1 + i * 0.35), x: 0, y: 0, dy: 0, bob: 0 }; s.x = Math.cos(s.a) * s.R; s.y = Math.sin(s.a) * s.R * TILT; }
-        f.s = s; f.r = 32 + Math.min(5, f.ms.length) * 4; f.ms.forEach(function (m, j) { m.f = f; m.j = j; if (m.x == null) { m.x = 0; m.y = 0; m.z = 0; m.ox = 1; } all.push(m); });
-      });
-      if (sel && !list.some(function (f) { return f.id === sel; })) { sel = null; cam.follow = null; api.onSelect(null); }
-    };
-    var sdep = function (f) { return 1 + Math.max(-1, Math.min(1, f.s.y / 260)) * 0.08; };
-    var layout = function () {
-      list.forEach(function (f) {
-        var s = f.s, n = f.ms.length; s.bob = RMo ? 0 : Math.sin(T * 0.8 + s.R) * 3; s.dy = s.y + s.bob;
-        f.ms.forEach(function (m, j) {
-          var d = f.r + 36 + (j % 2) * 14, ang = T * 0.45 * MS * (j % 2 ? -1 : 1) + j * 6.283 / n + s.R;
-          m.ox = Math.cos(ang) * d; m.oy = Math.sin(ang) * d * 0.55; m.z = Math.sin(ang); m.x = s.x + m.ox; m.y = s.dy + m.oy;
-        });
-      });
-    };
-    var byId = function (id) { for (var k = 0; k < list.length; k++) if (list[k].id === id) return list[k]; return null; };
-    var update = function (dt) {
-      T += dt; sync();
-      list.forEach(function (f) {
-        var s = f.s;
-        if (drag && drag.f === f) { var k = 1 - Math.exp(-dt * 14); s.x += (drag.tx - s.x) * k; s.y += (drag.ty - s.y) * k; }
-        else { s.a += s.sp * dt * MS; s.x = Math.cos(s.a) * s.R; s.y = Math.sin(s.a) * s.R * TILT; }
-      });
-      layout();
-      if (cam.follow) { var f = byId(cam.follow); if (f) { var p = pw(); cam.tx = f.s.x + (p ? p / 2 / cam.tz : 0); cam.ty = f.s.dy + (p ? 0 : H * 0.22 / cam.tz); } }
-      var k2 = 1 - Math.exp(-dt * (RMo ? 30 : 5.5));
-      cam.x += (cam.tx - cam.x) * k2; cam.y += (cam.ty - cam.y) * k2; cam.z += (cam.tz - cam.z) * k2;
-    };
-    var w2s = function (x, y) { return [(x - cam.x) * cam.z + W / 2, (y - cam.y) * cam.z + H / 2]; };
-    var s2w = function (x, y) { return [(x - W / 2) / cam.z + cam.x, (y - H / 2) / cam.z + cam.y]; };
-    var overall = function () { return all.length ? all.reduce(function (a, m) { return a + m.p; }, 0) / all.length : 0; };
-    var drawOrb = function () {
-      var r = 58 * (1 + (RMo ? 0 : 0.025 * Math.sin(T * 1.2))), g = ctx.createRadialGradient(0, 0, r * 0.9, 0, 0, r * 3.4);
-      g.addColorStop(0, 'rgba(255,214,150,.6)'); g.addColorStop(0.25, 'rgba(255,170,90,.2)'); g.addColorStop(1, 'rgba(255,150,80,0)');
-      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, r * 3.4, 0, 6.283); ctx.fill();
-      dust.forEach(function (d) { var a = d.a + T * d.v * MS, rr = r * d.d; ctx.fillStyle = 'rgba(255,226,180,' + (0.25 + 0.2 * Math.sin(T + d.a)) + ')'; ctx.beginPath(); ctx.arc(Math.cos(a) * rr, Math.sin(a) * rr * 0.82, d.s / Math.sqrt(cam.z) * 0.8, 0, 6.283); ctx.fill(); });
-      ctx.fillStyle = '#030307'; ctx.beginPath(); ctx.arc(0, 0, r, 0, 6.283); ctx.fill();
-      var rim = ctx.createLinearGradient(r * 0.8, -r * 0.8, -r * 0.8, r * 0.8);
-      rim.addColorStop(0, 'rgba(255,240,215,1)'); rim.addColorStop(0.45, 'rgba(255,190,120,.35)'); rim.addColorStop(1, 'rgba(255,190,120,0)');
-      ctx.strokeStyle = rim; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(0, 0, r, 0, 6.283); ctx.stroke();
-      ctx.textAlign = 'center'; ctx.font = '600 10px ' + FF; ctx.fillStyle = 'rgba(255,236,210,.85)'; ctx.fillText('E C L I P S E', 0, -4);
-      ctx.font = '500 15px ' + MONO; ctx.fillStyle = '#fff'; ctx.fillText(all.length ? Math.round(overall()) + '%' : '–', 0, 16);
-    };
-    var drawPlanet = function (f) {
-      var s = f.s, sc = sdep(f), r = f.r * sc, x = s.x, y = s.dy, c = f.c, on = sel === f.id, has = f.ms.length > 0;
-      var g = ctx.createRadialGradient(x, y, r * 0.8, x, y, r * 2.6); g.addColorStop(0, rgba(c, on ? 0.45 : 0.28)); g.addColorStop(1, rgba(c, 0)); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r * 2.6, 0, 6.283); ctx.fill();
-      var sp = ctx.createRadialGradient(x - r * 0.4, y - r * 0.45, r * 0.1, x, y, r); sp.addColorStop(0, rgba(mixc(c, 0.55, 255), 1)); sp.addColorStop(0.5, rgba(c, 1)); sp.addColorStop(1, rgba(mixc(c, 0.75, 0), 1));
-      ctx.globalAlpha = has ? 1 : 0.55; ctx.fillStyle = sp; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.283); ctx.fill(); ctx.globalAlpha = 1;
-      var rr = r + 9; ctx.lineWidth = 3.2; ctx.lineCap = 'round';
-      ctx.strokeStyle = 'rgba(255,255,255,.12)'; ctx.beginPath(); ctx.arc(x, y, rr, 0, 6.283); ctx.stroke();
-      if (has && f.p > 0) { ctx.strokeStyle = rgba(mixc(c, 0.25, 255), 1); ctx.beginPath(); ctx.arc(x, y, rr, -1.5708, -1.5708 + 6.283 * Math.min(1, f.p / 100)); ctx.stroke(); }
-      if (on) { ctx.setLineDash([3, 5]); ctx.lineWidth = 1; ctx.strokeStyle = rgba(c, 0.8); ctx.beginPath(); ctx.arc(x, y, rr + 9, 0, 6.283); ctx.stroke(); ctx.setLineDash([]); }
-      ctx.textAlign = 'center'; ctx.fillStyle = 'rgba(8,8,16,.88)'; ctx.font = '500 ' + Math.round(r * 0.46) + 'px ' + MONO; ctx.fillText(has ? Math.round(f.p) + '%' : '–', x, y + r * 0.16);
-      ctx.fillStyle = '#eceaf4'; ctx.font = '600 13px ' + FF; ctx.fillText(f.name, x, y + rr + 24);
-      ctx.fillStyle = '#8b8aa0'; ctx.font = '400 10.5px ' + MONO; ctx.fillText(has ? f.ms.length + (f.ms.length > 1 ? ' missions' : ' mission') : 'no missions yet', x, y + rr + 38);
-    };
-    var drawMoon = function (m) {
-      var f = m.f, c = f.c, sc = 1 + m.z * 0.15, r = 6 * sc * (hover === m ? 1.5 : 1), x = m.x, y = m.y, p = m.p / 100;
-      ctx.strokeStyle = rgba(c, 0.12); ctx.lineWidth = 1 / cam.z; ctx.beginPath(); ctx.moveTo(f.s.x, f.s.dy); ctx.lineTo(x, y); ctx.stroke();
-      ctx.fillStyle = m.over ? 'rgba(229,83,75,.55)' : rgba(c, 0.2 + 0.8 * Math.min(1, p)); ctx.beginPath(); ctx.arc(x, y, r, 0, 6.283); ctx.fill();
-      ctx.strokeStyle = m.over ? '#E5534B' : rgba(mixc(c, 0.3, 255), 1); ctx.lineWidth = 1.4; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.283); ctx.stroke();
-      if (m.p >= 100) { ctx.strokeStyle = '#06070d'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(x - 2.4, y); ctx.lineTo(x - 0.6, y + 2); ctx.lineTo(x + 2.6, y - 2); ctx.stroke(); }
-      if (sel === f.id || hover === m) { ctx.textAlign = m.ox >= 0 ? 'left' : 'right'; ctx.fillStyle = '#eceaf4'; ctx.font = '500 11px ' + FF; ctx.fillText(m.n, x + (m.ox >= 0 ? r + 7 : -r - 7), y + 4); }
-    };
-    var draw = function () {
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.fillStyle = '#06070d'; ctx.fillRect(0, 0, W, H);
-      var nx = -cam.x * 0.05 * cam.z, ny = -cam.y * 0.05 * cam.z, g = ctx.createRadialGradient(W * 0.25 + nx, H * 0.3 + ny, 0, W * 0.25 + nx, H * 0.3 + ny, Math.max(W, H) * 0.6);
-      g.addColorStop(0, 'rgba(90,60,170,.22)'); g.addColorStop(1, 'rgba(90,60,170,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-      g = ctx.createRadialGradient(W * 0.8 + nx, H * 0.75 + ny, 0, W * 0.8 + nx, H * 0.75 + ny, Math.max(W, H) * 0.55); g.addColorStop(0, 'rgba(40,150,140,.16)'); g.addColorStop(1, 'rgba(40,150,140,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-      var par = [0.04, 0.1, 0.2];
-      stars.forEach(function (s) {
-        var px = ((s.x * W * 1.4 - cam.x * par[s.l] * cam.z) % (W * 1.4) + W * 1.4) % (W * 1.4) - W * 0.2, py = ((s.y * H * 1.4 - cam.y * par[s.l] * cam.z) % (H * 1.4) + H * 1.4) % (H * 1.4) - H * 0.2;
-        var a = 0.35 + (RMo ? 0 : 0.45 * Math.sin(T * s.k + s.t)) + (RMo ? 0.3 : 0);
-        ctx.fillStyle = 'rgba(235,235,255,' + Math.max(0.08, a * (0.5 + s.l * 0.25)) + ')'; ctx.beginPath(); ctx.arc(px, py, s.s * (1 + s.l * 0.35), 0, 6.283); ctx.fill();
-      });
-      ctx.save(); ctx.translate(W / 2, H / 2); ctx.scale(cam.z, cam.z); ctx.translate(-cam.x, -cam.y);
-      list.forEach(function (f) {
-        var s = f.s, on = sel === f.id;
-        ctx.beginPath(); ctx.ellipse(0, 0, s.R, s.R * TILT, 0, 0, 6.283); ctx.strokeStyle = rgba(f.c, on ? 0.35 : 0.1); ctx.lineWidth = (on ? 1.6 : 1) / cam.z; ctx.setLineDash([4 / cam.z, 8 / cam.z]); ctx.stroke(); ctx.setLineDash([]);
-        ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(s.x * 0.5 - s.y * 0.12, s.dy * 0.5 + s.x * 0.06, s.x, s.dy); ctx.strokeStyle = rgba(f.c, on ? 0.3 : 0.1); ctx.lineWidth = 1.2 / cam.z; ctx.stroke();
-      });
-      drawOrb();
-      list.slice().sort(function (a, b) { return a.s.dy - b.s.dy; }).forEach(function (f) { f.ms.forEach(function (m) { if (m.z < 0) drawMoon(m); }); drawPlanet(f); f.ms.forEach(function (m) { if (m.z >= 0) drawMoon(m); }); });
-      ctx.restore();
-    };
-    var planetAt = function (wx, wy) { var b = null; list.forEach(function (f) { if (Math.hypot(wx - f.s.x, wy - f.s.dy) <= f.r * sdep(f) + 14) b = f; }); return b; };
-    var moonAt = function (wx, wy) { var b = null; all.forEach(function (m) { if (Math.hypot(wx - m.x, wy - m.y) <= 12) b = m; }); return b; };
-    var pos = function (e) { var r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
-    var select = function (f) { sel = f.id; cam.follow = f.id; cam.tz = Math.max(cam.tz, fit * 1.6); api.onSelect(f.id); };
-    var deselect = function () { sel = null; cam.follow = null; cam.tx = 0; cam.ty = 0; cam.tz = fit; api.onSelect(null); };
-    var zoomAt = function (sx, sy, fac) {
-      var nz = Math.min(fit * 4, Math.max(fit * 0.45, cam.tz * fac));
-      if (cam.follow) { cam.tz = nz; return; }
-      var wx = (sx - W / 2) / cam.tz + cam.tx, wy = (sy - H / 2) / cam.tz + cam.ty; cam.tz = nz; cam.tx = wx - (sx - W / 2) / nz; cam.ty = wy - (sy - H / 2) / nz;
-    };
-    var onDown = function (e) {
-      try { cv.setPointerCapture(e.pointerId); } catch (x) {}
-      var p = pos(e), w = s2w(p[0], p[1]), f = planetAt(w[0], w[1]);
-      drag = { f: f, sx: p[0], sy: p[1], lx: p[0], ly: p[1], moved: false, gx: f ? f.s.x - w[0] : 0, gy: f ? f.s.y - w[1] : 0, tx: f ? f.s.x : 0, ty: f ? f.s.y : 0 };
-      cv.classList.add('grabbing'); api.tip(null);
-    };
-    var onMove = function (e) {
-      var p = pos(e), w = s2w(p[0], p[1]);
-      if (drag) {
-        if (Math.hypot(p[0] - drag.sx, p[1] - drag.sy) > 4) drag.moved = true;
-        if (drag.f) { drag.tx = w[0] + drag.gx; drag.ty = w[1] + drag.gy; }
-        else if (drag.moved) { var dx = (p[0] - drag.lx) / cam.z, dy = (p[1] - drag.ly) / cam.z; cam.x -= dx; cam.y -= dy; cam.tx = cam.x; cam.ty = cam.y; cam.follow = null; }
-        drag.lx = p[0]; drag.ly = p[1]; return;
-      }
-      hover = moonAt(w[0], w[1]); var pl = planetAt(w[0], w[1]);
-      cv.classList.toggle('hit', !!(hover || pl || Math.hypot(w[0], w[1]) < 58));
-      api.tip(hover ? { x: Math.min(p[0] + 14, W - 230), y: p[1] + 14, n: hover.n, p: hover.p, due: hover.due } : null);
-    };
-    var onUp = function (e) {
-      if (!drag) return; var d = drag; drag = null; cv.classList.remove('grabbing');
-      if (d.f) {
-        var f = d.f;
-        if (!d.moved) select(f);
-        else { var yy = f.s.y / TILT, R = Math.min(760, Math.max(150, Math.hypot(f.s.x, yy))); f.s.a = Math.atan2(yy, f.s.x); f.s.R = R; var h = Object.assign({}, SR.uiprefs.hub || {}); h[f.id] = { R: Math.round(R), a: +f.s.a.toFixed(3) }; SR.uiprefs.hub = h; }
-      } else if (!d.moved) { var p = pos(e), w = s2w(p[0], p[1]); if (Math.hypot(w[0], w[1]) < 64 || sel) deselect(); }
-    };
-    var onWheel = function (e) { e.preventDefault(); var p = pos(e); zoomAt(p[0], p[1], Math.exp(-e.deltaY * 0.0015)); };
-    var onKey = function (e) { if (e.key === 'Escape' && sel) deselect(); };
-    var onLeave = function () { hover = null; api.tip(null); };
-    cv.addEventListener('pointerdown', onDown); cv.addEventListener('pointermove', onMove); cv.addEventListener('pointerup', onUp); cv.addEventListener('pointercancel', onUp); cv.addEventListener('pointerleave', onLeave);
-    cv.addEventListener('wheel', onWheel, { passive: false }); window.addEventListener('keydown', onKey);
-    var ro = null; try { ro = new ResizeObserver(resize); ro.observe(box); } catch (e) { window.addEventListener('resize', resize); }
-    sync(); layout(); resize(); cam.z = cam.tz = fit;
-    var last = performance.now(), raf = 0;
-    var frame = function (now) { if (!alive) return; var dt = Math.min(0.05, (now - last) / 1000); last = now; update(dt); draw(); raf = requestAnimationFrame(frame); };
-    raf = requestAnimationFrame(frame);
-    return {
-      select: function (id) { var f = byId(id); if (f) select(f); }, deselect: deselect, zoom: function (fac) { zoomAt(W / 2, H / 2, fac); },
-      destroy: function () { alive = false; cancelAnimationFrame(raf); cv.removeEventListener('pointerdown', onDown); cv.removeEventListener('pointermove', onMove); cv.removeEventListener('pointerup', onUp); cv.removeEventListener('pointercancel', onUp); cv.removeEventListener('pointerleave', onLeave); cv.removeEventListener('wheel', onWheel); window.removeEventListener('keydown', onKey); if (ro) ro.disconnect(); else window.removeEventListener('resize', resize); }
-    };
-  };
-
-  /* ---------- 1107i: Goals hub. One card per battlefront (business areas and live clients): target, pace, milestones, KPIs, tasks. Map view = the old constellation ---------- */
-  SR.GoalsHub = function (p) {
-    var rs = useState(0), re = function () { rs[1](rs[0] + 1); rs[0]++; };
-    var vS = useState(function () { try { return localStorage.getItem('sr_goalsview') || 'cards'; } catch (e) { return 'cards'; } }), view = vS[0];
-    var setView = function (v) { vS[1](v); try { localStorage.setItem('sr_goalsview', v); } catch (e) {} };
-    var hr = React.useRef(null); React.useLayoutEffect(function () { if (SR.segInd) SR.segInd(hr.current); });
-    var G = SR.uiprefs.goals || { missions: [] }, BF = G.bf || {}, ms = G.missions || [];
-    var live = (p.clients || []).filter(function (c) { return !c.ended; }), cid = {}; live.forEach(function (c) { cid[c.id] = 1; });
-    var fronts = SR.fronts([]).filter(function (f) { return !cid[f.id]; }).map(function (f) { return { F: f, cl: false }; }).concat(live.map(function (c) { return { F: c, cl: true }; }));
-    var bOf = function (F) { if (BF[F.id]) return BF[F.id]; var main = ms.filter(function (m) { return m.front === F.id && (m.targets || []).length; })[0]; return main ? { target: Object.assign({}, main.targets[0], { title: main.name, start: main.start || '', due: main.due || '' }), kpis: [], milestones: [], habits: main.habits || [] } : { target: null, kpis: [], milestones: [] }; };
-    var kinds = []; fronts.forEach(function (x) { var B = bOf(x.F); [B.target].concat(B.kpis || []).forEach(function (t) { if (t && SYNC[t.kind]) kinds.push(t.kind); }); });
-    var kRef = React.useRef([]); kRef.current = kinds;
-    var sd = SR.salesData(re, kinds);
-    React.useEffect(function () { var iv = setInterval(function () { SR.salesData(re, kRef.current); }, 20000); return function () { clearInterval(iv); }; }, []);
-    var day = function (d) { return new Date(d + 'T12:00:00'); };
-    var rows = fronts.map(function (x) {
-      var F = x.F, B = bOf(F), T = B.target, open = (p.tasks || []).filter(function (t) { return t.clientId === F.id && !t.done; }), late = open.filter(function (t) { return t.date && SR.dueDay(t) < SR.TODAY; }).length;
-      var r = { F: F, cl: x.cl, B: B, T: T, open: open.length, late: late, kpis: (B.kpis || []).length, st: 'none' };
-      if (T) {
-        var pm = { id: 'bf', start: T.start, due: T.due, targets: [T], habits: [] }, cx = { sd: sd, M: pm, F: F, clients: p.clients, tasks: p.tasks, pid: F.id, proj: '' };
-        var v = +tval(T, cx) || 0, g = +T.goal || 0, low = !!((SYNC[T.kind] || {}).lower || (!SYNC[T.kind] && T.lower));
-        var pc = low ? (v <= 0 ? (g > 0 ? 100 : 0) : pct(g, v)) : pct(v, g);
-        var d = T.due ? Math.round((day(T.due) - day(SR.TODAY)) / 864e5) : null;
-        var el = T.start && T.due && T.due > T.start ? Math.max(0, Math.min(100, Math.round((day(SR.TODAY) - day(T.start)) / (day(T.due) - day(T.start)) * 100))) : null;
-        r.st = pc >= 100 ? 'ok' : d != null && d < 0 ? 'bad' : el == null ? 'ok' : pc + 10 >= el ? 'ok' : pc + 25 >= el ? 'warn' : 'bad';
-        r.pace = pc >= 100 ? 'Reached' : d != null && d < 0 ? 'Overdue' : el == null ? 'No dates' : pc + 10 >= el ? 'On track' : pc + 25 >= el ? 'A bit behind' : 'Behind';
-        var mon = !!(MONEY[T.kind] || (!SYNC[T.kind] && T.unit === '$')), suf = SYNC[T.kind] ? (SYNC[T.kind].unit || '') : (T.unit === '$' || T.unit === '__other' || !T.unit ? '' : T.unit === '%' || T.unit === 'x' ? T.unit : ' ' + T.unit);
-        var fm = function (n) { return mon ? (n >= 10000 ? '$' + (Math.round(n / 100) / 10) + 'k' : SR.money(n)) : Math.round(n).toLocaleString() + suf; };
-        var mls = (B.milestones || []).filter(function (m) { return +m.value > 0; });
-        r.pc = pc; r.el = el; r.d = d; r.val = fm(v); r.goal = fm(g); r.title = T.title || T.name || 'Target';
-        r.ms = mls.length; r.msDone = mls.filter(function (m) { return m.done || (low ? v <= +m.value : v >= +m.value); }).length;
-      }
-      return r;
-    });
-    /* 1107j: groups ("fronts") you make yourself; each battlefront sits in one. Saved in SR.uiprefs.goalGroups / goalGroupOf */
-    var GG = (SR.uiprefs.goalGroups && SR.uiprefs.goalGroups.length) ? SR.uiprefs.goalGroups : [{ id: 'g_business', name: 'Business' }, { id: 'g_clients', name: 'Clients' }];
-    var GOF = SR.uiprefs.goalGroupOf || {}, gids = {}; GG.forEach(function (g) { gids[g.id] = 1; });
-    var grpOf = function (r) { var g = GOF[r.F.id]; return g && gids[g] ? g : (r.cl ? (gids.g_clients ? 'g_clients' : GG[0].id) : (gids.g_business ? 'g_business' : GG[0].id)); };
-    var saveG = function (list, of) { SR.uiprefs.goalGroups = list; if (of) SR.uiprefs.goalGroupOf = of; re(); };
-    var nS = useState(null), naming = nS[0], setNaming = nS[1];
-    var moveTo = function (r, gid) { var of = Object.assign({}, GOF); of[r.F.id] = gid; saveG(GG.slice(), of); };
-    var rowMenu = function (e, r) { e.preventDefault(); e.stopPropagation(); var cur = grpOf(r), pos = e.type === 'contextmenu' ? [e.clientX, e.clientY] : (function () { var b = e.currentTarget.getBoundingClientRect(); return [b.right - 180, b.bottom + 4]; })();
-      SR.openMenuAt(pos[0], pos[1], [{ label: 'Open', fn: function () { open(r); } }, { head: 'Move to front' }].concat(GG.map(function (g) { return { label: (g.id === cur ? '✓ ' : '') + g.name, fn: function () { if (g.id !== cur) moveTo(r, g.id); } }; }))); };
-    var grpMenu = function (e, g) { e.preventDefault(); e.stopPropagation(); var b = e.currentTarget.getBoundingClientRect();
-      SR.openMenuAt(b.left, b.bottom + 4, [{ label: 'Rename front', fn: function () { setNaming({ id: g.id, v: g.name }); } }].concat(GG.length > 1 ? [{ sep: true }, { label: 'Delete front', danger: true, fn: function () { var left = GG.filter(function (x) { return x.id !== g.id; }), of = Object.assign({}, GOF); Object.keys(of).forEach(function (k) { if (of[k] === g.id) delete of[k]; }); saveG(left, of); } }] : [])); };
-    var commitName = function () { if (!naming) return; var v = String(naming.v || '').trim(); if (v && naming.id === '__bf') { var nid = SR.act && SR.act.addFront ? SR.act.addFront(v) : null; if (nid) { var of = Object.assign({}, GOF); of[nid] = naming.g; saveG(GG.slice(), of); } setNaming(null); return; } if (v) { if (naming.id === '__new') saveG(GG.concat([{ id: 'g_' + Date.now().toString(36), name: v }])); else saveG(GG.map(function (g) { return g.id === naming.id ? Object.assign({}, g, { name: v }) : g; })); } setNaming(null); };
-    var nameIn = function () { return html`<input class="gt-in" autoFocus value=${naming.v} placeholder=${naming.id === '__bf' ? 'Battlefront name' : 'Front name'} onInput=${function (e) { var v = e.target.value; setNaming(function (o) { return Object.assign({}, o, { v: v }); }); }} onKeyDown=${function (e) { if (e.key === 'Enter') commitName(); if (e.key === 'Escape') setNaming(null); }} onBlur=${commitName} />`; };
-    var cIc = SR.clientIcons(p.clients || []);
-    /* 1107k: + on a front adds a battlefront straight into it (or onboards a client there) */
-    var addIn = function (e, g) { e.preventDefault(); e.stopPropagation(); var b = e.currentTarget.getBoundingClientRect();
-      SR.openMenuAt(b.left, b.bottom + 4, [{ label: 'New battlefront', fn: function () { setNaming({ id: '__bf', g: g.id, v: '' }); } }, { label: 'Onboard a client', fn: function () { if (SR.act && SR.act.onboard) SR.act.onboard(g.id); } }]); };
-    var open = function (r) { SR.morph('.gt-c,.gm-card', function () { if (r.cl && p.openTarget) p.openTarget(r.F.id); else p.openFront(r.F.id); }); };
-    /* 1 card per battlefront: progress inside, name and target under it. Without a target the open tasks take the big number */
-    var tasksOf = function (r) { return html`<span>${r.T ? r.open + ' open' : ''}${r.late ? html`<b>${r.late} late</b>` : null}</span>`; };
-    var card = function (r) { var F = r.F;
-      return html`<div key=${F.id} class=${'gt-c ' + r.st} role="button" tabindex="0" onClick=${function () { open(r); }} onKeyDown=${function (e) { if (e.key === 'Enter' && e.target === e.currentTarget) open(r); }} onContextMenu=${function (e) { rowMenu(e, r); }}>
-        <div class="gt-p">
-          <div class="gt-t">${r.cl ? SR.ClientMark(F, 28, cIc[F.id]) : SR.FrontMark(F, 28)}${r.T ? html`<span class=${'gh-pace ' + r.st}>${r.pace}</span>` : null}</div>
-          <div class="gt-n"><b>${r.T ? r.pc + '%' : r.open}</b><span>${r.T ? r.val + ' of ' + r.goal : r.open === 1 ? 'open task' : 'open tasks'}</span></div>
-          <div class="gt-m" style=${'--p:' + (r.T ? Math.min(100, r.pc) : 0) + '%'} data-tip=${!r.T || r.el == null || r.pc >= 100 ? null : r.pc + '% done, ' + r.el + '% of the time used'}><i></i>${!r.T || r.el == null || r.pc >= 100 ? null : html`<s style=${'left:' + r.el + '%'}></s>`}</div>
-          <div class="gt-f"><span>${!r.T ? (r.late ? '' : 'Nothing late') : r.d == null ? 'No end date' : r.d < 0 ? 'Ended ' + -r.d + (r.d === -1 ? ' day ago' : ' days ago') : r.d === 0 ? 'Due today' : r.d + (r.d === 1 ? ' day left' : ' days left')}</span>${tasksOf(r)}</div>
-        </div>
-        <div class="gt-l"><span><b>${F.name}</b><small>${r.T ? r.title : 'No target yet'}</small></span><button type="button" class="gt-more" aria-label=${'Options for ' + F.name} onClick=${function (e) { rowMenu(e, r); }}>⋯</button></div></div>`; };
-    return html`<div ref=${hr} class="gh">
-      <div class="gh-head"><h1>Battlefronts</h1>
-        <div class="gh-acts">${view === 'map' ? null : html`<button type="button" class="fin-add" onClick=${function () { setNaming({ id: '__new', v: '' }); }}><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5.5v13M5.5 12h13"/></svg>New front</button>`}
-        <div class="hm-seg" role="tablist" aria-label="View">${[['cards', 'Cards'], ['map', 'Map']].map(function (v) { return html`<button key=${v[0]} type="button" role="tab" aria-selected=${view === v[0]} class=${view === v[0] ? 'on' : ''} onClick=${function () { setView(v[0]); }}>${v[1]}</button>`; })}</div></div></div>
-      <div ref=${function (el) { SR.slideRef(el, view === 'map' ? 1 : 0); }}>${view === 'map' ? html`<${SR.GoalsMap} groups=${GG.map(function (g) { return { g: g, list: rows.filter(function (r) { return grpOf(r) === g.id; }) }; })} icons=${cIc} open=${open} />` : html`<div class="gt">
-        ${GG.map(function (g) { var list = rows.filter(function (r) { return grpOf(r) === g.id; });
-          return html`<section key=${g.id} class="gt-g"><div class="gt-gh">${naming && naming.id === g.id ? nameIn() : html`<b onDblClick=${function () { setNaming({ id: g.id, v: g.name }); }}>${g.name}</b>`}<span>${list.length}</span><button type="button" class="gt-plus" aria-label=${'Add a battlefront to ' + g.name} onClick=${function (e) { addIn(e, g); }}><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5.5v13M5.5 12h13"/></svg></button><button type="button" class="gt-more" aria-label=${'Options for ' + g.name} onClick=${function (e) { grpMenu(e, g); }}>⋯</button></div>
-            <div class="gt-cs">${list.map(card)}${naming && naming.id === '__bf' && naming.g === g.id ? html`<div class="gt-c gt-e">${nameIn()}</div>` : !list.length ? html`<div class="gt-c gt-e">Empty. Press + to add a battlefront, or move one here with its ⋯ button.</div>` : null}</div></section>`; })}
-        ${naming && naming.id === '__new' ? html`<section class="gt-g"><div class="gt-gh">${nameIn()}</div></section>` : null}
-      </div>`}</div>
-    </div>`;
-  };
-
-  /* 1107l: Goals map as a small galaxy. Each front is a glowing core with orbit paths; its battlefronts orbit it slowly
-     (business areas as stars coloured by pace, clients as planets in their own colour). Click a front to drift in,
-     click a battlefront for its card. Esc or All fronts drifts back out. Hover an orbit to pause it. */
-  var GM_HUE = ['#D9A441', '#4B8BE0', '#8B7CF6', '#3FA796', '#E0674A', '#C45A9B'];
-  var GM_SKY = (function () { var sd = 11, rnd = function () { sd = (sd * 9301 + 49297) % 233280; return sd / 233280; }, o = [];
-    for (var i = 0; i < 170; i++) o.push({ x: rnd() * 100, y: rnd() * 100, z: rnd() < 0.12 ? 2 : rnd() < 0.5 ? 1.4 : 1, a: 0.25 + rnd() * 0.6, tw: rnd() < 0.3, d: (rnd() * 6).toFixed(2) });
-    return o; })();
-  SR.GoalsMap = function (p) {
-    var boxR = React.useRef(null), szS = useState([900, 560]), sz = szS[0];
-    var fS = useState(null), foc = fS[0], setFoc = fS[1], sS = useState(null), sel = sS[0], setSel = sS[1];
-    React.useLayoutEffect(function () {
-      var el = boxR.current; if (!el) return;
-      var m = function () { var w = el.clientWidth, h = el.clientHeight; szS[1](function (o) { return o[0] === w && o[1] === h ? o : [w, h]; }); };
-      m(); var ro = window.ResizeObserver ? new ResizeObserver(m) : null; if (ro) ro.observe(el); else window.addEventListener('resize', m);
-      return function () { if (ro) ro.disconnect(); else window.removeEventListener('resize', m); };
-    }, []);
-    React.useEffect(function () { var k = function (e) { if (e.key !== 'Escape' || document.querySelector('.ctx:not(.bye),.sr-navmenu:not(.bye)')) return; if (sel) setSel(null); else if (foc) setFoc(null); }; window.addEventListener('keydown', k); return function () { window.removeEventListener('keydown', k); }; }, [sel, foc]);
-    var W = sz[0], H = sz[1], G = p.groups || [], n = Math.max(1, G.length);
-    var narrow = W < 640, cols = narrow ? 1 : n <= 3 ? n : Math.min(n, Math.ceil(Math.sqrt(n * W / H))), rowsN = Math.ceil(n / cols);
-    var cw = W / cols, ch = H / rowsN, R = Math.max(50, Math.min(cw * 0.42, ch * 0.4));
-    var lay = G.map(function (x, i) { var c = i % cols, r = Math.floor(i / cols), inRow = r === rowsN - 1 ? n - cols * (rowsN - 1) : cols; return { x: (cols - inRow) * cw / 2 + cw * (c + 0.5), y: ch * (r + 0.5) }; });
-    var fi = -1; G.forEach(function (x, i) { if (x.g.id === foc) fi = i; });
-    var selR = null; if (fi > -1) G[fi].list.forEach(function (r) { if (r.F.id === sel) selR = r; });
-    var side = selR && W > 1000 ? 330 : 0, s = 1, T = function (pt) { return pt; };
-    if (fi > -1) { var Rf = Math.min((W - side) * 0.46, H * 0.43), c0 = lay[fi], fx = (W - side) / 2, fy = H / 2; s = Rf / R; T = function (pt) { return { x: fx + (pt.x - c0.x) * s, y: fy + (pt.y - c0.y) * s }; }; }
-    /* ring 0 = outer path, ring 1 = inner path (only when a front has more than 10) */
-    var ringsOf = function (m) { return m > 10 ? [0.8, 0.5] : [0.72]; };
-    var avg = function (list) { var t = list.filter(function (r) { return r.T && !r.cl; }); return t.length ? Math.round(t.reduce(function (a, r) { return a + r.pc; }, 0) / t.length) : null; };
-    var bg = function (e) { if (e.target !== e.currentTarget && !(e.target.classList && e.target.classList.contains('gm-bgx'))) return; if (sel) setSel(null); else if (foc) setFoc(null); };
-    var px = function (v) { return Math.round(v * 10) / 10 + 'px'; };
-    var sky = fi > -1 ? (function () { var c = lay[fi]; return 'transform:scale(1.18) translate(' + px((W / 2 - c.x) * 0.06) + ',' + px((H / 2 - c.y) * 0.06) + ')'; })() : '';
-    var node = function (x, i, r, j, rad, ang) { var on = fi === i, hid = fi > -1 && !on, pc = r.T ? Math.min(100, r.pc) : 0, cc = r.F.color || '#8E96A3';
-      var ox = Math.cos(ang) * R * rad * s, oy = Math.sin(ang) * R * rad * s;
-      return html`<button key=${r.F.id} type="button" class=${'gm-n ' + (r.cl ? 'cl' : r.st) + (on ? ' big' : '') + (sel === r.F.id ? ' sel' : '') + (hid ? ' hid' : '')} tabindex=${hid ? -1 : 0} aria-label=${r.F.name + (r.cl ? '' : r.T ? ', ' + r.pc + '%, ' + r.pace : ', no target')} style=${'--cc:' + cc + ';transform:translate(' + px(ox) + ',' + px(oy) + ')'} onClick=${function (e) { e.stopPropagation(); setFoc(x.g.id); setSel(sel === r.F.id && on ? null : r.F.id); }}>
-        <span class="gm-up"><span class="gm-fl" style=${'animation-delay:-' + (j * 1.7 % 7).toFixed(1) + 's'}>
-          <i class="gm-dot">${r.cl ? SR.Icon((p.icons || {})[r.F.id] || 'briefcase', 10) : null}</i>
-          <span class="gm-t">${!r.cl ? html`<svg class="gm-ring" viewBox="0 0 64 64" width="64" height="64" aria-hidden="true"><circle cx="32" cy="32" r="29.5" class="gm-tr"/>${r.T ? html`<circle cx="32" cy="32" r="29.5" class="gm-ta" pathLength="100" stroke-dasharray=${Math.max(0.5, pc) + ' 100'} transform="rotate(-90 32 32)"/>` : null}</svg>` : null}${(r.cl ? SR.ClientMark(r.F, 40, (p.icons || {})[r.F.id]) : SR.FrontMark(r.F, 40))}</span>
-          <span class="gm-l"><b>${r.F.name}</b>${r.cl ? null : html`<em>${r.T ? r.pc + '%' : 'No target'}</em>`}</span>
-        </span></span></button>`; };
-    var C = selR;
-    return html`<div class=${'gm' + (fi > -1 ? ' foc' : '')} ref=${boxR} onClick=${bg}>
-      <div class="gm-sky gm-bgx" style=${sky}>${GM_SKY.map(function (t, i) { return html`<i key=${i} class=${t.tw ? 'tw' : ''} style=${'left:' + t.x + '%;top:' + t.y + '%;width:' + t.z + 'px;height:' + t.z + 'px;opacity:' + t.a + (t.tw ? ';animation-delay:-' + t.d + 's' : '')}></i>`; })}<b class="gm-neb a"></b><b class="gm-neb b"></b></div>
-      ${G.map(function (x, i) { var c = T(lay[i]), r = R * s, hid = fi > -1 && fi !== i, hue = GM_HUE[i % GM_HUE.length], rings = ringsOf(x.list.length), a = avg(x.list);
-        return html`<div key=${'f' + x.g.id} class=${'gm-f' + (hid ? ' hid' : '') + (fi === i ? ' on' : '')} style=${'left:' + px(c.x - r) + ';top:' + px(c.y - r) + ';width:' + px(2 * r) + ';height:' + px(2 * r)} onClick=${function (e) { if (fi === i) { bg(e); return; } e.stopPropagation(); setSel(null); setFoc(x.g.id); }}>
-          <span class="gm-arm gm-bgx"></span>${rings.map(function (rr, k) { return html`<span key=${k} class="gm-path gm-bgx" style=${'inset:' + ((1 - rr) / 2 * 100) + '%'}></span>`; })}
-          <span class="gm-core gm-bgx"></span></div>`; })}
-      ${G.map(function (x, i) { var c = T(lay[i]), hid = fi > -1 && fi !== i, a = avg(x.list);
-        return html`<div key=${'c' + x.g.id} class=${'gm-c' + (hid ? ' hid' : '') + (fi === i ? ' on' : '')} style=${'left:' + px(c.x) + ';top:' + px(c.y)}><b>${x.g.name}</b></div>`; })}
-      ${G.map(function (x, i) { var c = T(lay[i]), m = x.list.length, rings = ringsOf(m), hid = fi > -1 && fi !== i, paused = fi === i && !!C;
-        return rings.map(function (rad, k) { var mine = x.list.filter(function (r, j) { return rings.length === 1 || j % 2 === k; }), cnt = mine.length;
-          return html`<div key=${'o' + x.g.id + k} class=${'gm-orb' + (k ? ' in' : '') + (hid ? ' hid' : '') + (paused ? ' stop' : '')} style=${'left:' + px(c.x) + ';top:' + px(c.y)}>
-            ${mine.map(function (r, j) { return node(x, i, r, j + k, rad, -Math.PI / 2 + (k ? Math.PI / Math.max(1, cnt) : 0) + 2 * Math.PI * j / Math.max(1, cnt)); })}</div>`; }); })}
-      <button type="button" class=${'gm-back' + (fi > -1 ? ' on' : '')} tabindex=${fi > -1 ? 0 : -1} onClick=${function (e) { e.stopPropagation(); setSel(null); setFoc(null); }}><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 6 8.5 12l6 6"/></svg>All fronts</button>
-      <div class="gm-key"><span class="ok">On track</span><span class="warn">A bit behind</span><span class="bad">Behind</span><span class="none">No target</span></div>
-      <aside class=${'gm-card' + (C ? ' on' : '')} onClick=${function (e) { e.stopPropagation(); }}>${C ? html`
-        <div class="gm-ch">${(C.cl ? SR.ClientMark(C.F, 34, (p.icons || {})[C.F.id]) : SR.FrontMark(C.F, 34))}<div><b>${C.F.name}</b><em>${C.cl ? 'Client' : C.T ? C.title : 'No target yet'}</em></div><button type="button" class="gm-x" aria-label="Close" onClick=${function () { setSel(null); }}>×</button></div>
-        ${!C.cl && C.T ? html`<div class="gm-big"><strong>${C.pc}%</strong><span class=${'gh-pace ' + C.st}>${C.pace}</span></div>
-          <div class=${'gt-bar gm-bar ' + C.st}><i style=${'width:' + Math.min(100, C.pc) + '%'}></i>${C.el != null && C.pc < 100 ? html`<s style=${'left:' + C.el + '%'}></s>` : null}</div>
-          <div class="gm-rows"><div><span>Now</span><b>${C.val} <em>of ${C.goal}</em></b></div>${C.d != null ? html`<div><span>Time left</span><b>${C.d < 0 ? Math.abs(C.d) + ' days over' : C.d + ' days'}</b></div>` : null}${C.ms ? html`<div><span>Milestones</span><b>${C.msDone} of ${C.ms}</b></div>` : null}<div><span>Open tasks</span><b>${C.open}${C.late ? html` <em class="late">· ${C.late} late</em>` : null}</b></div></div>` : html`<div class="gm-rows"><div><span>Open tasks</span><b>${C.open}${C.late ? html` <em class="late">· ${C.late} late</em>` : null}</b></div></div>`}
-        <button type="button" class="gm-open" onClick=${function () { p.open(C); }}>${C.cl ? 'Open client' : C.T ? 'Open' : 'Set a target'}</button>` : null}</aside>
-    </div>`;
-  };
-
-  SR.Hub = function (p) {
-    var rs = useState(0), re = function () { rs[1](rs[0] + 1); rs[0]++; };
-    var selS = useState(null), selId = selS[0], setSel = selS[1], tipS = useState(null), tip = tipS[0], setTip = tipS[1];
-    var cvR = React.useRef(null), boxR = React.useRef(null), engR = React.useRef(null), dataR = React.useRef([]);
-    var G = SR.uiprefs.goals || { missions: [] }, ms = G.missions || [], kinds = [];
-    ms.forEach(function (m) { (m.targets || []).forEach(function (t) { if (SYNC[t.kind]) kinds.push(t.kind); }); });
-    var kRef = React.useRef([]); kRef.current = kinds;
-    var sd = SR.salesData(re, kinds);
-    var fronts = SR.fronts([]);
-    var data = fronts.map(function (F) {
-      var mine = ms.filter(function (m) { return m.front === F.id; }), items = mine.map(function (m) {
-        var d = m.due ? Math.round((new Date(m.due + 'T12:00:00') - new Date(SR.TODAY + 'T12:00:00')) / 864e5) : null, pc = SR.missionProg(m, F, { sd: sd, clients: p.clients, tasks: p.tasks });
-        return { id: m.id, n: m.name, p: pc, due: m.due ? 'due ' + short(m.due) : 'no date', over: d != null && d < 0 && pc < 100 };
-      });
-      return { id: F.id, name: F.name, c: hexRgb(F.color), ms: items, p: items.length ? items.reduce(function (a, x) { return a + x.p; }, 0) / items.length : 0, open: (p.tasks || []).filter(function (t) { return t.clientId === F.id && !t.done; }).length, color: F.color };
-    });
-    dataR.current = data;
-    React.useEffect(function () {
-      var eng = SR.hubEngine(cvR.current, boxR.current, { data: function () { return dataR.current; }, onSelect: function (id) { setSel(id); }, tip: function (t) { setTip(t); } });
-      engR.current = eng; var iv = setInterval(function () { SR.salesData(re, kRef.current); }, 20000);
-      return function () { clearInterval(iv); eng.destroy(); engR.current = null; };
-    }, []);
-    var F = selId ? data.filter(function (f) { return f.id === selId; })[0] : null, col = F ? 'rgb(' + F.c.join(',') + ')' : '#fff';
-    var total = data.reduce(function (a, f) { return a + f.ms.length; }, 0);
-    return html`<div class="hb" ref=${boxR}>
-      <canvas class="hb-cv" ref=${cvR} aria-label="Map of all battlefronts"></canvas>
-      <div class="hb-top"><h1>Overview</h1><p>${data.length} battlefronts · ${total} missions</p></div>
-      <div class="hb-tools"><button type="button" aria-label="Zoom in" onClick=${function () { engR.current && engR.current.zoom(1.3); }}>+</button><button type="button" aria-label="Zoom out" onClick=${function () { engR.current && engR.current.zoom(1 / 1.3); }}>−</button><button type="button" aria-label="Reset view" onClick=${function () { engR.current && engR.current.deselect(); }}>⌖</button></div>
-      ${selId ? null : html`<div class="hb-hint">Drag a planet to move it · drag space to pan · scroll to zoom · click a planet to focus</div>`}
-      ${tip ? html`<div class="hb-tip" style=${'left:' + tip.x + 'px;top:' + tip.y + 'px'}><b>${tip.n}</b><span>${Math.round(tip.p)}% · ${tip.due}</span></div>` : null}
-      <aside class=${'hb-panel' + (F ? ' on' : '')} aria-live="polite">${F ? html`<div class="hb-ph"><span class="hb-dot" style=${'background:' + col}></span><h2>${F.name}</h2><button type="button" class="hb-close" aria-label="Close" onClick=${function () { engR.current && engR.current.deselect(); }}>×</button></div>
-        <div class="hb-big"><strong>${F.ms.length ? Math.round(F.p) + '%' : '–'}</strong><span>${F.ms.length ? 'average across ' + F.ms.length + (F.ms.length > 1 ? ' missions' : ' mission') : 'no missions yet'}</span></div>
-        <ul class="hb-ms">${F.ms.map(function (m) { return html`<li key=${m.id}><button type="button" onClick=${function () { SR._pickM = m.id; p.openFront(F.id); }}><div class="hb-mr"><b>${m.n}</b><i>${Math.round(m.p)}%</i></div><div class="hb-bar"><div style=${'width:' + Math.min(100, m.p) + '%;background:' + (m.over ? '#E5534B' : col)}></div></div><div class="hb-due">${m.over ? 'Overdue · ' : ''}${m.due}${m.p >= 100 ? ' · done' : ''}</div></button></li>`; })}</ul>
-        <div class="hb-due" style="margin-top:14px">${F.open} open task${F.open === 1 ? '' : 's'}</div>
-        <button type="button" class="hb-open" onClick=${function () { p.openFront(F.id); }}>Open ${F.name}</button>` : null}</aside>
-    </div>`;
-  };
 
 })(window.SR);
 
@@ -3686,9 +3516,8 @@ window.SR = window.SR || {};
   };
   H.targetsOf = function (v) {
     if (!v) return [];
-    var key = String(v).replace('::', ':'), B = ((SR.uiprefs.goals || {}).bf || {})[key];
-    if (!B) return [];
-    return (B.target ? [{ v: B.target.id, l: 'Target: ' + (B.target.title || B.target.name) }] : []).concat((B.kpis || []).map(function (k) { return { v: k.id, l: 'KPI: ' + k.name }; })).filter(function (x) { return x.v; });
+    var key = SR.GL.key(v), L = SR.GL.all(), by = {}; L.forEach(function (g) { by[g.id] = g; });
+    return L.filter(function (g) { return g.f === key && !g.q; }).map(function (g) { return { v: g.id, l: (g.par && by[g.par] ? by[g.par].name + ': ' : '') + g.name }; });
   };
   /* copy the old battlefront habits in once (same ids, so ticks carry over); old lists stay saved */
   H.migrate = function () {
@@ -3898,8 +3727,8 @@ window.SR = window.SR || {};
     var me = p.me, rs = useState(0), re = function () { rs[1](function (x) { return x + 1; }); }, sh = useState(null), sheet = sh[0], setSheet = sh[1];
     React.useEffect(function () { if (H.migrate()) re(); }, []);
     var key = String(p.bfKey || ''), bf = key.replace(':', '::');
-    var L = H.visible(me).filter(function (h) { return h.tgt && String(h.bf || '').replace('::', ':') === key; });
-    return html`<div class="ms-pan hp-bfp"><div class="ms-ph"><b>Habits</b><span class="ms-sp"></span><small>${L.length} habit${L.length === 1 ? '' : 's'}</small>${SR.goScreen ? html`<button type="button" class="ms-lk" onClick=${function () { SR.goScreen('habits'); }}>All habits<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>` : null}<button type="button" class="ms-addw" onClick=${function () { setSheet({ bf: bf, tgt: p.target && p.target.id || '' }); }}><span>+</span>Add habit</button></div>
+    var L = H.visible(me).filter(function (h) { return h.tgt && (p.tgt ? h.tgt === p.tgt : SR.GL.key(h.bf) === key); });
+    return html`<div class="ms-pan hp-bfp"><div class="ms-ph"><b>Habits</b><span class="ms-sp"></span><small>${L.length} habit${L.length === 1 ? '' : 's'}</small>${SR.goScreen ? html`<button type="button" class="ms-lk" onClick=${function () { SR.goScreen('habits'); }}>All habits<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>` : null}<button type="button" class="ms-addw" onClick=${function () { setSheet({ bf: bf, tgt: p.tgt || (SR.GL.main(SR.GL.all(), key) || {}).id || '' }); }}><span>+</span>Add habit</button></div>
       ${L.length ? html`<div class="hb-l"><${SR.HabitRows} me=${me} list=${L} re=${re} onEdit=${function (h) { setSheet(h); }} /></div>` : html`<div class="hs-note" style="padding:6px 0 4px">Habits linked to this target show here.</div>`}
       ${sheet ? html`<${SR.HabitSheet} me=${me} clients=${p.clients} habit=${sheet} onClose=${function () { setSheet(null); }} onSaved=${function () { SR.grow('.hp-r[data-hid]', function () { setSheet(null); re(); }); }} />` : null}
     </div>`;

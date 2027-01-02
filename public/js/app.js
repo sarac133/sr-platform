@@ -12,7 +12,7 @@
     var u = useState(false), up = u[0], setUp = u[1], g = useState(false), gone = g[0], setGone = g[1];
     useEffect(function () { var h = setTimeout(function () { setUp(true); }, 4000); SR.salesUp = function () { setUp(true); }; return function () { clearTimeout(h); SR.salesUp = null; }; }, []);
     return html`<div class=${'sf-w' + (up ? ' up' : '')}>${gone ? null : html`<div class="sf-sk" role="status" aria-label="Loading Sales" onTransitionEnd=${function (e) { if (e.target === e.currentTarget) setGone(true); }}>${SR.skel(1, 'sf-t', ['100%'])}${SR.skel(4, 'sf-c', ['45%', '70%', '30%'])}</div>`}
-      <iframe class="sales-frame" title="Sales dashboard" src=${'./sales/index.html?v=' + (SR.BUILD || '1111y')}></iframe></div>`;
+      <iframe class="sales-frame" title="Sales dashboard" src=${'./sales/index.html?v=' + (SR.BUILD || '1111z')}></iframe></div>`;
   }
   function App() {
     var s = useState(SR.getTheme()); var theme = s[0], setTheme = function (t) { if (t !== theme) SR.themeWipe(function () { ReactDOM.flushSync(function () { s[1](t); }); SR.applyTheme(t); }); };
@@ -265,7 +265,7 @@
     var toast = function (m, undo) { var id = SR._toastId = (SR._toastId || 0) + 1; setToasts(function (l) { var top = l[l.length - 1]; return (top && !undo && !top.undo && top.m === m ? l.slice(0, -1) : l).map(function (x) { return x.undo ? Object.assign({}, x, { undo: null }) : x; }).concat([{ id: id, m: m, undo: undo || null }]).slice(-4); }); };
     var dropToast = function (id) { setToasts(function (l) { return l.filter(function (x) { return x.id !== id; }); }); };
     /* undo: snapshot before a delete, put it back from the toast or with Ctrl/Cmd+Z */
-    var UIK = ['fronts', 'frontEdits', 'frontsHidden', 'goals', 'customProj', 'goalGroups', 'goalGroupOf', 'habits', 'habitOff', 'habitTpl', 'routPause'];
+    var UIK = ['fronts', 'frontEdits', 'frontsHidden', 'goals', 'goalList', 'customProj', 'goalGroups', 'goalGroupOf', 'habits', 'habitOff', 'habitTpl', 'routPause'];
     var snapshot = function () { return { clients: clients, tasks: tasks, seq: seq, projSel: projSel, ui: JSON.stringify(UIK.reduce(function (o, k) { if (SR.uiprefs && SR.uiprefs[k] !== undefined) o[k] = SR.uiprefs[k]; return o; }, {})), res: JSON.stringify({ p: SR.periods || {}, o: SR.orgP || {}, t: SR.orgT || {}, m: SR.metaReal || {}, a: SR.acct || {} }) }; };
     var restore = function (snap) {
       setClients(snap.clients); setTasks(snap.tasks); setSeq(snap.seq); setProjSel(snap.projSel);
@@ -593,7 +593,7 @@
         return n; }); });
       setEditId(null); toast('Client saved');
     };
-    SR.act = { edit: function (id) { if (!SR.can(me, 'editClients')) { toast("Your role can't do that"); return; } setEditId(id); }, delProject: function (id, type) { var T = SR.TEMPLATES[type]; ask('Delete the ' + T.label + ' project?', 'Its tasks and logged results are removed. The client and the other projects stay.', 'Delete project', function () { deleteProject(id, type); }); }, resetProject: function (id, type) { var T = SR.TEMPLATES[type]; ask('Reset ' + T.label + ' to the defaults?', 'All its tasks, ticks and deadlines go back to the default list. Logged results stay.', 'Reset tasks', function () { resetProject(id, type); }); }, canDelProject: function (id) { var c = SR.clientById(clients, id); return (c.projects || [c.type]).length > 1; } };
+    SR.act = { addTasks: addCustom, edit: function (id) { if (!SR.can(me, 'editClients')) { toast("Your role can't do that"); return; } setEditId(id); }, delProject: function (id, type) { var T = SR.TEMPLATES[type]; ask('Delete the ' + T.label + ' project?', 'Its tasks and logged results are removed. The client and the other projects stay.', 'Delete project', function () { deleteProject(id, type); }); }, resetProject: function (id, type) { var T = SR.TEMPLATES[type]; ask('Reset ' + T.label + ' to the defaults?', 'All its tasks, ticks and deadlines go back to the default list. Logged results stay.', 'Reset tasks', function () { resetProject(id, type); }); }, canDelProject: function (id) { var c = SR.clientById(clients, id); return (c.projects || [c.type]).length > 1; } };
     var moveClient = function (dragId, targetId, after) {
       if (dragId === targetId) return;
       undoable('Clients reordered', function () { setClients(function (cs) { var d = null; cs.forEach(function (c) { if (c.id === dragId) d = c; }); if (!d) return cs; var rest = cs.filter(function (c) { return c.id !== dragId; }); var i = -1; rest.forEach(function (c, k) { if (c.id === targetId) i = k; }); if (i < 0) return cs; rest.splice(after ? i + 1 : i, 0, d); return rest; }); });
@@ -687,6 +687,7 @@
           return n; }); });
         var A = SR.acct && SR.acct[id]; if (A && A.pf && A.pf.cp_sale) { if (!A.pf[type]) A.pf[type] = A.pf.cp_sale; delete A.pf.cp_sale; }
         var G = SR.uiprefs.goals; if (G && G.bf && G.bf[id + ':cp_sale'] && !G.bf[id + ':' + type]) { G.bf[id + ':' + type] = G.bf[id + ':cp_sale']; }
+        if (Array.isArray(SR.uiprefs.goalList)) SR.uiprefs.goalList = SR.uiprefs.goalList.map(function (g) { return g.f === id + ':cp_sale' ? Object.assign({}, g, { f: SR.GL.key(id + ':' + type, clients) }) : g; });
         setTasks(function (ts) { return ts.map(function (t) { return t.clientId === id && t.proj === 'cp_sale' ? Object.assign({}, t, { proj: type }) : t; }).concat(nt); });
         if (nt.length) setSeq(seq + nt.length + 1);
         setProjSel(function (o) { var n = Object.assign({}, o); n[id] = type; return n; });
@@ -1001,7 +1002,7 @@
     /* 1111h: paused routine (per client project) leaves Home and the Mission Report; open ones only, ticks stay */
     if (Object.keys(SR.routPause()).length) homeTasks = homeTasks.filter(function (t) { return t.done || !SR.routPaused(t, clients); });
     if (screen === 'home') body = html`<${SR.Home} ...${taskProps} tasks=${homeTasks} who=${who} setWho=${setWho} openClient=${openClient} me=${me} />`;
-    else if (screen === 'overview') body = html`<${SR.GoalsHub} tasks=${tasks} clients=${clients} me=${me} openTarget=${function (id) { openClient(id); setClientTab('missions'); }} openFront=${function (id) { setActiveFront(id); setScreen('front'); setOpenId(null); try { localStorage.setItem('sr_fronttab', 'missions'); } catch (e) {} }} />`;
+    else if (screen === 'overview') body = html`<${SR.GoalsHub} tasks=${tasks} clients=${clients} me=${me} onToggle=${toggle} onOpen=${openFn} openTarget=${function (id) { openClient(id); setClientTab('missions'); }} openFront=${function (id) { setActiveFront(id); setScreen('front'); setOpenId(null); try { localStorage.setItem('sr_fronttab', 'missions'); } catch (e) {} }} />`;
     else if (screen === 'war') body = html`<${SR.Battlefronts} tasks=${tasks} clients=${clients} me=${me} onQuick=${function (fid, nm) { var t = { id: seq, clientId: fid, name: nm, owner: me, date: SR.TODAY, subs: [], note: '' }; undoable('Task added', function () { setTasks(tasks.concat([t])); setSeq(seq + 1); }); }} onOpenClient=${openClient} onGo=${function (sc) { setScreen(sc); setOpenId(null); }} />`;
     else if (screen === 'front') { var AF = SR.FRONTS[activeFront] || (SR.uiprefs.fronts && SR.uiprefs.fronts[activeFront]); body = !AF ? html`<div style="padding:24px;color:var(--muted)">This battlefront was removed.</div>` : html`<div style="display:flex;flex-direction:column;gap:6px">
         <div class="fr-head"><div style="font-size:13px;color:var(--muted)">Battlefront</div><div style="display:flex;align-items:center;gap:10px"><input type="color" class="sr-fcolor" value=${/^#[0-9a-f]{6}$/i.test(AF.color) ? AF.color : '#8F99AA'} title="Change colour" aria-label="Battlefront colour" onInput=${function (e) { editFront(AF.id, { color: e.target.value }); }} /><h1 key=${AF.id} contentEditable="true" suppressContentEditableWarning=${true} spellcheck="false" style="margin:0;font-family:Inter,system-ui,sans-serif;font-size:32px;outline:none" onBlur=${function (e) { renFront(AF.id, e.currentTarget.textContent); }} onKeyDown=${function (e) { if (e.key === 'Enter') { e.preventDefault(); e.currentTarget.blur(); } }}>${AF.name}</h1><button type="button" class="nchip" style="margin-left:8px" onClick=${function () { ask('Delete ' + AF.name + '?', 'Its tasks move to another battlefront.', 'Delete battlefront', function () { delFront(AF.id); }); }}>Delete</button></div>

@@ -229,7 +229,7 @@ window.SR = window.SR || {};
       });
     }).observe(doc.documentElement, { subtree: true, childList: true, characterData: true, characterDataOldValue: true });
   };
-  SR.swapText(document, '.gh-pace,.ntag,.lc-chip,.ac-chip,.stx-msg,.sr-nfoot');
+  SR.swapText(document, '.ntag,.lc-chip,.ac-chip,.stx-msg,.sr-nfoot');
   SR.popFrom(document, 'button', '.ob-modal,.fin-mod');
   /* the title of a page comes in word by word. A copy on top does the moving: the real title, often editable, is never touched */
   SR.titleIn = function (doc, sel) {
@@ -258,7 +258,7 @@ window.SR = window.SR || {};
       });
     }, { passive: true });
   };
-  SR.edgeLight(document, '.gt-c,.lc-card,.ncard,.ac-card,.fn-card,.hbk');
+  SR.edgeLight(document, '.gg-c,.lc-card,.ncard,.ac-card,.fn-card,.hbk');
   /* button for work that takes a moment: spinner while busy, then a tick for a second, only when it went well (no bad) */
   SR.goIcon = html`<span class="go-i" aria-hidden="true"><i></i><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>`;
   SR.GoBtn = function (p) {

@@ -10,7 +10,7 @@ Build history and the reasons behind past decisions: `docs/HISTORY.md` (read onl
 - Never lose data. No change may risk deleting or overwriting saved data.
 - Edit existing files. Do not create new files, zips or copies unless asked.
 - Matt pushes to GitHub himself. Commit locally, then tell him the push command: `git push origin main`.
-- Bump the build label on every delivery (1111y, then 1111z...). It is the `?v=` on every file in `public/index.html`, the `?v=` on `sales.css` in `public/sales/index.html`, and the fallback in `public/js/app.js` (`SR.BUILD || '1111y'`). Update all with sed.
+- Bump the build label on every delivery (1111z, then 1112a...). It is the `?v=` on every file in `public/index.html`, the `?v=` on `sales.css` in `public/sales/index.html`, and the fallback in `public/js/app.js` (`SR.BUILD || '1111z'`). Update all with sed.
 - After each delivery add 1 line to the History list in `docs/HISTORY.md`. Do not add history to this file.
 - This file describes the app as it is now. When something changes, edit its line here; never append a dated note.
 - Writing style with Matt: short, simple language, no em dashes, numerals not words, short paragraphs then bullets, tables for comparisons, answers in chat not documents.
@@ -34,7 +34,7 @@ Below, a bare name like ui.js means the file in `public/js/`, `sales/` means `pu
 | public/js/ui.js | Shared pieces: icons, task list and drawer, menus, command palette, Settings, profile, People panel, backups pane, themes |
 | public/js/screens.js | Home and My tasks, Calendar, Clients, client onboarding, Workload |
 | public/js/grid.js | Spreadsheet behaviour that runs inside the SEO workspace iframe (only uses what exists there) |
-| public/js/screens2.js | Battlefronts, Goals and the Overview hub, Habits, client page, Finance, Results, Google Ads results, SEO workspace, shared pickers (`SR.Select`, `SR.Sheet`, `SR.DateField`, `SR.NumField`, `SR.Pop`) |
+| public/js/screens2.js | Battlefronts and goals (`SR.GL`, `SR.GoalsView`, `SR.GoalForm`), Habits, client page, Finance, Results, Google Ads results, SEO workspace, shared pickers (`SR.Select`, `SR.Sheet`, `SR.DateField`, `SR.NumField`, `SR.Pop`) |
 | public/js/drive.js | Drive screen |
 | public/js/app.js | App shell: login phase, navigation, routing, shortcuts, undo, permissions |
 | public/css/styles.css | All main app styles |
@@ -48,13 +48,13 @@ Below, a bare name like ui.js means the file in `public/js/`, `sales/` means `pu
 | docs/gads-task-list.md | Google Ads task template written out (the app's copy is in data.js) |
 
 ## Screens and navigation
-- Menu: Home (and My tasks), Battlefronts (Overview hub, each battlefront page), Habits, Sales, Clients (client page, onboarding pop-up), Finance, Drive. Calendar, Results and the SEO workspace open from inside these.
+- Menu: Home (and My tasks), Battlefronts (goals of every battlefront, each battlefront page), Habits, Sales, Clients (client page, onboarding pop-up), Finance, Drive. Calendar, Results and the SEO workspace open from inside these.
 - Roles can hide pages: a page a role cannot see leaves the menu and sends you Home.
 - The open screen is saved in localStorage `sr_screen` (list `SCR` in app.js) and restored on refresh. Opening `sales/index.html` alone redirects to `../?screen=sales` unless `?standalone=1`.
 - Shortcuts: `G` then `H/M/S/O` (Home, Home, Sales, Overview), `C` new task, `J/K` move, `X` tick, `E` open, `/` search, `?` help, Cmd/Ctrl+K palette, Cmd/Ctrl+Z undo, Cmd/Ctrl+\ fold the menu.
-- Battlefronts page (`SR.GoalsHub`): Cards or Map. Cards sit in groups you make yourself; ticks (`.gt-m`) show progress, the thin line shows how much of the time is used. Without a target the card shows open tasks.
+- Battlefronts page (`SR.GoalsView`): wheel (1 slice per goal, at most 14), then every goal as a list with subgoals and quarters indented. A click opens the goal page: ring, Progress, How we get there (needed calls worked back from the KPIs in Sales), Subgoals, habits, To do (real tasks with `t.goal`). The same view with a `scope` is the Overview tab of a battlefront and the Target tab of a client. New goals and edits use 1 pop-up (`SR.GoalForm`). Money goals only show for people who can see Finance.
 - Client page > Account > Billing (`SR.AccountTab`): next invoice on top, then short groups of rows (`.ac-pr`): Still to pay, Paid (newest first, with the total) and Fees. Click a row to edit it. Long groups fold into 1 row. One-off set-ups use the same rows for their parts.
-- Overview hub: canvas "constellation" (`SR.hubEngine`, `SR.Hub` in screens2.js). Battlefronts are planets, missions are moons. Planet positions in `SR.uiprefs.hub`, missions in `SR.uiprefs.goals.missions`, progress from `SR.missionProg`.
+- Goals are 1 flat list in `SR.uiprefs.goalList` (fields and kinds are written above `SR.GL` in screens2.js). Until the first edit it is read from the old `goals.bf` and `goals.missions`, which stay saved; the first save keeps a copy in `goalsOld`. `GL.save` copies the main goal of each battlefront back to `goals.bf[key].target` for the iPhone widget. `goalHist` keeps 1 value a day for numbers Eclipse only knows for today.
 
 ## Design system
 - Light and dark themes. Font: Inter everywhere, including Sales. No other font families.
