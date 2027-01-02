@@ -2733,7 +2733,7 @@ window.SR = window.SR || {};
   /* ---- numbers from other parts of the platform. Sales data is read live from the same database the Sales page uses (SR.salesStore, cached copy as fallback). ---- */
   var arr = function (x) { return Array.isArray(x) ? x : Object.keys(x || {}).map(function (k) { return x[k]; }); };
   /* what each kind needs from the Sales database */
-  var NEED = { kpis: ['kpiPlan'], bookrate: ['callingByCampaign'], dials: ['callingByCampaign'], pickups: ['callingByCampaign'], owners: ['callingByCampaign'], booked: ['callingByCampaign'], won: ['crmData'], wonval: ['crmData'], held: ['crmData'], showrate: ['crmData'], replies: ['apolloSequences', 'apolloDaily', 'apolloHidden', 'apolloSearchFilter', 'crmData'], pos: ['apolloContactsData', 'crmData'], proposals: ['callLog'], cb: ['crmData', 'cbDone'] };
+  var NEED = { kpis: ['kpiPlan'], bookrate: ['callingByCampaign'], dials: ['callingByCampaign'], pickups: ['callingByCampaign'], owners: ['callingByCampaign'], booked: ['callingByCampaign'], won: ['crmData'], wonval: ['crmData'], held: ['crmData'], showrate: ['crmData'], closerate: ['crmData'], replies: ['apolloSequences', 'apolloDaily', 'apolloHidden', 'apolloSearchFilter', 'crmData'], pos: ['apolloContactsData', 'crmData'], proposals: ['callLog'], cb: ['crmData', 'cbDone'] };
   SR.salesData = function (cb, kinds) {
     var d = SR._sd = SR._sd || { data: null, t: {}, loading: {}, src: '' };
     if (!d.data) { d.data = {}; try { d.data = JSON.parse(localStorage.getItem('sr_dashboard_v2') || '{}') || {}; d.src = 'cache'; } catch (e) { d.data = {}; } }
@@ -2769,7 +2769,8 @@ window.SR = window.SR || {};
   var leadAtt = function (l) { if (Array.isArray(l.attendance)) return l.attendance; var out = [], lc = l.rescheduleCount !== undefined ? (l.rescheduleCount || 0) : (l.cancelledDates || []).length, dts = l.cancelledDates || [], i; for (i = 0; i < lc; i++) out.push({ stage: 'discovery', outcome: 'cancelled', date: dts[i] || '' }); for (i = 0; i < (l.noShowCount || 0); i++) out.push({ stage: 'discovery', outcome: 'noShow', date: '' }); return out; };
   var callRes = function (l, today) { /* same rules as the Sales page: held, noShow, upcoming, pending */
     var d = (l.pipelineDate || '').slice(0, 10), ev = leadAtt(l), dFuture = (l.discDate || '').slice(0, 10) > today;
-    if (!dFuture && (l.callOutcome === 'noShow' || ev.some(function (e) { return e.stage !== 'sales' && e.outcome === 'noShow'; }))) return 'noShow';
+    if (!dFuture && ((l.callOutcome === 'noShow' && l.outcomeStage !== 'Sales Call Booked') || ev.some(function (e) { return e.stage !== 'sales' && e.outcome === 'noShow'; }))) return 'noShow';
+    if (!dFuture && (l.outcomeStage === 'Sales Call Booked' || ev.some(function (e) { return e.stage === 'sales'; }))) return 'held'; /* reached the proposal call */
     var st0 = l.pipelineStage || l.dealStage || '', discD = (l.discDate || '').slice(0, 10);
     if (discD && discD > today) return 'upcoming';
     var dd = discD || d;
@@ -2796,6 +2797,20 @@ window.SR = window.SR || {};
     }); }); });
     return { held: held, no: no };
   };
+  /* proposal calls held and the deals won out of them, for people whose intro call was in the period (same rule as Closed % in Sales, _funnel there) */
+  var propCount = function (d, r) {
+    var held = 0, won = 0, seen = {}, LATE = ['Sales Call Booked', 'In Negotiation', 'Closed Won'];
+    Object.keys(d.crmData || {}).forEach(function (c) { var rd = d.crmData[c] || {}; ['pipeline', 'recycle'].forEach(function (g) { arr(rd[g]).forEach(function (l) {
+      if (!l || (g === 'recycle' && !l.recycledFrom && !l.pipelineDate)) return;
+      var id = nk(l) || l.id; if (id && seen[id]) return; if (id) seen[id] = 1;
+      if (!inR(String(l.discDate || l.pipelineDate || '').slice(0, 10), r) || callRes(l, SR.TODAY) !== 'held') return;
+      var st = l.pipelineStage || l.dealStage || '', lost = l.lostStage || '', at = leadAtt(l).filter(function (e) { return e.stage === 'sales'; });
+      if (!(l.salesBookedOn || LATE.indexOf(st) > -1 || LATE.indexOf(lost) > -1 || at.length || l.outcomeStage === 'Sales Call Booked')) return;
+      if (!(st === 'In Negotiation' || st === 'Closed Won' || lost === 'In Negotiation' || at.some(function (e) { return e.outcome === 'held'; }) || (l.callOutcome === 'held' && l.outcomeStage === 'Sales Call Booked'))) return;
+      held++; if (st === 'Closed Won') won++;
+    }); }); });
+    return { held: held, won: won };
+  };
   var emailSum = function (d, r, positive) {
     var s = (d.apolloSearchFilter === undefined ? 'Sarac Ramsay' : d.apolloSearchFilter || '').toLowerCase(), hid = d.apolloHidden || {}, replies = 0;
     arr(d.apolloSequences).forEach(function (q) { var n = String(q.name || '').toLowerCase(); if (!q || n.indexOf('atrium') > -1 || (s && n.indexOf(s) < 0) || hid[q.id]) return;
@@ -2810,6 +2825,7 @@ window.SR = window.SR || {};
   var SYNC = {
     dials: { l: 'Calls made', g: 'Cold calls · Sales tracker' }, pickups: { l: 'Pick-ups', g: 'Cold calls · Sales tracker' }, owners: { l: 'Owners reached', g: 'Cold calls · Sales tracker' }, booked: { l: 'Calls booked', g: 'Cold calls · Sales tracker' },
     bookrate: { l: 'Booked per owner reached', g: 'Cold calls · Sales tracker', unit: '%' },
+    closerate: { l: 'Close rate on proposal calls', g: 'Deals · Sales pipeline', unit: '%' },
     won: { l: 'Deals closed won', g: 'Deals · Sales pipeline' }, wonval: { l: 'Value of deals closed won', g: 'Deals · Sales pipeline' },
     replies: { l: 'Cold email replies', g: 'Cold email · Sales' }, pos: { l: 'Positive email replies', g: 'Cold email · Sales' },
     held: { l: 'Discovery calls held', g: 'Discovery calls · Sales pipeline' }, showrate: { l: 'Show-up rate', g: 'Discovery calls · Sales pipeline', unit: '%' }, proposals: { l: 'Proposal calls logged', g: 'Proposals · Sales call log' },
@@ -2865,6 +2881,7 @@ window.SR = window.SR || {};
     if (k === 'pos') return emailSum(ctx.sd, r, true);
     if (k === 'held') return heldCount(ctx.sd, r).held;
     if (k === 'showrate') { var h = heldCount(ctx.sd, r); return h.held + h.no ? Math.round(h.held / (h.held + h.no) * 100) : 0; }
+    if (k === 'closerate') { var pc = propCount(ctx.sd, r); return pc.held ? Math.round(pc.won / pc.held * 100) : 0; }
     if (k === 'proposals') return arr(ctx.sd.callLog).filter(function (l) { return l && l.callType === 'Proposal Call' && inR(String(l.date || '').slice(0, 10), r); }).length;
     if (k === 'won') return wonSum(ctx.sd, r, false);
     if (k === 'wonval') return wonSum(ctx.sd, r, true);
@@ -2998,14 +3015,14 @@ window.SR = window.SR || {};
   var MONEY = { mrr: 1, wonval: 1, revenue: 1, cspend: 1, ccpl: 1, cpaid: 1, cfee: 1, crev: 1 };
   var FINK = { mrr: 1, revenue: 1, cpaid: 1, cfee: 1 };
   var GL = SR.GL = {};
-  GL.LAB = { mrr: 'Monthly recurring', revenue: 'Money collected', won: 'New clients', dials: 'Dials', showrate: 'Show-up', crev: 'Client revenue' };
+  GL.LAB = { mrr: 'Monthly recurring', revenue: 'Money collected', won: 'New clients', dials: 'Dials', showrate: 'Show-up', closerate: 'Close rate', crev: 'Client revenue' };
   GL.src = function (k) { return (SYNC[k].g.split(' · ').pop() || '').replace('Finance payments', 'Finance').replace('Platform', 'Clients').replace(/^Sales .*/, 'Sales'); };
   var gPart = function (g) { return String(g.kind).slice(0, 2) === 'p:'; };
   var gMon = function (g) { return !!(MONEY[g.kind] || (!SYNC[g.kind] && g.unit === '$')); };
   var gSuf = function (g) { if (gPart(g)) return '%'; if (SYNC[g.kind]) return SYNC[g.kind].unit || ''; var u = g.unit || ''; return u === '$' || u === '__other' ? '' : u === '%' || u === 'x' ? u : u ? ' ' + u : ''; };
   var gLow = function (g) { return g.lower != null ? !!g.lower : !!(SYNC[g.kind] || {}).lower; };
   var gLevel = function (g) { return gPart(g) || !SYNC[g.kind] || !!SYNC[g.kind].now; };
-  var gRate = function (g) { return g.kind === 'showrate' || g.kind === 'bookrate'; };
+  var gRate = function (g) { return g.kind === 'showrate' || g.kind === 'bookrate' || g.kind === 'closerate'; };
   var gGoal = function (g) { return gPart(g) ? 100 : +g.goal || 0; };
   GL.has = function (g) { return gGoal(g) > 0 || (gLow(g) && g.goal != null && g.goal !== ''); };
   GL.fmt = function (g, v) {
@@ -3049,7 +3066,7 @@ window.SR = window.SR || {};
       var g = GL.main(list, k), B = bf[k] || GL.fromMissions(k), t = null;
       if (g) { t = { id: g.id, title: g.name, name: g.name, kind: g.kind, unit: g.unit || '', goal: +g.goal || 0, cur: +g.cur || 0, start: g.start || '', due: g.due || '', rm: g.rm || 'month', rn: g.rn || 30, lower: gLow(g) };
         ['why', 'rf', 'rt'].forEach(function (x) { if (g[x]) t[x] = g[x]; });
-        if (gPart(g) || { bookrate: 1, lost: 1, crev: 1 }[g.kind]) { t.kind = 'manual'; t.unit = gMon(g) ? '$' : gSuf(g).trim(); t.goal = gGoal(g); t.cur = GL.E ? GL.val(g, GL.E) : 0; } }
+        if (gPart(g) || { bookrate: 1, closerate: 1, lost: 1, crev: 1 }[g.kind]) { t.kind = 'manual'; t.unit = gMon(g) ? '$' : gSuf(g).trim(); t.goal = gGoal(g); t.cur = GL.E ? GL.val(g, GL.E) : 0; } }
       if (JSON.stringify(t) !== JSON.stringify(B.target || null)) { bf[k] = Object.assign({}, B, { target: t }); ch = true; }
     });
     if (ch) SR.uiprefs.goals = Object.assign({}, G, { bf: bf });

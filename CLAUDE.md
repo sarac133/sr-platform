@@ -10,7 +10,7 @@ Build history and the reasons behind past decisions: `docs/HISTORY.md` (read onl
 - Never lose data. No change may risk deleting or overwriting saved data.
 - Edit existing files. Do not create new files, zips or copies unless asked.
 - Matt pushes to GitHub himself. Commit locally, then tell him the push command: `git push origin main`.
-- Bump the build label on every delivery (1111z, then 1112a...). It is the `?v=` on every file in `public/index.html`, the `?v=` on `sales.css` in `public/sales/index.html`, and the fallback in `public/js/app.js` (`SR.BUILD || '1111z'`). Update all with sed.
+- Bump the build label on every delivery (1112a, then 1112b...). It is the `?v=` on every file in `public/index.html`, the `?v=` on `sales.css` in `public/sales/index.html`, and the fallback in `public/js/app.js` (`SR.BUILD || '1112a'`). Update all with sed.
 - After each delivery add 1 line to the History list in `docs/HISTORY.md`. Do not add history to this file.
 - This file describes the app as it is now. When something changes, edit its line here; never append a dated note.
 - Writing style with Matt: short, simple language, no em dashes, numerals not words, short paragraphs then bullets, tables for comparisons, answers in chat not documents.

@@ -52,11 +52,11 @@ function model(D, T, now, tz) {
   const callSum = (r, key) => { let n = 0; (D.calls || []).forEach((x) => { const wk = String(x.w).split('_')[1]; if (!/^\d{4}-\d{2}-\d{2}$/.test(wk || '')) return; DAYS.forEach((dn, i) => { const v = (x.v || {})[dn]; if (v && inR(add(wk, i), r)) n += +v[key] || 0; }); }); return n; };
   const nk = (l) => String(l.name || '').replace(/[\u200e\s]+/g, ' ').trim().toLowerCase();
   const att = (l) => { if (Array.isArray(l.attendance)) return l.attendance; const out = [], dts = l.cancelledDates || [], lc = l.rescheduleCount != null ? l.rescheduleCount || 0 : dts.length; for (let i = 0; i < lc; i++) out.push({ stage: 'discovery', outcome: 'cancelled', date: dts[i] || '' }); for (let i = 0; i < (l.noShowCount || 0); i++) out.push({ stage: 'discovery', outcome: 'noShow', date: '' }); return out; };
-  /* page = as the Sales page counts it. Battlefronts leave out the 2 rules about proposal calls */
-  const callRes = (l, page) => {
+  /* as the Sales page counts it */
+  const callRes = (l) => {
     const d = d10(l.pipelineDate), ev = att(l), disc = d10(l.discDate), st = stage(l), dd = disc || d;
-    if (!(disc > T) && ((l.callOutcome === 'noShow' && !(page && l.outcomeStage === 'Sales Call Booked')) || ev.some((e) => e.stage !== 'sales' && e.outcome === 'noShow'))) return 'noShow';
-    if (page && !(disc > T) && (l.outcomeStage === 'Sales Call Booked' || ev.some((e) => e.stage === 'sales'))) return 'held';
+    if (!(disc > T) && ((l.callOutcome === 'noShow' && l.outcomeStage !== 'Sales Call Booked') || ev.some((e) => e.stage !== 'sales' && e.outcome === 'noShow'))) return 'noShow';
+    if (!(disc > T) && (l.outcomeStage === 'Sales Call Booked' || ev.some((e) => e.stage === 'sales'))) return 'held';
     if (disc && disc > T) return 'upcoming';
     if (st === 'Disc Call Booked' && d && d > T) return 'upcoming';
     if (st === 'Sales Call Booked' && dd && dd > T && l.callOutcome !== 'held') return 'upcoming';
@@ -78,7 +78,7 @@ function model(D, T, now, tz) {
     cards().forEach((l) => {
       const st = stage(l), intro = d10(l.discDate || l.pipelineDate), on = d10(l.discBookedOn);
       if (on || intro ? sMonth(on || intro) === sKey : (l.discMonth || l.pipelineMonth || '') === sKey) booked++;
-      if (!inR(intro, r) || callRes(l, true) !== 'held') return;
+      if (!inR(intro, r) || callRes(l) !== 'held') return;
       if (l.salesBookedOn || LATE.indexOf(st) > -1 || LATE.indexOf(l.lostStage || '') > -1 || att(l).some((e) => e.stage === 'sales') || l.outcomeStage === 'Sales Call Booked') prop++;
     });
     crm.forEach((x) => { const l = x.l; if ((x.g === 'pipeline' || x.g === 'recycle') && stage(l) === 'Closed Won' && (l.closedWonDate ? sMonth(d10(l.closedWonDate)) : l.pipelineDate ? sMonth(d10(l.pipelineDate)) : l.pipelineMonth || '') === sKey) wins++; });
